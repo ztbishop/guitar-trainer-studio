@@ -903,7 +903,7 @@ async function bootstrap() {
   audioControls=initAudioControls((kind,value)=>{
     if(kind==='sound')return setTrackSound(value);
     if(kind==='master')applyMasterVolume();
-    else if(kind==='media')mediaControls?.setVolume(value);
+    else if(kind==='media'){mediaControls?.setVolume(value);applyMasterVolume();}
     else applyTrackMixer();
   });
   pitchControls=initPitchControls(applyPlaybackPitchOffset);

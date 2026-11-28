@@ -246,7 +246,9 @@ The maintainer's current preferred setup is Two held notes, Skipped strings only
 
 Tempo links BPM and playback percentage. Metronome volume and visual pulse help you keep time; Wait's metronome runs independently. Changing playback speed pauses practice and resets results.
 
-For Realtime with a synced recording, enable **Practice → Count-in → When Realtime music starts after a recording break** to hear a bar before the first notes after a mapped intro or gap. The recording pauses on the downbeat and continues after the clicks. Starting directly on that downbeat with **On Play or Resume** enabled gives one count. The break option starts off. Both choices are remembered.
+For Realtime with a synced recording, the recording and metronome volume controls set the count-in level. You can turn the synth volume all the way down and still hear the count.
+
+Enable **Practice → Count-in → When Realtime music starts after a recording break** to hear a bar before the first notes after a mapped intro or gap. The recording pauses on the downbeat and continues after the clicks. Starting directly on that downbeat with **On Play or Resume** enabled gives one count. The break option starts off. Both choices are remembered.
 
 Loop selects the section to repeat. Native score dragging selects whole measures; sliders allow precise repeat-occurrence choices. Changing the enabled range moves the cursor to its start and brings it into view while paused, without pressing Play. This one-time reveal also works with playback auto-scroll off; it does not change that setting. The **Practice → Count-in** choice controls Play and Resume. **Loop Count-in** independently adds one bar at each repeat. Loop enablement and Loop Count-in reset when a score loads; they are not saved preferences.
 

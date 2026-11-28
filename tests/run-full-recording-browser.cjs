@@ -61,10 +61,25 @@ function wav() {
     }
     await seek(2);
     await page.evaluate(()=>{
-      window.clickTimes=[];
+      window.clickTimes=[];window.clickOutputPeaks=[];
+      document.querySelector('#master-volume-number').value='0';
+      document.querySelector('#master-volume-number').dispatchEvent(new Event('change'));
+      const outputs=new WeakMap(),connect=AudioNode.prototype.connect;
+      AudioNode.prototype.connect=function(target,...args){
+        outputs.set(this,target);
+        return connect.call(this,target,...args);
+      };
       const start=AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start=function(when,...args) {
-        if(s.countInActive && Number.isFinite(when))clickTimes.push(when);
+        if(s.countInActive && Number.isFinite(when)){
+          clickTimes.push(when);
+          const gain=outputs.get(this);
+          if(this.context.state==='running' && outputs.get(gain)===this.context.destination) {
+            let peak=0;
+            for(const sample of this.buffer.getChannelData(0))peak=Math.max(peak,Math.abs(sample));
+            clickOutputPeaks.push(peak*gain.gain.value);
+          }
+        }
         return start.call(this,when,...args);
       };
     });
@@ -76,6 +91,8 @@ function wav() {
       return clickTimes.length===bar.timeSignatureNumerator &&
         clickTimes.slice(1).every((time,i)=>Math.abs(time-clickTimes[i]-spacing)<0.001);
     }),'one bar of audio clicks follows the mapped recording tempo');
+    assert(await page.evaluate(()=>s.audio.masterPercent===0 && clickOutputPeaks.length===clickTimes.length &&
+      clickOutputPeaks.every(peak=>peak>0.1)),'each click reaches the recording output with the synth muted');
     const earned=await page.evaluate(()=>{
       const results={...s.trainer.results};
       document.querySelector('#play-pause-button').click();
@@ -136,6 +153,21 @@ function wav() {
     await page.locator('#play-pause-button').click();
     await page.waitForFunction(()=>document.querySelector('#media-audio').ended && !s.isPlaying);
     assert(await page.evaluate(()=>s.trainer.sessionCompleted),'music ending exactly with the recording still finalizes');
+    // A long hold over a tiny part of a beat must not become the count tempo.
+    await page.evaluate(()=>{
+      const [first,last]=[s.media.points[0],s.media.points.at(-1)];
+      h.applyMediaSyncPoints([{...first,millisecondOffset:0},{...first,barPosition:0.01,millisecondOffset:3000},last]);
+      h.seekMediaTime(0);clickTimes.length=0;
+    });
+    await seek(0);
+    await page.locator('#play-pause-button').click();
+    await page.waitForFunction(()=>clickTimes.length>1);
+    const barMs=await page.evaluate(()=>{
+      const bar=s.score.masterBars[0],spacing=60/s.playbackTimeline.tempoMap[0].bpm/s.playbackSpeed*4/bar.timeSignatureDenominator;
+      return Math.abs(clickTimes[1]-clickTimes[0]-spacing)<0.001?1000*spacing*bar.timeSignatureNumerator:0;
+    });
+    assert(barMs>0,'a stretched anchor counts at the displayed score tempo');
+    await page.waitForFunction(()=>s.isPlaying && !document.querySelector('#media-audio').paused,null,{timeout:barMs+1200});
     assert.deepEqual(errors,[]);
     console.log('PASS full recording intro/outro, boundary completion, no outside grading, Pause/Resume, seek reentry, recording end and loops.');
   } finally {await browser?.close();await new Promise(r=>server.close(r));}

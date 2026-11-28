@@ -317,7 +317,7 @@ export function beginMediaPlayback(handler,points,{timingPlan=null}={}) {
   }
   const pausedWait=savedWaitTransport;
   cancelCountIn();releaseWaitTransport();alphaTabApi.pause();
-  waitMetronome?.stop();waitMetronome=null;nativeClickBuffer=null;
+  waitMetronome?.stop();waitMetronome=null;
   mediaSnapshot={tick:AppState.tickPosition,points:AppState.score.exportFlatSyncPoints(),wait:pausedWait};
   mediaScoreFinished=false;
   mediaHandler=handler;mediaPoints=validated;mediaTimingPlan=timingPlan;
@@ -369,6 +369,7 @@ export function endMediaPlayback() {
   explicitPlanSeek=null;mediaPlanTransitionTick=null;
   if(!AppState.media.preview || AppState.media.returning)return;
   cancelCountIn();
+  waitMetronome?.stop();waitMetronome=null;
   cursorRevealTick=null;cursorRevealGeneration++;alphaTabApi.pause();mediaHandler?.pause();
   AppState.media.returning=true;AppState.playerReady=false;
   AppState.score.applyFlatSyncPoints(mediaSnapshot.points);
@@ -1486,11 +1487,17 @@ export function setRenderedTracks(trackIds) {
   return true;
 }
 
+function countInVolume() {
+  const recording=AppState.media.preview && !AppState.media.returning && AppState.mode==='realtime';
+  const master=recording?AppState.audio.mediaPercent:AppState.audio.masterPercent;
+  return AppState.metronome.volumePercent/100*master/100;
+}
+
 export function applyMasterVolume() {
   const volume=AppState.audio.masterPercent/100;
   if(alphaTabApi?.player)alphaTabApi.masterVolume=AppState.media.preview?(AppState.mode==='wait' && !AppState.media.editing?0:AppState.audio.mediaPercent/100):volume;
   syncWaitMetronome();
-  stopCountInAudio?.setVolume?.(AppState.metronome.volumePercent/100*volume);
+  stopCountInAudio?.setVolume?.(countInVolume());
 }
 
 export function applyTrackMixer() {return AppState.playerReady && applyTrackPlaybackStateInternal();}
@@ -1578,9 +1585,9 @@ function cancelRealtimePulses() {
   realtimePulseTimers.clear();
 }
 
-// Render one native Sonivox click once; schedule copies on the audio clock.
+// Share the pre-rendered native Sonivox click across score and recording outputs.
 // This avoids the live ScriptProcessor loop's buffer starvation on restarts.
-let waitMetronome = null, waitMetronomeLoading = null, nativeClickBuffer=null;
+let waitMetronome = null, waitMetronomeLoading = null, clickBufferPromise=null;
 let mediaClickContext=null;
 function clickContext() {
   if(alphaTabApi?.player?.output?.context)return alphaTabApi.player.output.context;
@@ -1593,58 +1600,25 @@ function syncWaitMetronome() {
   waitMetronome?.sync({...waitMetronomeState,volume:waitMetronomeState.volume*AppState.audio.masterPercent/100});
 }
 
+function loadClickBuffer(context) {
+  if(!clickBufferPromise) {
+    clickBufferPromise=fetch(getAssetUrl('./assets/metronome-click.wav')).then(async response=>{
+      if(!response.ok)throw new Error('Could not load the metronome click.');
+      return context.decodeAudioData(await response.arrayBuffer());
+    }).catch(error=>{clickBufferPromise=null;throw error;});
+  }
+  return clickBufferPromise;
+}
+
 async function prepareWaitMetronome() {
-  let synth;
   try {
-    const at = window.alphaTab;
-    const context = clickContext();
-    class ClickOutput extends at.synth.AlphaSynthWebAudioOutputBase {
-      chunks = [];
-      get sampleRate() { return context.sampleRate; }
-      open() { this.onReady(); }
-      activate() {}
-      play() {}
-      pause() {}
-      destroy() {}
-      resetSamples() { this.chunks = []; }
-      addSamples(samples) { this.chunks.push(samples); }
-    }
-    const output = new ClickOutput();
-    synth = new at.synth.AlphaSynth(output, 100);
-    const parser = new at.importer.AlphaTexImporter();
-    parser.initFromString('\\tempo 120 . r.1', new at.Settings());
-    const midi = new at.midi.MidiFile();
-    new at.midi.MidiFileGenerator(parser.readScore(), new at.Settings(), new at.midi.AlphaSynthMidiFileHandler(midi)).generate();
-    synth.loadMidiFile(midi);
-    const response = await fetch(getAssetUrl('./assets/vendor/alphatab/soundfont/sonivox.sf2'));
-    if (!response.ok) throw new Error('Could not load the Wait metronome soundfont.');
-    synth.loadSoundFont(new Uint8Array(await response.arrayBuffer()), false);
-    synth.metronomeVolume = 1;
-    synth.play();
-    const frames = Math.ceil(context.sampleRate * 0.45);
-    let count = 0;
-    while (count < frames * 2) {
-      output.onSampleRequest();
-      const chunk = output.chunks.at(-1);
-      if (!chunk?.length) throw new Error('Could not render the native metronome click.');
-      count += chunk.length;
-    }
-    const buffer = context.createBuffer(2, frames, context.sampleRate);
-    const channels = [buffer.getChannelData(0), buffer.getChannelData(1)];
-    let frame = 0;
-    for (const chunk of output.chunks) for (let i = 0; i < chunk.length && frame < frames; i += 2, frame++) {
-      channels[0][frame] = chunk[i]; channels[1][frame] = chunk[i + 1];
-    }
-    synth.destroy(); synth = null;
-    // A media source switch can destroy this context while the soundfont loads.
+    const context=clickContext(),buffer=await loadClickBuffer(context);
     if(context!==clickContext())return;
-    nativeClickBuffer=buffer;
     waitMetronome = createMetronomeClock(context, buffer, () => {
       if (waitMetronomeState.enabled && waitMetronomeState.running && AppState.mode === 'wait') hostCallbacks.onMetronomeTick?.();
     });
     syncWaitMetronome();
   } catch (error) {
-    synth?.destroy();
     AppState.metronome.enabled = false;
     setStatus(error.message || 'Wait metronome unavailable');
     hostCallbacks.onMetronomeError?.();
@@ -1676,22 +1650,18 @@ export function startCountIn(tick,onComplete) {
       mediaTimeAtTick(mediaPoints,timeline,t);
     const a=projected(from),b=projected(from+1);
     const scoreStep=tickToTimeMs(timeline,from+1)-tickToTimeMs(timeline,from);
-    if(a!=null && b>a && scoreStep>0)timing.secondsPerBeat*=(b-a)/scoreStep;
+    // A held note or a long recording gap between close score anchors
+    // measures elapsed playback time, but gives no useful pulse to count.
+    const stretch=a!=null && b!=null && scoreStep>0?(b-a)/scoreStep:NaN;
+    if(stretch>0 && stretch<=2)timing.secondsPerBeat*=stretch;
   }
   (async()=>{
-    if(!nativeClickBuffer) {
-      if(!waitMetronomeLoading)waitMetronomeLoading=prepareWaitMetronome();
-      await waitMetronomeLoading;
-      if(!nativeClickBuffer && generation===countInGeneration && alphaTabApi?.player?.output?.context) {
-        waitMetronomeLoading=prepareWaitMetronome();await waitMetronomeLoading;
-      }
-    }
-    if(generation!==countInGeneration)return;
     const context=clickContext();
-    if(!nativeClickBuffer || !context){cancelCountIn();onComplete(false);return;}
-    if(context.state!=='running'){setStatus('Count-in • waiting for browser audio');await context.resume();}
+    // Unlock audio during the Play gesture, even on the first uncached click.
+    const resume=context.state==='running'?undefined:context.resume();
+    const [buffer]=await Promise.all([loadClickBuffer(context),resume]);
     if(generation!==countInGeneration)return;
-    stopCountInAudio=scheduleCountIn(context,nativeClickBuffer,timing,AppState.metronome.volumePercent/100*AppState.audio.masterPercent/100,
+    stopCountInAudio=scheduleCountIn(context,buffer,timing,countInVolume(),
       (beat,beats)=>{setStatus(`Count-in ${beat} / ${beats}`);},()=>{
         stopCountInAudio=null;
         if(generation!==countInGeneration)return;

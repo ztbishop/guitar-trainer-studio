@@ -17,9 +17,11 @@ test('Wait reuses an audible native click, survives repeated restart, and never 
   const sources = [], gains=[],mutes=[],volumes=[],transpositions=[],audio = {
     sampleRate:44100,currentTime:0,state:'running',destination:{},
     createGain() { const gain={gain:{value:1},connect(){}};gains.push(gain);return gain; },
-    createBuffer(channels, frames) {
-      const data=Array.from({length:channels},()=>new Float32Array(frames));
-      return {getChannelData:index=>data[index]};
+    async decodeAudioData(bytes) {
+      const wav=Buffer.from(bytes);
+      assert.equal(wav.toString('ascii',8,12),'WAVE');
+      const channels=wav.readUInt16LE(22),frames=wav.readUInt32LE(40)/(2*channels);
+      return {getChannelData:channel=>Float32Array.from({length:frames},(_,i)=>wav.readInt16LE(44+2*(i*channels+channel))/32768)};
     },
     createBufferSource() {
       const source={connect(){},start(time){this.time=time;},stop(){this.stopped=true;},disconnect(){}};
@@ -42,8 +44,8 @@ test('Wait reuses an audible native click, survives repeated restart, and never 
   globalThis.document={getElementById:()=>null,body:{classList:{toggle(){}}}};
   globalThis.window={location:{href:'http://localhost/index.html'},alphaTab:{...at,AlphaTabApi:Api}};
   let finishLoad;
-  globalThis.fetch=async()=>{loads++;await new Promise(resolve=>{finishLoad=resolve;});return {ok:true,arrayBuffer:async()=>{
-    const bytes=readFileSync(new URL('../assets/vendor/alphatab/soundfont/sonivox.sf2',import.meta.url));
+  globalThis.fetch=async url=>{assert.ok(new URL(url).pathname.endsWith('/assets/metronome-click.wav'));loads++;await new Promise(resolve=>{finishLoad=resolve;});return {ok:true,arrayBuffer:async()=>{
+    const bytes=readFileSync(new URL('../assets/metronome-click.wav',import.meta.url));
     return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
   }};};
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -54,10 +56,10 @@ test('Wait reuses an audible native click, survives repeated restart, and never 
     AppState.mode='wait';AppState.metronome={enabled:true};AppState.tickPosition=960;
     AppState.trainer.results={correct:2,wrong:1};const results=structuredClone(AppState.trainer.results);
     sync(true);sync(false);finishLoad();await wait(30);
-    assert.equal(sources.length,0,'late font load must not start a paused clock');
+    assert.equal(sources.length,0,'late sample load must not start a paused clock');
     sync(true);await wait(30);
     assert.equal(api.metronomeVolume,0);
-    assert.ok(sources[0].buffer.getChannelData(0).some(sample=>Math.abs(sample)>1e-6),'actual bundled Sonivox produces audible click samples');
+    assert.ok(sources[0].buffer.getChannelData(0).some(sample=>Math.abs(sample)>0.2),'bundled click has an audible attack');
     assert.ok(ticks>0);
     AppState.audio.masterPercent=40;applyMasterVolume();
     assert.equal(api.masterVolume,0.4);assert.ok(Math.abs(gains.at(-1).gain.value-0.3)<1e-9);
@@ -67,7 +69,7 @@ test('Wait reuses an audible native click, survives repeated restart, and never 
       sync(false);const before=ticks;await wait(25);assert.equal(ticks,before);
       sync(true);await wait(30);assert.ok(ticks>before,`restart ${i} produces a beat`);
     }
-    assert.equal(loads,1,'click is generated once, without restart fetches');
+    assert.equal(loads,1,'decoded click is reused across restarts');
     AppState.tickPosition=0;const before=sources.length;sync(true);assert.equal(sources.length,before,'cursor updates do not restart the clock');
     sync(true,90,0);await wait(30);assert.ok(ticks>0,'muted audio retains beat events');
     setMetronomeVolume(0.4,{wait:false,enabled:true,running:true});
