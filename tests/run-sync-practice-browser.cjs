@@ -60,6 +60,9 @@ function recording() {
       assert(await page.locator('.fretboard-marker-target[data-state="correct"]').count()>0,'fretboard correct feedback');
       await page.locator('#play-pause-button').click();
       await page.waitForFunction(()=>!syncState.isPlaying);
+      await page.waitForTimeout(180);
+      assert(await page.evaluate(()=>syncState.trainer.results.correct>0),'Pause retains earned grades');
+      assert(await page.locator('.notation-feedback-overlay .target-notehead[data-state="correct"]').count()>0,'Pause retains staff feedback');
     };
     await restored();await grade();
     // Empty editor opens loading options; an attached recording reopens directly.

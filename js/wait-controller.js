@@ -51,7 +51,7 @@ export class WaitController {
       this.manualPaused=false;
       this.phase=this.pausedFrom==='seeking' ? (this.desiredTick===null?'waiting':'seeking') : this.pausedFrom;
       if(this.phase==='settling'){this.publish();return true;}
-      this.beginGate(this.index,true);return true;
+      this.beginGate(this.index,this.transport.countInOnPlay?.() ?? true);return true;
     }
     this.advance(this.now());this.pausedAt=this.now();
     this.session.held.clear();
@@ -68,7 +68,7 @@ export class WaitController {
     this.index=this.events.findIndex(e=>e.startTick>=tick-1);
     if(this.index<0) {this.index=0;this.position=0;tick=0;}
     this.session.skipBefore(this.index);
-    this.beginGate(this.index,true);
+    this.beginGate(this.index,this.transport.countInOnPlay?.() ?? true);
   }
   beginGate(index,countIn=false) {
     if(!countIn || !this.transport.countIn){this.gate(index);return;}

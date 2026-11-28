@@ -7,7 +7,7 @@
 // Owns: all alphaTab integration (loading, rendering, playback, events)
 // Do NOT: put trainer logic here
 
-import {fullRecordingPractice,recordingRegion,recordingScoreRange} from './media-score-range.js';
+import {fullRecordingPractice,recordingScoreRange} from './media-score-range.js';
 import {fingerprint} from './library-store.js';
 import {TRACK_VIEW_MODES,selectedScoreTracks,validTrackIds,restoreTrackVisibility,saveTrackVisibility,rememberTrackNames} from './track-visibility.js';
 import {scoreColors} from './appearance.js';
@@ -122,11 +122,6 @@ function nativeMediaHandler(handler) {
     return Reflect.get(target,key,target);
   }});
 }
-function fullRecordingRegion() {
-  if(mediaTimingPlan && AppState.media.preview && !AppState.media.returning)
-    return planPositionAtTime(mediaTimingPlan,mediaHandler?.currentTime??0).kind;
-  return fullRecordingPractice(AppState)?recordingRegion(mediaPoints,AppState.playbackTimeline,mediaHandler?.currentTime):'music';
-}
 function finishMediaScore() {
   if(!mediaScoreFinished && AppState.isPlaying) {
     mediaScoreFinished=true;
@@ -135,8 +130,7 @@ function finishMediaScore() {
 }
 // Native Pause snaps to a score beat, which can belong to another take.
 // Preserve the recording clock through both immediate and delayed native seeks.
-function pauseAtRecordingTime() {
-  const time=mediaHandler.currentTime;
+function pauseAtRecordingTime(time=mediaHandler.currentTime) {
   mediaPausePosition=time;
   beginManualPause();alphaTabApi.pause();
   mediaHandler.seekTo(time);
@@ -348,7 +342,7 @@ export function applyMediaSyncPoints(points,{preservePlayback=false}={}) {
   if(!AppState.media.preview)return;
   if(mediaTimingPlan)throw new Error('Explanation timing cannot be replaced with ordinary sync points. Load a new recording or import a revised lesson.');
   const resume=preservePlayback && AppState.isPlaying;
-  if(!preservePlayback)alphaTabApi.pause();
+  if(!preservePlayback){cancelCountIn();alphaTabApi.pause();}
   mediaPoints=validatePoints(points,AppState.playbackTimeline,mediaHandler.backingTrackDuration);
   mediaScoreFinished=false;
   AppState.media.points=mediaPoints;
@@ -359,7 +353,7 @@ export function applyMediaSyncPoints(points,{preservePlayback=false}={}) {
 export function applyMediaTimingPlan(plan) {
   if(!AppState.media.preview || AppState.media.returning)throw new Error('Select the recording first.');
   validateTimingPlanDuration(plan,mediaHandler.backingTrackDuration);
-  alphaTabApi.pause();mediaHandler.pause();
+  cancelCountIn();alphaTabApi.pause();mediaHandler.pause();
   mediaPausePosition=mediaHandler.currentTime;
   mediaTimingPlan=plan;mediaPoints=[];mediaScoreFinished=false;
   AppState.media.timingPlan=plan;AppState.media.points=[];
@@ -374,21 +368,25 @@ export function endMediaPlayback() {
   mediaPausePosition=null;
   explicitPlanSeek=null;mediaPlanTransitionTick=null;
   if(!AppState.media.preview || AppState.media.returning)return;
+  cancelCountIn();
   cursorRevealTick=null;cursorRevealGeneration++;alphaTabApi.pause();mediaHandler?.pause();
   AppState.media.returning=true;AppState.playerReady=false;
   AppState.score.applyFlatSyncPoints(mediaSnapshot.points);
   alphaTabApi.settings.player.playerMode=window.alphaTab.PlayerMode.EnabledSynthesizer;
   alphaTabApi.updateSettings();
 }
-export function toggleMediaPlayback() {
+export function toggleMediaPlayback({practicePlay=false}={}) {
   if(!AppState.media.preview || AppState.media.returning || !AppState.playerReady)return false;
   if(AppState.mode==='wait' && !AppState.media.editing)return false;
-  const outside=fullRecordingRegion()!=='music';
-  if(AppState.isPlaying && (mediaTimingPlan || outside)){pauseAtRecordingTime();return true;}
-  if(!AppState.isPlaying)mediaPausePosition=mediaTimingPlan?mediaHandler.currentTime:null;
-  if(outside){cancelCountIn();applyMasterVolume();alphaTabApi.play();return true;}
+  if(AppState.countInActive){cancelCountIn();return true;}
+  if(AppState.isPlaying){pauseAtRecordingTime();return true;}
+  mediaPausePosition=mediaHandler.currentTime;
   applyMasterVolume();
-  alphaTabApi.playPause();return true;
+  if(practicePlay && !AppState.media.editing && AppState.countInOnPlay) {
+    const tick=mediaTimingPlan?planCursor(mediaPausePosition).tick:tickAtMediaTime(mediaPoints,AppState.playbackTimeline,mediaPausePosition);
+    startCountIn(tick,ok=>{if(ok)alphaTabApi.play();});
+  } else alphaTabApi.play();
+  return true;
 }
 export function pauseMediaPlayback({ended=false}={}) {
   // A provider can end between samples, including when music ends with the file.
@@ -396,11 +394,42 @@ export function pauseMediaPlayback({ended=false}={}) {
     const range=mediaTimingPlan?{end:mediaTimingPlan.visits.at(-1).endMs}:recordingScoreRange(mediaPoints,AppState.playbackTimeline);
     if(range && mediaHandler.currentTime>=range.end-1)finishMediaScore();
   }
-  if(AppState.isPlaying && (mediaTimingPlan || fullRecordingRegion()!=='music'))pauseAtRecordingTime();
-  else if(AppState.media.preview || AppState.media.editing)alphaTabApi?.pause();
+  // A provider's pause notification also follows our own Pause. A second
+  // native pause can issue another beat seek after the first acknowledgement.
+  if(AppState.isPlaying && AppState.media.preview)pauseAtRecordingTime();
+  else if(AppState.media.editing)alphaTabApi?.pause();
+}
+// Only forward playback across a recorded boundary starts a passage count.
+function countInAtPassageStart(timeMs) {
+  const previous=AppState.media.clock;
+  if(!previous || timeMs<=previous.timeMs)return false;
+  let start,tick;
+  if(mediaTimingPlan) {
+    const position=planPositionAtTime(mediaTimingPlan,timeMs);
+    if(position.kind!=='music')return false;
+    start=position.visit.startMs;
+    tick=position.visit.startTick;
+    if(previous.timeMs>=start || planPositionAtTime(mediaTimingPlan,start-0.001).kind==='music')return false;
+  } else {
+    if(!fullRecordingPractice(AppState))return false;
+    start=recordingScoreRange(mediaPoints,AppState.playbackTimeline)?.start;
+    if(start==null || timeMs<start || previous.timeMs>=start)return false;
+    tick=0;
+  }
+  // Providers can round a paused playhead just below its requested downbeat.
+  if(!previous.playing && start-previous.timeMs<1)return false;
+  const range=AppState.practiceLoop.range;
+  if(range && (tick<range.startTick || tick>=range.endTick))return false;
+  pauseAtRecordingTime(start);
+  seekMediaTime(start,{planTransition:true,nativeSeek:true});
+  mediaPausePosition=start;
+  startCountIn(tick,ok=>{if(ok)alphaTabApi.play();});
+  return true;
 }
 export function updateMediaPosition(timeMs,playing=mediaHandler?.playing ?? AppState.isPlaying) {
   if(AppState.media.preview && !AppState.media.returning && Number.isFinite(timeMs)) {
+    if(playing && AppState.isPlaying && AppState.countInAfterBreak &&
+      AppState.mode==='realtime' && !AppState.media.editing && countInAtPassageStart(timeMs))return;
     AppState.media.clock={timeMs,at:performance.now(),playing:Boolean(playing)};
     // Paused exploration must never drive native completion or grading.
     if(playing && (AppState.mode!=='wait' || AppState.media.editing)) {
@@ -423,6 +452,7 @@ export function updateMediaPosition(timeMs,playing=mediaHandler?.playing ?? AppS
       // native cursor inside the score (with a margin for native tick rounding)
       // so it cannot stop the recording.
       const full=fullRecordingPractice(AppState);
+      mediaPausePosition=null;
       const range=full?recordingScoreRange(mediaPoints,AppState.playbackTimeline):null;
       if(full && range && timeMs<range.end)mediaScoreFinished=false;
       if(full && range && timeMs>=range.end)finishMediaScore();
@@ -432,8 +462,11 @@ export function updateMediaPosition(timeMs,playing=mediaHandler?.playing ?? AppS
     }
   }
 }
-export function seekMediaTime(timeMs,{planTransition=false,nativeSeek=false}={}) {
+export function seekMediaTime(timeMs,{planTransition=false,nativeSeek=false,skipToMusic=false}={}) {
   if(!AppState.media.preview || AppState.media.returning || !Number.isFinite(timeMs))return false;
+  if(AppState.countInActive && !nativeSeek)cancelCountIn();
+  if(skipToMusic && AppState.isPlaying && AppState.countInAfterBreak && AppState.mode==='realtime' &&
+    !AppState.media.editing && countInAtPassageStart(timeMs))return true;
   const previousMediaTime=mediaHandler.currentTime;
   mediaPausePosition=null;
   // Preserve running Realtime practice as well as sync preview; Wait remains silent.
@@ -1516,7 +1549,7 @@ export function printScore() {
 }
 
 export function play() {
-  if(AppState.media.preview)return toggleMediaPlayback();
+  if(AppState.media.preview)return toggleMediaPlayback({practicePlay:true});
   if (!alphaTabApi || !AppState.playerReady) return false;
   if(AppState.media.editing){alphaTabApi.playPause();return true;}
   if(AppState.countInActive){cancelCountIn();return true;}
@@ -1524,7 +1557,8 @@ export function play() {
   const tick=alphaTabApi.tickPosition ?? AppState.tickPosition;
   if (!AppState.isPlaying && range && (tick < range.startTick || tick >= range.endTick)) alphaTabApi.tickPosition=range.startTick;
   if (AppState.isPlaying) {beginManualPause();alphaTabApi.playPause();}
-  else startCountIn(range && (tick<range.startTick || tick>=range.endTick) ? range.startTick : tick,ok=>{if(ok)alphaTabApi.play();});
+  else if(AppState.countInOnPlay)startCountIn(range && (tick<range.startTick || tick>=range.endTick) ? range.startTick : tick,ok=>{if(ok)alphaTabApi.play();});
+  else alphaTabApi.play();
   return true;
 }
 
@@ -1633,6 +1667,17 @@ export function startCountIn(tick,onComplete) {
   setStatus('Count-in…');hostCallbacks.onCountInChanged?.();
   const timing=countInTiming(AppState.playbackTimeline,AppState.score,tick,AppState.playbackSpeed,
     AppState.mode==='wait' ? waitMetronomeState.bpm : null);
+  if(AppState.media.preview && AppState.mode==='realtime') {
+    // Use the local slope inside the upcoming measure. At a shared barline
+    // its preceding visit may end on the other side of an explanation.
+    const timeline=AppState.playbackTimeline;
+    const from=Math.min(Math.max(0,Math.floor(tick)),timeline.endTick-1);
+    const projected=t=>mediaTimingPlan?planTimeAtTick(mediaTimingPlan,t,t===from?'start':'end'):
+      mediaTimeAtTick(mediaPoints,timeline,t);
+    const a=projected(from),b=projected(from+1);
+    const scoreStep=tickToTimeMs(timeline,from+1)-tickToTimeMs(timeline,from);
+    if(a!=null && b>a && scoreStep>0)timing.secondsPerBeat*=(b-a)/scoreStep;
+  }
   (async()=>{
     if(!nativeClickBuffer) {
       if(!waitMetronomeLoading)waitMetronomeLoading=prepareWaitMetronome();
@@ -1692,7 +1737,7 @@ export function applyPracticeLoop(range,{retainMediaPosition=false}={}) {
 }
 
 export function pause() {
-  if(AppState.isPlaying && (mediaTimingPlan || fullRecordingRegion()!=='music')){pauseAtRecordingTime();return true;}
+  if(AppState.isPlaying && AppState.media.preview){pauseAtRecordingTime();return true;}
   if(AppState.countInActive){cancelCountIn();return true;}
   if (!alphaTabApi || !AppState.playerReady || !AppState.isPlaying) return false;
   beginManualPause();

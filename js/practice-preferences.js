@@ -3,10 +3,13 @@ export const PRACTICE_PREFERENCES_KEY = 'gts.practicePreferences';
 export const FEEDBACK_PREFERENCE_KEYS = ['showNotationFeedback', 'showTabCircles', 'showTabMistakes', 'inferPolyMistakes'];
 
 export function readPracticePreferences(storage) {
-  const defaults = {mode: 'realtime', feedback: Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key => [key, true])), waitChord: {mode: 'collect', windowMs: 200}, extraStringTolerance: 'internal', heldNoteTolerance:'two', filterHexSpikes:true, filterScoreRange:false, allowWrittenBendRanges:true};
+  const defaults = {countInOnPlay:true, countInAfterBreak:false, mode: 'realtime', feedback: Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key => [key, true])), waitChord: {mode: 'collect', windowMs: 200}, extraStringTolerance: 'internal', heldNoteTolerance:'two', filterHexSpikes:true, filterScoreRange:false, allowWrittenBendRanges:true};
   try {
     storage ??= globalThis.window?.localStorage;
     const saved = JSON.parse(storage?.getItem(PRACTICE_PREFERENCES_KEY) ?? 'null');
+    for (const key of ['countInOnPlay','countInAfterBreak']) {
+      if (typeof saved?.[key] === 'boolean') defaults[key] = saved[key];
+    }
     if (['realtime', 'wait'].includes(saved?.mode)) defaults.mode = saved.mode;
     if(['off','internal','all'].includes(saved?.extraStringTolerance))defaults.extraStringTolerance=saved.extraStringTolerance;
     else if(typeof saved?.allowMutedStringNoise==='boolean')defaults.extraStringTolerance=saved.allowMutedStringNoise?'all':'off';
@@ -30,6 +33,8 @@ export function savePracticePreferences(state, storage) {
     storage ??= globalThis.window?.localStorage;
     storage?.setItem(PRACTICE_PREFERENCES_KEY, JSON.stringify({
       mode: state.mode,
+      countInOnPlay: state.countInOnPlay !== false,
+      countInAfterBreak: state.countInAfterBreak === true,
       feedback: Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key => [key, state.ui[key]])),
       waitChord: {...state.waitChord},
       extraStringTolerance: ['off','internal','all'].includes(state.extraStringTolerance)?state.extraStringTolerance:'internal',

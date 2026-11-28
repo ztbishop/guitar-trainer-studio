@@ -950,7 +950,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   for(const button of [skipExplanation,playerSkip])button.addEventListener('click',action(()=>{
     const target=recordingSkipTarget();
     if(!target || busy)return;
-    if(AppState.media.preview)host.seekMediaTime(target.ms,{planTransition:Boolean(timingPlan)});
+    if(AppState.media.preview)host.seekMediaTime(target.ms,{planTransition:Boolean(timingPlan),skipToMusic:true});
     else player.seekTo(target.ms);
     sync();
   }));

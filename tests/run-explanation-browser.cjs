@@ -252,9 +252,26 @@ function wav(seconds=12) {
     assert(await page.evaluate(()=>!s.media.editing && !s.isPlaying));
     console.log('PASS recording seeks, intro/interior/consecutive/ending cursor holds, Listen Preview and exact Pause');
 
+    await change('count-in-after-break',true);
+    await page.evaluate(()=>{
+      window.countBars=0;
+      const button=document.querySelector('#play-pause-button');
+      let active=false;
+      new MutationObserver(()=>{
+        if(s.countInActive && !active)countBars++;
+        active=s.countInActive;
+      }).observe(button,{attributes:true,childList:true,subtree:true});
+    });
     await seek(1);await release();await click('play-pause-button');
+    assert(await page.evaluate(()=>s.countInActive && document.querySelector('#media-audio').paused));
     await page.waitForFunction(()=>s.isPlaying && !s.countInActive && !document.querySelector('#media-audio').paused);
     await attack(0);await page.waitForFunction(()=>s.trainer.results.correct===1);
+    assert.equal(await page.evaluate(()=>countBars),1,'one Play count at the passage start');
+    await click('play-pause-button');await page.waitForTimeout(160);
+    assert(await page.evaluate(()=>!s.isPlaying && s.trainer.results.correct===1),'Pause retains the played chord');
+    await change('count-in-on-play',false);
+    await click('play-pause-button');await page.waitForFunction(()=>s.isPlaying);
+    assert.equal(await page.evaluate(()=>countBars),1);
     await release();await page.waitForFunction(()=>document.querySelector('#media-audio').currentTime>3.2);
     assert.equal(await page.evaluate(()=>s.trainer.results.correct),1);
     assert.equal(await page.evaluate(()=>s.trainer.results.missed),0,'future music is not missed during commentary');
@@ -277,6 +294,25 @@ function wav(seconds=12) {
     assert(await page.locator('#media-audio').evaluate(audio=>audio.currentTime>9.1),'ending Pause does not rewind to native score time');
     console.log('PASS first attack after scrub, ungraded commentary, Skip preserving results, omitted visits and continuing ending playback');
 
+    await seek(1);await click('play-pause-button');
+    await page.waitForFunction(()=>s.isPlaying && !document.querySelector('#media-audio').paused);
+    await attack(0);await release();
+    await page.waitForFunction(()=>s.countInActive);
+    assert(await page.evaluate(()=>document.querySelector('#media-audio').paused && Math.abs(document.querySelector('#media-audio').currentTime-5)<0.03));
+    assert.equal(await page.evaluate(()=>s.trainer.results.correct),1,'the automatic count keeps the previous passage');
+    await page.waitForFunction(()=>s.isPlaying && document.querySelector('#media-audio').currentTime>5.15);
+    assert.equal(await page.evaluate(()=>countBars),2,'one count after consecutive explanations');
+    await click('play-pause-button');
+    await seek(4.2);await click('play-pause-button');
+    await page.waitForFunction(()=>s.isPlaying);
+    await click('media-player-skip-explanation');
+    await page.waitForFunction(()=>s.countInActive);
+    await click('play-pause-button');
+    await page.waitForTimeout(2200);
+    assert(await page.evaluate(()=>!s.countInActive && !s.isPlaying && document.querySelector('#media-audio').paused),
+      'Pause cancels the passage count after Skip to music');
+    await change('count-in-after-break',false);
+
     await stop();await change('practice-loop-start',1);await change('practice-loop-end',1);await change('practice-loop-enabled',true);
     await page.evaluate(()=>{window.loopSamples=[];window.loopTimer=setInterval(()=>loopSamples.push({time:document.querySelector('#media-audio').currentTime,playing:s.isPlaying,countIn:s.countInActive}),15);});
     await click('play-pause-button');
@@ -298,6 +334,7 @@ function wav(seconds=12) {
     await seek(0);
     await page.evaluate(()=>{const control=document.querySelector('input[name="practice-mode"][value="wait"]');control.checked=true;control.dispatchEvent(new Event('change'));});
     await click('play-pause-button');
+    assert(await page.evaluate(()=>!s.countInActive && ['waiting','seeking'].includes(s.waitTrainer.phase)),'Wait starts immediately with Play count off');
     await page.waitForFunction(()=>s.waitTrainer.active && s.waitTrainer.phase==='waiting');
     for(const tick of [0,3840,15360]) {
       await page.waitForFunction(tick=>s.waitTrainer.currentEvent?.startTick===tick && ['waiting','seeking'].includes(s.waitTrainer.phase),tick);

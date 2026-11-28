@@ -1,5 +1,17 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Companion score switch and synced practice, November 28, 2026
+
+The companion PDF switches to notation and back from one button beside Scores. Isolated Chrome checked both directions at 320, 390, 800 and 1280 CSS pixels, including keyboard activation. The previous overlay could cover the music.
+
+The previous recording transport reproduced the Realtime Pause report on *The Life of a Fool*. Pausing in measure 17 cleared 72 accumulated misses. The updated transport retained all 72 through Pause and Resume with the same score and original timing. The recording playhead is retained during the native beat seek, and the provider's acknowledgement of Pause no longer issues a second native Pause. The sync-practice browser test also exercises earned correct notes and retained staff color in synth and recording practice.
+
+Practice now remembers count-in on Play or Resume (on by default) and count-in when Realtime music follows a recording break (off by default). The Realtime click follows the local timing and speed. The explanation browser test exercises one count on the downbeat with both options enabled, a resumed partial passage with Play count disabled, two consecutive explanations leading to one count, existing loop counts and Wait progression.
+
+The Node suite passed 992 tests with nine optional fixture skips. The PDF companion, sync practice, full recording, explanation and lesson import browser checks used isolated Chrome profiles. Audible count-in feel and Fishman input remain owner checks.
+
+The supplied original timing for TrueFire lesson 32682 contains three standard anchors. Measure 1 starts at 10.410579 seconds, measure 64 at 147.833399, and the score ends at 149.986548. Standard sync interpolates all 64 measures. An isolated Chrome session received the downloaded GP5 and those anchors through the lesson receiver. A different local video supplied the clock and left-side video layout. At 1440 × 900 and 3840 × 1600 the native cursor stayed visible at sampled measures 15–18, 20, 24, 28 and 32. Both layouts scrolled during playback. The owner's streamed video, monitor settings, physical input and an alternate Auto-sync analysis remain separate checks. [Original lesson timing](https://d2xkd1fof6iiv9.cloudfront.net/soundslice/slices/961/32682_sync.json)
+
 ## Image-only companion PDF beat anchors, November 27, 2026
 
 The reader uses the existing staff raster detector when a page exposes no text. Filled noteheads at stem tips supply an anchor when later heads corroborate it in the first measure of a five-line staff. The original image-only Arirang PDF is the test case. Raster inspection returned candidates in 36 of 40 systems. Chrome verified opening measures 1, 4, 7 and 11, and retained the regular measure box alignment on measure 2. The full Node suite passed. The full measure box still provides highlighting and seeking.

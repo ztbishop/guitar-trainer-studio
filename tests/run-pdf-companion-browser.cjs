@@ -89,11 +89,26 @@ function twoBarMidi() {
     await page.locator('#pdf-map').click();
     assert.equal(await page.locator('#pdf-page').inputValue(), '1');
     assert.ok(await page.locator('#pdf-toolbar').isHidden());
-    await openPdfMenu();
-    await page.locator('#pdf-native').click();
-    assert.ok(await page.locator('#pdf-return').isVisible());
-    await page.locator('#pdf-return').click();
-    assert.ok(await page.locator('#pdf-view').isVisible());
+    const toggle=page.locator('#pdf-toggle');
+    for(const width of [320,390,800,1280]) {
+      await page.setViewportSize({width,height:850});
+      const initial=await toggle.boundingBox();
+      assert.equal(await toggle.textContent(),'Show notation');
+      await toggle.click();
+      assert.ok(await page.locator('#pdf-view').isHidden());
+      assert.equal(await toggle.textContent(),'Show PDF');
+      const final=await toggle.boundingBox(),score=await page.locator('#alphatab-wrapper').boundingBox();
+      assert.ok(final.x===initial.x && final.width===initial.width && Math.abs(final.y-initial.y)<=2,
+        'the same toolbar space switches both ways');
+      assert.ok(final.y+final.height<=score.y && final.x>=0 && final.x+final.width<=width);
+      const clear=await toggle.evaluate(el=>{
+        const box=el.getBoundingClientRect();
+        return [box.left+4,box.right-4].every(x=>document.elementFromPoint(x,box.y+box.height/2)===el);
+      });
+      assert.ok(clear,'both edges of the switch are accessible at width '+width);
+      await toggle.press('Enter');
+      assert.ok(await page.locator('#pdf-view').isVisible());
+    }
     const resetButton=page.locator('#stop-button');
     const waitForResetBox=number=>page.waitForFunction(number=>{
       const box=document.querySelector('#pdf-pages .current'),rect=box?.getBoundingClientRect();

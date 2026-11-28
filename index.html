@@ -24,6 +24,7 @@
     <header id="static-menu" class="app-toolbar">
       <div class="toolbar-side toolbar-left">
         <button id="btn-scores" type="button">🎼 Scores</button>
+        <button id="pdf-toggle" type="button" hidden>Show PDF</button>
       </div>
 
       <div class="toolbar-center">
@@ -77,14 +78,12 @@
           <div id="score-pdf-tools" class="score-action-list" popover>
             <div id="pdf-reading-controls" hidden>
               <span id="pdf-target"></span>
-              <button id="pdf-native" type="button">Show notation</button>
               <button id="pdf-start-marking" type="button">Mark measures</button>
               <button id="pdf-start-order" type="button">Map repeats and endings</button>
               <label id="pdf-pass-label" hidden>Score visit <select id="pdf-pass"></select></label>
             </div>
             <button id="pdf-attach" type="button" disabled>Attach PDF…</button>
             <button id="open-pdf-recording" type="button">PDF + recording…</button>
-            <button id="pdf-show" type="button" hidden>Show PDF</button>
             <button id="pdf-forget" type="button" hidden disabled>Forget markings…</button>
             <button id="score-print" type="button" disabled>Print / Save PDF…</button>
           </div>
@@ -167,6 +166,10 @@
             <label><input type="radio" name="practice-mode" value="realtime" checked /><span><strong>Realtime</strong> — follow the tempo</span></label>
             <label><input type="radio" name="practice-mode" value="wait" /><span><strong>Wait for Me</strong> — advance after correct notes</span></label>
             <p class="field-help pdf-practice-hint">PDF + recording supports realtime play-along. For scoring and Wait mode, open a MIDI, MusicXML or Guitar Pro score.</p>
+          </fieldset>
+          <fieldset class="menu-radio-group practice-mode-options"><legend>Count-in</legend>
+            <label><input id="count-in-on-play" type="checkbox" checked /> On Play or Resume</label>
+            <label><input id="count-in-after-break" type="checkbox" /> When Realtime music starts after a recording break</label>
           </fieldset>
           <div id="practice-wait-controls" class="practice-wait-controls" hidden>
           <fieldset class="menu-radio-group"><legend>Wait chords</legend>
@@ -672,7 +675,6 @@
       <section class="score-stage panel viewer-panel">
         <div class="score-overlay-controls" aria-label="Score view controls">
           <button type="button" id="media-reconnect" hidden>Reconnect recording</button>
-          <button type="button" id="pdf-return" hidden>Show PDF</button>
           <button type="button" id="btn-score-fullscreen" class="score-fullscreen-toggle" aria-label="Enter full screen" title="Enter full screen"><span class="fullscreen-corners" aria-hidden="true"></span></button>
         </div>
 

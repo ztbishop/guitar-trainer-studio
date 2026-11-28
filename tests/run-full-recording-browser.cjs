@@ -59,6 +59,36 @@ function wav() {
       await page.waitForFunction(t=>document.querySelector('#media-audio').currentTime>t+0.15,held);
       await page.locator('#play-pause-button').click();
     }
+    await seek(2);
+    await page.evaluate(()=>{
+      window.clickTimes=[];
+      const start=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(when,...args) {
+        if(s.countInActive && Number.isFinite(when))clickTimes.push(when);
+        return start.call(this,when,...args);
+      };
+    });
+    await page.locator('#play-pause-button').click();
+    await page.waitForFunction(()=>s.isPlaying && document.querySelector('#media-audio').currentTime>3.1 && s.trainer.results.missed>0);
+    assert(await page.evaluate(()=>{
+      const bar=s.score.masterBars[0],timeline=s.playbackTimeline;
+      const spacing=2*timeline.ticksPerQuarter/timeline.endTick*4/bar.timeSignatureDenominator;
+      return clickTimes.length===bar.timeSignatureNumerator &&
+        clickTimes.slice(1).every((time,i)=>Math.abs(time-clickTimes[i]-spacing)<0.001);
+    }),'one bar of audio clicks follows the mapped recording tempo');
+    const earned=await page.evaluate(()=>{
+      const results={...s.trainer.results};
+      document.querySelector('#play-pause-button').click();
+      return results;
+    });
+    await page.waitForTimeout(200);
+    assert.deepEqual(await page.evaluate(()=>s.trainer.results),earned,'mid-measure Pause keeps graded recording history');
+    await page.locator('#play-pause-button').click();
+    await page.waitForFunction(()=>s.isPlaying && document.querySelector('#media-audio').currentTime>3.3);
+    assert(await page.evaluate(n=>s.trainer.results.missed>=n,earned.missed),'Resume keeps graded history');
+    await page.locator('#play-pause-button').click();
+    await page.locator('#new-attempt-here').evaluate(el=>el.click());
+    assert.equal(await page.evaluate(()=>s.trainer.results.missed),0);
     await seek(0.3);
     const before=await page.evaluate(()=>JSON.stringify(s.trainer.results));
     await page.locator('#play-pause-button').click();

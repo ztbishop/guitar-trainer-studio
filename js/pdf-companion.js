@@ -437,11 +437,11 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       native.inert = shown;
       native.classList.toggle('pdf-covered', shown);
     }
-    const showButton = byId('show');
-    const canShow = Boolean(pdf && !shown && !state.media.editing);
-    if (showButton.hidden === canShow) showButton.hidden = !canShow;
-    const returnButton=byId('return');
-    if(returnButton.hidden===canShow)returnButton.hidden=!canShow;
+    const toggle = byId('toggle');
+    const available = Boolean(pdf && !state.media.editing);
+    if (toggle.hidden === available) toggle.hidden = !available;
+    const labelText = shown ? 'Show notation' : 'Show PDF';
+    if (toggle.textContent !== labelText) toggle.textContent = labelText;
     if (!pdf) return;
     const event = trainer?.currentEvent;
     const waiting = state.mode === 'wait';
@@ -640,18 +640,11 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       mark.focus({preventScroll:true});
     };
     byId('start-order').onclick=()=>{closeMenu();setEditing(true);sync();repeatControls.open();};
-    byId('native').onclick=()=>{
+    byId('toggle').onclick=()=>{
       closeMenu();
-      visible=false;
-      sync();
-      byId('return').focus({preventScroll:true});
-    };
-    byId('return').onclick=byId('show').onclick=()=>{
-      closeMenu();
-      visible=true;
+      visible=!visible;
       current=undefined;
       sync();
-      scroll.focus({preventScroll:true});
     };
   }
   attach.onclick = () => file.click();

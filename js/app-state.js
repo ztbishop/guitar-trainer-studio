@@ -22,6 +22,8 @@ export const AppState = {
   extraStringTolerance: 'internal',
   heldNoteTolerance: 'two',
   filterHexSpikes: true,
+  countInOnPlay: true,
+  countInAfterBreak: false,
   filterScoreRange: false,
   allowWrittenBendRanges: true,
   inputMode: 'single-channel',

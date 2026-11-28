@@ -75,6 +75,7 @@ const waitController = new WaitController({
   acquire:acquireWaitTransport,hold:holdWaitAtTick,
   pause:pauseWaitTransport,release:releaseWaitTransport,finish:finishWaitTransport,
   countIn:startCountIn,
+  countInOnPlay:()=>AppState.countInOnPlay,
 }, state => {
   waitUiRevision++;
   AppState.waitTrainer=state;
@@ -344,6 +345,14 @@ function wireTransportButtons() {
 }
 
 function wirePracticeControls() {
+  for(const [id,key] of [['count-in-on-play','countInOnPlay'],['count-in-after-break','countInAfterBreak']]) {
+    const control=document.getElementById(id);
+    control.checked=AppState[key];
+    control.addEventListener('change',()=>{
+      AppState[key]=control.checked;
+      savePracticePreferences(AppState);
+    });
+  }
   briefErrorControls=initBriefErrorControls(settings=>{
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
     Object.assign(AppState.midi,settings);saveActiveMidiSettings();resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
@@ -845,6 +854,8 @@ async function bootstrap() {
   AppState.midi.pitchBendRange=readPitchRange();
   const preferences=readPracticePreferences();
   AppState.mode=preferences.mode;
+  AppState.countInOnPlay=preferences.countInOnPlay;
+  AppState.countInAfterBreak=preferences.countInAfterBreak;
   Object.assign(AppState.ui,preferences.feedback);
   AppState.waitChord=preferences.waitChord;
   AppState.extraStringTolerance=preferences.extraStringTolerance;

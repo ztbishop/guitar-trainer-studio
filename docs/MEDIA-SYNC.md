@@ -1,5 +1,7 @@
 # Media & Sync
 
+In graded Realtime practice, **Practice → Count-in → On Play or Resume** gives a bar of clicks at the recording's mapped tempo. **When Realtime music starts after a recording break** adds a count when playback reaches music after an intro or between mapped passages. The recording waits at the downbeat. Turn this second option on for lessons where you want time to get your hands back in position.
+
 After Auto-sync has applied the timing, open **Edit sync** and choose **Fill gaps with standard sync points** if the piece plays continuously in score order. This opens the standard editor with the matched downbeats, repeat passes and within-measure timing points. Missing bars share the available time between anchors. Where the end of a bar and the following downbeat had different times, the downbeat sets the shared bar line. If the opening or ending was missed, the editor estimates its boundary from the nearest matched measure and the score’s tempo changes, within the length of the recording. The message below the toolbar tells you which end to check. You can move the Start or End point after listening.
 
 If matches on either side of missing measures meet at the same recording time, the editor keeps the later downbeat and interpolates from the preceding distinct point. The notice identifies the gap so you can listen and add a point if needed.

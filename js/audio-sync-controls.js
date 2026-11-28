@@ -108,7 +108,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
   });
   const mode=document.createElement('label'),continuous=document.createElement('input');
   continuous.type='checkbox';continuous.id='media-continuous-music';
-  mode.title='Follow one performance through tempo changes and holds. Leave unchecked for lessons with explanations or separate takes.';
+  mode.title='Search one uninterrupted performance for matching measures. To estimate any remaining bars, choose Fill gaps with standard sync points after applying the timing.';
   continuous.setAttribute('aria-label','Continuous music');
   mode.append(continuous,'Continuous');
   const autoControls=document.createElement('div');

@@ -2,6 +2,10 @@
 
 Guitar grading, PDF companions, MIDI import, Auto-sync and library recovery are implemented. The current milestone is normal practice with the released features. Physical Fishman response and personal take preferences are optional owner checks. Recording comparisons, browser recovery and fixture coverage can be tested by the project maintainer. The remaining timing ideas below are accuracy research.
 
+- [x] Put the companion PDF switch beside Scores, retain Realtime results on recording Pause, and add independent Play and recording-break count-in choices.
+- [ ] Listen through a synced break with the usual guitar and browser. Check the count tempo and first scored attack on Resume. Wait continues to skip explanations.
+- [x] Check *The Life of a Fool* across measure 16 with the supplied original timing and downloaded score at desktop and ultrawide widths. See the November 28 development notes.
+
 - [x] Find a first-note PDF guide anchor on image-only system openings with recognizable noteheads.
 - [x] Keep Media Sync open when Auto-sync completes.
 - [x] Save recording references for standalone PDF entries and remove their legacy media copies.

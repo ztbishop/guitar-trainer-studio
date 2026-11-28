@@ -8,6 +8,8 @@ Run `node tests/run-track-sounds-browser.cjs` against the installed candidate. T
 
 Check `planCursor` when the recording enters an unmapped span between reviewed measures. Retain the previous passage position until the next synced measure. The local reviewed-passages regression in `tests/draft-timing.test.js` covers both sides of the gap.
 
+Run the full-recording, sync-practice and explanation Chrome regressions for external playback. Check native Pause with graded music in progress and a delayed provider pause event, Play at a passage boundary, and automatic count-in after consecutive explanations. Grades and recording time must survive Pause. A single count must hold the provider at the mapped downbeat and then resume.
+
 Qualify pause and resume after skipping into a later recorded take of the same written bar. Native Pause can issue an asynchronous seek to an earlier beat. The adapter retains recording time and the audio sync browser regression checks the second take.
 
 The display-only score overlay also supports auditioning a proposed take while ordinary recording timing is selected. Verify the chosen occurrence, hidden native cursor and bounded stop with the audio sync browser regression.

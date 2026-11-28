@@ -242,6 +242,8 @@
 .menu-action-row .field-help { flex: 1 1 220px; }
 .menu-help-list { padding-left: 22px; line-height: 1.6; }
 .practice-setup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#pdf-toggle { width: 9.25em; white-space: nowrap; }
+#pdf-toggle[hidden] { display: none; }
 .practice-setup > .form-grid { grid-column: 1 / -1; margin: 0; }
 .practice-setup > .practice-mode-options { grid-column: 1 / -1; }
 .practice-wait-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; grid-column: 1 / -1; }
