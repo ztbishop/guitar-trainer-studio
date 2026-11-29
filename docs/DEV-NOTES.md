@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Large local videos in ranged Auto-sync, November 29, 2026
+
+The initial range implementation checked the size of the entire file before decoding. A range search on a large local file now reads the selected audio packets, resamples short blocks, and uses the library's chunked file identification. Smaller files and direct-link analysis keep their existing decoder.
+
+An isolated Chrome session opened the 356,573,195-byte *All of Me* MP4 (16:20) with its matching GP score. The playhead marked 0:01–1:01. Auto-sync selected 29 measure visits spanning 1.00–51.79 seconds. The test rejected any attempt to read the whole video into one array. This verifies the reported file and range. The detected musical timing has not been checked by ear. The Node suite passed 993 tests with nine optional fixture skips.
+
+The repeatable Chrome regression uses a padded 340 MiB WAV with known notes. It checks the whole-file message, selects the correct take by its original timestamps and compares the decoded waveform to the original samples across an eight-second render boundary.
+
 ## Optional recording range for Auto-sync, November 28, 2026
 
 Media Sync accepts a start mark, an end mark, or both from the current recording playhead. The analyzer searches inside the marks and timestamps its matches on the full recording. Changing the marks clears the current search suggestions. The existing alignment stays available until a new result is applied.

@@ -1,5 +1,7 @@
 # Guitar Trainer Studio architecture
 
+For a local file above 256 MiB, a range search opens the primary audio track with Mediabunny's seekable Blob reader. Eight-second offline audio renders place decoded packets at their original times, resample to the matcher rate and preserve channel separation for energy selection. The analysis identifier uses the library's block-based recording fingerprint across the entire file, cached for the selected File. Smaller recordings retain their existing raw SHA-256 identifier. Standard pin refinement uses the same bounded reader for large files.
+
 Audio suggestions can limit matching to a playhead-defined range scoped to the loaded score and recording. The decoder chooses a channel using energy inside that range. The worker receives only the selected samples, with leading silence up to one analysis frame to align the feature grid. The controller translates takes and interior recording anchors back to the original recording clock for preview, refinement, draft review and saved timing. The source fingerprint covers the entire file. A ranged feature set belongs to that search result. Full-recording refinement acquires full features separately.
 
 The companion PDF and native score share one view button in the top toolbar. The PDF controller owns its visibility and label. Switching views keeps the loaded score, open marking work, playback clock and practice session.

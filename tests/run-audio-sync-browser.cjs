@@ -3,6 +3,59 @@ const {chromium} = require(process.env.GTS_PLAYWRIGHT_MODULE || 'playwright');
 const {createAppServer} = require('../local-web-server.cjs');
 const alphaTab = require('../assets/vendor/alphatab/alphaTab.js');
 
+async function checkLargeRecording(page,score,wav) {
+  await page.reload();
+  await page.locator('#score-file-input').setInputFiles({name:'excerpt.gp',mimeType:'application/octet-stream',buffer:score});
+  await page.waitForFunction(()=>document.querySelector('#media-status').textContent.includes('Score ready'));
+  await page.evaluate(base64=>{
+    // Valid RIFF metadata padding increases the file size without extending the audio.
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+    const block=new Blob([new Uint8Array(1024*1024)]),blocks=Array(340).fill(block);
+    const padding=new Uint8Array(8);padding.set([74,85,78,75]);
+    new DataView(padding.buffer).setUint32(4,block.size*blocks.length,true);
+    new DataView(bytes.buffer).setUint32(4,bytes.length+block.size*blocks.length,true);
+    const transfer=new DataTransfer();
+    transfer.items.add(new File([bytes,padding,...blocks],'large-lesson.wav',{type:'audio/wav'}));
+    const original=Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer=function(){
+      if(this.size>256*1024*1024)throw Error('Attempted to read the entire large file');
+      return original.call(this);
+    };
+    const picker=document.querySelector('#media-file');
+    picker.files=transfer.files;picker.dispatchEvent(new Event('change'));
+  },wav.toString('base64'));
+  await page.waitForFunction(()=>!document.querySelector('#media-listen').disabled);
+  await page.locator('#media-show-editor').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change'));});
+  await page.locator('#media-auto-sync').click();
+  await page.getByText(/For a local recording over 256 MiB/).waitFor();
+  const range=page.locator('#media-search-range');
+  await range.locator('summary').click();
+  for(const [edge,time] of [['start',11.51],['end',16.55]]){
+    await page.locator('#media-seek').evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input'));},time);
+    await page.waitForFunction(t=>Math.abs(document.querySelector('#media-audio').currentTime-t)<0.02,time);
+    await range.getByText('Set '+edge+' from playhead').click();
+  }
+  await page.locator('#media-auto-sync').click();
+  await page.waitForFunction(()=>document.querySelector('#media-draft-json').value);
+  const visits=JSON.parse(await page.locator('#media-draft-json').inputValue()).candidatePlan.musicalVisits;
+  assert(visits.length>=2 && visits.every(v=>v.startSeconds>=11.51 && v.endSeconds<=16.55));
+  assert(Math.abs(visits[0].startSeconds-12)<0.2 && Math.abs(visits.at(-1).endSeconds-16)<0.2);
+  const error=await page.evaluate(async length=>{
+    const file=document.querySelector('#media-file').files[0];
+    const pcm=new Int16Array(await file.slice(44,length).arrayBuffer());
+    const {readLargeRecordingRange}=await import('/js/large-recording-range.js');
+    const {samples,frameOffset}=await readLargeRecordingRange(file,{start:1.017,end:16.18},new AbortController().signal);
+    let total=0;
+    for(let i=0;i<samples.length;i++){
+      const at=i+frameOffset*441;
+      const expected=at<Math.ceil(1.017*11025)?0:pcm[at]/32768;
+      total+=(samples[i]-expected)**2;
+    }
+    return Math.sqrt(total/samples.length);
+  },wav.length);
+  assert(error<0.003,'bounded decoding preserves the waveform across consecutive render blocks: '+error);
+}
+
 async function run() {
   const {sampleRate,lessonSamples} = await import('./audio-sync-fixture.js');
   const pcm = lessonSamples(), wav = Buffer.alloc(44+2*pcm.length);
@@ -331,6 +384,7 @@ async function run() {
     assert.equal(placed[0].startSeconds,17); assert.equal(placed[1].endSeconds,23.5);
     assert(Math.abs(placed[1].startSeconds-21.5)<0.15);
     assert.equal(placed[0].endSeconds,placed[1].startSeconds);
+    await checkLargeRecording(page,gp,wav);
     assert.deepEqual(errors,[]);
     console.log('Chrome passed local and direct-link audio, bounded take searches, silent ranges, source changes, cancel/retry, written repeats, undo, unscored gaps and pinned passage refinement.');
   } finally {

@@ -10,10 +10,11 @@ export async function fingerprint(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 // Hash every byte in fixed-size blocks so a long video never needs to fit in RAM.
-export async function recordingContentId(file) {
+export async function recordingContentId(file,signal) {
   const blockSize=4*1024*1024;
   const digests=new Uint8Array(32*Math.ceil(file.size/blockSize));
   for(let start=0;start<file.size;start+=blockSize){
+    signal?.throwIfAborted();
     const bytes=await file.slice(start,start+blockSize).arrayBuffer();
     digests.set(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),32*(start/blockSize));
   }

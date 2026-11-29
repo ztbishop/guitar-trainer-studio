@@ -9,7 +9,7 @@ export async function comparisonAvailable(){
   }catch{return false;}
 }
 
-export async function comparePassage(snapshot,edges,start,end,getSamples,signal){
+export async function comparePassage(snapshot,edges,start,end,getSamples,signal,sampleOffset=0){
   const from=edges[0],to=edges.at(-1);
   if(end-start>120 || to-from>120 || ((end-start)*50+2)*((to-from)*50+2)>6000000)
     throw Error('Choose closer pins for the experimental comparison.');
@@ -24,9 +24,9 @@ export async function comparePassage(snapshot,edges,start,end,getSamples,signal)
   }
   const samples=await getSamples();
   signal.throwIfAborted();
-  const low=Math.max(0,Math.floor((start-2)*sampleRate));
-  const clip=samples.subarray(low,Math.min(samples.length,Math.ceil((end+2)*sampleRate)));
-  const origin=low/sampleRate;
+  const low=Math.max(0,Math.floor((start-2)*sampleRate)-sampleOffset);
+  const clip=samples.subarray(low,Math.ceil((end+2)*sampleRate)-sampleOffset);
+  const origin=(sampleOffset+low)/sampleRate;
   const header=new TextEncoder().encode(JSON.stringify({edges:edges.map(e=>e-from),notes,start:start-origin,end:end-origin}));
   const size=new DataView(new ArrayBuffer(4));size.setUint32(0,header.length,true);
   const body=new Blob([size,header,clip],{type:'application/octet-stream'});

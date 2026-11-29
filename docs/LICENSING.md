@@ -110,6 +110,8 @@ MIDI import uses LibreScore’s webmscore 0.21.0, which incorporates MuseScore. 
 
 The PDF timing comparison and its measure-spacing recommendations are original Guitar Trainer Studio code covered by the application license.
 
+Large local recording searches use Mediabunny 1.66.5 to read the selected audio track. The unmodified browser module carries the Mozilla Public License 2.0. [License and corresponding source](../assets/vendor/mediabunny/SOURCE.md)
+
 ## Fonts, sounds, guide renderer and demos
 
 | Component | Applicable license and notices |

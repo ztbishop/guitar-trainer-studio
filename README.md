@@ -294,6 +294,8 @@ Choose **Auto-sync** in Media Sync for a one-click editable alignment. In **More
 
 To sync one take from a longer recording, open **Auto-sync range** in Media Sync. Seek just before the take and choose **Set start from playhead**. Seek just past the ending and choose **Set end from playhead**, then run **Auto-sync**. The trainer finds the musical boundaries inside your marks and keeps the original video times. **Clear range** restores the full-recording search.
 
+For a local video over 256 MiB, set a range before running Auto-sync. The trainer decodes the selected audio, so a one-minute excerpt can use the original video file.
+
 For one uninterrupted performance, check **Continuous** before running Auto-sync to search for more matching measures. Measures the search cannot place may still be blank. In **Edit sync**, **Fill gaps with standard sync points** lets the score follow the recording between known points. Check the message below the toolbar for an estimated opening or ending, or a gap where two matches share a recording time. For a lesson with spoken breaks, keep **Continuous** unchecked and use **Edit timed measures** to adjust individual passages.
 
 To tighten part of a standard alignment, choose **Refine between points** beside **Undo** and **Redo**. Click two blue markers whose timing you trust, with at least one point between them. Listen through the passage afterward. **Undo** restores the original points in one step. **Save profile** keeps the alignment for another session.

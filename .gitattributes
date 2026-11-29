@@ -19,3 +19,5 @@ docs/licenses/alphatab-1.9.0/*.patch text eol=lf -whitespace
 # Preserve the published PDF renderer, fonts, codecs and MIDI converter bytes.
 assets/vendor/pdfjs/** -text -whitespace
 assets/vendor/webmscore/** -text -whitespace
+assets/vendor/mediabunny/mediabunny.min.mjs -text -whitespace
+assets/vendor/mediabunny/LICENSE -text -whitespace
