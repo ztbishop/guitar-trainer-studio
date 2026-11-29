@@ -213,6 +213,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   let generation=0,scoreBytes=null,busy=false,pendingDelete=null,playhead=null,dirty=false;
   let waveformHint='Waveform unavailable';
   let zoom=1,waveformBusy=false,waveformGeneration=0,dragging=false,lastTimelineInteraction=0,buffering=false;
+  let waveformController=null;
   let cancelDrag=null;
   let seekGeneration=0;
   let layout='left',share=35,showPlayer=true,showEditor=false,wideTimeline=false;
@@ -327,7 +328,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     const ready=Boolean(player && player.backingTrackDuration>0 && (timingPlan || points.length>=2) && AppState.playbackTimeline && !busy && !dragging && !AppState.media.returning && (!AppState.media.preview || AppState.playerReady));
     refineButton.hidden=Boolean(timingPlan || draftTiming || !player || source?.kind==='youtube');
     refineHint.hidden=refineButton.hidden;
-    refineButton.disabled=!ready || points.length<3 || player.backingTrackDuration>45*60*1000;
+    refineButton.disabled=!ready || points.length<3;
     const eligible=showEditor && !refineButton.hidden && points.length>=3;
     if(eligible!==comparisonEditorOpen){
       comparisonEditorOpen=eligible;
@@ -455,6 +456,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     resetMovement();
     get('point-time').value='0.000';renderTarget(0);seekGeneration++;
     get('sync-json').value='';get('paste-status').textContent='';get('paste-sync').open=false;
+    waveformController?.abort();waveformController=null;
     waveformGeneration++;waveformBusy=false;waveformHint='Waveform unavailable';
     if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=null;
     get('youtube').replaceChildren();get('youtube').hidden=true;get('video').hidden=false;
@@ -783,13 +785,12 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }
   async function buildWaveform() {
     if(!localFile || waveformBusy)return;
-    if(player.backingTrackDuration>15*60*1000 || localFile.size>80*1024*1024) {
-      waveformHint='Waveform skipped for this large recording';renderWaveform();return;
-    }
     const token=generation,waveToken=++waveformGeneration,file=localFile;
+    waveformController=new AbortController();
     waveformBusy=true;sync();renderWaveform();
     try {
-      const result=await waveformPeaks(file,Math.min(900000,Math.max(1800,Math.ceil(player.backingTrackDuration))));
+      const durationMs=player.backingTrackDuration;
+      const result=await waveformPeaks(file,Math.min(900000,Math.max(1800,Math.ceil(durationMs))),durationMs/1000,waveformController.signal);
       if(token===generation && waveToken===waveformGeneration){peaks=result;renderPoints();}
     } catch(error) {if(token===generation && waveToken===waveformGeneration)waveformHint='Waveform unavailable · Retry in Load / options';}
     finally {if(token===generation && waveToken===waveformGeneration){waveformBusy=false;sync();renderWaveform();}}

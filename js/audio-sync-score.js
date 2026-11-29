@@ -178,7 +178,7 @@ export async function suggestionDraft({measures,matches,choices,trackId,scoreSha
   const matchingEvidence = {method:'audio-passage-search-v2',trackId};
   if (gapSearch && musicalVisits.some((v,i)=>i>0 && v.originalVisit>musicalVisits[i-1].originalVisit+1)) {
     const {gapReviewChoices} = await import('./audio-sync-partial-gaps.js');
-    const suggestions = gapReviewChoices(gapSearch.score,gapSearch.features,matches,musicalVisits);
+    const suggestions = gapReviewChoices(gapSearch.score,gapSearch.features,matches,musicalVisits,gapSearch.featureOffset);
     if (suggestions.length) matchingEvidence.gapSuggestions = suggestions;
   }
   return validateDraft({format:DRAFT_FORMAT,version:1,scoreSha256,recordingId,originalPlaybackOrder,

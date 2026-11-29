@@ -8,10 +8,10 @@ export const INTERVAL_TIMING_VERSION=1;
 export const REVIEWED_PASSAGES_FORMAT='reviewed-musical-passages';
 // A reviewed recording can score a known attack even when the full written hold cannot be timed.
 export class CrossingSustainError extends Error {}
-const MAX_VISITS=4096,MAX_EXPLANATIONS=4096,MAX_ANCHORS=16384,MAX_SECONDS=86400;
+const MAX_VISITS=4096,MAX_EXPLANATIONS=4096,MAX_ANCHORS=16384;
 const fail=message=>{throw new Error('Explanation timing: '+message);};
 const integer=value=>Number.isSafeInteger(value)&&value>0&&value<=MAX_VISITS;
-const seconds=value=>Number.isFinite(value)&&value>=0&&value<=MAX_SECONDS;
+const seconds=value=>Number.isFinite(value)&&value>=0&&value*1000<=Number.MAX_SAFE_INTEGER;
 const id=value=>typeof value==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(value)&&!/^(?:https?|file|data|javascript):/i.test(value);
 function object(value,keys,label) {
   if(!value || typeof value!=='object' || Array.isArray(value) ||

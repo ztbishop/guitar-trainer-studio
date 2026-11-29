@@ -24,11 +24,7 @@ export function restoreRecordingTimes(analysis,frameOffset,start,end) {
     analysis.matches[i]=shifted.filter(take=>take.end>take.start);
     analysis.choices[i]=analysis.matches[i].indexOf(shifted[analysis.choices[i]]);
   }
-  if(frameOffset){
-    const features=new Float32Array(frameOffset*12+analysis.features.length);
-    features.set(analysis.features,frameOffset*12);
-    analysis.features=features;
-  }
+  analysis.featureOffset=frameOffset;
 }
 // Recording bounds belong to one continuous take, including its written passes.
 export function createPassageRange(measures, duration, playhead, selectedTake, refine, notation) {

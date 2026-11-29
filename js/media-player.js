@@ -131,8 +131,11 @@ export async function youtubeMediaPlayer(container,videoId,{onState=()=>{},onErr
 
 // Waveforms are optional and never stored in profiles. The editor requests a
 // detailed envelope, then draws only visible columns at the current zoom.
-export async function waveformPeaks(file,bins=1800) {
-  if(file.size>80*1024*1024)throw new Error('This recording exceeds 80 MB. Use the time/marker editor; waveform generation is optional.');
+export async function waveformPeaks(file,bins=1800,duration,signal=new AbortController().signal) {
+  if(file.size>80*1024*1024 || duration>15*60){
+    const {readWaveformPeaks}=await import('./large-recording-range.js');
+    return readWaveformPeaks(file,bins,duration,signal);
+  }
   const context=new AudioContext();
   try {
     const audio=await context.decodeAudioData(await file.arrayBuffer());

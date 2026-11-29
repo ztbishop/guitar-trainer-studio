@@ -2,6 +2,7 @@
 
 Guitar grading, PDF companions, MIDI import, Auto-sync and library recovery are implemented. The current milestone is normal practice with the released features. Physical Fishman response and personal take preferences are optional owner checks. Recording comparisons, browser recovery and fixture coverage can be tested by the project maintainer. The remaining timing ideas below are accuracy research.
 
+- [x] Remove the Trainer’s recording size and duration cutoffs from whole-file and ranged Auto-sync, local waveforms, PDF timing comparisons and saved recording times.
 - [x] Decode only the selected audio in large local recordings. Checked 0:01–1:01 of the 340 MiB *All of Me* video with the matching score.
 - [x] Limit Auto-sync to a recording range set from the playhead while retaining full-video times for the detected music.
 - [x] Put the companion PDF switch beside Scores, retain Realtime results on recording Pause, and add independent Play and recording-break count-in choices.

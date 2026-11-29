@@ -27,7 +27,10 @@ async function checkLargeRecording(page,score,wav) {
   await page.waitForFunction(()=>!document.querySelector('#media-listen').disabled);
   await page.locator('#media-show-editor').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change'));});
   await page.locator('#media-auto-sync').click();
-  await page.getByText(/For a local recording over 256 MiB/).waitFor();
+  await page.waitForFunction(()=>document.querySelector('#media-draft-json').value);
+  const full=JSON.parse(await page.locator('#media-draft-json').inputValue()).candidatePlan.musicalVisits;
+  assert(full.length>=2 && full[0].startSeconds<2 && full.at(-1).endSeconds>14);
+  await page.locator('#media-timeline .media-wave').waitFor();
   const range=page.locator('#media-search-range');
   await range.locator('summary').click();
   for(const [edge,time] of [['start',11.51],['end',16.55]]){
@@ -36,7 +39,7 @@ async function checkLargeRecording(page,score,wav) {
     await range.getByText('Set '+edge+' from playhead').click();
   }
   await page.locator('#media-auto-sync').click();
-  await page.waitForFunction(()=>document.querySelector('#media-draft-json').value);
+  await page.waitForFunction(()=>JSON.parse(document.querySelector('#media-draft-json').value).candidatePlan.musicalVisits[0].startSeconds>=11.51);
   const visits=JSON.parse(await page.locator('#media-draft-json').inputValue()).candidatePlan.musicalVisits;
   assert(visits.length>=2 && visits.every(v=>v.startSeconds>=11.51 && v.endSeconds<=16.55));
   assert(Math.abs(visits[0].startSeconds-12)<0.2 && Math.abs(visits.at(-1).endSeconds-16)<0.2);
@@ -54,6 +57,32 @@ async function checkLargeRecording(page,score,wav) {
     return Math.sqrt(total/samples.length);
   },wav.length);
   assert(error<0.003,'bounded decoding preserves the waveform across consecutive render blocks: '+error);
+  // Add 46 minutes before the lesson and search only the final take.
+  const delay=46*60;
+  await page.evaluate(({base64,delay})=>{
+    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0)),header=bytes.slice(0,44);
+    const pcm=bytes.subarray(44),silence=new Blob([new Uint8Array(60*11025*2)]);
+    const length=pcm.length+delay*11025*2,view=new DataView(header.buffer);
+    view.setUint32(4,length+36,true);view.setUint32(40,length,true);
+    const transfer=new DataTransfer();
+    transfer.items.add(new File([header,...Array(delay/60).fill(silence),pcm],'long-lesson.wav',{type:'audio/wav'}));
+    const picker=document.querySelector('#media-file');
+    picker.files=transfer.files;picker.dispatchEvent(new Event('change'));
+  },{base64:wav.toString('base64'),delay});
+  await page.waitForFunction(()=>document.querySelector('#media-audio').duration>45*60 && !document.querySelector('#media-listen').disabled);
+  await page.locator('#media-show-editor').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change'));});
+  if(!await range.evaluate(el=>el.open))await range.locator('summary').click();
+  const lateStart=delay+11.51;
+  await page.locator('#media-seek').evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input'));},lateStart);
+  await page.waitForFunction(t=>Math.abs(document.querySelector('#media-audio').currentTime-t)<0.02,lateStart);
+  await range.getByText('Set start from playhead').click();
+  await page.locator('#media-auto-sync').click();
+  await page.waitForFunction(t=>{
+    const json=document.querySelector('#media-draft-json').value;
+    return json && JSON.parse(json).candidatePlan.musicalVisits[0]?.startSeconds>=t;
+  },lateStart);
+  const lateVisits=JSON.parse(await page.locator('#media-draft-json').inputValue()).candidatePlan.musicalVisits;
+  assert(Math.abs(lateVisits[0].startSeconds-delay-12)<0.2);
 }
 
 async function run() {

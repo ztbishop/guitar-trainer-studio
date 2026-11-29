@@ -24,7 +24,8 @@ test('search bounds exclude outside samples and keep repeated takes and interior
   const analysis={matches,features,choices:[1,0,-1,-1]};
   restoreRecordingTimes(analysis,frameOffset,start,end);
   assert.deepEqual(analysis.choices,[0,0,-1,-1]);
-  assert.deepEqual(analysis.features.subarray(frameOffset*12),features);
+  assert.equal(analysis.features,features);
+  assert.equal(analysis.featureOffset,frameOffset);
   const visits=selectedVisits(score.measures,analysis.matches,analysis.choices);
   assert(Math.abs(visits[0].startSeconds-12)<0.13);
   assert(Math.abs(visits[1].endSeconds-16)<0.13);

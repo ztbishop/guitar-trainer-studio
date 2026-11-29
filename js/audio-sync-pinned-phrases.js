@@ -4,14 +4,14 @@ const FRAME_SECONDS = 0.04;
 
 // Compare the written pitches with the audio at this tempo. A positive margin
 // means the written pitches fit better than any transposition of this bar.
-export function barEvidence(score, index, features, start, end) {
+export function barEvidence(score, index, features, start, end, firstFrame=0) {
   const count = Math.max(4, Math.ceil((end - start) / 0.10));
   const grid = scoreGrid(score.notes, score.edges[index], score.edges[index + 1], count);
   const totals = new Float64Array(12);
   let active = 0;
   for (let sample = 0; sample < count; sample++) {
     const seconds = start + (sample + 0.5) * (end - start) / count;
-    const offset = Math.round(seconds / FRAME_SECONDS) * 12;
+    const offset = (Math.round(seconds / FRAME_SECONDS)-firstFrame) * 12;
     const expected = grid.subarray(sample * 12, (sample + 1) * 12);
     if (!expected.some(weight => weight > 0)) continue;
     active++;

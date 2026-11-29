@@ -92,7 +92,7 @@ export function validateSoundslice(data) {
   return data.map(point=>{
     if(!Array.isArray(point) || point.length<2 || point.length>4)throw new Error('Invalid Soundslice point.');
     const [bar,seconds,position=0,hide=0]=point;
-    if(!Number.isInteger(bar) || bar<0 || !Number.isFinite(seconds) || seconds<0 || seconds>86400 ||
+    if(!Number.isInteger(bar) || bar<0 || !Number.isFinite(seconds) || seconds<0 || seconds*1000>Number.MAX_SAFE_INTEGER ||
       !Number.isFinite(position) || position<0 || position>480 || ![0,1].includes(hide) || bar+position/480<=lastPosition || seconds<=lastTime)
       throw new Error('Soundslice positions and seconds must increase.');
     if(lastPosition===-1 && (bar!==0 || position!==0))throw new Error('Timing must start at playback bar 0.');

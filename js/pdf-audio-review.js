@@ -61,24 +61,29 @@ export function initAudioReview({recording,media,listen,changed}) {
     hint.textContent='Reading the recording and comparing measure starts…';
     let worker;
     try{
-      if(file.size>256*1024*1024 || media.duration>45*60)throw Error('For audio estimates, choose a recording under 256 MiB and 45 minutes.');
-      if(decodedFile!==file){
-        const {decodeRecording}=await import('./audio-sync-controls.js');
-        const bytes=await file.arrayBuffer();
-        signal.throwIfAborted();
-        const samples=await decodeRecording(bytes,media.duration,signal);
-        signal.throwIfAborted();decoded=samples;decodedFile=file;
+      const {decodeRecording,useBlockDecoder}=await import('./audio-sync-controls.js');
+      const {HOP,SAMPLE_RATE}=await import('./audio-sync-match.js');
+      const start=Math.max(0,p.start-.25),end=Math.min(media.duration,p.end+.25);
+      let samples,offset;
+      if(useBlockDecoder(file,media.duration)){
+        const {readLargeRecordingRange}=await import('./large-recording-range.js');
+        const clip=await readLargeRecordingRange(file,{start,end},signal);
+        samples=clip.samples;offset=clip.frameOffset*HOP/SAMPLE_RATE;
+      }else{
+        if(decodedFile!==file){
+          const audio=await decodeRecording(await file.arrayBuffer(),media.duration,signal);
+          signal.throwIfAborted();decoded=audio;decodedFile=file;
+        }
+        const from=Math.floor(start*SAMPLE_RATE);offset=from/SAMPLE_RATE;
+        samples=decoded.slice(from,Math.ceil(end*SAMPLE_RATE));
       }
-      const {SAMPLE_RATE}=await import('./audio-sync-match.js');
       signal.throwIfAborted();
-      const from=Math.max(0,Math.floor((p.start-.25)*SAMPLE_RATE));
-      const samples=decoded.slice(from,Math.ceil((p.end+.25)*SAMPLE_RATE));
       worker=new Worker(new URL('./pdf-audio-worker.js',import.meta.url),{type:'module'});
       const result=await new Promise((resolve,reject)=>{
         signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
         worker.onmessage=e=>resolve(e.data);
         worker.onerror=()=>reject(Error('The browser could not analyze this passage.'));
-        worker.postMessage({samples,offset:from/SAMPLE_RATE,start:p.start,end:p.end,count:p.count},[samples.buffer]);
+        worker.postMessage({samples,offset,start:p.start,end:p.end,count:p.count},[samples.buffer]);
       });
       signal.throwIfAborted();
       if(!validEstimates(p,result?.audio) || !validEstimates(p,result?.suggested))

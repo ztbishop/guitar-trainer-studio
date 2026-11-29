@@ -10,6 +10,17 @@ const timeline={endTick:11520,durationMs:6000,ticksPerQuarter:960,tempoMap:[{tic
 const source={kind:'local',label:'Lesson',fileName:'lesson.mp4',size:300,lastModified:12};
 const profile=()=>({id:'profile',scoreHash:'a'.repeat(64),scoreName:'Song',name:'Performance',source,durationMs:10000,points:tempoAlignedPoints(timeline,10000),layout:'right'});
 
+test('timing profiles retain recording positions beyond 24 hours for local, web and YouTube sources',()=>{
+  const durationMs=27*3600*1000;
+  for(const recording of [source,{kind:'url',url:'https://example.org/long.mp4'},{kind:'youtube',videoId:'dQw4w9WgXcQ'}]){
+    const saved=validateProfile({...profile(),source:recording,durationMs,points:tempoAlignedPoints(timeline,durationMs)});
+    const backup=JSON.stringify({format:MEDIA_PROFILE_FORMAT,version:2,profiles:[saved]});
+    const [restored]=parseProfileExport(JSON.parse(backup));
+    assert.equal(restored.durationMs,durationMs);
+    assert.equal(restored.points.at(-1).millisecondOffset,durationMs);
+  }
+});
+
 test('continuous conversion interpolates a missing repeat, preserves rubato and uses the later shared downbeat',()=>{
   function visit(index,times) {
     const m=timeline.measures[index],step=(m.endTick-m.startTick)/(times.length-1);

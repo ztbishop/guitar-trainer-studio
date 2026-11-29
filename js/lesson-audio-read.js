@@ -1,6 +1,6 @@
 // Only used after the direct recording request fails. An untimed lesson
 // sender can supply the same recording to the analyzer for this document.
-export function readLessonRecording(url,signal,limit) {
+export function readLessonRecording(url,signal) {
   signal.throwIfAborted();
   return new Promise((resolve,reject)=>{
     const {port1,port2}=new MessageChannel(), chunks=[];
@@ -11,7 +11,7 @@ export function readLessonRecording(url,signal,limit) {
       port1.postMessage('close');
       port1.close();
       if(error)reject(error);
-      else resolve(new Blob(chunks).arrayBuffer());
+      else resolve(new Blob(chunks));
     }
     function cancel(){finish(signal.reason);}
     function timeout(ms,message){clearTimeout(timer);timer=setTimeout(()=>finish(Error(message)),ms);}
@@ -19,7 +19,7 @@ export function readLessonRecording(url,signal,limit) {
     timeout(1200,'The recording link did not provide audio access. You can still place sync points manually, or load a readable recording for Auto-sync.');
     port1.onmessage=({data})=>{
       timeout(60000,'The online audio transfer timed out. Run Auto-sync again.');
-      if(data?.type==='ready' && !expected && Number.isSafeInteger(data.size) && data.size>0 && data.size<=limit){
+      if(data?.type==='ready' && !expected && Number.isSafeInteger(data.size) && data.size>0){
         expected=data.size;port1.postMessage('next');
       }else if(data?.type==='opening' && !expected){
         // The sender is reading the selected recording.

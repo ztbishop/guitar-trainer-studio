@@ -65,7 +65,7 @@ export function validatePoints(points,timeline=null,durationMs=null) {
   if(!Array.isArray(points) || points.length>4096)throw new Error('Use at most 4096 sync points.');
   const result=points.map(point=>{
     if(!point || !Number.isInteger(point.barIndex) || point.barIndex<0 || !Number.isInteger(point.barOccurence) || point.barOccurence<0 ||
-      !finite(point.barPosition) || point.barPosition<0 || point.barPosition>1 || !finite(point.millisecondOffset) || point.millisecondOffset<0 || point.millisecondOffset>86400000)
+      !finite(point.barPosition) || point.barPosition<0 || point.barPosition>1 || !finite(point.millisecondOffset) || point.millisecondOffset<0 || point.millisecondOffset>Number.MAX_SAFE_INTEGER)
       throw new Error('Invalid sync point position or time.');
     if(durationMs>0 && point.millisecondOffset>durationMs+1)throw new Error(`Sync time ${(point.millisecondOffset/1000).toFixed(3)} s at measure ${point.barIndex+1} is beyond the recording (${(durationMs/1000).toFixed(3)} s). Check this point, including End, before retrying.`);
     return {barIndex:point.barIndex,barOccurence:point.barOccurence,barPosition:point.barPosition,millisecondOffset:point.millisecondOffset};
@@ -159,7 +159,7 @@ export function tempoAlignedPoints(timeline,durationMs) {
 }
 export function validateProfile(data) {
   if(!data || typeof data.id!=='string' || !data.id || data.id.length>100 || !/^[a-f0-9]{64}$/.test(data.scoreHash || '') ||
-    typeof data.name!=='string' || !data.name.trim() || !finite(data.durationMs) || data.durationMs<=0 || data.durationMs>86400000)
+    typeof data.name!=='string' || !data.name.trim() || !finite(data.durationMs) || data.durationMs<=0 || data.durationMs>Number.MAX_SAFE_INTEGER)
     throw new Error('Invalid sync profile metadata.');
   const metadata={id:data.id,scoreHash:data.scoreHash,scoreName:String(data.scoreName || 'Score').slice(0,240),name:data.name.trim().slice(0,240),source:validateSource(data.source),
     durationMs:data.durationMs,layout:MEDIA_LAYOUTS.includes(data.layout)?data.layout:'left'};

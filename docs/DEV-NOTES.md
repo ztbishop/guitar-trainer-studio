@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Recording size and duration limits removed, November 29, 2026
+
+Auto-sync can search a whole recording or a selected range regardless of its file size or duration. Large direct links download to a browser Blob, which the same decoder reads in blocks. The optional lesson sender transfer still checks the received byte count against the announced size. Local waveforms, PDF timing comparisons and pin refinement can work on longer files. Timing maps and profiles accept timestamps past 24 hours. YouTube’s embedded player supplies playback and manual timing. Auto-sync requires a readable recording of the performance.
+
+In isolated Chrome the complete 340 MiB *All of Me* recording returned the same 31 selected visits through the local file picker and a direct HTTP URL. The audio-sync browser regression built a waveform and searched the full padded 340 MiB fixture. It also placed the known final take after minute 46 in a longer recording. The Node suite passed 994 tests with nine optional fixture skips, including a 27-hour profile round trip for local, URL and YouTube sources. The PDF recording and lesson import browser regressions passed.
+
 ## Large local videos in ranged Auto-sync, November 29, 2026
 
 The initial range implementation checked the size of the entire file before decoding. A range search on a large local file now reads the selected audio packets, resamples short blocks, and uses the library's chunked file identification. Smaller files and direct-link analysis keep their existing decoder.

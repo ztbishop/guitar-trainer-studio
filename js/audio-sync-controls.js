@@ -5,53 +5,45 @@ import {createPassageRange,cropSearchAudio,restoreRecordingTimes} from './audio-
 import {HOP,SAMPLE_RATE} from './audio-sync-match.js';
 import {createMissingMeasureForm} from './missing-measure.js';
 
-const MAX_BYTES = 256 * 1024 * 1024;
-const sizeError = () => Error('Choose a recording under 256 MiB or a smaller audio copy of the same lesson.');
+const rawHashBytes = 256 * 1024 * 1024; // Preserve existing recording identities on both sides of this boundary.
 const largeRecordingIds=new WeakMap();
 
+export function useBlockDecoder(file,duration){
+  return file.size>rawHashBytes || duration>45*60;
+}
+
+async function recordingBlob({file,url},signal){
+  if(file)return file;
+  let response;
+  try {response=await fetch(url,{signal});}
+  catch(error){
+    signal.throwIfAborted();
+    const {readLessonRecording}=await import('./lesson-audio-read.js');
+    return readLessonRecording(url,signal);
+  }
+  if(!response.ok)throw Error('The recording host did not provide a readable file.');
+  return response.blob();
+}
+
 async function searchAudio(snapshot,bounds,signal) {
-  const file=snapshot.file;
-  if(file?.size>MAX_BYTES){
-    if(!bounds)throw Error('For a local recording over 256 MiB, set an Auto-sync range from the playhead and try again.');
-    const {readLargeRecordingRange}=await import('./large-recording-range.js');
-    const audio=await readLargeRecordingRange(file,bounds,signal);
-    const sourceSha256=snapshot.source.contentId || largeRecordingIds.get(file) || await recordingContentId(file,signal);
+  const file=await recordingBlob(snapshot,signal);
+  signal.throwIfAborted();
+  let bytes,sourceSha256;
+  if(file.size>rawHashBytes){
+    sourceSha256=snapshot.source.contentId || largeRecordingIds.get(file) || await recordingContentId(file,signal);
     largeRecordingIds.set(file,sourceSha256);
+  }else{
+    bytes=await file.arrayBuffer();
+    sourceSha256=await fingerprint(bytes);
+  }
+  signal.throwIfAborted();
+  if(useBlockDecoder(file,snapshot.duration)){
+    const {readLargeRecordingRange}=await import('./large-recording-range.js');
+    const audio=await readLargeRecordingRange(file,bounds??{start:0,end:snapshot.duration},signal);
     return {...audio,sourceSha256};
   }
-  const bytes=await readRecording(snapshot,signal);
-  signal.throwIfAborted();
-  const sourceSha256=await fingerprint(bytes);
-  signal.throwIfAborted();
   const decoded=await decodeRecording(bytes,snapshot.duration,signal,bounds);
   return {...(bounds?cropSearchAudio(decoded,bounds.start,bounds.end):{samples:decoded}),sourceSha256};
-}
-async function readRecording({file,url}, signal) {
-  if (file) {
-    if (file.size > MAX_BYTES) throw sizeError();
-    return file.arrayBuffer();
-  }
-  let response;
-  try { response = await fetch(url,{signal}); }
-  catch (e) {
-    if (signal.aborted) throw e;
-    const {readLessonRecording}=await import('./lesson-audio-read.js');
-    return readLessonRecording(url,signal,MAX_BYTES);
-  }
-  if (!response.ok || !response.body) throw Error('The recording host did not provide a readable file.');
-  const reader = response.body.getReader(), chunks = [];
-  let size = 0;
-  try {
-    if (Number(response.headers.get('content-length')) > MAX_BYTES) throw sizeError();
-    for (;;) {
-      const {done,value} = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > MAX_BYTES) throw sizeError();
-      chunks.push(value);
-    }
-  } finally { await reader.cancel().catch(() => {}); }
-  return new Blob(chunks).arrayBuffer();
 }
 
 export async function decodeRecording(bytes,duration,signal,range=null) {
@@ -209,7 +201,6 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     else if (now.source.kind === 'youtube') reason = 'YouTube playback does not expose audio for analysis. Choose a local file or a readable media link.';
     else if (now.trackId == null) reason = 'Choose a practice track first.';
     else if (now.timeline.measures.length > 4096) reason = 'This score exceeds the draft editor limit of 4,096 played measures.';
-    else if (now.duration > 45*60) reason = 'For analysis, choose a recording of 45 minutes or less.';
     else if (now.blocked) reason = now.blocked;
     continuous.disabled=Boolean(reason || job || applying);
     const bounds=searchBounds(now.duration);
@@ -359,7 +350,8 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     job = task; cancel.hidden = false; sync();
     status.textContent = 'Matching the passage between your pins…';
     try {
-      const features = r.features.slice(Math.floor(start/0.04)*12,Math.ceil(end/0.04)*12);
+      const firstFrame=r.featureOffset??0;
+      const features = r.features.slice(Math.max(0,Math.floor(start/0.04)-firstFrame)*12,(Math.ceil(end/0.04)-firstFrame)*12);
       const {points,alternatives} = await analyze({range,score:r.score,features},features,task.controller.signal);
       if (job !== task || result !== r || !current(r.snapshot)) return;
       const passageKey = Symbol();
@@ -394,31 +386,32 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
   reset();
   async function refineStandard(edges,start,end,signal,compare=null) {
     const snapshot=context();
-    const bounded=snapshot.file?.size>MAX_BYTES;
     const from=Math.max(0,start-(compare?2:0)),to=Math.min(snapshot.duration,end+(compare?2:0));
-    const firstFrame=bounded?Math.floor(Math.ceil(from*SAMPLE_RATE)/HOP):0;
     const check=()=>{
       signal.throwIfAborted();
       if(!current(snapshot))throw Error('The score or recording changed. Choose the two points again.');
     };
     let decoding;
-    function getSamples(){
-      if(bounded)return decoding??=import('./large-recording-range.js')
-        .then(({readLargeRecordingRange})=>readLargeRecordingRange(snapshot.file,{start:from,end:to},signal))
-        .then(({samples})=>samples);
-      return decoding??=readRecording(snapshot,signal).then(bytes=>{
-        check();return decodeRecording(bytes,snapshot.duration,signal);
-      });
+    async function readAudio(){
+      const file=await recordingBlob(snapshot,signal);check();
+      if(useBlockDecoder(file,snapshot.duration)){
+        const {readLargeRecordingRange}=await import('./large-recording-range.js');
+        return {...await readLargeRecordingRange(file,{start:from,end:to},signal),bounded:true};
+      }
+      const samples=await decodeRecording(await file.arrayBuffer(),snapshot.duration,signal);
+      return {samples,frameOffset:0,bounded:false};
     }
+    function getAudio(){return decoding??=readAudio();}
     async function nativePoints(){
       let features=cachedAudio && current(cachedAudio.snapshot) ? cachedAudio.features : null;
+      let firstFrame=0;
       if(!features){
-        const decoded=await getSamples();check();
-        const samples=compare?decoded.slice():decoded;
+        const audio=await getAudio();check();
+        const samples=compare?audio.samples.slice():audio.samples;
         const analysis=await analyze({featuresOnly:true,samples},samples,signal);
         check();
-        features=analysis.features;
-        if(!bounded)cachedAudio={snapshot,features};
+        features=analysis.features;firstFrame=audio.frameOffset;
+        if(!audio.bounded)cachedAudio={snapshot,features};
       }
       const {notes}=passageScore(snapshot.timeline,snapshot.trackId);
       const window=features.slice(Math.max(0,Math.floor(start/0.04)-firstFrame)*12,(Math.ceil(end/0.04)-firstFrame)*12);
@@ -427,7 +420,8 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
       check();return response.points;
     }
     if(!compare)return nativePoints();
-    const results=await Promise.allSettled([nativePoints(),compare(snapshot,edges,start,end,getSamples,signal,firstFrame*HOP)]);
+    const alternative=getAudio().then(audio=>compare(snapshot,edges,start,end,()=>audio.samples,signal,audio.frameOffset*HOP));
+    const results=await Promise.allSettled([nativePoints(),alternative]);
     check();
     return results;
   }

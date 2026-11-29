@@ -2,7 +2,7 @@ import {barEvidence, neighborPace, supportsTempo} from './audio-sync-pinned-phra
 
 // Search outwards from each original pin. Limit accumulated drift by keeping
 // the clock for each side fixed, and stop that side at its first weak measure.
-function scanSide(score, features, matches, pins, left, right, forward, stableTempo) {
+function scanSide(score, features, matches, pins, left, right, forward, stableTempo,firstFrame) {
   const pin = forward ? left : right, direction = forward ? 1 : -1;
   const rate = neighborPace(pins, score.edges, pin, -direction).rate;
   const near = forward ? pins[left].endSeconds : pins[right].startSeconds;
@@ -17,7 +17,7 @@ function scanSide(score, features, matches, pins, left, right, forward, stableTe
     if (start<pins[left].endSeconds-0.20 || end>pins[right].startSeconds+0.20) break;
     const from=Math.max(start,pins[left].endSeconds), to=Math.min(end,pins[right].startSeconds);
     if (!(to>from)) break;
-    const evidence=barEvidence(score,i,features,from,to);
+    const evidence=barEvidence(score,i,features,from,to,firstFrame);
     if (evidence.active<4 || evidence.fit<0.48 || evidence.contrast<0.06) break;
     const hasTake=matches[i].some(t=>!t.reviewOnly && Math.abs(t.start-from)<=0.20 && Math.abs(t.end-to)<=0.20);
     results.set(i,{start:from,end:to,hasTake});
@@ -27,15 +27,15 @@ function scanSide(score, features, matches, pins, left, right, forward, stableTe
 
 const confirmed = ({agree,hasTake}) => agree || hasTake;
 
-export function partialGapProposals(score, features, matches, pins, {stableTempo=true, accept=confirmed}={}) {
+export function partialGapProposals(score, features, matches, pins, {stableTempo=true, accept=confirmed,firstFrame=0}={}) {
   const result=[];
   let left=-1;
   for(let right=0;right<pins.length;right++){
     if(!pins[right])continue;
     const previous=left; left=right;
     if(previous<0 || right===previous+1 || pins[right].startSeconds<=pins[previous].endSeconds)continue;
-    const f=scanSide(score,features,matches,pins,previous,right,true,stableTempo);
-    const b=scanSide(score,features,matches,pins,previous,right,false,stableTempo);
+    const f=scanSide(score,features,matches,pins,previous,right,true,stableTempo,firstFrame);
+    const b=scanSide(score,features,matches,pins,previous,right,false,stableTempo,firstFrame);
     const gap=[];
     for(let i=previous+1;i<right;i++){
       const a=f.get(i), z=b.get(i);
@@ -64,10 +64,10 @@ export function partialGapProposals(score, features, matches, pins, {stableTempo
 
 // Keep audition evidence separate from selected visits and grading. Include
 // distant performances for comparison even when they cross the current pins.
-export function gapReviewChoices(score, features, matches, visits) {
+export function gapReviewChoices(score, features, matches, visits,firstFrame=0) {
   const pins = Array(matches.length).fill(null);
   for (const visit of visits) pins[visit.originalVisit-1] = visit;
-  return partialGapProposals(score,features,matches,pins).map(({index,start,end}) => {
+  return partialGapProposals(score,features,matches,pins,{firstFrame}).map(({index,start,end}) => {
     const takes = [{start,end}];
     for (const take of matches[index]) {
       if (take.reviewOnly || takes.some(t => Math.abs(t.start-take.start)<=0.20 && Math.abs(t.end-take.end)<=0.20)) continue;

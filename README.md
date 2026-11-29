@@ -294,7 +294,7 @@ Choose **Auto-sync** in Media Sync for a one-click editable alignment. In **More
 
 To sync one take from a longer recording, open **Auto-sync range** in Media Sync. Seek just before the take and choose **Set start from playhead**. Seek just past the ending and choose **Set end from playhead**, then run **Auto-sync**. The trainer finds the musical boundaries inside your marks and keeps the original video times. **Clear range** restores the full-recording search.
 
-For a local video over 256 MiB, set a range before running Auto-sync. The trainer decodes the selected audio, so a one-minute excerpt can use the original video file.
+Auto-sync searches the whole recording by default, including large local videos and readable media links. Set a range when you want a particular take. For a direct link, Auto-sync downloads the recording before analysis. YouTube supports playback and manual timing. For Auto-sync, load a matching local recording or a direct link that provides audio access.
 
 For one uninterrupted performance, check **Continuous** before running Auto-sync to search for more matching measures. Measures the search cannot place may still be blank. In **Edit sync**, **Fill gaps with standard sync points** lets the score follow the recording between known points. Check the message below the toolbar for an estimated opening or ending, or a gap where two matches share a recording time. For a lesson with spoken breaks, keep **Continuous** unchecked and use **Edit timed measures** to adjust individual passages.
 
