@@ -21,7 +21,8 @@ function twoBarMidi() {
     browser = await chromium.launch({channel:process.env.GTS_BROWSER_CHANNEL || 'chrome', headless:true});
     const page = await browser.newPage();
     const staff='<svg width="600" height="90"><path d="M10 20h560 M10 28h560 M10 36h560 M10 44h560 M10 52h560 M10 20v32 M570 20v32" fill="none" stroke="black"/></svg>';
-    await page.setContent('<div>'+staff+'</div><div style="break-before:page">'+staff+'</div>');
+    const chord='<svg width="90" height="104" style="display:block"><text x="12" y="15">A7</text><path d="M12 24h42v42H12z M26 24v42 M40 24v42 M12 38h42 M12 52h42" fill="none" stroke="black"/></svg>';
+    await page.setContent('<div>'+staff+'</div><div style="break-before:page;padding-top:180px">'+chord+staff+'</div>');
     const pdf = {name:'exercise.pdf', mimeType:'application/pdf', buffer:await page.pdf()};
     const midi = {name:'exercise.mid', mimeType:'audio/midi', buffer:twoBarMidi()};
     await page.goto('http://127.0.0.1:' + server.address().port);
@@ -42,7 +43,7 @@ function twoBarMidi() {
       await page.locator('#pdf-start-marking').click();
       assert.ok(await page.locator('#pdf-toolbar').isVisible());
     };
-    const loadPair = async (name=midi.name) => {
+    const loadPair = async (name=midi.name, attachment=pdf) => {
       await page.locator('#score-file-input').setInputFiles({...midi,name});
       await page.waitForFunction(() => practiceState.playerReady && !document.querySelector('#pdf-attach').disabled);
       const loaded = await page.evaluate(() => ({
@@ -50,7 +51,7 @@ function twoBarMidi() {
         bytes:practiceState.currentScoreFile.bytes.length
       }));
       assert.deepEqual(loaded, {bars:2, pitches:[60,62,64,65,67,69,71,72], bytes:midi.buffer.length});
-      await page.locator('#pdf-file').setInputFiles(pdf);
+      await page.locator('#pdf-file').setInputFiles(attachment);
       await page.waitForFunction(() => !document.querySelector('#pdf-view').hidden && document.querySelector('.pdf-reading-page canvas'));
     };
     await loadPair();
@@ -72,6 +73,7 @@ function twoBarMidi() {
         const proposed=page.locator('#pdf-boxes .pdf-box');
         assert.equal(await proposed.count(),1);
         await page.locator('#pdf-action').selectOption('split');
+        await proposed.first().scrollIntoViewIfNeeded();
         const box=await proposed.first().boundingBox();
         await page.mouse.click(box.x+box.width/2, box.y+box.height/2);
         assert.equal(await proposed.count(),2);
@@ -124,6 +126,33 @@ function twoBarMidi() {
     await resetButton.click();await waitForResetBox(2);
     await readPage(1);
     await resetButton.click();await waitForResetBox(2);
+    const scrollSpace=page.getByLabel('Space above staff');
+    const measureSpace=()=>page.locator('#pdf-pages .current').evaluate(el=>{
+      const rect=el.getBoundingClientRect(),pane=document.querySelector('#pdf-scroll');
+      return {above:rect.top-pane.getBoundingClientRect().top, bottom:rect.bottom-pane.getBoundingClientRect().top,
+        height:pane.clientHeight,width:el.closest('[data-page]').getBoundingClientRect().width};
+    });
+    await openPdfMenu();
+    assert.equal(await scrollSpace.inputValue(),'standard');
+    const standard=await measureSpace();
+    assert.ok(standard.above>=standard.width*.15-1 && standard.bottom<=standard.height+1);
+    await scrollSpace.selectOption('compact');
+    const compact=await measureSpace();
+    assert.ok(compact.above<standard.above);
+    await scrollSpace.selectOption('extra');
+    const extra=await measureSpace();
+    assert.ok(extra.above>standard.above && extra.bottom<=extra.height+1);
+    await page.evaluate(()=>{practiceState.ui.autoScroll=false;});
+    await scrollSpace.selectOption('standard');
+    assert.deepEqual(await measureSpace(),extra);
+    await scrollSpace.selectOption('extra');
+    await page.evaluate(()=>{practiceState.ui.autoScroll=true;});
+    const shortPane=await page.addStyleTag({content:'#pdf-scroll {max-height:150px}'});
+    await scrollSpace.selectOption('compact');await scrollSpace.selectOption('extra');
+    const short=await measureSpace();
+    assert.ok(short.above>=0 && short.above<extra.above && Math.abs(short.bottom-short.height)<=1);
+    await shortPane.evaluate(el=>el.remove());
+    await page.keyboard.press('Escape');await page.keyboard.press('Escape');
     // Restore the default loop bounds for the later controls checks.
     await page.locator('#practice-loop-start').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('change'));});
     await page.locator('#practice-loop-enabled').evaluate(el=>el.click());
@@ -162,7 +191,11 @@ function twoBarMidi() {
     assert.deepEqual(fallback,{inset:'',height:14,background:'rgba(14, 86, 157, 0.23)'});
     await page.waitForFunction(() => document.querySelector('#pdf-page').value === '2' && document.querySelector('#pdf-pages .current'));
     await page.locator('#play-pause-button').click();
+    const otherPdf={...pdf,buffer:Buffer.concat([pdf.buffer,Buffer.from('\n% Another edition\n')])};
+    await loadPair(midi.name,otherPdf);
+    assert.equal(await page.locator('#pdf-scroll-space').inputValue(),'standard');
     await loadPair();
+    assert.equal(await page.locator('#pdf-scroll-space').inputValue(),'extra');
     assert.equal(await page.locator('#pdf-map').getAttribute('aria-pressed'), 'false');
     assert.equal(await page.locator('#pdf-pages .current').count(), 1);
     await readPage(2);

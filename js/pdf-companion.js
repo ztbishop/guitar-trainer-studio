@@ -49,6 +49,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   const file = byId('file'), attach = byId('attach'), attachStatus = byId('attach-status');
   const pageSelect = byId('page'), measure = byId('measure'), mark = byId('map'), target = byId('target');
   const toolbar=byId('toolbar'), readingControls=byId('reading-controls');
+  const scrollSpace=byId('scroll-space');
   const forget=byId('forget');
   const pageLabel=pageSelect.closest('label');
   if(readingControls)readingControls.append(byId('position'));
@@ -126,7 +127,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if (!editing) {
       if (visible && !view.hidden) {
         renderPage();
-        reader.update(current,tapCue,loopMeasures,reveal && state.ui.autoScroll);
+        reader.update(current,tapCue,loopMeasures,reveal && state.ui.autoScroll,scrollSpace?.value);
       }
       return;
     }
@@ -524,6 +525,13 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       key=storageKey;boxes=mapping;
       visitMapping=null;loopRange=undefined;repeatControls?.reset();
       attachedFile=libraryFile;attachedHash=libraryFile?hash:null;
+      if (scrollSpace) {
+        scrollSpace.value='standard';
+        try {
+          const saved=hash && localStorage.getItem('gts.pdf.scrollSpace.'+hash);
+          if (saved==='compact' || saved==='extra') scrollSpace.value=saved;
+        } catch { /* Keep the default when storage is unavailable. */ }
+      }
       pageSelect.replaceChildren();
       for (let i = 1; i <= pdf.numPages; i++) pageSelect.add(new Option(String(i), String(i)));
       measure.replaceChildren();
@@ -617,6 +625,12 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(!editing)scroll.focus({preventScroll:true});
   };
   if(!recording) {
+    scrollSpace.onchange=()=>{
+      try {
+        if (attachedHash) localStorage.setItem('gts.pdf.scrollSpace.'+attachedHash,scrollSpace.value);
+      } catch { /* The choice still applies to the open PDF. */ }
+      if (visible && !view.hidden && !editing && state.ui.autoScroll) reader.revealMeasure(current,scrollSpace.value,true);
+    };
     forget.onclick=()=>{
       if(!pdf || forget.disabled)return;
       const count=Object.keys(boxes).length;
@@ -652,7 +666,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   new ResizeObserver(renderPage).observe(scroll);
   function revealAtTick(tick) {
     if(visible && !view.hidden && !editing && state.ui.autoScroll)
-      reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping));
+      reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping),scrollSpace?.value);
   }
   return {sync,reset,open,revealAtTick,clearBeatResults:()=>beatGuide?.clear(),get revision(){return generation;},
     attachment:()=>attachedHash?{file:attachedFile,hash:attachedHash,boxes:structuredClone(boxes),mapping:visitMapping?.slice()}:null};

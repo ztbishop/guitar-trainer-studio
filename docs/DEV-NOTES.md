@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Companion PDF Auto-scroll and chord diagrams, November 29, 2026
+
+The old companion scroll margin stopped growing at 80 CSS pixels. The Standard setting now reserves 15% of the rendered page width above the measure when space allows. Compact uses 6% and Extra uses 24%. The choice takes effect at the current measure with Auto-scroll on and persists for this PDF in this browser. The margin uses the existing printed page and leaves the saved measure boxes and beat strips in place.
+
+Isolated Chrome opened the original *All of Me* Guitar Pro score and TAB PDF. At an 800-pixel reading width, Reset left 120 pixels above the first box. The C/E, C6 and E7 names and their full diagrams were visible. A 1045-pixel reading width left 157 pixels. The exact layout on the owner's monitor remains a local visual check.
+
+Chrome regression checks covered all three settings, a short reading pane, manual scrolling with Auto-scroll off, reopening two PDF editions with the same filename, and standalone PDF + recording playback.
+
 ## Recording size and duration limits removed, November 29, 2026
 
 Auto-sync can search a whole recording or a selected range regardless of its file size or duration. Large direct links download to a browser Blob, which the same decoder reads in blocks. The optional lesson sender transfer still checks the received byte count against the announced size. Local waveforms, PDF timing comparisons and pin refinement can work on longer files. Timing maps and profiles accept timestamps past 24 hours. YouTube’s embedded player supplies playback and manual timing. Auto-sync requires a readable recording of the performance.

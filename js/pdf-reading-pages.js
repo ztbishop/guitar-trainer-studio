@@ -114,19 +114,25 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     }
     pages.filter(p=>p.near).forEach(scanBeatGlyphs);
   }
-  function follow(el) {
+  function revealMeasure(number, space='standard', align=false) {
+    const el = targets.get(number);
     if (!el) return;
     const frame = scroll.getBoundingClientRect(), rect = el.getBoundingClientRect();
-    const headroom = companion ? Math.min(80, Math.max(32, scroll.clientWidth * .06), scroll.clientHeight * .18) : 12;
-    if (rect.top < frame.top + (companion ? headroom : 0) || rect.bottom > frame.bottom)
+    const page = el.closest('[data-page]');
+    let headroom = 12;
+    if (companion) {
+      const fraction = {compact:.06, standard:.15, extra:.24}[space];
+      // Chord grids scale with the printed page. Keep the full box in view when it fits.
+      headroom = Math.max(0, Math.min(width * fraction, rect.top - page.getBoundingClientRect().top,
+        scroll.clientHeight - rect.height));
+    }
+    const bottom = companion ? frame.top + scroll.clientHeight : frame.bottom;
+    if (align || rect.top < frame.top + (companion ? headroom : 0) || rect.bottom > bottom)
       scroll.scrollTop += rect.top - frame.top - headroom;
     if (rect.left < frame.left || rect.right > frame.right) scroll.scrollLeft += rect.left-frame.left-8;
-    onPage(Number(el.closest('[data-page]').dataset.page));
+    onPage(Number(page.dataset.page));
   }
-  function revealMeasure(number) {
-    follow(targets.get(number));
-  }
-  function update(number, nextCue, loop, reveal) {
+  function update(number, nextCue, loop, reveal, space) {
     targets.get(active)?.classList.remove('current');
     targets.get(cue)?.classList.remove('tap-cue');
     targets.get(number)?.classList.add('current');
@@ -135,7 +141,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
       for (const [n, el] of targets) el.classList.toggle('outside-loop', !!loop && !loop.has(n));
     }
     active = number; cue = nextCue; range = loop;
-    if (reveal) revealMeasure(number ?? nextCue);
+    if (reveal) revealMeasure(number ?? nextCue, space);
   }
   scroll.addEventListener('scroll', () => {
     cancelAnimationFrame(scrollFrame);

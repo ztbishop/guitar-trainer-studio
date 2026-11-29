@@ -130,6 +130,8 @@ Written repeats reuse their printed box automatically. When a MIDI writes out a 
 
 With a companion PDF attached, use **Show notation** or **Show PDF** beside **Scores** to switch views at the current practice position. The button stays in the toolbar above the music. **Scores → PDF → Page** jumps to a printed page. In both PDF workflows, scroll vertically from one page to the next or use **Page** for a direct jump. With **Auto-scroll** enabled, the trainer brings the current measure into view as you play. Turn it off to browse freely. Both views use your saved zoom.
 
+For a companion PDF, **Scores → PDF → Space above staff** controls how much of the page stays visible above the highlighted measure when Auto-scroll follows it. **Standard** leaves room for chord names and diagrams. Choose **Extra** for taller markings or **Compact** to see more of the music below. The browser remembers your choice for each PDF. On a short screen, the highlighted measure gets priority.
+
 During playback, a blue strip above the box marks the current beat or chord. With **Practice → Score feedback → Staff feedback** enabled, correct held notes turn it green and a held wrong note takes priority in red. After the beat, red marks a wrong or missed note and green marks a fully correct beat. Pause keeps the marks for review. Reset or turning Staff feedback off clears them.
 
 Choose **Scores → Save to Library** with the companion PDF attached. If you already saved the MIDI or other playable score before attaching the PDF, choose **Save to Library** again. This updates the existing library entry with the PDF and its current measure boxes. Do the same whenever you replace the PDF with a different edition.
