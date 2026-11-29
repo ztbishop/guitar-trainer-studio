@@ -2,6 +2,8 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 ## Realtime recording count-in correction, November 28, 2026
 
+The owner closed the full issue list after reviewing the fixes and browser checks. Items 6 and 7 were skipped. Wait advances to the next musical target, and **Fill gaps with standard sync points** remains available in Edit sync for continuous performances.
+
 The Arirang folder export reproduced the slow count with its original GPX, saved 236-point alignment and matching local video. The opening 0.1875 of a measure takes 1.386 seconds in the recording. Extending that interval to four beats produced a 7.39-second count. Chrome measured playback starting 7.69 seconds after Play. With the correction the four clicks were spaced 577 ms apart at the written 104 BPM and the video started after 2.53 seconds. All four transients were measured at the browser audio output.
 
 Realtime recording clicks previously used the synth master volume, so muting the synth also silenced the count. The recording and metronome volume controls now set the click level for that source. The full-recording Chrome regression checks each click with the synth muted and verifies both ordinary mapped tempo and the written-tempo fallback. Speaker output on the owner's system remains a listening check.
