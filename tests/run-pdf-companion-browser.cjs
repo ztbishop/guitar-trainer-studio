@@ -101,6 +101,40 @@ function twoBarMidi() {
     await page.locator('#pdf-map').click();
     assert.deepEqual(await page.locator('#pdf-pages button[data-measure]').evaluateAll(els=>
       els.map(el=>[el.dataset.measure,el.closest('[data-page]').dataset.page])),[['1','1'],['2','2']]);
+    const batchPdf={...excerptPdf,buffer:Buffer.concat([excerptPdf.buffer,Buffer.from('\n% Batch edition\n')])};
+    await loadPair(midi.name,batchPdf);
+    const selectAreas=page.getByRole('button',{name:'Select multiple areas'});
+    const scanAreas=page.locator('#pdf-scan-areas'),acceptBatch=page.locator('#pdf-use-score');
+    await selectAreas.click();
+    assert.ok(await scanAreas.isDisabled());
+    await page.locator('#pdf-page').selectOption('2');
+    await dragArea(15,205,570,70);
+    await dragArea(25,210,530,45);
+    assert.equal(await page.locator('.pdf-selected-area').count(),1);
+    await page.locator('#pdf-page').selectOption('1');
+    await dragArea(15,133,230,45);
+    await page.getByRole('button',{name:'Undo last area'}).click();
+    assert.equal(await page.locator('.pdf-selected-area').count(),1);
+    await dragArea(430,64,156,57);
+    await scanAreas.click();await acceptBatch.waitFor();
+    const numbered=page.locator('.pdf-review-boxes .pdf-box');
+    assert.deepEqual(await numbered.allTextContents(),['1','2']);
+    await page.locator('#pdf-measure').selectOption('2');
+    assert.ok(await acceptBatch.isDisabled());
+    await page.locator('#pdf-measure').selectOption('1');
+    await page.locator('#pdf-correct-page').click();
+    await page.getByRole('button',{name:'Review selected areas'}).click();
+    await acceptBatch.click();
+    await loadPair(midi.name,batchPdf);
+    const positions=await page.locator('#pdf-pages button[data-measure]').evaluateAll(els=>
+      els.map(el=>[el.dataset.measure,el.closest('[data-page]').dataset.page,parseFloat(el.style.left)]));
+    assert.deepEqual(positions.map(row=>row.slice(0,2)),[['1','1'],['2','2']]);
+    assert.ok(positions[0][2]>70 && positions[1][2]<10);
+    await markMeasures();await selectAreas.click();
+    await dragArea(430,64,156,57);await scanAreas.click();await acceptBatch.waitFor();
+    assert.ok(await acceptBatch.isDisabled());
+    await page.locator('#pdf-cancel').click();
+    assert.equal(await page.locator('.pdf-selected-area, .pdf-review-boxes').count(),0);
     await loadPair();
     assert.equal(await page.locator('#pdf-page option').count(), 2);
     for (const pageNumber of [1,2]) {

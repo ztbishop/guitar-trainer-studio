@@ -178,14 +178,19 @@ export function detectPdfPage(pdfPage,page,area=null) {
   },area);
 }
 
-export async function detectPdfScore(pdf,isCurrent,onPage) {
-  const pages=[];
-  for(let page=1;page<=pdf.numPages;page++){
+export async function detectPdfScore(pdf,isCurrent,onProgress,areas=null) {
+  const pages=Array.from({length:pdf.numPages},()=>[]);
+  const empty=[];
+  const count=areas?.length ?? pdf.numPages;
+  for(let i=0;i<count;i++){
     if(!isCurrent())return null;
-    onPage(page);
+    const area=areas?.[i], page=area?.page ?? i+1;
+    onProgress(i+1,count);
     const sheet=await pdf.getPage(page);
     if(!isCurrent())return null;
-    pages.push(await detectPdfPage(sheet,page));
+    const boxes=await detectPdfPage(sheet,page,area);
+    pages[page-1].push(...boxes);
+    if(!boxes.length)empty.push(i+1);
   }
-  return isCurrent()?pages:null;
+  return isCurrent()?{pages,empty}:null;
 }

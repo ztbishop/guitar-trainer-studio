@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Combine selected PDF passages, November 29, 2026
+
+Both marking editors support **Select multiple areas**. Rectangles stay visible while browsing and can be undone before scanning. The combined preview numbers passages in page order and uses drawing order within each page. Corrections update the rest of the song from one starting measure. Cancel discards the draft and Use area boxes saves the reviewed markings together.
+
+Isolated Chrome checked a two-page selection drawn in reverse page order, undo, overlap handling, correction controls, saved-number conflicts, score overflow, cancellation and reopening the accepted markings. In PDF + recording, selecting the first and fifth bars of one page produced two consecutive measures for tapping.
+
 ## Detect measures in a selected PDF area, November 29, 2026
 
 **Mark measures → Find in selected area** scans one dragged rectangle on the current printed page. Each selection has its own review and first measure number. Accepting advances the measure selector for the next passage. The reviewer prevents assigning an area over an existing measure number. The same tool serves companion PDFs and PDF + recording. For a new PDF-only excerpt, clear **Find measure boxes on open** before opening the file.

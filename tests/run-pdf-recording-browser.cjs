@@ -45,17 +45,22 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
       await excerpt.goto(page.url()+'assets/pdf-recording.html');
       await excerpt.locator('#auto-find').uncheck();
       await excerpt.locator('#pdf-file').setInputFiles(pdf);
-      await excerpt.locator('#pdf-find-area').click();
+      await excerpt.getByRole('button',{name:'Select multiple areas'}).click();
       const sheet=await excerpt.locator('#pdf-sheet').boundingBox();
       // First printed bar of the letter-size fixture, between x=18 and x=128 CSS pixels.
       await excerpt.mouse.move(sheet.x+sheet.width*10/816,sheet.y+sheet.height*14/1056);
       await excerpt.mouse.down();
       await excerpt.mouse.move(sheet.x+sheet.width*130/816,sheet.y+sheet.height*78/1056);
       await excerpt.mouse.up();
+      // Add the fifth bar, skipping the three middle measures.
+      await excerpt.mouse.move(sheet.x+sheet.width*456/816,sheet.y+sheet.height*14/1056);
+      await excerpt.mouse.down();
+      await excerpt.mouse.move(sheet.x+sheet.width*584/816,sheet.y+sheet.height*78/1056);
+      await excerpt.mouse.up();
+      await excerpt.getByRole('button',{name:'Find measures in 2 areas'}).click();
       await excerpt.getByRole('button',{name:'Use area boxes'}).click();
-      await excerpt.locator('#pdf-map').click();
-      assert.equal(await excerpt.locator('#pdf-pages button[data-measure]').count(),1);
-      assert.equal(await excerpt.locator('#tap-measure option').count(),1);
+      assert.equal(await excerpt.locator('#pdf-pages button[data-measure]').count(),2);
+      assert.deepEqual(await excerpt.locator('#tap-measure option').evaluateAll(els=>els.map(el=>el.value)),['1','2']);
       await excerpt.close();
     }
     const player=room.locator('#recording');
