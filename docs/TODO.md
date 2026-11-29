@@ -2,6 +2,7 @@
 
 Guitar grading, PDF companions, MIDI import, Auto-sync and library recovery are implemented. The current milestone is normal practice with the released features. Physical Fishman response and personal take preferences are optional owner checks. Recording comparisons, browser recovery and fixture coverage can be tested by the project maintainer. The remaining timing ideas below are accuracy research.
 
+- [x] Limit Auto-sync to a recording range set from the playhead while retaining full-video times for the detected music.
 - [x] Put the companion PDF switch beside Scores, retain Realtime results on recording Pause, and add independent Play and recording-break count-in choices.
 - [x] Correct the slow count on the Arirang folder export and keep the recording count audible when the synth is muted. Verified with Chrome audio measurements.
 - [x] Close the November 28 issue list at the owner's request. The owner skipped the proposed Wait-mode explanation playback and automatic filling of interior gaps in Continuous Auto-sync.

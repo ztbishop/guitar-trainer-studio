@@ -6,6 +6,31 @@ import {phraseMatches,orderedChoices,refinePassage,alternativeStarts} from '../j
 import {validateTimingPlan} from '../js/explanation-timing.js';
 import {draftPosition} from '../js/draft-alignment.js';
 import {phrases,lessonSamples,sampleRate} from './audio-sync-fixture.js';
+import {cropSearchAudio,restoreRecordingTimes} from '../js/audio-sync-range.js';
+
+test('search bounds exclude outside samples and keep repeated takes and interior anchors on the video clock',()=>{
+  const decoded=lessonSamples(),start=11.513,end=16.547;
+  decoded.fill(0.8,0,Math.ceil(start*sampleRate));
+  decoded.fill(-0.8,Math.ceil(end*sampleRate));
+  const {samples,frameOffset}=cropSearchAudio(decoded,start,end);
+  const origin=frameOffset*441;
+  assert.equal(samples.length,Math.ceil(end*sampleRate)-origin);
+  assert(samples.subarray(0,Math.ceil(start*sampleRate)-origin).every(v=>v===0));
+  const score=timeline(),matches=matchMeasures(scoreQueries(score,'0'),samples);
+  const features=recordingFeatures(samples),local=matches[0][0].start;
+  const interior=local+0.5;
+  matches[0][0].interior=[{scoreTime:0.5,seconds:interior}];
+  matches[0].unshift({start:-1,end:0});
+  const analysis={matches,features,choices:[1,0,-1,-1]};
+  restoreRecordingTimes(analysis,frameOffset,start,end);
+  assert.deepEqual(analysis.choices,[0,0,-1,-1]);
+  assert.deepEqual(analysis.features.subarray(frameOffset*12),features);
+  const visits=selectedVisits(score.measures,analysis.matches,analysis.choices);
+  assert(Math.abs(visits[0].startSeconds-12)<0.13);
+  assert(Math.abs(visits[1].endSeconds-16)<0.13);
+  assert.deepEqual(analysis.matches[0][0].interior,[{scoreTime:0.5,seconds:interior+origin/sampleRate}]);
+  assert(analysis.matches.flat().every(t=>t.start>=start && t.end<=end));
+});
 
 function timeline() {
   const measures = [1,2,1,2].map((measureNumber,i) => ({measureNumber,occurrence:i<2?1:2,

@@ -73,6 +73,10 @@ In **Video & editor layout**, choose Above, Below, Left or Right of score. First
 
 ### Suggest sync points from audio
 
+**Auto-sync range** limits the search to one take within the loaded recording. Seek to just before the take and choose **Set start from playhead**, then seek past the take and choose **Set end from playhead**. Either mark can be used alone. The other boundary defaults to the beginning or end of the recording. Run **Auto-sync**, or choose **Analyze lesson audio** to review candidates first. Both searches support **Continuous**.
+
+The first and last musical matches determine where scoring begins and ends. You can leave a little speech or silence inside either mark. The full recording stays available for playback, and its saved sync times use the original video clock. **Clear range** or loading a different recording restores the full search. The usual source, file size and recording duration limits apply.
+
 Choose **Auto-sync** in the Media Sync toolbar to analyze the recording and use the selected takes in one step. Playback starts when you press **Play**. To change the result, choose **Edit sync**. If you see **Edit timed measures**, click it to reopen the working map, including an analyzer map restored from a saved profile. Choose a missing measure and pass, set its start and end, and click **Add timed measure**. The full review workflow below also remains available.
 
 **Matched from next measure** is an editable take. The analyzer holds the following downbeat fixed and checks the missing measure’s own pitches at nearby tempos. Click a timed note on the staff or tab to seek the recording to that beat. A translucent blue playhead follows the beat in preview.

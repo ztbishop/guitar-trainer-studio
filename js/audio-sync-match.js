@@ -1,7 +1,7 @@
 // Offline passage search. All positions in this module are recording seconds.
 // The worker decodes no files and needs no access to the player or grade state.
 export const SAMPLE_RATE = 11025;
-const HOP = 441;
+export const HOP = 441;
 const STEP = HOP / SAMPLE_RATE;
 const WINDOW = 2048;
 

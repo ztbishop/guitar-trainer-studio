@@ -1,5 +1,7 @@
 # Guitar Trainer Studio architecture
 
+Audio suggestions can limit matching to a playhead-defined range scoped to the loaded score and recording. The decoder chooses a channel using energy inside that range. The worker receives only the selected samples, with leading silence up to one analysis frame to align the feature grid. The controller translates takes and interior recording anchors back to the original recording clock for preview, refinement, draft review and saved timing. The source fingerprint covers the entire file. A ranged feature set belongs to that search result. Full-recording refinement acquires full features separately.
+
 The companion PDF and native score share one view button in the top toolbar. The PDF controller owns its visibility and label. Switching views keeps the loaded score, open marking work, playback clock and practice session.
 
 The practice preferences store the Play count-in (initially on) and the Realtime recording-break count-in (initially off). Wait reads the Play choice when opening or resuming a gate. Loop restart uses its own setting. The alphaTab host pauses the provider while counting, scales the Realtime click interval to the local score-to-recording mapping and speed, and holds the recording time across native Pause acknowledgements. A forward clock crossing from a gap into music can request one count at the start of the passage. The independent editor preview continues to use its audition transport.

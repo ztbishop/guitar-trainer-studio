@@ -1,4 +1,35 @@
 import {printedMeasure} from './printed-measure.js';
+import {HOP,SAMPLE_RATE} from './audio-sync-match.js';
+
+// Keep the worker's feature frames on the original recording's 40 ms grid.
+// The partial frame before the start mark contains silence, never excluded audio.
+export function cropSearchAudio(decoded,start,end) {
+  const first=Math.ceil(start*SAMPLE_RATE);
+  const frameOffset=Math.floor(first/HOP);
+  const origin=frameOffset*HOP;
+  const samples=decoded.slice(origin,Math.ceil(end*SAMPLE_RATE));
+  samples.fill(0,0,first-origin);
+  return {samples,frameOffset};
+}
+
+export function restoreRecordingTimes(analysis,frameOffset,start,end) {
+  const offset=frameOffset*HOP/SAMPLE_RATE;
+  for(const [i,row] of analysis.matches.entries()){
+    const shifted=row.map(source=>{
+      const take={...source,start:Math.max(start,offset+source.start),end:Math.min(end,offset+source.end)};
+      if(source.interior)take.interior=source.interior.map(a=>({...a,seconds:a.seconds+offset}))
+        .filter(a=>a.seconds>take.start && a.seconds<take.end);
+      return take;
+    });
+    analysis.matches[i]=shifted.filter(take=>take.end>take.start);
+    analysis.choices[i]=analysis.matches[i].indexOf(shifted[analysis.choices[i]]);
+  }
+  if(frameOffset){
+    const features=new Float32Array(frameOffset*12+analysis.features.length);
+    features.set(analysis.features,frameOffset*12);
+    analysis.features=features;
+  }
+}
 // Recording bounds belong to one continuous take, including its written passes.
 export function createPassageRange(measures, duration, playhead, selectedTake, refine, notation) {
   const box = document.createElement('fieldset');

@@ -237,6 +237,42 @@ async function run() {
     await mainPlay.click();
     await page.waitForFunction(t=>document.querySelector('#media-audio').currentTime>t+.2,paused);
     await mainPlay.click();
+    // The same phrase occurs elsewhere in the video. Only the selected take
+    // should reach draft review, with its original recording times.
+    await page.locator('#media-show-editor').evaluate(box=>{box.checked=true;box.dispatchEvent(new Event('change'));});
+    const search=page.locator('#media-search-range');
+    await search.locator('summary').click();
+    const seekForRange=async seconds=>{
+      await page.locator('#media-seek').evaluate((slider,value)=>{
+        slider.value=String(value);slider.dispatchEvent(new Event('input'));
+      },seconds);
+      await page.waitForFunction(value=>Math.abs(document.querySelector('#media-audio').currentTime-value)<0.02,seconds);
+    };
+    await seekForRange(11.51);
+    await search.getByText('Set start from playhead').click();
+    await seekForRange(9);
+    await search.getByText('Set end from playhead').click();
+    assert(await page.locator('#media-auto-sync').isDisabled());
+    await search.getByText('Set the end later than the start within the recording.').waitFor();
+    await seekForRange(16.55);
+    await search.getByText('Set end from playhead').click();
+    assert.match(await search.locator('summary').innerText(),/0:11.51–0:16.55/);
+    await page.locator('#media-auto-sync').click();
+    await page.waitForFunction(()=>{
+      const visits=JSON.parse(document.querySelector('#media-draft-json').value).candidatePlan.musicalVisits;
+      return visits.length>=2 && visits.every(v=>v.startSeconds>=11.51 && v.endSeconds<=16.55);
+    });
+    const limited=JSON.parse(await draftJSON.inputValue()).candidatePlan;
+    assert.equal(limited.sourceSha256,plan.sourceSha256);
+    assert(Math.abs(limited.musicalVisits[0].startSeconds-12)<0.2);
+    assert(Math.abs(limited.musicalVisits.at(-1).endSeconds-16)<0.2);
+    await search.getByText('Clear range').click();
+    assert.match(await search.locator('summary').innerText(),/Full recording/);
+    await seekForRange(0.55);
+    await search.getByText('Set end from playhead').click();
+    await page.locator('#media-auto-sync').click();
+    await panel.getByText(/Analyze found 0 suggested sync points/).waitFor();
+    assert.deepEqual(JSON.parse(await draftJSON.inputValue()).candidatePlan,limited);
     // Exercise the link reader independently of local File access. A player
     // can load a URL even when a separate scripted fetch fails.
     let deny = true;
@@ -265,8 +301,9 @@ async function run() {
       document.querySelector('#media-url').value=url; document.querySelector('#media-load-link').click();
     },mediaUrl);
     await page.waitForFunction(() => document.querySelector('#media-audio').src.endsWith('test-lesson.wav') && s.playerReady && s.media.preview && !s.media.timingPlan);
+    assert.match(await search.locator('summary').textContent(),/Full recording/);
     await page.locator('#media-show-editor').evaluate(box => {box.checked=true;box.dispatchEvent(new Event('change'));});
-    await toggle.click();
+    if(!await panel.evaluate(el=>el.open))await toggle.click();
     await panel.getByText('Analyze lesson audio').click();
     await panel.getByText(/did not provide audio access/).waitFor();
     assert.equal(await panel.getByRole('button',{name:'Analyze a local copy…'}).count(),0);
@@ -295,7 +332,7 @@ async function run() {
     assert(Math.abs(placed[1].startSeconds-21.5)<0.15);
     assert.equal(placed[0].endSeconds,placed[1].startSeconds);
     assert.deepEqual(errors,[]);
-    console.log('Chrome passed local and direct-link audio, cancel/retry, written repeats, undo, unscored gaps, and auditioning and applying an alternate interior start with both passage pins fixed.');
+    console.log('Chrome passed local and direct-link audio, bounded take searches, silent ranges, source changes, cancel/retry, written repeats, undo, unscored gaps and pinned passage refinement.');
   } finally {
     await browser?.close(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
   }

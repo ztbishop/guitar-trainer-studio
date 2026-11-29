@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Optional recording range for Auto-sync, November 28, 2026
+
+Media Sync accepts a start mark, an end mark, or both from the current recording playhead. The analyzer searches inside the marks and timestamps its matches on the full recording. Changing the marks clears the current search suggestions. The existing alignment stays available until a new result is applied.
+
+In isolated Chrome, the Arirang folder export reopened with its original MP4. The playhead set a range of 5.53–26.71 seconds. Continuous Auto-sync proposed 12 measure visits between 7.37 and 26.19 seconds, with every within-measure anchor inside the range. This checks the search limits and timestamp conversion. The repeated-phrase browser fixture separately verified known musical boundaries near 12 and 16 seconds with a competing performance elsewhere in the file. It also checked a reversed range, preserving the prior alignment after searching silence, and resetting the range when loading another source. The Node suite passed 993 tests with nine optional fixture skips.
+
 ## Realtime recording count-in correction, November 28, 2026
 
 The owner closed the full issue list after reviewing the fixes and browser checks. Items 6 and 7 were skipped. Wait advances to the next musical target, and **Fill gaps with standard sync points** remains available in Edit sync for continuous performances.

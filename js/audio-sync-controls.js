@@ -1,7 +1,7 @@
 import {printedMeasure} from './printed-measure.js';
 import {fingerprint} from './library-store.js';
 import {scoreQueries,passageScore,followTake,suggestionDraft,setPerformanceAnchors} from './audio-sync-score.js';
-import {createPassageRange} from './audio-sync-range.js';
+import {createPassageRange,cropSearchAudio,restoreRecordingTimes} from './audio-sync-range.js';
 import {SAMPLE_RATE} from './audio-sync-match.js';
 import {createMissingMeasureForm} from './missing-measure.js';
 
@@ -35,7 +35,7 @@ async function readRecording({file,url}, signal) {
   return new Blob(chunks).arrayBuffer();
 }
 
-export async function decodeRecording(bytes,duration,signal) {
+export async function decodeRecording(bytes,duration,signal,range=null) {
   const decoder = new OfflineAudioContext(1,1,SAMPLE_RATE);
   let decoded;
   try { decoded = await decoder.decodeAudioData(bytes); }
@@ -45,14 +45,18 @@ export async function decodeRecording(bytes,duration,signal) {
     throw Error('The decoded audio and player have different durations. Choose a matching audio copy.');
   // Pick the strongest channel so an empty left channel or phase-cancelled
   // stereo mix cannot turn a usable recording into silence.
+  const first=range?Math.ceil(range.start*SAMPLE_RATE):0;
+  const last=range?Math.ceil(range.end*SAMPLE_RATE):decoded.length;
   let samples, highest = -1;
   for (let i = 0; i < decoded.numberOfChannels; i++) {
     const channel = decoded.getChannelData(i);
     let energy = 0;
-    for (let t = 0; t < channel.length; t += 97) energy += channel[t] ** 2;
+    for (let t = first; t < Math.min(last,channel.length); t += 97) energy += channel[t] ** 2;
     if (energy > highest) { samples = channel; highest = energy; }
   }
-  return samples.slice(0,Math.floor(duration*SAMPLE_RATE));
+  const audio=samples.subarray(0,Math.floor(duration*SAMPLE_RATE));
+  // A range search copies just its window before transferring it to the worker.
+  return range?audio:audio.slice();
 }
 
 function analyze(request,transfer,signal,progress) {
@@ -72,7 +76,10 @@ function analyze(request,transfer,signal,progress) {
   }).finally(() => {signal.removeEventListener('abort',cancel);worker.terminate();});
 }
 
-const time = seconds => `${Math.floor(seconds/60)}:${(seconds%60).toFixed(2).padStart(5,'0')}`;
+const time = seconds => {
+  const hundredths=Math.round(seconds*100);
+  return `${Math.floor(hundredths/6000)}:${((hundredths%6000)/100).toFixed(2).padStart(5,'0')}`;
+};
 const button = (label,handler) => {
   const node = document.createElement('button');
   node.type = 'button'; node.textContent = label; node.addEventListener('click',handler);
@@ -114,6 +121,25 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
   const autoControls=document.createElement('div');
   autoControls.className='media-auto-controls';
   auto.id='media-auto-sync';autoControls.append(auto,mode);after.append(autoControls);
+  let searchStart=null,searchEnd=null;
+  const searchRange=document.createElement('details'),rangeTitle=document.createElement('summary');
+  searchRange.className='sync-editor-help';searchRange.id='media-search-range';
+  const rangeActions=document.createElement('div');rangeActions.className='media-actions';
+  const markStart=button('Set start from playhead',()=>changeRange(playhead(),searchEnd));
+  const markEnd=button('Set end from playhead',()=>changeRange(searchStart,playhead()));
+  const clearRange=button('Clear range',()=>changeRange(null,null));
+  const rangeHint=document.createElement('p');rangeHint.className='field-help';
+  rangeHint.setAttribute('role','status');
+  rangeActions.append(markStart,markEnd,clearRange);
+  searchRange.append(rangeTitle,rangeActions,rangeHint);
+  function changeRange(start,end){
+    searchStart=start;searchEnd=end;
+    reset({keepAudio:true});sync();
+  }
+  function searchBounds(duration){
+    if(searchStart===null && searchEnd===null)return null;
+    return {start:searchStart??0,end:searchEnd??duration};
+  }
   const manual=createMissingMeasureForm({
     measures:()=>result.snapshot.timeline.measures,notation:()=>result.snapshot.notation,playhead,
     visit:number=>{
@@ -125,13 +151,14 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
       const i=number-1;
       if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>result.snapshot.duration)
         throw Error('Set the first beat and a later end within the recording.');
+      if(result.bounds && (start<result.bounds.start || end>result.bounds.end))throw Error('Set both times within the Auto-sync range.');
       if(result.choices.some((c,j)=>c>=0 && (j<i?result.matches[j][c].end>start:result.matches[j][c].start<end)))
         throw Error('These times cross another selected take.');
       result.choices[i]=result.matches[i].push({start,end,manual:true,pinnedStart:true,pinnedEnd:true})-1;
       result.locked[i]=true;draw();sync();
     }
   });
-  panel.append(title,help,start,cancel,status,apply,passage,comparisons,manual.box,rows); after.after(panel);
+  panel.append(title,help,start,cancel,status,apply,passage,comparisons,manual.box,rows); after.after(searchRange,panel);
   let job = null, result = null, applying = false, cachedAudio = null;
   let modeSource=null,modeScore=null;
   continuous.onchange=()=>{reset({keepAudio:true});sync();};
@@ -155,6 +182,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     if(cachedAudio && !current(cachedAudio.snapshot)) cachedAudio=null;
     if (now.source!==modeSource || now.score!==modeScore) {
       continuous.checked=false;modeSource=now.source;modeScore=now.score;
+      searchStart=searchEnd=null;searchRange.open=false;
     }
     if ((job && !current(job.snapshot)) || (result && !current(result.snapshot))) reset();
     let reason = '';
@@ -165,13 +193,23 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     else if (now.duration > 45*60) reason = 'For analysis, choose a recording of 45 minutes or less.';
     else if (now.blocked) reason = now.blocked;
     continuous.disabled=Boolean(reason || job || applying);
-    if (!reason && now.dirtyAudio && !continuous.checked) reason='Save the current alignment or check Continuous to re-analyze this performance.';
+    const bounds=searchBounds(now.duration);
+    const rerun=continuous.checked || Boolean(bounds);
+    markStart.disabled=markEnd.disabled=Boolean(reason || job || applying);
+    clearRange.disabled=!bounds || Boolean(job || applying);
+    const rangeLabel=bounds?'Auto-sync range · '+time(bounds.start)+'–'+time(bounds.end):'Auto-sync range · Full recording';
+    if(rangeTitle.textContent!==rangeLabel)rangeTitle.textContent=rangeLabel;
+    const invalid=bounds && !(bounds.start>=0 && bounds.start<bounds.end && bounds.end<=now.duration);
+    const hint=invalid?'Set the end later than the start within the recording.':'Mark the part of the recording to search. Auto-sync will find the music inside it.';
+    if(rangeHint.textContent!==hint)rangeHint.textContent=hint;
+    if(!reason && invalid)reason=hint;
+    if (!reason && now.dirtyAudio && !rerun) reason='Save the current alignment, set a search range or check Continuous to analyze again.';
     help.textContent = reason || (continuous.checked
       ? 'Follows one performance through tempo changes and holds. Uncertain measures can be timed by hand.'
       : 'Matches the selected practice track. Choose a take for each written pass. Unmapped recording time plays without grading.');
     start.disabled = Boolean(reason || job || applying);
-    auto.disabled=start.disabled;auto.hidden=Boolean(now.hasPlan && !(now.canRedoAudio && continuous.checked) ||
-      now.hasDraft && !continuous.checked);
+    auto.disabled=start.disabled;auto.hidden=Boolean(now.hasPlan && !(now.canRedoAudio && rerun) ||
+      now.hasDraft && !(continuous.checked || bounds && now.canRedoDraft));
     auto.textContent=now.hasDraft || now.canRedoAudio?'Auto-sync again':'Auto-sync';
     auto.title=reason || 'Analyze the recording and use the suggested timing. You can edit it afterward.';
     apply.textContent = now.hasDraft ? 'Replace draft mapping with selected takes' : 'Review selected takes';
@@ -183,6 +221,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     if (job || !sync()) return;
     reset();
     const snapshot = context(), controller = new AbortController();
+    const bounds=searchBounds(snapshot.duration);
     const task = {snapshot,controller}; job = task;
     const {signal} = controller;
     const check = () => {signal.throwIfAborted(); if (!current(snapshot)) throw Error('Score, practice track or recording changed. Analyze again.');};
@@ -195,15 +234,17 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
       const bytes = await readRecording(snapshot,signal);
       check();
       const sourceSha256 = await fingerprint(bytes); check();
-      const samples=await decodeRecording(bytes,snapshot.duration,signal); check();
+      const decoded=await decodeRecording(bytes,snapshot.duration,signal,bounds); check();
+      const {samples,frameOffset}=bounds?cropSearchAudio(decoded,bounds.start,bounds.end):{samples:decoded};
       status.textContent = 'Listening for pitch patterns…';
       const analysis = await analyze({bars,score,samples,continuous:continuous.checked},samples,signal,({phase,done,total}) => {
         if (job === task) status.textContent = `${phase} · ${done} of ${total}`;
       });
       check();
-      cachedAudio={snapshot,features:analysis.features};
+      if(bounds)restoreRecordingTimes(analysis,frameOffset,bounds.start,bounds.end);
+      else cachedAudio={snapshot,features:analysis.features};
       if (continuous.checked) setPerformanceAnchors(snapshot.timeline,analysis.matches);
-      result = {snapshot,sourceSha256,score,...analysis,locked:bars.map(() => false)};
+      result = {snapshot,sourceSha256,score,bounds,...analysis,locked:bars.map(() => false)};
       draw();
       const r = result;
       passage.replaceChildren(createPassageRange(snapshot.timeline.measures,snapshot.duration,playhead,
@@ -296,6 +337,9 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
       status.textContent = 'Choose measures in playback order and enter a start and a later end within the recording.';
       return;
     }
+    if(r.bounds && (start<r.bounds.start || end>r.bounds.end)){
+      status.textContent='Set both passage pins within the Auto-sync range.';return;
+    }
     const task = {snapshot:r.snapshot,controller:new AbortController()};
     job = task; cancel.hidden = false; sync();
     status.textContent = 'Matching the passage between your pins…';
@@ -327,7 +371,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
       const draft = await suggestionDraft({measures:s.timeline.measures,matches:r.matches,choices,
         gapSearch:continuous.checked?null:r,scoreSha256:s.scoreSha256,sourceSha256:r.sourceSha256,trackId:s.trackId});
       if (!unchanged()) throw Error('The recording or selection changed. Review the current takes.');
-      await review(draft,unchanged,automatic,continuous.checked);
+      await review(draft,unchanged,automatic,continuous.checked || Boolean(r.bounds));
       if (result === r) panel.open = false;
     } catch (error) { status.textContent = error.message; }
     finally { applying = false; sync(); }

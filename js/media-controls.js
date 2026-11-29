@@ -247,12 +247,13 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     context:()=>({notation:AppState.score,source,file:localFile,url:blobUrl || source?.url,score:AppState.currentScoreFile,
       scoreSha256:scoreHash,timeline:AppState.playbackTimeline,trackId:AppState.practiceTrackId,
       duration:(player?.backingTrackDuration || 0)/1000,generation,hasDraft:Boolean(draftTiming),hasPlan:Boolean(timingPlan),
-      canRedoAudio:Boolean(audioPlan(timingPlan?.plan)),dirtyAudio:dirty && !draftTiming && audioPlan(timingPlan?.plan),
+      canRedoAudio:Boolean(audioPlan(timingPlan?.plan)),canRedoDraft:Boolean(audioPlan(draftTiming?.candidatePlan)),
+      dirtyAudio:dirty && !draftTiming && audioPlan(timingPlan?.plan),
       blocked:busy || recordingError || !player?.backingTrackDuration?'Wait for the recording to be ready.':
         dirty && !draftTiming && !audioPlan(timingPlan?.plan)?'Save the current alignment before creating another draft.':''}),
     preview:previewTake,
-    async review(draft,isCurrent,automatic,continuous){
-      if(continuous && isCurrent() && audioPlan(timingPlan?.plan) &&
+    async review(draft,isCurrent,automatic,rerunAudio){
+      if(rerunAudio && isCurrent() && audioPlan(timingPlan?.plan) &&
           timingPlan.plan.sourceSha256===draft.candidatePlan.sourceSha256) await reopenAudioDraft();
       const check=()=>{
         if(!isCurrent() || !showEditor || busy || recordingError || dirty && !draftTiming)
