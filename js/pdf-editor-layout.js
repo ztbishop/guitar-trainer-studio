@@ -7,6 +7,7 @@ export function mountPdfEditor(view) {
               <button id="pdf-remove" type="button">Remove box</button>
               <button id="pdf-find" type="button">Find boxes in score</button>
               <button id="pdf-find-page" type="button">Find on this page</button>
+              <button id="pdf-find-area" type="button" aria-pressed="false">Find in selected area</button>
               <span id="pdf-review" hidden><label>Correction <select id="pdf-action">
                 <option value="draw">Draw or redraw</option><option value="split">Split at click</option>
                 <option value="join">Join with next</option><option value="remove">Remove extra</option>

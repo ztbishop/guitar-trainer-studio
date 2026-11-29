@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Detect measures in a selected PDF area, November 29, 2026
+
+**Mark measures → Find in selected area** scans one dragged rectangle on the current printed page. Each selection has its own review and first measure number. Accepting advances the measure selector for the next passage. The reviewer prevents assigning an area over an existing measure number. The same tool serves companion PDFs and PDF + recording. For a new PDF-only excerpt, clear **Find measure boxes on open** before opening the file.
+
+The Chrome fixture places a narrow exercise beside a longer staff, with a caption and another system farther down the page. The checks cover blank selections, narrow-area detection at the original printed position, cancellation, adding two passages on one page, continuing on another page and protecting a previously mapped measure.
+
+In a new PDF + recording session, selecting the first bar of a five-bar exercise produced one marked box and one available measure for tapping. Both PDF browser suites passed. The Node suite passed 994 tests with nine skips.
+
 ## Companion PDF Auto-scroll and chord diagrams, November 29, 2026
 
 The old companion scroll margin stopped growing at 80 CSS pixels. The Standard setting now reserves 15% of the rendered page width above the measure when space allows. Compact uses 6% and Extra uses 24%. The choice takes effect at the current measure with Auto-scroll on and persists for this PDF in this browser. The margin uses the existing printed page and leaves the saved measure boxes and beat strips in place.

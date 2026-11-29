@@ -65,7 +65,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   },message);
   let proposals=null, scanVersion=0, loopRange=null, loopMeasures=null, noteVisit=null, tapCue=null;
   const find=byId('find'), action=byId('action'), note=byId('note'), replace=byId('replace');
-  const findPage=byId('find-page'),useScore=byId('use-score');
+  const findPage=byId('find-page'),findArea=byId('find-area'),useScore=byId('use-score');
+  let selectingArea=false, scanArea=null;
   let scoreReview=null;
   const pagesRoot=byId('pages');
   const reader=readingPages(scroll,pagesRoot,jumpToMeasure,number=>{
@@ -132,6 +133,11 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       return;
     }
     overlay.replaceChildren();
+    if(scanArea && scanArea.page===page){
+      const outline=boxElement(scanArea,false);
+      outline.className='pdf-scan-area';
+      overlay.append(outline);
+    }
     if(scoreReview && !scoreReview.correcting)return;
     const selected = Number(measure.value);
     const first=proposalStart();
@@ -144,7 +150,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       const label=Number.isFinite(Number(number)) ? printedMeasure(state.score, Number(number)) : '—';
       el.textContent = label;
       overlay.append(el);
-      if((!proposals || action.value==='draw') && previous && (proposals || Number(number)===Number(previous.number)+1)) {
+      if(!selectingArea && (!proposals || action.value==='draw') && previous && (proposals || Number(number)===Number(previous.number)+1)) {
         const left=previous;
         const handle=barlineHandle(sheet,left.box,box,left.el,el,'Move barline before measure '+label,(a,b)=>{
           if(proposals) {proposals[i-1]=a;proposals[i]=b;scoreReview?.edited.add(a);scoreReview?.edited.add(b);}
@@ -201,23 +207,26 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   };
   function reviewControls() {
     byId('review').hidden=!proposals;
-    find.hidden=!!proposals;
-    findPage.hidden=!!proposals;
+    find.hidden=findPage.hidden=!!proposals || selectingArea;
+    findArea.hidden=!!proposals;
+    findArea.textContent=selectingArea?'Cancel area selection':'Find in selected area';
+    findArea.setAttribute('aria-pressed',String(selectingArea));
     useScore.hidden=!scoreReview;
     const overview=scoreReview && !scoreReview.correcting;
     byId('correct-page').hidden=!overview;
     byId('use').hidden=!!overview;
-    byId('use').textContent=scoreReview?'Review whole score':'Use page boxes';
+    byId('use').textContent=scoreReview?'Review whole score':scanArea?'Use area boxes':'Use page boxes';
     measure.closest('label').hidden=action.closest('label').hidden=!!overview;
     sheet.hidden=!editing || !!overview;
     mark.hidden=!!scoreReview;
     byId('order').hidden=!!recording || !!proposals;
-    byId('remove').hidden=!!proposals;
+    byId('remove').hidden=!!proposals || selectingArea;
     byId('number-label').textContent=proposals?'First measure':'Measure';
     byId('use').disabled=!proposals?.length || proposals.length>measure.options.length-measure.selectedIndex;
   }
   function endReview() {
-    scanVersion++; proposals=null;scoreReview=null;find.disabled=findPage.disabled=false;replace.checked=false;
+    scanVersion++; proposals=null;scoreReview=null;selectingArea=false;scanArea=null;
+    find.disabled=findPage.disabled=findArea.disabled=false;replace.checked=false;
     pagesRoot.querySelectorAll('.pdf-review-boxes').forEach(el=>el.remove());
     reviewControls();
   }
@@ -235,14 +244,15 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(recording && !scoreReview)extendNumbers(measure.selectedIndex+all.length+1);
     reviewControls();
     const overflow=proposals.length-(measure.options.length-measure.selectedIndex);
-    const collision=replace.checked && proposals.some((box,i)=>{
+    const collision=(scanArea || replace.checked) && proposals.some((box,i)=>{
       const existing=boxes[measure.options[measure.selectedIndex+i]?.value];
-      return existing && existing.page!==box.page;
+      return existing && (scanArea || existing.page!==box.page);
     });
     if(collision)byId('use').disabled=true;
     const instructions={draw:'Drag a blue divider to adjust two neighboring boxes. Drag in blank space to add a box or inside a box to redraw it.',
       split:'Click the missing barline inside a box.',join:'Click the first of two boxes on the same line.',remove:'Click the extra box.'};
     const warning=overflow>0?'The numbering goes past the end of the score. Check the first measure and extra boxes. ':
+      collision && scanArea?'A measure number in this range is already marked. Choose an unused first measure or remove the old box. ':
       collision?'A measure in this range belongs to another page. Check the first measure or correct that page first. ':'';
     let summary='';
     if(scoreReview){
@@ -256,7 +266,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
         paintBoxes();return;
       }
     }
-    message(summary+proposals.length+' boxes on this page. '+warning+instructions[action.value]);
+    message(summary+proposals.length+(scanArea?' boxes in the selected area. ':' boxes on this page. ')+warning+instructions[action.value]);
     paintBoxes();
   }
   function scoreMapping(){
@@ -289,10 +299,10 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       }
     }
   }
-  async function scan(wholeScore){
+  async function scan(wholeScore,area=null){
     const version=++scanVersion;
     const active=()=>version===scanVersion;
-    find.disabled=findPage.disabled=true;message('Finding measure boxes…');
+    find.disabled=findPage.disabled=findArea.disabled=true;message('Finding measure boxes…');
     try {
       const {detectPdfPage,detectPdfScore}=await import('./pdf-measure-detection.js');
       if(!active())return;
@@ -309,17 +319,27 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
         return;
       }
       const selectedPage=page;
-      const result=await detectPdfPage(await pdf.getPage(selectedPage),selectedPage);
+      const result=await detectPdfPage(await pdf.getPage(selectedPage),selectedPage,area);
       if(!active())return;
+      if(area && !result.length){
+        message('No measures found. Drag another area around the complete staff and its barlines.');
+        return;
+      }
+      selectingArea=false;
       const mapped=Object.keys(boxes).filter(n=>boxes[n].page===page);
-      byId('replace-label').hidden=!mapped.length;
-      if(mapped.length) measure.value=String(Math.min(...mapped.map(Number)));
+      byId('replace-label').hidden=!!area || !mapped.length;
+      if(!area && mapped.length) measure.value=String(Math.min(...mapped.map(Number)));
       proposals=result;action.value='draw';describeReview();
     } catch(error) {if(active())message('Could not detect boxes. You can scan an individual page or draw its boxes. '+error.message);}
-    finally {if(active())find.disabled=findPage.disabled=false;}
+    finally {if(active())find.disabled=findPage.disabled=findArea.disabled=false;}
   }
   find.onclick=()=>scan(true);
   findPage.onclick=()=>scan(false);
+  const areaPrompt='Drag around the staves and barlines you want to mark on one page.';
+  findArea.onclick=()=>{
+    selectingArea=!selectingArea;scanArea=null;cancelDrag();
+    reviewControls();paintBoxes();message(selectingArea?areaPrompt:'Area selection canceled.');
+  };
   byId('correct-page').onclick=()=>{
     scoreReview.correcting=true;reader.placeEditor(page,sheet);action.value='draw';describeReview();
     action.focus({preventScroll:true});
@@ -355,7 +375,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     endReview();
     measure.selectedIndex=Math.min(measure.options.length-1,first+count);
     const summary=replacing?count+' boxes replaced on page '+page+'. ':added+' new boxes saved on page '+page+'. '+(added<count?'Existing mappings were kept. ':'');
-    message(summary+'Select another page or choose Done marking.');
+    message(summary+'Select another area or page, or choose Done marking.');
     saveBoxes();paintBoxes();sync();
   };
   function cancelDrag() {
@@ -375,7 +395,9 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       return;
     }
     if(page!==number) {
-      endReview();cancelDrag();message('');
+      const keepSelecting=selectingArea;
+      endReview();cancelDrag();
+      selectingArea=keepSelecting;reviewControls();message(selectingArea?areaPrompt:'');
       clearVisitSelection();
       if(editing) {
         const mapped=Object.entries(boxes);
@@ -584,13 +606,21 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if (drag?.id !== event.pointerId || (proposals && action.value!=='draw')) return;
     overlay.querySelector('.drawing')?.remove();
     const box = measureBox(page, drag.start, point(event));
-    if (box) { const el = boxElement(box, true); el.classList.add('drawing'); overlay.append(el); }
+    if (box) {
+      const el = boxElement(box, true);
+      if(selectingArea)el.className='pdf-scan-area';
+      el.classList.add('drawing');overlay.append(el);
+    }
   };
   sheet.onpointerup = event => {
     if (drag?.id !== event.pointerId) return;
     const end=point(event), box = measureBox(page, drag.start, end);
     const hit=drag.hit;
     cancelDrag();
+    if(selectingArea){
+      if(box){scanArea=box;paintBoxes();scan(false,box);}
+      return;
+    }
     if(proposals) {
       const first=proposalStart(),visibleBoxes=proposals.map((b,i)=>suggestedBox(b,first+i));
       const originals=new Map(visibleBoxes.map((b,i)=>[b,proposals[i]]));
@@ -611,6 +641,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(scoreReview)scoreReview.starts[page-1]=measure.selectedIndex;
     describeReview();return;
   }
+    if(selectingArea)return;
     const selected=measure.value;
     if (boxes[selected]) goPage(boxes[selected].page);
     measure.value=selected;paintBoxes();

@@ -24,6 +24,14 @@ function twoBarMidi() {
     const chord='<svg width="90" height="104" style="display:block"><text x="12" y="15">A7</text><path d="M12 24h42v42H12z M26 24v42 M40 24v42 M12 38h42 M12 52h42" fill="none" stroke="black"/></svg>';
     await page.setContent('<div>'+staff+'</div><div style="break-before:page;padding-top:180px">'+chord+staff+'</div>');
     const pdf = {name:'exercise.pdf', mimeType:'application/pdf', buffer:await page.pdf()};
+    const system=(x,y,w)=>'<path fill="none" stroke="black" d="'+
+      Array.from({length:5},(_,i)=>'M'+x+' '+(y+i*6)+'h'+w).join(' ')+
+      ' M'+x+' '+y+'v24 M'+(x+w)+' '+y+'v24"/>';
+    const mixedPage='<svg width="600" height="320">'+system(20,80,370)+system(445,80,125)+
+      '<text x="25" y="165">A different exercise</text>'+system(25,225,550)+'</svg>';
+    await page.setContent('<style>@page{size:600px 800px;margin:0}body{margin:0}</style>'+mixedPage+
+      '<div style="break-before:page">'+mixedPage+'</div>');
+    const excerptPdf={...pdf,name:'exercises.pdf',buffer:await page.pdf({preferCSSPageSize:true})};
     const midi = {name:'exercise.mid', mimeType:'audio/midi', buffer:twoBarMidi()};
     await page.goto('http://127.0.0.1:' + server.address().port);
     await page.evaluate(async () => {window.practiceState = (await import('/js/app-state.js')).AppState;});
@@ -54,6 +62,45 @@ function twoBarMidi() {
       await page.locator('#pdf-file').setInputFiles(attachment);
       await page.waitForFunction(() => !document.querySelector('#pdf-view').hidden && document.querySelector('.pdf-reading-page canvas'));
     };
+    await loadPair(midi.name,excerptPdf);
+    const areaButton=page.locator('#pdf-find-area'),useArea=page.getByRole('button',{name:'Use area boxes'});
+    const draft=page.locator('#pdf-boxes .pdf-box');
+    const dragArea=async(x,y,w,h)=>{
+      const sheet=page.locator('#pdf-sheet');
+      await sheet.evaluate((el,{y,h})=>{
+        const pane=document.querySelector('#pdf-scroll'),rect=el.getBoundingClientRect();
+        pane.scrollTop+=rect.top+(y+h/2)*rect.height/800-pane.getBoundingClientRect().top-pane.clientHeight/2;
+      },{y,h});
+      const rect=await sheet.boundingBox();
+      await page.mouse.move(rect.x+x*rect.width/600,rect.y+y*rect.height/800);
+      await page.mouse.down();
+      await page.mouse.move(rect.x+(x+w)*rect.width/600,rect.y+(y+h)*rect.height/800);
+      await page.mouse.up();
+    };
+    await areaButton.click();
+    await dragArea(15,133,230,45);
+    await page.waitForFunction(()=>document.querySelector('#pdf-status').textContent.includes('No measures found'));
+    await dragArea(430,64,156,57);
+    await useArea.waitFor();
+    assert.equal(await draft.count(),1);
+    const firstGeometry=await draft.evaluate(el=>[parseFloat(el.style.left),parseFloat(el.style.top),parseFloat(el.style.width)]);
+    assert.ok(Math.abs(firstGeometry[0]-445/6)<1 && Math.abs(firstGeometry[2]-125/6)<1);
+    assert.ok(firstGeometry[1]>8 && firstGeometry[1]<11);
+    await page.locator('#pdf-cancel').click();
+    assert.equal(await draft.count(),0);
+    await areaButton.click();await dragArea(430,64,156,57);await useArea.click();
+    assert.equal(await page.locator('#pdf-measure').inputValue(),'2');
+    await areaButton.click();await dragArea(15,205,570,70);await useArea.click();
+    assert.equal(await draft.count(),2);
+    await page.locator('#pdf-remove').click();
+    await page.locator('#pdf-page').selectOption('2');
+    await areaButton.click();await dragArea(15,205,570,70);await useArea.waitFor();
+    await page.locator('#pdf-measure').selectOption('1');
+    assert.ok(await useArea.isDisabled(),'an area cannot take a saved measure number');
+    await page.locator('#pdf-measure').selectOption('2');await useArea.click();
+    await page.locator('#pdf-map').click();
+    assert.deepEqual(await page.locator('#pdf-pages button[data-measure]').evaluateAll(els=>
+      els.map(el=>[el.dataset.measure,el.closest('[data-page]').dataset.page])),[['1','1'],['2','2']]);
     await loadPair();
     assert.equal(await page.locator('#pdf-page option').count(), 2);
     for (const pageNumber of [1,2]) {
@@ -216,7 +263,9 @@ function twoBarMidi() {
     // Keep a hand-drawn first bar and recover a missing second page in one scan.
     await page.locator('#pdf-measure').selectOption('2');
     await page.locator('#pdf-remove').click();
-    const savedBoxes=()=>page.evaluate(()=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('gts.pdf.v1.')))));
+    const digest=bytes=>require('node:crypto').createHash('sha256').update(bytes).digest('hex');
+    const pairKey='gts.pdf.v1.'+digest(midi.buffer)+'.'+digest(pdf.buffer);
+    const savedBoxes=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),pairKey);
     const manual=(await savedBoxes())[1];
     await page.locator('#pdf-find').click();
     await page.locator('#pdf-use-score').click();

@@ -99,12 +99,12 @@ function cleanBar(pixels,width,height,staff,left,right,previousBar) {
   return crossing && samples>0 && mostFrequent>=samples*.78;
 }
 
-export function detectStaves(pixels,width,height) {
-  return findStaves(horizontalLines(pixels,width,height),width);
+export function detectStaves(pixels,width,height,pageWidth=width) {
+  return findStaves(horizontalLines(pixels,width,height),pageWidth);
 }
 
-export function detectMeasureBoxes(pixels, width, height, page) {
-  const staves = detectStaves(pixels,width,height);
+export function detectMeasureBoxes(pixels, width, height, page, pageWidth=width) {
+  const staves = detectStaves(pixels,width,height,pageWidth);
   for (const staff of staves) staff.columns = verticals(pixels,width,staff);
   const boxes = [];
   for (let i=0;i<staves.length;i++) {
@@ -149,23 +149,33 @@ export function detectMeasureBoxes(pixels, width, height, page) {
   return boxes;
 }
 
-export async function readPdfRaster(pdfPage, analyze) {
+export async function readPdfRaster(pdfPage, analyze, area=null) {
   const base=pdfPage.getViewport({scale:1});
   const viewport=pdfPage.getViewport({scale:Math.min(1440/base.width,2400/base.height)});
   const canvas=document.createElement('canvas');
-  canvas.width=Math.ceil(viewport.width); canvas.height=Math.ceil(viewport.height);
+  const pageWidth=Math.ceil(viewport.width), pageHeight=Math.ceil(viewport.height);
+  const left=area ? Math.floor(area.x*pageWidth) : 0;
+  const top=area ? Math.floor(area.y*pageHeight) : 0;
+  canvas.width=area ? Math.min(pageWidth,Math.ceil((area.x+area.w)*pageWidth))-left : pageWidth;
+  canvas.height=area ? Math.min(pageHeight,Math.ceil((area.y+area.h)*pageHeight))-top : pageHeight;
   try {
     const context=canvas.getContext('2d',{willReadFrequently:true});
-    await pdfPage.render({canvas,canvasContext:context,viewport}).promise;
+    const transform=area ? [1,0,0,1,-left,-top] : undefined;
+    await pdfPage.render({canvas,canvasContext:context,viewport,transform}).promise;
     const rgba=context.getImageData(0,0,canvas.width,canvas.height).data;
     const gray=new Uint8Array(canvas.width*canvas.height);
     for(let i=0;i<gray.length;i++) gray[i]=(rgba[i*4]+2*rgba[i*4+1]+rgba[i*4+2])/4;
-    return analyze(gray,canvas.width,canvas.height);
+    return analyze(gray,canvas.width,canvas.height,{left,top,pageWidth,pageHeight});
   } finally {canvas.width=canvas.height=1;}
 }
 
-export function detectPdfPage(pdfPage,page) {
-  return readPdfRaster(pdfPage,(pixels,width,height)=>detectMeasureBoxes(pixels,width,height,page));
+export function detectPdfPage(pdfPage,page,area=null) {
+  return readPdfRaster(pdfPage,(pixels,width,height,{left,top,pageWidth,pageHeight})=>{
+    const boxes=detectMeasureBoxes(pixels,width,height,page,pageWidth);
+    if(!area)return boxes;
+    return boxes.map(box=>({page,x:(left+box.x*width)/pageWidth,y:(top+box.y*height)/pageHeight,
+      w:box.w*width/pageWidth,h:box.h*height/pageHeight}));
+  },area);
 }
 
 export async function detectPdfScore(pdf,isCurrent,onPage) {
