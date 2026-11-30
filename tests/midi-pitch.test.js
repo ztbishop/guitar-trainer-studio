@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MidiPitchState,readPitchRange,savePitchRange} from '../js/midi-pitch.js';
 import {WaitSession} from '../js/wait-session.js';
+import {RealtimeSession} from '../js/realtime-session.js';
 import {WaitController} from '../js/wait-controller.js';
 import {AppState} from '../js/app-state.js';
 import {startMidiCapture,stopMidiCapture,captureMidiEvent,captureMidiOutcome,captureFeedbackView,midiCaptureReport} from '../js/midi-capture.js';
@@ -25,6 +26,40 @@ test('confirmed ±12 interprets both captured semitone corrections without score
   for(const [range,expected] of [[0,63],[2,63],[24,61]]) {
     const state=new MidiPitchState(range);state.noteOn(on(63,3,0));state.bend(bend(3,-682,0));assert.equal(state.interpret(on(63,3,0)).midi,expected);
   }
+});
+
+const rangeChord={...chord('Am7',[45,55,60,64]),notes:[6,4,3,2].map((string,i)=>({
+  id:'n'+i,string,midi:[45,55,60,64][i],fret:5}))};
+const rangeOptions={hex:true,filterScoreRange:true,rangeStaves:[{tuning:[64,59,55,50,45,40]}],
+  heldNoteTolerance:'two',extraStringTolerance:'all'};
+
+for(const [raw,wheel,delay] of [[74,-6826,2.1],[75,-7508,1.1]])test('Wait recovers filtered Hex onset '+raw+' from the measured bend',()=>{
+  const s=new WaitSession([rangeChord],rangeOptions);
+  assert.equal(s.noteOn(0,on(raw,2,100)).type,'ignored-score-range');
+  s.noteOn(0,on(60,3,101));
+  const hit=s.pitchBend(bend(2,wheel,100+delay),100+delay,0);
+  assert.equal(hit.type,'pitch-corrected');assert.equal(hit.midi,64);
+  assert.equal(hit.correction.attackAt,100);assert.equal(s.records[0].burst.lastAt,101);
+  assert.equal(s.stats().wrong,0);assert.equal(s.stats().correct,2);
+  assert.equal(s.pitchBend(bend(2,wheel,105),105,0),null);
+  s.noteOff({...on(raw,2,120),type:'note-off'});assert.equal(s.held.has('2:64'),false);
+});
+
+test('range recovery requires the original live onset, target, matching string and early bend',()=>{
+  for(const scenario of ['released','replaced','other channel','other pitch','late','other target','Poly','inactive','wrong string']){
+    const s=new WaitSession([rangeChord,{...rangeChord,id:'next'}],{...rangeOptions,hex:scenario!=='Poly'});
+    const channel=scenario==='wrong string'?3:2;
+    s.noteOn(0,on(74,channel,0));
+    if(scenario==='released')s.noteOff({...on(74,channel,1),type:'note-off'});
+    if(scenario==='replaced')s.noteOn(0,on(80,channel,1));
+    const time=scenario==='late'?61:2;
+    const result=s.pitchBend(bend(scenario==='other channel'?4:channel,scenario==='other pitch'?0:-6826,time),
+      time,scenario==='other target'?1:0,scenario!=='inactive');
+    assert.equal(result,null,scenario);assert.equal(s.stats().correct,0,scenario);
+  }
+  const rt=new RealtimeSession([{...rangeChord,startTimeMs:0,endTimeMs:500}],rangeOptions);
+  rt.started=true;assert.equal(rt.noteOn(on(74,2,0),0).type,'ignored-score-range');
+  assert.equal(rt.pitchBend(bend(2,-6826,2)),null);assert.equal(rt.stats().correct,0);
 });
 
 test('same-timestamp correction belongs to the original onset and removes its false wrong fret',()=>{

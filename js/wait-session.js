@@ -36,7 +36,7 @@ export class WaitSession {
     record.attemptStartAt=null;record.retries++;
     this.lastFeedback={type:'retry',eventId:record.eventId,complete:false};return true;
   }
-  noteOn(index,note,at=note.at??0) {
+  noteOn(index,note,at=note.at??0,recoverRangeOnset=true) {
     this.flushPendingErrors(at);
     const expiredAttempt=this.prepareAttack(index,at);
     if(expiredAttempt)note={...note,_expiredAttempt:true};
@@ -59,7 +59,12 @@ export class WaitSession {
     if(range) {
       if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
       this.pitchAttacks.delete(note.channel);
-      return this.lastFeedback={type:'ignored-score-range',eventId:this.events[index].id,midi:played.midi,range,complete:false};
+      const feedback={type:'ignored-score-range',eventId:this.events[index].id,midi:played.midi,range,complete:false};
+      const record=this.records[index];
+      if(recoverRangeOnset && this.hex && this.pitch.range && record.slots.some(s=>!s.hit && s.string===note.stringHint)){
+        this.pitchAttacks.set(note.channel,{note:{...note,at},index,at,feedback,retries:record.retries});
+      }
+      return this.lastFeedback=feedback;
     }
     const feedback=this.grade(index,played,at);
     if(this.hex && this.filterHexSpikes && feedback) {
@@ -166,7 +171,9 @@ export class WaitSession {
     const window=Math.min(200,this.chordWindowMs);
     if(!correcting) {
       if(!record.burst || at-record.burst.at>window || record.burst.keys.has(key))record.burst={at,keys:new Set(),seen:new Set(),wrong:false};
-      record.burst.lastAt=at;
+      // A range-filtered onset may be confirmed just after another string.
+      record.burst.at=Math.min(record.burst.at,at);
+      record.burst.lastAt=Math.max(record.burst.lastAt??at,at);
       record.burst.keys.add(key);record.burst.seen.add(identity);
     }
     const expiredAttempt=this.expire(index,at) || note._expiredAttempt===true;
@@ -196,10 +203,10 @@ export class WaitSession {
       return this.lastFeedback=feedback;
     }
     if(event.isPercussive){slot.hit=true;slot.channel=note.channel;slot.hitAt=at;slot.evidence='attack';delete slot.originAt;delete slot.heldRefresh;}
-    record.attemptStartAt??=at;
+    record.attemptStartAt=Math.min(record.attemptStartAt??at,at);
     const complete=record.slots.every(s=>s.hit);
     if(complete && (record.slots.length>1 || event.isPercussive))this.tail={index,at:record.burst.at,window,
-      lastAt:at,firstIdentity:record.burst.seen.values().next().value,
+      lastAt:record.burst.lastAt,firstIdentity:record.burst.seen.values().next().value,
       seen:new Set(record.burst.seen),pitches:new Set(record.slots.map(s=>s.midi)),percussive:event.isPercussive};
     return this.lastFeedback={type:'correct',eventId:record.eventId,midi:note.midi,noteIds:slot.noteIds,
       ...(slot.bendRange?{writtenBendRange:true,acceptedPitch:note.soundingMidi??note.midi}:{}),expiredAttempt,complete};
@@ -249,6 +256,21 @@ export class WaitSession {
     // Continuous bends do not create attacks. Only reconcile a wrong onset
     // during its short initial pitch-settling interval, on its original target.
     const attack=this.pitchAttacks.get(note.channel),old=attack?.feedback;
+    if(allowCorrection && old?.type==='ignored-score-range' && currentIndex===attack.index &&
+        at>=attack.at && at-attack.at<=PITCH_SETTLE_MS){
+      const record=this.records[currentIndex],played=this.pitch.interpret(attack.note);
+      if(record.retries===attack.retries && record.slots.some(s=>!s.hit && s.string===played.stringHint &&
+          s.midi===played.midi && acceptsSlot(s,played,this.allowWrittenBendRanges))){
+        this.pitchAttacks.delete(note.channel);
+        // Use ordinary attack grading so a corrected strum tail stays a tail.
+        const result=this.grade(currentIndex,played,attack.at);
+        if(result?.type!=='correct')return result;
+        const correction={rawMidi:played.rawMidi,fromMidi:old.midi,toMidi:played.midi,bendValue:played.bendValue,
+          range:this.pitch.range,channel:note.channel,attackAt:attack.at,at,matched:true};
+        (record.pitchCorrections??=[]).push(correction);
+        return this.lastFeedback={...result,type:'pitch-corrected',correction};
+      }
+    }
     if(allowCorrection && old?.type==='wrong' && old.wrongPitch && at>=attack.at && at-attack.at<=PITCH_SETTLE_MS) {
       const played=this.pitch.interpret(attack.note),record=this.records[attack.index];
       const wrong=record.wrongNotes.find(n=>n.channel===note.channel && n.at===attack.at && n.rawMidi===played.rawMidi);

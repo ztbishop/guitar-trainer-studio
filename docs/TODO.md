@@ -1,5 +1,7 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Recover a range-filtered Wait Hex onset when its immediate same-string bend resolves to a pending written pitch. Two Fishman E4s recovered in replay. Live acceptance and separate Realtime timing evidence remain pending.
+
 - [x] Allow a third verified ringing tone with Two on a repeated Wait chord immediately before a written X. Normal and deliberately muted Fishman captures replayed. Live player acceptance pending.
 
 - [x] Retain a later Hex attack on the written string as ringing evidence for a unique chord pitch. Six capture replays completed; live Fishman acceptance pending.

@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Recover early bends on range-filtered Wait Hex attacks — 2026-11-30
+
+With All + Two and written-range filtering enabled, replay of fvjgfr-002 recovered MIDI 74 to 64 after 2.1 ms and 75 to 64 after 1.1 ms on string 2. Using the recorded settings and a 5 ms controller clock, take 1 improved from seven to eight completed strokes and take 2 from four to five. The clean control retained all eight advances. On the deliberately muted take, an additional partial correction (49 to 55) occurred on the following rake, but neither rake completed Am7. The five cursor advances and one wrong penalty matched the baseline. Channel pitch alone cannot identify playing technique. Realtime would need timing-window tests on actual captures; ordinary Poly channel bends cannot identify a physical string. Suite: 1,004 passed, nine skipped.
+
 ## Repeated Wait chord immediately before X — 2026-11-30
 
 Two permits up to three verified ringing tones for this transition. Replayed the supplied GP5 and four Fishman captures using their All + Two settings and a 5 ms simulated clock. The latest normal runs improved from 5 to 6 and 6 to 8 completed strokes. On the second, the upstroke settled at 5.463 s and the subsequent rake advanced the X at 5.577 s. The earlier clean control retained all eight original advances. For the deliberately muted substitution, both versions kept the second Am7 open through the two muted strokes until the pitched attack at 4.626 s. This is one labeled mute control. Physical acceptance remains pending. Regression suite: 1,001 passed, nine skipped.

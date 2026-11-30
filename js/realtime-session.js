@@ -102,7 +102,7 @@ export class RealtimeSession extends WaitSession {
     this.inputClock={scoreMs:correctedMs,speed};
     if(!record){this.advance(correctedMs,speed,at);const wrong={type:'wrong',eventId:null,midi:note.midi,channel:note.channel,at,scoreMs:correctedMs,wrongPitch:false};if(this.ignoreBriefErrors){wrong.pending=true;this.pendingErrors.set(wrong,this.orphanRecord);this.activeBriefErrors.set(wrong,this.orphanRecord);}else this.orphanRecord.wrong++;
       this.orphanWrong.push(wrong);return this.lastFeedback={...wrong,type:wrong.pending?'pending-off-target':'wrong'};}
-    const result=super.noteOn(this.records.indexOf(record),{...note,at,_scoreMs:correctedMs,_speed:speed,_bendChecked:true},at);
+    const result=super.noteOn(this.records.indexOf(record),{...note,at,_scoreMs:correctedMs,_speed:speed,_bendChecked:true},at,false);
     this.advance(correctedMs,speed,at);return result;
   }
   grade(index,note,at,correcting=false){

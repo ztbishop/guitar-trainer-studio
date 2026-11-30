@@ -1,5 +1,7 @@
 # Guitar Trainer Studio architecture
 
+Wait Hex can retain a range-filtered attack in its per-channel onset map while the original target and Together attempt remain current. Within the existing 60 ms pitch-settling window, a measured pitch matching a pending slot on the written string can enter normal attack grading at its original timestamp, including strum-tail checks. Release and replacement invalidate the onset. The capture keeps the raw range decision and records the subsequent pitch correction. Realtime keeps its existing target-window treatment for range-filtered attacks.
+
 Wait's Two setting has an effective cap of three verified ringing tones when the next attack group is all-X and there is no intervening practice break. The shared settlement check still requires an identical completed previous chord, a fresh matching gesture and live held evidence for every missing tone. Realtime uses its configured cap. The exception is derived during settlement and is never written into the player's preferences.
 
 Wait's Two/Three held-note policy can refresh the ringing source of an already credited pitch from a different Hex channel when the new attack maps to its written string and the chord contains exactly one slot for that pitch. The original graded attack keeps its identity. Settlement verifies the refreshed channel, pitch and onset are still held before supporting a consecutive identical chord.
