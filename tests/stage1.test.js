@@ -198,6 +198,15 @@ test('host settings use bundled alphaTab serializer; loading, transport and play
   AppState.ui.autoScroll=true;applyScoreDisplay();
   assert.equal(api.settings.player.scrollMode,context.alphaTab.ScrollMode.Continuous);
   assert.equal(api.calls.filter(call=>call==='render').length,renderCount);
+  AppState.ui.scoreLayout='single';
+  applyScoreDisplay();
+  assert.equal(api.settings.display.layoutMode,context.alphaTab.LayoutMode.Horizontal);
+  assert.equal(api.settings.player.scrollMode,context.alphaTab.ScrollMode.OffScreen);
+  AppState.ui.scoreLayout='file';
+  applyScoreDisplay();
+  assert.equal(api.settings.display.layoutMode,context.alphaTab.LayoutMode.Page);
+  assert.equal(api.settings.display.systemsLayoutMode,context.alphaTab.SystemsLayoutMode.Automatic);
+  AppState.ui.scoreLayout='fit';
   AppState.ui.zoomPercent=125;
   applyScoreDisplay();
   assert.equal(api.settings.display.scale,1.25);
@@ -209,6 +218,8 @@ test('host settings use bundled alphaTab serializer; loading, transport and play
   const parser=new alpha.importer.AlphaTexImporter();
   parser.initFromString(String.raw`\tempo 120 . \ro 0.6.1 | \rc 2 2.6.1`,new alpha.Settings());
   const score=parser.readScore();
+  score.tracks[0].systemsLayout=[2];
+  AppState.ui.scoreLayout='file';
   const sourceChordDisplay={onTop:score.stylesheet.globalDisplayChordDiagramsOnTop,inScore:score.stylesheet.globalDisplayChordDiagramsInScore,perTrack:score.stylesheet.perTrackChordDiagramsOnTop};
   AppState.viewMode='all-tracks';
   AppState.ui.chordDiagramPlacement='above-chord';
@@ -216,6 +227,8 @@ test('host settings use bundled alphaTab serializer; loading, transport and play
   const nameOnly=new alpha.model.Chord();nameOnly.name='Gm7';
   chordStaff.addChord('name-only',nameOnly);
   api.scoreLoaded.emit(score);
+  assert.equal(api.settings.display.layoutMode,alpha.LayoutMode.Parchment);
+  AppState.ui.scoreLayout='fit';
   assert.equal(AppState.scoreHasChordDiagrams,false,'name-only GP entries are not diagrams even when showDiagram defaults true');
   assert.equal(score.stylesheet.globalDisplayChordDiagramsInScore,sourceChordDisplay.inScore);
   assert.equal(score.stylesheet.globalDisplayChordDiagramsOnTop,sourceChordDisplay.onTop);

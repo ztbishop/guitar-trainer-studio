@@ -30,6 +30,23 @@ import {ScoreDisplayProjection} from './score-display.js';
 
 const scoreDisplayProjection=new ScoreDisplayProjection();
 
+function applyScoreLayout(tracks) {
+  const {LayoutMode,ScrollMode}=window.alphaTab;
+  const {display,player}=alphaTabApi.settings;
+  const source=tracks.length===1 ? tracks[0] : AppState.score;
+  // alphaTab initializes ungrouped models with a default of three and an empty list.
+  const hasGrouping=source && (source.systemsLayout?.some(count=>count>0) ||
+    (source.defaultSystemsLayout>0 && source.defaultSystemsLayout!==3));
+  const single=AppState.ui.scoreLayout==='single';
+  const fileBreaks=AppState.ui.scoreLayout==='file' && hasGrouping;
+  const layout=single ? LayoutMode.Horizontal : fileBreaks ? LayoutMode.Parchment : LayoutMode.Page;
+  const changed=display.layoutMode!==layout;
+  display.layoutMode=layout;
+  notationContainer?.classList.toggle('single-line-layout',single);
+  player.scrollMode=AppState.ui.autoScroll ? (single ? ScrollMode.OffScreen : ScrollMode.Continuous) : ScrollMode.Off;
+  return changed;
+}
+
 function applyNotationDisplay() {
   let colorsChanged=false;
   for(const [key,value] of Object.entries(scoreColors(AppState.ui.appearance))) {
@@ -961,6 +978,7 @@ function applyTrackRenderState() {
   if (!alphaTabApi || !AppState.tracks.length) return false;
   const renderedTracks = getRenderedTracks();
   if (!renderedTracks.length) return false;
+  if(applyScoreLayout(renderedTracks))alphaTabApi.updateSettings();
   alphaTabApi.renderTracks(renderedTracks);
   hostCallbacks.onScoreDisplayChanged?.();
   return true;
@@ -1160,6 +1178,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     setDefaultTrackState();
     rememberTrackNames(AppState.tracks);
     restoreTrackVisibility(AppState);
+    if(applyScoreLayout(getRenderedTracks()))alphaTabApi.updateSettings();
     syncPracticeTrackSelect();
     syncViewModeSelect();
     renderTrackList();
@@ -1483,6 +1502,7 @@ export function setRenderedTracks(trackIds) {
   if (!alphaTabApi || !Array.isArray(trackIds) || !trackIds.length) return false;
   const tracks = trackIds.map((trackId) => getTrackById(trackId)).filter(Boolean);
   if (!tracks.length) return false;
+  if(applyScoreLayout(tracks))alphaTabApi.updateSettings();
   alphaTabApi.renderTracks(tracks);
   return true;
 }
@@ -1540,9 +1560,9 @@ export function applyScoreDisplay() {
   const chordDiagramsChanged=applyChordDiagramPlacement();
   const notationChanged=applyNotationDisplay();
   alphaTabApi.settings.display.scale=scale;
-  alphaTabApi.settings.player.scrollMode=AppState.ui.autoScroll ? window.alphaTab.ScrollMode.Continuous : window.alphaTab.ScrollMode.Off;
+  const layoutChanged=applyScoreLayout(getRenderedTracks());
   alphaTabApi.updateSettings();
-  if(zoomChanged || chordDiagramsChanged || notationChanged)alphaTabApi.render();
+  if(layoutChanged || zoomChanged || chordDiagramsChanged || notationChanged)alphaTabApi.render();
   hostCallbacks.onScoreDisplayChanged?.();
   return true;
 }

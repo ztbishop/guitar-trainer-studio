@@ -80,6 +80,7 @@ export const AppState = {
     fullscreenOnPlay: false,
     chordDiagramPlacement: 'score-default',
     appearance: 'light',
+    scoreLayout: 'fit',
     scoreDisplay: 'score-default',
     tabRhythm: 'automatic',
     layoutMode: 'page',

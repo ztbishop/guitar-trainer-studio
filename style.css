@@ -828,8 +828,8 @@ body.fretboard-visible .app-main {
   overflow: visible;
 }
 
-#alphatab-container .at-surface,
-#alphatab-container .at-surface-svg {
+#alphatab-container:not(.single-line-layout) .at-surface,
+#alphatab-container:not(.single-line-layout) .at-surface-svg {
   display: block;
   width: 100% !important;
   max-width: 100%;

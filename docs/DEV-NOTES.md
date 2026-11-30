@@ -1,5 +1,7 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+The November 29 score layout selector remembers Fit to window, Single line or Use file’s line breaks. Single line uses native OffScreen follow at measure boundaries. Check reading comfort on a narrow screen and during loop restarts.
+
 ## Side-by-side practice with the Arirang score, November 29, 2026
 
 **View** beside **Scores** offers Notation, PDF and Side by side when a companion is attached. The divider previews its position during a drag and commits the new pane widths on release. The companion's footer zoom slider works in either PDF layout. Notation keeps the Display menu zoom. Existing users start with their old zoom value in both controls. Grading, loop playback and the recording clock continue to use one practice session.

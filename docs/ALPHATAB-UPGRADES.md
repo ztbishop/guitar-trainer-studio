@@ -1,5 +1,7 @@
 # alphaTab upgrade checklist
 
+Score layout adapter regression: tests/stage1.test.js checks native Horizontal, OffScreen, Parchment and automatic fallback. Retain native surface widths for the single-line renderer.
+
 Guitar Trainer Studio v1.1.0 ships the qualified alphaTab 1.9.0 bundles. Use the procedure and four replay patches below for the current reader. The 1.8.4 inventory and the initial 1.9.0 staging checkpoint document earlier work and rollback. [Installed upgrade and verification](DEV-NOTES.md#installed-alphatab-190--2026-11-20)
 
 ## Qualifying 1.9 and later releases
