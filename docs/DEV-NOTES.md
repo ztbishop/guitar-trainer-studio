@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Repeated Wait chord immediately before X — 2026-11-30
+
+Two permits up to three verified ringing tones for this transition. Replayed the supplied GP5 and four Fishman captures using their All + Two settings and a 5 ms simulated clock. The latest normal runs improved from 5 to 6 and 6 to 8 completed strokes. On the second, the upstroke settled at 5.463 s and the subsequent rake advanced the X at 5.577 s. The earlier clean control retained all eight original advances. For the deliberately muted substitution, both versions kept the second Am7 open through the two muted strokes until the pitched attack at 4.626 s. This is one labeled mute control. Physical acceptance remains pending. Regression suite: 1,001 passed, nine skipped.
+
 ## Written-string ringing evidence in Wait — 2026-11-30
 
 The Fishman first sent G3 on string 3 for 15 ms, then G3 on written string 4 for 697 ms. Wait now retains the latter as ringing evidence for the unique G3 slot. All six before/after replays used the supplied GP5, recorded settings including All + Two, and a simulated 5 ms clock. The affected normal take completed its second Am7 at 9.219 s, before the rake at 9.343 s, and improved from four to five completed strokes. The clean normal take completed eight on identical advances. The deliberately muted substitution and following rake left the chord open until 4.626 s in both versions. Three earlier controls kept the same advances. No personal captures were added. Suite: 999 passed, 9 skipped. Physical acceptance is pending.

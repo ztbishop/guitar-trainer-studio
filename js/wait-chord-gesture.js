@@ -9,7 +9,9 @@ export function refreshHeldEvidence(record,note,at,hex) {
   if(matches.length===1)matches[0].heldRefresh={channel:note.channel,at};
 }
 export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowMs,heldNoteTolerance='one',realtime=false,chordMode='collect'}) {
-  const limit={off:0,one:1,two:2,three:3}[heldNoteTolerance]??1;
+  const next=events[index+1];
+  const beforeMutedRake=!realtime && next?.isPercussive && !next.practiceBreakBefore;
+  const limit={off:0,one:1,two:beforeMutedRake?3:2,three:3}[heldNoteTolerance]??1;
   const extended=limit>1;
   const event=events[index],previous=events[index-1],record=records[index],prior=records[index-1];
   if(limit===0 || !Number.isFinite(at) || !event || !prior || record.skipped || prior.skipped ||

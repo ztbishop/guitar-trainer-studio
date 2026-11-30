@@ -206,6 +206,8 @@ The app stays on each target until the required pitches are supplied. Score acco
 
 Repeated notes normally need a fresh attack. The **Allow held notes in repeated chords** option can credit eligible still-held tones in consecutive identical chords, but at least one required note must receive a fresh attack. Off, One, Two and Three select the allowance; Two is the initial choice.
 
+In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack.
+
 Written muted **X** beats need a fresh MIDI attack. If your muted strum produces no MIDI at all, Wait cannot detect it. In mixed chords, pitched notes remain required.
 
 ### Bends, pre-bends, whammy and vibrato

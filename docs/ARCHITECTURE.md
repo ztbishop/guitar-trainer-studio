@@ -1,5 +1,7 @@
 # Guitar Trainer Studio architecture
 
+Wait's Two setting has an effective cap of three verified ringing tones when the next attack group is all-X and there is no intervening practice break. The shared settlement check still requires an identical completed previous chord, a fresh matching gesture and live held evidence for every missing tone. Realtime uses its configured cap. The exception is derived during settlement and is never written into the player's preferences.
+
 Wait's Two/Three held-note policy can refresh the ringing source of an already credited pitch from a different Hex channel when the new attack maps to its written string and the chord contains exactly one slot for that pitch. The original graded attack keeps its identity. Settlement verifies the refreshed channel, pitch and onset are still held before supporting a consecutive identical chord.
 
 When a fresh attack completes a multi-pitch Wait target immediately before a written all-X target, Wait attributes attacks within the next 60 ms (or the shorter configured chord window) to the completed stroke. This fixed interval starts at completion and expires even if additional tail notes arrive. The next eligible attack can satisfy the X. Completions via settled held-note support retain their existing timing.

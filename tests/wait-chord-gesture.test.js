@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WaitSession} from '../js/wait-session.js';
 import {WaitController} from '../js/wait-controller.js';
-import {refreshHeldEvidence} from '../js/wait-chord-gesture.js';
+import {refreshHeldEvidence,supportedHeldTone} from '../js/wait-chord-gesture.js';
 import {AppState} from '../js/app-state.js';
 import {initMidiRouter,setActiveMidiInput,clearActiveMidiNotes} from '../js/midi-router.js';
 import {startMidiCapture,stopMidiCapture,midiCaptureReport,captureFeedbackView} from '../js/midi-capture.js';
@@ -18,6 +18,32 @@ function repeated(options={}) {
   play(s,0);for(const [p,c] of [[45,6],[55,4],[60,3]])release(s,p,c);
   play(s,1,[45,55,60],500);return s;
 }
+
+test('Two in Wait accepts three verified held tones directly before a written X',()=>{
+  for(const hex of [false,true])for(const chordMode of ['collect','together']){
+    const rake={...chord('x'),isPercussive:true};
+    const s=new WaitSession([chord(),chord('b'),rake],{hex,chordMode,heldNoteTolerance:'two'});
+    play(s,0);
+    assert.equal(s.settle(1,700),null);
+    release(s,64,2);s.noteOn(1,on(64,2,500));
+    assert.equal(supportedHeldTone(s.events,s.records,s.held,1,700,{hex,realtime:true,chordWindowMs:200,heldNoteTolerance:'two'}),null);
+    assert.equal(s.settle(1,700)?.complete,true);
+    assert.equal(s.stats().supportedHeld,3);
+    assert.equal(s.records[2].slots[0].hit,false);
+    assert.equal(s.noteOn(2,on(49,5,800)).complete,true);
+  }
+});
+
+test('pre-X allowance still requires the ringing pitches and honors lower settings and practice breaks',()=>{
+  for(const scenario of ['released','wrong','one','off','break','pitched']){
+    const next={...chord('next'),isPercussive:scenario!=='pitched',practiceBreakBefore:scenario==='break'};
+    const s=new WaitSession([chord(),chord('b'),next],{hex:true,heldNoteTolerance:['one','off'].includes(scenario)?scenario:'two'});
+    play(s,0);release(s,64,2);s.noteOn(1,on(64,2,500));
+    if(scenario==='released')release(s,45,6);
+    if(scenario==='wrong')s.noteOn(1,on(40,6,510));
+    assert.equal(s.settle(1,700),null,scenario);
+  }
+});
 
 test('a later Hex attack on the written string supplies ringing evidence without another hit',()=>{
   const s=new WaitSession([chord(),chord('b')],{hex:true,heldNoteTolerance:'two',extraStringTolerance:'all'});

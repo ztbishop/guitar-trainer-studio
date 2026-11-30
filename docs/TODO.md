@@ -1,5 +1,7 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Allow a third verified ringing tone with Two on a repeated Wait chord immediately before a written X. Normal and deliberately muted Fishman captures replayed. Live player acceptance pending.
+
 - [x] Retain a later Hex attack on the written string as ringing evidence for a unique chord pitch. Six capture replays completed; live Fishman acceptance pending.
 
 - [ ] Revisit first-use MIDI settings after testing software conversion in Poly. Candidate for Fishman Hex chordal comping is All extra strings and Two held notes. Preserve editable controls and existing localStorage overrides. See the November 30 upstroke comparison in DEV-NOTES.
