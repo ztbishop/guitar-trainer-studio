@@ -1,5 +1,7 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Authored line breaks use native row fitting and Normal spacing. Fit to window, including fallback for ungrouped scores, and Single line use the saved spacing.
+
 - [x] Remember Compact, Normal or Roomy note spacing for notation and tab.
 - [x] Remember the notation/tab layout in Display. Owner reading-comfort check pending for horizontal playback.
 

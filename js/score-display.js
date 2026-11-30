@@ -1,6 +1,14 @@
 // Pure display projection on score metadata. No native API, timing or grading.
 import {selectedScoreTracks} from './track-visibility.js';
 const visibilityKeys=['showStandardNotation','showTablature','showSlashNotation','showNumberedNotation'];
+export function usesFileLineBreaks(state, tracks=selectedScoreTracks(state)) {
+  if(state.ui.scoreLayout!=='file' || !state.score)return false;
+  const source=tracks.length===1 ? tracks[0] : state.score;
+  // An ungrouped alphaTab model has an empty list and a default of three.
+  return source.systemsLayout?.some(count=>count>0) ||
+    (source.defaultSystemsLayout>0 && source.defaultSystemsLayout!==3);
+}
+
 export function hasWrittenTab(staff) {
   if(staff.isPercussion || !staff.tuning?.length)return false;
   const notes=(staff.bars||[]).flatMap(bar=>(bar.voices||[]).flatMap(voice=>(voice.beats||[]).flatMap(beat=>beat.notes||[])));

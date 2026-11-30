@@ -2,7 +2,7 @@
 import {APPEARANCES,applyAppearance} from './appearance.js';
 import {AppState} from './app-state.js';
 import {saveDisplayPreferences,effectiveChordDiagramPlacement,NOTE_SPACINGS,SCORE_LAYOUTS,SCORE_DISPLAYS,TAB_RHYTHMS} from './display-preferences.js';
-import {visibleTab} from './score-display.js';
+import {visibleTab,usesFileLineBreaks} from './score-display.js';
 
 export function initDisplayControls(onChange) {
   const slider=document.getElementById('score-zoom');
@@ -16,6 +16,7 @@ export function initDisplayControls(onChange) {
   const fretboard=document.getElementById('show-fretboard');
   const appearance=document.getElementById('appearance');
   const noteSpacing=document.getElementById('note-spacing');
+  const spacingHelp=document.getElementById('note-spacing-help');
   const scoreLayout=document.getElementById('score-layout');
   const scoreDisplay=document.getElementById('score-display');
   const tabRhythm=document.getElementById('tab-rhythm');
@@ -25,7 +26,11 @@ export function initDisplayControls(onChange) {
     down.disabled=AppState.ui.zoomPercent<=50;up.disabled=AppState.ui.zoomPercent>=200;
     scroll.checked=AppState.ui.autoScroll;fullscreen.checked=AppState.ui.fullscreenOnPlay;
     if(appearance)appearance.value=AppState.ui.appearance;
-    if(noteSpacing)noteSpacing.value=AppState.ui.noteSpacing;
+    if(noteSpacing){
+      noteSpacing.disabled=usesFileLineBreaks(AppState);
+      noteSpacing.value=noteSpacing.disabled ? 'normal' : AppState.ui.noteSpacing;
+      if(spacingHelp)spacingHelp.textContent=noteSpacing.disabled ? 'The file sets the measures per line. Your spacing choice is saved.' : '';
+    }
     if(scoreLayout)scoreLayout.value=AppState.ui.scoreLayout;
     if(scoreDisplay)scoreDisplay.value=AppState.ui.scoreDisplay;
     if(tabRhythm){tabRhythm.value=AppState.ui.tabRhythm;tabRhythm.disabled=!AppState.score || !visibleTab(AppState);}

@@ -1,5 +1,7 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+Authored line breaks use native row fitting and Normal spacing. Fit to window, including fallback for ungrouped scores, and Single line use the saved spacing.
+
 November 29 browser follow-up: the original 0.75/1/1.5 spacing presets produced identical five-measure rows on the mixed eighth/quarter-note fixture. Compact now reduces engraving padding and rhythmic spacing ratio. With forces of 0.55/1/1.85, isolated Chrome at 1280 pixels fits six/five/three measures on the first row. Four authored measures still fill each row in file layout. Normal preserves the bundled default. The preference and host tests cover restoration and rerendering. Visual comfort on the owner’s scores remains a local check.
 
 The November 29 score layout selector remembers Fit to window, Single line or Use file’s line breaks. Single line uses native OffScreen follow at measure boundaries. Check reading comfort on a narrow screen and during loop restarts.

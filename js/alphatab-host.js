@@ -26,26 +26,23 @@ import {findNotationTabPairs,combineNotationTabPair} from './musicxml-pairing.js
 import {chooseNotationTabPair,cancelNotationTabChoice} from './musicxml-pairing-controls.js';
 import {rebuildPairedMusicXml} from './musicxml-repair.js';
 import {scoreTargetForBeat} from './media-timeline.js';
-import {ScoreDisplayProjection} from './score-display.js';
+import {ScoreDisplayProjection,usesFileLineBreaks} from './score-display.js';
 
 const scoreDisplayProjection=new ScoreDisplayProjection();
 
 function applyScoreLayout(tracks) {
   const {LayoutMode,ScrollMode}=window.alphaTab;
   const {display,player}=alphaTabApi.settings;
-  const source=tracks.length===1 ? tracks[0] : AppState.score;
-  // alphaTab initializes ungrouped models with a default of three and an empty list.
-  const hasGrouping=source && (source.systemsLayout?.some(count=>count>0) ||
-    (source.defaultSystemsLayout>0 && source.defaultSystemsLayout!==3));
   const single=AppState.ui.scoreLayout==='single';
-  const fileBreaks=AppState.ui.scoreLayout==='file' && hasGrouping;
+  const fileBreaks=usesFileLineBreaks(AppState,tracks);
   const layout=single ? LayoutMode.Horizontal : fileBreaks ? LayoutMode.Parchment : LayoutMode.Page;
   const engraving=display.resources.engravingSettings;
-  const compact=AppState.ui.noteSpacing==='compact';
+  const spacing=fileBreaks ? 'normal' : AppState.ui.noteSpacing;
+  const compact=spacing==='compact';
   display.spacingRatio=compact ? 1.2 : Math.SQRT2;
   engraving.beatContentPadding=engraving.oneStaffSpace*(compact ? 0.2 : 0.5);
   engraving.barlineContentPadding=engraving.oneStaffSpace*(compact ? 0.5 : 1);
-  const stretchForce={compact:0.55,normal:1,roomy:1.85}[AppState.ui.noteSpacing] ?? 1;
+  const stretchForce={compact:0.55,normal:1,roomy:1.85}[spacing] ?? 1;
   const changed=display.layoutMode!==layout || display.stretchForce!==stretchForce;
   display.stretchForce=stretchForce;
   display.layoutMode=layout;

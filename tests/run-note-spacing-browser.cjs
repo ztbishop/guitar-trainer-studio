@@ -32,8 +32,15 @@ const {createAppServer}=require('../local-web-server.cjs');
     }
     for(const layout of ['fit','file','single']){
       await select('score-layout',layout);
+      const selector=page.locator('#note-spacing');
+      assert.equal(await selector.isDisabled(),layout==='file');
+      if(layout==='file'){
+        assert.equal(await selector.inputValue(),'normal');
+        assert.equal(await page.evaluate(()=>api.settings.display.stretchForce),1);
+      }
+      if(layout==='single')assert.equal(await selector.inputValue(),'roomy');
       const results=[];
-      for(const spacing of ['compact','normal','roomy']){
+      for(const spacing of layout==='file'?['normal']:['compact','normal','roomy']){
         await select('note-spacing',spacing);
         const measured=await page.evaluate(()=>{
           const bars=api.score.tracks[0].staves[0].bars;
@@ -49,5 +56,11 @@ const {createAppServer}=require('../local-web-server.cjs');
       if(layout==='fit')assert(compact.bars>normal.bars && normal.bars>roomy.bars);
       if(layout==='single')assert(compact.beatSpan<normal.beatSpan && normal.beatSpan<roomy.beatSpan);
     }
+    score.tracks[0].systemsLayout=[];
+    const ungrouped=Buffer.from(new at.exporter.Gp7Exporter().export(score,settings));
+    await select('score-layout','file');
+    await page.locator('#score-file-input').setInputFiles({name:'ungrouped.gp',mimeType:'application/octet-stream',buffer:ungrouped});
+    await page.waitForFunction(()=>api.score?.tracks[0].systemsLayout.length===0 && !document.querySelector('#note-spacing').disabled);
+    assert.equal(await page.locator('#note-spacing').inputValue(),'roomy');
   } finally {await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
