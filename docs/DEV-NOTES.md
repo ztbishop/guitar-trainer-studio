@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Fishman comping upstrokes and candidate defaults — 2026-11-30
+
+Three Hex takes of fvjgfr-002 used All extra strings, Two held notes and One at a time / 200 ms. On the second written stroke, take 1 reattacked C4 while A2 and G3 still rang. E4 had released. Take 3 reattacked E4 while A2, G3 and C4 still rang. In both takes other onsets came from omitted strings 1 and 5. The second physical upstroke (fourth written stroke) was spent finishing the overdue second target in both.
+
+Replay using the recorded settings reproduced 5, 8 and 4 completed targets. An in-memory comparison allowed up to Three held notes only before a written X, retaining the existing requirement for identical repeated chords and still-held evidence. Results were 5, 8 and 7. In take 3 the second target settled about 515 ms after the first message, before the first rake's attack at 640 ms. Take 1 still lacked E4 evidence. A muted attack at the expected pitch with the same held evidence remains ambiguous. Before offering broader recognition, compare deliberate muted substitutions and omitted chord tones alongside clean upstrokes.
+
+Candidate first-use settings for Fishman Hex comping are All extra strings and Two held notes. Three is an experiment. One at a time / 200 ms, spike and written-range filters on, written bend ranges on, brief errors on at 30 ms and ±12 bend range describe the tested setup; these captures do not independently establish optimal values for those controls. Future first-use changes must remain user-editable and honor saved localStorage choices, including per-input settings. Standard Poly software conversion supplies pitch without reliable string identity; evaluate it separately before choosing shared defaults. Runtime grading and defaults were not changed in this investigation.
+
 ## Wait chord-to-X handoff — 2026-11-30
 
 Two isolated transitions from the owner's first measure of fvjgfr-002 reproduced through MIDI normalization and the Wait controller. The capture contained per-event MIDI tolerances, including One held note. Replay assumed Collect and 200 ms because this report omitted those two settings. Previously #97 (A2 retrigger 28.9 ms after #93) and #251 (extra fifth-string note 17 ms after #247) each consumed a written X. Both now leave the cursor on the X, including the subsequent fifth-string tail at #99. No capture files are included. Regression tests place a separate rake one eighth note later at 112 BPM and verify one advance. Live acceptance remains pending. The earlier incomplete pitched upstrokes require their own evidence and grading decision.

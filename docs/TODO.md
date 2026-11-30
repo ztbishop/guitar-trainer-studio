@@ -1,5 +1,7 @@
 # Guitar Trainer Studio status and to-do
 
+- [ ] Revisit first-use MIDI settings after testing software conversion in Poly. Candidate for Fishman Hex chordal comping is All extra strings and Two held notes. Preserve editable controls and existing localStorage overrides. See the November 30 upstroke comparison in DEV-NOTES.
+
 - [x] Protect a written Wait X from the preceding chord retry. Both Am7 capture transitions replayed with One held note. Physical acceptance of separate rakes at 112 BPM is pending.
 
 - [x] Reduce live MIDI capture overhead and verify a full Chrome download with Wait settings and raw messages. Owner check pending with the Fishman and the reversing jazz strum.
