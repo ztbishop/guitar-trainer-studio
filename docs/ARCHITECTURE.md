@@ -1,5 +1,7 @@
 # Guitar Trainer Studio architecture
 
+Wait start, an idle new attempt, and the idle note preview share the two-tick tolerance used to acknowledge native seeks. An exact onset takes precedence over a nearby earlier attack.
+
 Wait's default-off ringingBeforeRake preference permits a partial immediately before a written X on an identical four-pitch repeat with Two or Three held notes. The gesture must supply exactly one fresh correct pitch and two verified held pitches. A pending or counted wrong note blocks the option. WaitSession preserves the missing pitch and the two held sources in history and MIDI capture, using the existing partial scoring and score marks. Full matches take priority. The post-X preference is independent.
 
 For the preceding repeat in the same run, Hex can verify one tone at the start of the stroke. Its source on the written string must match the previous credited onset and release within 10 ms of the new burst. Wait retains the release on that burst, clears it on a replacement attack on the channel, and records the release time when used. The other two held sources must still be live. This exception cannot bridge a practice break. Realtime uses its original recognition rules.

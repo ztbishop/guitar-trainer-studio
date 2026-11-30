@@ -8,6 +8,18 @@ export function resolvePracticeRange(timeline, startIndex, endIndex) {
   return Number.isFinite(startTick) && endTick > startTick ? {startTick, endTick} : null;
 }
 
+// Native recording seeks can settle a couple of ticks beyond a written onset.
+export const SEEK_TOLERANCE_TICKS=2;
+export function practiceTargetIndex(events,tick) {
+  const first=events.findIndex(event=>event.startTick>=tick-SEEK_TOLERANCE_TICKS);
+  if(first<0)return -1;
+  let selected=first;
+  for(let i=first+1;i<events.length && events[i].startTick<=tick;i++){
+    if(events[i].startTick>events[selected].startTick)selected=i;
+  }
+  return selected;
+}
+
 export function eventsInRange(events, range) {
   if (!range) return events;
   // Attack ownership is determined by onset, not by a sustain crossing a boundary.

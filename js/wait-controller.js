@@ -1,4 +1,5 @@
 // Gate progression using injected transport operations. No alphaTab/DOM dependency.
+import {practiceTargetIndex,SEEK_TOLERANCE_TICKS} from './practice-range.js';
 import {WaitSession} from './wait-session.js';
 import {noteStatesFromRecords} from './practice-visuals.js';
 import {MidiPitchState} from './midi-pitch.js';
@@ -65,7 +66,7 @@ export class WaitController {
     this.transport.acquire();this.active=true;this.manualPaused=false;this.position=tick;
     this.pauseOffset=0;this.pausedAt=null;
     this.session=new WaitSession(this.events,{hex:this.hex,...this.chordSettings});this.pass=1;this.lastPassResults=null;this.passHistory=[];
-    this.index=this.events.findIndex(e=>e.startTick>=tick-1);
+    this.index=practiceTargetIndex(this.events,tick);
     if(this.index<0) {this.index=0;this.position=0;tick=0;}
     this.session.skipBefore(this.index);
     this.beginGate(this.index,this.transport.countInOnPlay?.() ?? true);
@@ -129,7 +130,7 @@ export class WaitController {
     if(!this.active)return;
     // Native finish rewinds to the old range start. Ignore it while awaiting our seek.
     if(this.desiredTick!==null && this.desiredTick!==undefined) {
-      if(isSeek && Math.abs(currentTick-this.desiredTick)<=2) {
+      if(isSeek && Math.abs(currentTick-this.desiredTick)<=SEEK_TOLERANCE_TICKS) {
         this.position=this.desiredTick;this.desiredTick=null;
         if(this.phase!=='count-in' && this.pausedFrom!=='count-in' && this.phase!=='settling' && this.pausedFrom!=='settling') {
           this.phase=this.manualPaused?'paused':'waiting';this.pausedFrom='waiting';
@@ -138,7 +139,7 @@ export class WaitController {
       }
       return;
     }
-    if(isSeek && Math.abs(currentTick-this.position)>2) this.restartAt(currentTick);
+    if(isSeek && Math.abs(currentTick-this.position)>SEEK_TOLERANCE_TICKS) this.restartAt(currentTick);
   }
   advance(at=this.now()) {
     if(!this.active || !['waiting','seeking','settling'].includes(this.phase))return;
@@ -155,7 +156,7 @@ export class WaitController {
   newAttemptHere(tick=this.position) {
     // Keep the active gate and transport state, including an in-flight gate seek.
     // No native seek or release/acquire is needed to clear an attempt's results.
-    const index=this.active ? this.index : this.events.findIndex(e=>e.startTick>=tick-1);
+    const index=this.active ? this.index : practiceTargetIndex(this.events,tick);
     this.session=new WaitSession(this.events,{hex:this.hex,...this.chordSettings});
     this.session.skipBefore(index<0 ? this.events.length : index);
     this.pass=1;this.lastPassResults=null;this.passHistory=[];

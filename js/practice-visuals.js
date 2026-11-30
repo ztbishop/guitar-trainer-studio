@@ -1,3 +1,4 @@
+import {practiceTargetIndex} from './practice-range.js';
 import {midiToNoteName} from './note-utils.js';
 export {fretX} from './fretboard-geometry.js';
 
@@ -49,7 +50,7 @@ export function fretboardDisplayEvent({trainer,events=[],tick=0,editing=false}) 
   if(editing)return null;
   if(trainer.currentEvent)return trainer.currentEvent;
   if(trainer.sessionStarted || trainer.sessionCompleted)return null;
-  return events.find(event=>event.startTick>=tick-1) ?? null;
+  return events[practiceTargetIndex(events,tick)] ?? null;
 }
 
 export function buildFretboardModel({track,currentEvent,contextEvents=[],labelMode='notes',showAlternatePositions=false,noteStates={},activeNotes=[],liveWrongNotes=[],inputMode='single-channel',leftHanded=false,lastFeedback=null,noScore=false}) {

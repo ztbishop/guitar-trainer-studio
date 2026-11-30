@@ -1,5 +1,7 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Keep the opening Wait target and idle note preview on the first attack when a synced recording seek lands up to two ticks late.
+
 - [x] Add optional ringing-chord support before X in Wait. One normal Fishman replay recovered both late strokes. Three muted substitutions, the earlier muted take and the clean take kept their original advances. Live acceptance pending.
 - [ ] Investigate Collect combining two muted strokes to finish one pitched target. The first 23:17 control reproduces it with the ringing-chord option both off and on.
 

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fretboardDisplayEvent} from '../js/practice-visuals.js';
 import {AppState} from '../js/app-state.js';
 import {WaitController} from '../js/wait-controller.js';
 import {initAttemptControls} from '../js/attempt-controls.js';
@@ -8,6 +9,19 @@ import {buildExpectedEventsFromPracticeTrack,handlePlaybackState,handlePlaybackP
 const event=(id,tick,pitches)=>({id,startTick:tick,startTimeMs:tick/1.92,measureNumber:1,
   notes:pitches.map((midi,i)=>({id:`${id}:${i}`,midi,string:i+1,attack:true}))});
 const note=(midi,at=1000)=>({type:'note-on',midi,channel:1,at});
+
+test('idle preview and Wait keep the onset after a rounded recording seek',()=>{
+  const events=[event('opening',0,[64]),event('second',240,[66]),event('close',242,[67])];
+  const c=new WaitController({acquire(){},hold(){},pause(){},release(){}});
+  for(const [tick,index] of [[1,0],[2,0],[3,1],[240,1],[242,2]]){
+    c.configure(events,960);
+    assert.equal(fretboardDisplayEvent({events,trainer:{},tick}),events[index]);
+    c.newAttemptHere(tick);
+    assert.equal(c.index,index);
+    c.toggle(tick);
+    assert.equal(c.desiredTick,events[index].startTick);
+  }
+});
 
 test('Wait new attempt clears partial chord/history/retries in place while paused and resumes normally',()=>{
   const calls=[];let state,time=1000;

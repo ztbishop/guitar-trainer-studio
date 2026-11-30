@@ -1,5 +1,7 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+Arirang opening in Wait, November 30: isolated Chrome loaded the exported GPX, companion PDF and matching MP4. At the opening, the recording seek reported tick 2 for the attack at tick 0. The previous one-tick lookup skipped to F♯ at tick 240 when Play started. The corrected preview and Wait lookup use the existing two-tick seek tolerance. The regression covers both accepted offsets, a later deliberate position, and closely spaced distinct onsets.
+
 ## Ringing chords before a written rake — 2026-11-30
 
 Added a separate Wait checkbox, off by default, with capture and browser persistence. In the 23:05:35 Fishman take of fvjgfr-002, the G3 released 6.1 ms into stroke 5. With All + Two, the Hex overlap check completed stroke 5 at 4.960 s. Stroke 6 earned partial credit at 5.250 s for fresh E4 and ringing A2 and C4. G3 was marked missed. The next rake spent the X at 5.365 s and the final Am7 completed at 5.692 s. Six targets completed with the option off and eight with it on.
