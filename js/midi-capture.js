@@ -8,6 +8,7 @@ const held=new Map();
 let targetCache=new WeakMap(),initialSettings=null,nextStatusAt=0,finalRow=null;
 function captureSettings(){
   return {
+    ringingBeforeRake:AppState.ringingBeforeRake===true,
     partialAfterRake:AppState.partialAfterRake===true,
     waitChordMode:AppState.waitChord.mode,waitChordWindowMs:AppState.waitChord.windowMs,
     extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,
@@ -115,7 +116,7 @@ function snapshotView(){
     scoreFileName:AppState.ui.loadedFileName,practiceTrackId:AppState.practiceTrackId,
     visibility:{staff:AppState.ui.showNotationFeedback,tabHighlights:AppState.ui.showTabCircles,tabFrets:AppState.ui.showTabMistakes,polyInference:AppState.ui.inferPolyMistakes},
     results:structuredClone(trainer.results??null),lastFeedback:structuredClone(trainer.lastFeedback??null),
-    partialChords:(trainer.history??[]).filter(r=>r.outcome==='partial-after-rake').map(r=>({eventId:r.eventId,pass:r.pass,confirmed:r.confirmed,unconfirmedMidi:r.unconfirmedMidi})),
+    partialChords:(trainer.history??[]).filter(r=>r.outcome==='partial-after-rake'||r.outcome==='partial-before-rake').map(r=>({eventId:r.eventId,pass:r.pass,outcome:r.outcome,confirmed:r.confirmed,unconfirmedMidi:r.unconfirmedMidi})),
     heldSupport:structuredClone((trainer.history??[]).filter(r=>r.supportedHeldNotes?.length)
       .map(r=>({eventId:r.eventId,pass:r.pass,notes:r.supportedHeldNotes}))),
     pitchCorrections:structuredClone((trainer.history??[]).filter(r=>r.pitchCorrections?.length)

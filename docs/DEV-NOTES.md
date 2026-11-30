@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Ringing chords before a written rake — 2026-11-30
+
+Added a separate Wait checkbox, off by default, with capture and browser persistence. In the 23:05:35 Fishman take of fvjgfr-002, the G3 released 6.1 ms into stroke 5. With All + Two, the Hex overlap check completed stroke 5 at 4.960 s. Stroke 6 earned partial credit at 5.250 s for fresh E4 and ringing A2 and C4. G3 was marked missed. The next rake spent the X at 5.365 s and the final Am7 completed at 5.692 s. Six targets completed with the option off and eight with it on.
+
+On/off replays of the three 23:17–23:18 deliberate stroke-6 mutes had identical advances. The first still pooled C4, G3 and A2 from one mute with E4 from the next at 5.602 s. In the other two the final pitched stroke completed the overdue Am7. The earlier labeled mute and clean controls also retained their advances. A trial allowing three fresh pitches before X falsely accepted two of the three new mutes. That trial was discarded. Checks used the captured score targets, input settings and MIDI timing with a 5 ms simulated clock. Live Fishman acceptance and a software Poly comparison are pending.
+
+Isolated Chrome verified first-use off and restoration after reload independently of the post-X option. Full suite on Node 24 passed 1,014 tests with nine skipped.
+
 ## Optional three-of-four after a written rake
 
 Implemented for Wait Hex and Poly with a default-off browser preference. With All + Two, the 22:14 Fishman take completed the post-rake chord at 4.894 s with three confirmed pitches instead of waiting for the next stroke at 4.965 s. Final progress remained six of eight. Adding a 60 ms wrong bass G-sharp at 4.720 s to the same input produced one penalty and zero partials. The clean take retained all eight advances; the third take retained seven. The deliberate mute still failed the second Am7; later in that take the option accepted a separate post-X partial. Controller replays used the supplied GP5 and a 5 ms clock. Synthetic Hex/Poly tests cover both Wait modes and excluded cases. Isolated Chrome verified the checkbox is off by default, disabled in Realtime, and restored after reload. Full suite: 1,009 passed, nine skipped.

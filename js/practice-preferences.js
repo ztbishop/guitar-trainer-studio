@@ -3,11 +3,11 @@ export const PRACTICE_PREFERENCES_KEY = 'gts.practicePreferences';
 export const FEEDBACK_PREFERENCE_KEYS = ['showNotationFeedback', 'showTabCircles', 'showTabMistakes', 'inferPolyMistakes'];
 
 export function readPracticePreferences(storage) {
-  const defaults = {partialAfterRake:false,countInOnPlay:true, countInAfterBreak:false, mode: 'realtime', feedback: Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key => [key, true])), waitChord: {mode: 'collect', windowMs: 200}, extraStringTolerance: 'internal', heldNoteTolerance:'two', filterHexSpikes:true, filterScoreRange:false, allowWrittenBendRanges:true};
+  const defaults = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true, countInAfterBreak:false, mode: 'realtime', feedback: Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key => [key, true])), waitChord: {mode: 'collect', windowMs: 200}, extraStringTolerance: 'internal', heldNoteTolerance:'two', filterHexSpikes:true, filterScoreRange:false, allowWrittenBendRanges:true};
   try {
     storage ??= globalThis.window?.localStorage;
     const saved = JSON.parse(storage?.getItem(PRACTICE_PREFERENCES_KEY) ?? 'null');
-    for (const key of ['countInOnPlay','countInAfterBreak','partialAfterRake']) {
+    for (const key of ['countInOnPlay','countInAfterBreak','partialAfterRake','ringingBeforeRake']) {
       if (typeof saved?.[key] === 'boolean') defaults[key] = saved[key];
     }
     if (['realtime', 'wait'].includes(saved?.mode)) defaults.mode = saved.mode;
@@ -33,6 +33,7 @@ export function savePracticePreferences(state, storage) {
     storage ??= globalThis.window?.localStorage;
     storage?.setItem(PRACTICE_PREFERENCES_KEY, JSON.stringify({
       mode: state.mode,
+      ringingBeforeRake:state.ringingBeforeRake===true,
       partialAfterRake:state.partialAfterRake===true,
       countInOnPlay: state.countInOnPlay !== false,
       countInAfterBreak: state.countInAfterBreak === true,

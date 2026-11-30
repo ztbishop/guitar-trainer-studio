@@ -113,7 +113,7 @@ function browsePracticeTick(tick,reason) {
 }
 
 function configureWaitSession() {
-  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.tracks.find((track,index)=>String(track.index??index)===String(AppState.practiceTrackId))?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
+  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.tracks.find((track,index)=>String(track.index??index)===String(AppState.practiceTrackId))?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
 }
 
 function projectedPracticeLoop(loop) {
@@ -395,12 +395,14 @@ function wirePracticeControls() {
     AppState.heldNoteTolerance=value;savePracticePreferences(AppState);
     resetRealtimeSession('held-note-setting');configureWaitSession();renderTrainerUi();
   });
-  const partial=document.getElementById('partial-after-rake');
-  partial.addEventListener('change',()=>{
-    const enabled=partial.checked;
-    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
-    AppState.partialAfterRake=enabled;savePracticePreferences(AppState);configureWaitSession();renderTrainerUi();
-  });
+  for(const [id,key] of [['partial-after-rake','partialAfterRake'],['ringing-before-rake','ringingBeforeRake']]){
+    const control=document.getElementById(id);
+    control.addEventListener('change',()=>{
+      const enabled=control.checked;
+      waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
+      AppState[key]=enabled;savePracticePreferences(AppState);configureWaitSession();renderTrainerUi();
+    });
+  }
   const mutedNoise=document.getElementById('extra-string-tolerance');
   mutedNoise.addEventListener('change',()=>{
     const tolerance=mutedNoise.value;
@@ -682,6 +684,11 @@ function renderTrainerUi() {
   chordControls?.sync();
   const mutedNoise=document.getElementById('extra-string-tolerance');
   const partial=document.getElementById('partial-after-rake');
+  const ringing=document.getElementById('ringing-before-rake');
+  if(ringing){
+    ringing.checked=AppState.ringingBeforeRake;
+    ringing.disabled=AppState.mode!=='wait' || AppState.media.editing || !['two','three'].includes(AppState.heldNoteTolerance);
+  }
   if(partial){partial.checked=AppState.partialAfterRake;partial.disabled=AppState.mode!=='wait' || AppState.media.editing;}
   if(mutedNoise){mutedNoise.value=AppState.extraStringTolerance;mutedNoise.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
   const heldNotes=document.getElementById('held-note-tolerance');
@@ -866,6 +873,7 @@ async function bootstrap() {
   AppState.countInAfterBreak=preferences.countInAfterBreak;
   Object.assign(AppState.ui,preferences.feedback);
   AppState.waitChord=preferences.waitChord;
+  AppState.ringingBeforeRake=preferences.ringingBeforeRake;
   AppState.partialAfterRake=preferences.partialAfterRake;
   AppState.extraStringTolerance=preferences.extraStringTolerance;
   AppState.heldNoteTolerance=preferences.heldNoteTolerance;

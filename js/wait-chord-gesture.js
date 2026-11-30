@@ -8,7 +8,7 @@ export function refreshHeldEvidence(record,note,at,hex) {
     (s.channel===note.channel || samePitch.length===1 && Number.isInteger(s.string))));
   if(matches.length===1)matches[0].heldRefresh={channel:note.channel,at};
 }
-export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowMs,heldNoteTolerance='one',realtime=false,chordMode='collect'}) {
+export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowMs,heldNoteTolerance='one',realtime=false,chordMode='collect',ringingBeforeRake=false}) {
   const next=events[index+1];
   const beforeMutedRake=!realtime && next?.isPercussive && !next.practiceBreakBefore;
   const limit={off:0,one:1,two:beforeMutedRake?3:2,three:3}[heldNoteTolerance]??1;
@@ -22,7 +22,7 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   if(signature(record.slots)!==signature(prior.slots))return null;
   const pending=record.slots.filter(s=>!s.hit && !s.missed),burst=record.burst;
   const window=realtime||chordMode==='together'?chordWindowMs:Math.min(200,chordWindowMs);
-  if(!pending.length || pending.length>limit || !burst || burst.wrong ||
+  if(!pending.length || (!ringingBeforeRake && pending.length>limit) || !burst || burst.wrong ||
       record.wrongNotes.some(n=>!n.pending) || burst.lastAt-burst.at>window)return null;
   const readyAt=realtime||chordMode==='together'?burst.at+window:Math.max(burst.at+window,burst.lastAt+TimingDefaults.chordGroupingMs);
   if(at<readyAt || at-readyAt>TimingDefaults.chordGroupingMs)return null;
@@ -31,14 +31,37 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
     (s.evidence==='attack' || extended && s.heldRefresh));
   if(!extended && fresh.length!==record.slots.length-pending.length ||
       !fresh.length || hex && new Set(fresh.map(s=>latest(s).channel)).size!==fresh.length)return null;
+  const comping=ringingBeforeRake && !realtime && extended && !event.practiceBreakBefore &&
+    !record.partial && !record.wrongNotes.length && pending.length===3 && fresh.length===1 &&
+    fresh[0].evidence==='attack' && fresh[0].hitAt>=burst.at && event.notes.length===4 &&
+    new Set(record.slots.map(s=>s.midi)).size===4 &&
+    (chordMode!=='together' || readyAt<=record.attemptStartAt+window);
+  // In a run of repeated chords ending at X, a Hex release just after the
+  // attack can confirm what was sounding at the beginning of the stroke.
+  const release=comping && hex && burst.releasedTone && !next?.practiceBreakBefore &&
+    !next?.isPercussive && events[index+2]?.isPercussive && !events[index+2].practiceBreakBefore &&
+    signature(records[index+1].slots)===signature(record.slots) ? burst.releasedTone : null;
+  if(pending.length>limit && !release)return null;
   const supports=[];
+  let missing=null,usedRelease=false;
   for(const slot of pending){
     const source=prior.slots.find(s=>s.midi===slot.midi && (!hex || s.string===slot.string));
     const evidence=extended && source.heldRefresh?source.heldRefresh:{channel:source.channel,at:source.originAt??source.hitAt};
     const onset=evidence.at;
+    let releasedAt;
     if((source.evidence!=='attack' && !extended) ||
-        hex && fresh.some(s=>latest(s).channel===evidence.channel) || held.get(evidence.channel+':'+source.midi)?.at!==onset)return null;
-    supports.push({slot,source:{...source,channel:evidence.channel,originAt:onset}});
+        hex && fresh.some(s=>latest(s).channel===evidence.channel))return null;
+    if(held.get(evidence.channel+':'+source.midi)?.at!==onset){
+      if(release && release.channel===evidence.channel && release.stringHint===slot.string &&
+          release.midi===slot.midi && release.at===onset){
+        usedRelease=true;
+        releasedAt=release.releasedAt;
+      }
+      else if(comping && beforeMutedRake && !missing){missing=slot;continue;}
+      else return null;
+    }
+    supports.push({slot,source:{...source,channel:evidence.channel,originAt:onset},releasedAt});
   }
-  return {supports};
+  if(supports.length>limit && !usedRelease)return null;
+  return {supports,missing};
 }

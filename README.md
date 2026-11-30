@@ -208,6 +208,8 @@ Repeated notes normally need a fresh attack. The **Allow held notes in repeated 
 
 In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack.
 
+**Allow ringing chords before a muted strum** is a separate Wait option, off on first use. With held notes set to Two or Three, a repeated four-pitch chord immediately before a written X can earn partial credit for one fresh pitch and two pitches still ringing from the previous chord. The score marks the fourth pitch as missed. A pending or counted wrong note blocks partial credit. In Hex, when two repeats lead into the X, a pitch released on its written string within 10 ms of the first repeat's attack can complete that repeat if the two other pitches still ring. Wait saves your choice in this browser.
+
 Written muted **X** beats need a fresh MIDI attack. If your muted strum produces no MIDI at all, Wait cannot detect it. In mixed chords, pitched notes remain required.
 
 ### Bends, pre-bends, whammy and vibrato

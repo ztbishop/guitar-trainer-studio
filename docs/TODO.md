@@ -1,5 +1,8 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Add optional ringing-chord support before X in Wait. One normal Fishman replay recovered both late strokes. Three muted substitutions, the earlier muted take and the clean take kept their original advances. Live acceptance pending.
+- [ ] Investigate Collect combining two muted strokes to finish one pitched target. The first 23:17 control reproduces it with the ringing-chord option both off and on.
+
 - [x] Add optional 3-of-4 Wait progression immediately after a completed written rake. Full Fishman replays, wrong-bass control and Chrome preference reload verified. Live Fishman and software Poly acceptance pending.
 
 - [ ] Run the [software MIDI and Realtime comping comparisons](DEV-NOTES.md#comping-follow-up-for-software-midi-and-realtime--2026-11-30), including the proposed optional partial-chord progression and its deliberately incorrect controls.

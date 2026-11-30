@@ -9,9 +9,11 @@ import {outsideScoreRange} from './score-range-filter.js';
 import {spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset} from './hex-tracking-spikes.js';
 import {acceptsSlot,matchesRecord,attackAssignment} from './bend-matching.js';
 import {BendGestures} from './bend-gestures.js';
+const HEX_RELEASE_OVERLAP_MS=10;
 export class WaitSession {
-  constructor(events, {hex=false,chordMode='collect',chordWindowMs=200,partialAfterRake=false,extraStringTolerance='off',heldNoteTolerance='one',filterHexSpikes=true,filterScoreRange=false,allowWrittenBendRanges=true,ignoreBriefErrors=false,minErrorMs=30,rangeStaves=[],pitchBendRange=12,pitchState=null} = {}) {
+  constructor(events, {hex=false,chordMode='collect',chordWindowMs=200,partialAfterRake=false,ringingBeforeRake=false,extraStringTolerance='off',heldNoteTolerance='one',filterHexSpikes=true,filterScoreRange=false,allowWrittenBendRanges=true,ignoreBriefErrors=false,minErrorMs=30,rangeStaves=[],pitchBendRange=12,pitchState=null} = {}) {
     this.partialAfterRake=partialAfterRake;
+    this.ringingBeforeRake=ringingBeforeRake;
     this.heldNoteTolerance=heldNoteTolerance;this.events=events;this.extraStringTolerance=extraStringTolerance;this.tail=null;
     this.records=events.map(event=>{
       return {eventId:event.id,slots:attackSlots(event,hex,false),wrong:0,wrongNotes:[],retries:0,attemptStartAt:null,skipped:false,burst:null};
@@ -38,6 +40,8 @@ export class WaitSession {
     this.lastFeedback={type:'retry',eventId:record.eventId,complete:false};return true;
   }
   noteOn(index,note,at=note.at??0,recoverRangeOnset=true) {
+    const burst=this.records[index]?.burst;
+    if(burst?.releasedTone && burst.releasedTone.channel===note.channel)delete burst.releasedTone;
     this.flushPendingErrors(at);
     const expiredAttempt=this.prepareAttack(index,at);
     if(expiredAttempt)note={...note,_expiredAttempt:true};
@@ -224,8 +228,11 @@ export class WaitSession {
     const hits=record.slots.filter(s=>s.hit);
     if(hits.length!==3 || !hits.every(s=>burst.keys.has(this.hex?`${s.channel}:${s.midi}`:String(s.midi))))return null;
     const missing=record.slots.find(s=>!s.hit);
-    missing.missed=true;record.partial=true;this.tail=null;
-    return this.lastFeedback={type:'partial-after-rake',eventId:record.eventId,confirmed:3,unconfirmedMidi:missing.midi,complete:true};
+    return this.finishPartial(record,missing,'partial-after-rake');
+  }
+  finishPartial(record,missing,type) {
+    missing.missed=true;record.partial=true;record.partialOutcome=type;this.tail=null;
+    return this.lastFeedback={type,eventId:record.eventId,confirmed:3,unconfirmedMidi:missing.midi,complete:true};
   }
   settle(index,at) {
     if(this.partialAfterRake){
@@ -235,10 +242,12 @@ export class WaitSession {
     const supported=supportedHeldTone(this.events,this.records,this.held,index,at,this);
     if(!supported)return null;
     const record=this.records[index],noteIds=[];
-    for(const {slot,source} of supported.supports){
+    for(const {slot,source,releasedAt} of supported.supports){
       slot.hit=true;slot.channel=source.channel;slot.evidence='held';slot.originAt=source.originAt??source.hitAt;delete slot.heldRefresh;
+      if(releasedAt!==undefined)slot.releasedAt=releasedAt;
       noteIds.push(...slot.noteIds);
     }
+    if(supported.missing)return this.finishPartial(record,supported.missing,'partial-before-rake');
     const {slot}=supported.supports[0];
     // All fresh tones have already arrived; none of them is carried to the next
     // target. Held support is recorded separately from a received MIDI attack.
@@ -246,7 +255,7 @@ export class WaitSession {
     return this.lastFeedback={type:'supported-held-tone',eventId:record.eventId,midi:slot.midi,
       channel:slot.channel,noteIds,at,complete:true};
   }
-  noteOff(note) {
+  noteOff(note,index) {
     this.bendGestures.release(note);
     let briefChanged=false;
     for(const [entry,record] of this.activeBriefErrors)if(entry.channel===note.channel && (entry.rawMidi??entry.midi)===note.midi && Number.isFinite(note.at) && note.at>=entry.at && note.at-entry.at<this.minErrorMs) {
@@ -264,7 +273,12 @@ export class WaitSession {
     if(candidate?.rawMidi===note.midi && candidate.releasedAt===undefined)candidate.releasedAt=note.at;
     this.pitch.noteOff(note);
     if(this.pitchAttacks.get(note.channel)?.note.midi===note.midi)this.pitchAttacks.delete(note.channel);
-    for(const [key,value] of this.held)if(value.channel===note.channel && (value.rawMidi??value.midi)===note.midi)this.held.delete(key);
+    for(const [key,value] of this.held)if(value.channel===note.channel && (value.rawMidi??value.midi)===note.midi){
+      const burst=this.records[index]?.burst;
+      if(this.ringingBeforeRake && this.hex && burst && value.at<burst.at &&
+          note.at>=burst.at && note.at-burst.at<=HEX_RELEASE_OVERLAP_MS)burst.releasedTone={...value,releasedAt:note.at};
+      this.held.delete(key);
+    }
     let changed=briefChanged;
     for(const [key,value] of this.liveWrong)if(value.channel===note.channel && (value.rawMidi??value.midi)===note.midi){this.liveWrong.delete(key);changed=true;}
     return changed;
@@ -336,9 +350,10 @@ export class WaitSession {
     return this.records.filter(r=>!r.skipped).map(record=>({eventId:record.eventId,pass,
       completed:record.partial===true || record.slots.every(s=>s.hit),
       allHit:record.slots.every(s=>s.hit),wrongCount:record.wrong,
-      outcome:record.partial?'partial-after-rake':record.slots.every(s=>s.hit)?(record.wrongNotes.some(n=>!n.pending)?'completed-with-errors':'completed-clean'):'pending',
+      outcome:record.partial?record.partialOutcome:record.slots.every(s=>s.hit)?(record.wrongNotes.some(n=>!n.pending)?'completed-with-errors':'completed-clean'):'pending',
       ...(record.partial?{confirmed:3,unconfirmedMidi:record.slots.find(s=>s.missed).midi}:{}),
-      supportedHeldNotes:record.slots.filter(s=>s.evidence==='held').map(s=>({midi:s.midi,channel:s.channel,noteIds:[...s.noteIds],evidence:'held',freshAttack:false})),
+      supportedHeldNotes:record.slots.filter(s=>s.evidence==='held').map(s=>({midi:s.midi,channel:s.channel,noteIds:[...s.noteIds],evidence:'held',freshAttack:false,
+        ...(s.releasedAt===undefined?{}:{releasedAt:s.releasedAt})})),
       pitchCorrections:(record.pitchCorrections??[]).map(c=>({...c})),
       trackingSpikes:(record.trackingSpikes??[]).map(c=>({...c})),
       briefErrorDecisions:(record.briefErrorDecisions??[]).map(d=>({...d})),
