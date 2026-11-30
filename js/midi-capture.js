@@ -5,9 +5,21 @@ const LIMIT=10000;
 let recording=false,events=[],startedAt=null,startedClock=0,reason='',listeners=[],score=null,latestView=null,snapshots=[];
 let revision=0,textRevision=-1,cachedText='';
 const held=new Map();
+let targetCache=new WeakMap(),initialSettings=null,nextStatusAt=0,finalRow=null;
+function captureSettings(){
+  return {
+    waitChordMode:AppState.waitChord.mode,waitChordWindowMs:AppState.waitChord.windowMs,
+    extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,
+    filterHexSpikes:AppState.filterHexSpikes!==false,filterScoreRange:AppState.filterScoreRange===true,
+    allowWrittenBendRanges:AppState.allowWrittenBendRanges!==false,
+    ignoreBriefErrors:AppState.midi.ignoreBriefErrors===true,minErrorMs:AppState.midi.minErrorMs,
+    pitchBendRange:AppState.midi.pitchBendRange
+  };
+}
 const notify=()=>listeners.forEach(fn=>fn());
 export function captureStatus(){return {recording,count:events.length,limit:LIMIT,reason};}
 export function startMidiCapture(){
+  initialSettings=captureSettings();targetCache=new WeakMap();nextStatusAt=0;finalRow=null;
   revision++;cachedText='';textRevision=-1;
   events=[];held.clear();latestView=null;snapshots=[];startedAt=new Date().toISOString();startedClock=performance.now();
   score={fileName:AppState.ui.loadedFileName,title:AppState.score?.title,practiceTrackId:AppState.practiceTrackId};
@@ -16,14 +28,21 @@ export function startMidiCapture(){
   recording=true;reason='';notify();
 }
 export function clearMidiCapture(){
+  initialSettings=null;targetCache=new WeakMap();finalRow=null;
   recording=false;events=[];snapshots=[];held.clear();score=null;latestView=null;
   startedAt=null;startedClock=0;reason='';revision++;textRevision=-1;cachedText='';notify();
 }
 export function stopMidiCapture(){const changed=recording || !reason;if(recording)markMidiSnapshot('Stopped');recording=false;reason||='Stopped';if(changed)revision++;notify();}
-function targetInfo(event){return event?{eventId:event.id,measure:event.measureNumber,occurrence:event.occurrence,
+function targetInfo(event){
+  if(!event)return null;
+  if(targetCache.has(event))return targetCache.get(event);
+  const info={eventId:event.id,measure:event.measureNumber,occurrence:event.occurrence,
   isPercussive:Boolean(event.isPercussive),mutedStrings:[...(event.mutedStrings??[])],
   notes:event.notes.map(n=>({midi:n.midi,string:n.string,fret:n.fret,isDead:Boolean(n.isDead),sourceNoteId:String(n.sourceNoteId),
-    ...(n.bendRange?{bendRange:{...n.bendRange}}:{}),...(n.hasVibrato?{hasVibrato:true}:{})}))}:null;}
+    ...(n.bendRange?{bendRange:{...n.bendRange}}:{}),...(n.hasVibrato?{hasVibrato:true}:{})}))};
+  targetCache.set(event,info);
+  return info;
+}
 export function captureMidiEvent(note,{input,accepted,receivedAt=performance.now()}={}) {
   if(!recording)return null;
   const target=AppState.mode==='wait'?AppState.waitTrainer?.currentEvent:AppState.trainer.currentEvent;
@@ -33,11 +52,7 @@ export function captureMidiEvent(note,{input,accepted,receivedAt=performance.now
     raw:[...note.raw],bendValue:note.bendValue,accepted:Boolean(accepted),
     device:{id:input?.id,name:input?.name},mode:AppState.mode,inputMode:AppState.inputMode,
     hexBase:AppState.midi.hexChannelBase,hexReverse:AppState.midi.hexChannelReverse,singleChannel:AppState.midi.singleChannel,
-    extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,
-    filterHexSpikes:AppState.filterHexSpikes!==false,filterScoreRange:AppState.filterScoreRange===true,
-    allowWrittenBendRanges:AppState.allowWrittenBendRanges!==false,
-    ignoreBriefErrors:AppState.midi.ignoreBriefErrors===true,minErrorMs:AppState.midi.minErrorMs,
-    pitchBendRange:AppState.midi.pitchBendRange,
+    ...captureSettings(),
     scoreFileName:AppState.ui.loadedFileName,practiceTrackId:AppState.practiceTrackId,
     tick:AppState.tickPosition,targetBefore:targetInfo(target),
     phase:AppState.mode==='wait'?AppState.waitTrainer?.phase:(AppState.isPlaying?'playing':'paused')};
@@ -54,8 +69,9 @@ export function captureMidiEvent(note,{input,accepted,receivedAt=performance.now
   }
   events.push(row);
   revision++;
-  if(events.length>=LIMIT){recording=false;reason='Capture limit reached';}
-  notify();return row;
+  if(events.length>=LIMIT){finalRow=row;recording=false;reason='Capture limit reached';notify();}
+  else if(receivedAt>=nextStatusAt){nextStatusAt=receivedAt+200;notify();}
+  return row;
 }
 export function captureMidiOutcome(row,outcome) {
   if(!row)return;
@@ -63,7 +79,8 @@ export function captureMidiOutcome(row,outcome) {
   row.grading=outcome && typeof outcome==='object'?{
     type:outcome.type,eventId:outcome.eventId,midi:outcome.midi,wrongPitch:outcome.wrongPitch,
     writtenBendRange:outcome.writtenBendRange,acceptedPitch:outcome.acceptedPitch,noteIds:outcome.noteIds?[...outcome.noteIds]:undefined,continuation:outcome.continuation,
-    complete:outcome.complete,minimumMs:outcome.minimumMs,target:targetInfo(AppState.expectedEvents.find(event=>event.id===outcome.eventId)),
+    complete:outcome.complete,minimumMs:outcome.minimumMs,target:row.targetBefore && row.targetBefore.eventId===outcome.eventId?row.targetBefore:
+      targetInfo(outcome.eventId==null?null:AppState.expectedEvents.find(event=>event.id===outcome.eventId)),
     range:outcome.range?structuredClone(outcome.range):undefined,
     correction:outcome.correction?structuredClone(outcome.correction):undefined,
     pitch:outcome.pitch?structuredClone(outcome.pitch):undefined,
@@ -74,17 +91,26 @@ export function captureMidiOutcome(row,outcome) {
   const ids=new Set(row.targetBefore?.notes.map(n=>n.sourceNoteId)??[]);
   row.feedbackAfter=structuredClone((latestView?.marks??[]).filter(m=>row.grading?.eventId!=null && m.eventId===row.grading.eventId || ids.has(m.sourceNoteId)));
   revision++;
-  notify();
+  if(row===finalRow){
+    appendSnapshot(reason);
+    finalRow=null;
+    notify();
+  }
 }
 function reportData(){return {
   format:'guitar-trainer-midi-capture',version:1,startedAt,recording,reason,
-  score,events,snapshots,
+  score,initialSettings,events,snapshots,
 };}
 export function midiCaptureReport(){return structuredClone(reportData());}
 // Capture the projections sent to the host; never recompute grading.
 export function captureFeedbackView(marks,trainer) {
-  if(!recording)return;
-  latestView={target:targetInfo(trainer.currentEvent),tick:AppState.tickPosition,mode:AppState.mode,inputMode:AppState.inputMode,
+  if(!recording && !finalRow)return;
+  latestView={marks,trainer,tick:AppState.tickPosition};
+}
+function snapshotView(){
+  if(!latestView)return null;
+  const {marks,trainer,tick}=latestView;
+  return {target:targetInfo(trainer.currentEvent),tick,mode:AppState.mode,inputMode:AppState.inputMode,
     scoreFileName:AppState.ui.loadedFileName,practiceTrackId:AppState.practiceTrackId,
     visibility:{staff:AppState.ui.showNotationFeedback,tabHighlights:AppState.ui.showTabCircles,tabFrets:AppState.ui.showTabMistakes,polyInference:AppState.ui.inferPolyMistakes},
     results:structuredClone(trainer.results??null),lastFeedback:structuredClone(trainer.lastFeedback??null),
@@ -98,10 +124,14 @@ export function captureFeedbackView(marks,trainer) {
     liveWrongNotes:structuredClone(trainer.liveWrongNotes??[]),marks:structuredClone(marks)};
 }
 export function markMidiSnapshot(label='Screenshot') {
-  if(!recording || snapshots.length>=100)return false;
-  snapshots.push({number:snapshots.length+1,label,timeMs:performance.now()-startedClock,afterSequence:events.length,view:structuredClone(latestView)});
-  revision++;
+  if(!recording || !appendSnapshot(label))return false;
   notify();return true;
+}
+function appendSnapshot(label){
+  if(snapshots.length>=100)return false;
+  snapshots.push({number:snapshots.length+1,label,timeMs:performance.now()-startedClock,afterSequence:events.length,view:snapshotView()});
+  revision++;
+  return true;
 }
 export function midiCaptureText() {
   if(textRevision===revision)return cachedText;
@@ -109,6 +139,7 @@ export function midiCaptureText() {
     'Score: '+(score?.fileName??''),'Messages: '+events.length+' | Snapshots: '+snapshots.length,
     'Times are milliseconds from recording start. Unknown duration means no matching release was captured.',
     'Short messages can be retained even when they disappear before a visible browser frame.',''];
+  if(initialSettings)lines.push('Settings at recording start',...Object.entries(initialSettings).map(([name,value])=>name+' = '+value),'');
   for(const row of events)lines.push('#'+row.sequence+' '+row.timeMs.toFixed(2)+'ms '+row.type+' ch'+row.channel+
     (row.midi==null?'':' '+row.noteName+' (MIDI '+row.midi+') velocity '+row.velocity)+
     (row.stringHint==null?'':' string '+row.stringHint)+(row.durationMs==null?'':' duration '+row.durationMs.toFixed(2)+'ms')+
@@ -116,7 +147,7 @@ export function midiCaptureText() {
     ' | target '+(row.targetBefore?.eventId??'none')+' → '+(row.targetAfter?.eventId??'none'));
   // Stringify the read-only evidence directly; cloning the entire recording
   // first doubles peak memory and is unnecessary in this synchronous operation.
-  lines.push('','Complete evidence, expected pitches, feedback and screenshot snapshots:',JSON.stringify(reportData(),null,2));
+  lines.push('','Complete evidence, expected pitches, feedback and screenshot snapshots:',JSON.stringify(reportData(),null,events.length>1000?0:2));
   cachedText=lines.join('\n');textRevision=revision;return cachedText;
 }
 // A bounded UI summary; full serialization belongs only to explicit export actions.

@@ -1,5 +1,7 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Reduce live MIDI capture overhead and verify a full Chrome download with Wait settings and raw messages. Owner check pending with the Fishman and the reversing jazz strum.
+
 - [x] Book mode (use score line breaks) preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
 
 - [x] Remember Compact, Normal or Roomy note spacing for notation and tab.
