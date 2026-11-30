@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Written-string ringing evidence in Wait — 2026-11-30
+
+The Fishman first sent G3 on string 3 for 15 ms, then G3 on written string 4 for 697 ms. Wait now retains the latter as ringing evidence for the unique G3 slot. All six before/after replays used the supplied GP5, recorded settings including All + Two, and a simulated 5 ms clock. The affected normal take completed its second Am7 at 9.219 s, before the rake at 9.343 s, and improved from four to five completed strokes. The clean normal take completed eight on identical advances. The deliberately muted substitution and following rake left the chord open until 4.626 s in both versions. Three earlier controls kept the same advances. No personal captures were added. Suite: 999 passed, 9 skipped. Physical acceptance is pending.
+
 ## Fishman comping upstrokes and candidate defaults — 2026-11-30
 
 Three Hex takes of fvjgfr-002 used All extra strings, Two held notes and One at a time / 200 ms. On the second written stroke, take 1 reattacked C4 while A2 and G3 still rang. E4 had released. Take 3 reattacked E4 while A2, G3 and C4 still rang. In both takes other onsets came from omitted strings 1 and 5. The second physical upstroke (fourth written stroke) was spent finishing the overdue second target in both.

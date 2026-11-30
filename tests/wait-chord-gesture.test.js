@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WaitSession} from '../js/wait-session.js';
 import {WaitController} from '../js/wait-controller.js';
+import {refreshHeldEvidence} from '../js/wait-chord-gesture.js';
 import {AppState} from '../js/app-state.js';
 import {initMidiRouter,setActiveMidiInput,clearActiveMidiNotes} from '../js/midi-router.js';
 import {startMidiCapture,stopMidiCapture,midiCaptureReport,captureFeedbackView} from '../js/midi-capture.js';
@@ -17,6 +18,29 @@ function repeated(options={}) {
   play(s,0);for(const [p,c] of [[45,6],[55,4],[60,3]])release(s,p,c);
   play(s,1,[45,55,60],500);return s;
 }
+
+test('a later Hex attack on the written string supplies ringing evidence without another hit',()=>{
+  const s=new WaitSession([chord(),chord('b')],{hex:true,heldNoteTolerance:'two',extraStringTolerance:'all'});
+  s.noteOn(0,on(45,6,0));
+  s.noteOn(0,on(55,3,12));
+  assert.equal(s.noteOn(0,on(55,4,21)).type,'ignored-collected-tone');
+  assert.equal(s.stats().correct,2);
+  release(s,55,3);
+  s.noteOn(0,on(60,3,31));s.noteOn(0,on(64,2,40));
+  release(s,64,2);release(s,60,3);
+  s.noteOn(1,on(64,2,372));s.noteOn(1,on(60,3,387));
+  assert.equal(s.settle(1,572)?.complete,true);
+  assert.deepEqual(s.feedbackHistory()[1].supportedHeldNotes.map(n=>[n.midi,n.channel]).sort(),
+    [[45,6],[55,4]]);
+});
+
+test('cross-channel refresh needs the written string and an unambiguous pitch across all slots',()=>{
+  const slot={midi:55,string:4,channel:3,hit:true};
+  refreshHeldEvidence({slots:[slot]},on(55,2,20),20,true);
+  assert.equal(slot.heldRefresh,undefined);
+  refreshHeldEvidence({slots:[slot,{midi:55,string:5,hit:false}]},on(55,4,21),21,true);
+  assert.equal(slot.heldRefresh,undefined);
+});
 
 test('three fresh tones plus a still-held previous E recognize a repeated Hex chord after the late-note gap',()=>{
   const s=repeated();assert.equal(s.settle(1,699),null);

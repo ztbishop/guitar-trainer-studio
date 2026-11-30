@@ -1,5 +1,7 @@
 # Guitar Trainer Studio architecture
 
+Wait's Two/Three held-note policy can refresh the ringing source of an already credited pitch from a different Hex channel when the new attack maps to its written string and the chord contains exactly one slot for that pitch. The original graded attack keeps its identity. Settlement verifies the refreshed channel, pitch and onset are still held before supporting a consecutive identical chord.
+
 When a fresh attack completes a multi-pitch Wait target immediately before a written all-X target, Wait attributes attacks within the next 60 ms (or the shorter configured chord window) to the completed stroke. This fixed interval starts at completion and expires even if additional tail notes arrive. The next eligible attack can satisfy the X. Completions via settled held-note support retain their existing timing.
 
 The MIDI recorder keeps score-target descriptions by event object for the current capture. It retains the latest published feedback for marked, stopped and limit snapshots, copying the relevant feedback marks for each individual message. The live count refreshes at most five times per second during input plus immediate control and limit updates. Export includes the initial tolerance settings and the effective values on each message, including Wait chord mode and window.

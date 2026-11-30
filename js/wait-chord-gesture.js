@@ -1,8 +1,11 @@
 import {TimingDefaults} from './practice-timing.js';
 // A real correct reattack may refresh ringing evidence without earning another hit.
 export function refreshHeldEvidence(record,note,at,hex) {
-  const matches=record.slots.filter(s=>s.hit && s.midi===note.midi &&
-    (!hex || s.channel===note.channel && s.string===note.stringHint));
+  const samePitch=record.slots.filter(s=>s.midi===note.midi);
+  // Pitch grading can credit another string first. A later attack on the
+  // written string identifies the ringing source when the pitch is unique.
+  const matches=samePitch.filter(s=>s.hit && (!hex || s.string===note.stringHint &&
+    (s.channel===note.channel || samePitch.length===1 && Number.isInteger(s.string))));
   if(matches.length===1)matches[0].heldRefresh={channel:note.channel,at};
 }
 export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowMs,heldNoteTolerance='one',realtime=false,chordMode='collect'}) {
