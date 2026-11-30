@@ -40,7 +40,12 @@ function applyScoreLayout(tracks) {
   const single=AppState.ui.scoreLayout==='single';
   const fileBreaks=AppState.ui.scoreLayout==='file' && hasGrouping;
   const layout=single ? LayoutMode.Horizontal : fileBreaks ? LayoutMode.Parchment : LayoutMode.Page;
-  const stretchForce={compact:0.75,normal:1,roomy:1.5}[AppState.ui.noteSpacing] ?? 1;
+  const engraving=display.resources.engravingSettings;
+  const compact=AppState.ui.noteSpacing==='compact';
+  display.spacingRatio=compact ? 1.2 : Math.SQRT2;
+  engraving.beatContentPadding=engraving.oneStaffSpace*(compact ? 0.2 : 0.5);
+  engraving.barlineContentPadding=engraving.oneStaffSpace*(compact ? 0.5 : 1);
+  const stretchForce={compact:0.55,normal:1,roomy:1.85}[AppState.ui.noteSpacing] ?? 1;
   const changed=display.layoutMode!==layout || display.stretchForce!==stretchForce;
   display.stretchForce=stretchForce;
   display.layoutMode=layout;

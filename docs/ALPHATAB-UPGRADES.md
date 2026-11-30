@@ -1,6 +1,6 @@
 # alphaTab upgrade checklist
 
-Note spacing adapter regression: tests/stage1.test.js checks native stretchForce for all three presets, including Normal against the bundled default, and verifies that changes trigger a render.
+Run tests/run-note-spacing-browser.cjs to verify rendered spacing and file grouping at fixed zoom. Note spacing adapter regression: tests/stage1.test.js checks native stretchForce for all three presets, including Normal against the bundled default, and verifies that changes trigger a render.
 
 Score layout adapter regression: tests/stage1.test.js checks native Horizontal, OffScreen, Parchment and automatic fallback. Retain native surface widths for the single-line renderer.
 

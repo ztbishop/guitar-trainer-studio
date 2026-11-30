@@ -1,6 +1,6 @@
 # Guitar Trainer Studio architecture
 
-The host applies the saved notation/tab spacing preset through native display.stretchForce whenever it applies the score layout.
+The host applies the saved notation/tab spacing preset through native stretch force, rhythmic spacing ratio and engraving padding whenever it applies the score layout.
 
 The alphaTab host resolves the saved score layout for the visible tracks. Single line uses native horizontal layout and measure-edge scrolling. File grouping uses native Parchment when the model carries row counts or a distinguishable default. An empty list with the model default of three is treated as ungrouped.
 
