@@ -1,4 +1,4 @@
-export function mountPdfEditor(view) {
+export function mountPdfEditor(view, companion=false) {
   view.innerHTML = `
           <div class="pdf-tools" id="pdf-toolbar">
             <label>Page <select id="pdf-page"></select></label>
@@ -33,5 +33,9 @@ export function mountPdfEditor(view) {
           <div id="pdf-scroll" tabindex="0" aria-label="PDF page">
             <div id="pdf-pages"></div>
             <div id="pdf-sheet"><div id="pdf-boxes"></div></div>
-          </div>`;
+          </div>
+          ${companion ? `<div class="pdf-zoom-control"><label for="pdf-zoom">PDF zoom</label>
+            <input id="pdf-zoom" type="range" min="50" max="200" step="5" />
+            <output for="pdf-zoom" id="pdf-zoom-percent"></output>
+          </div>` : ''}`;
 }

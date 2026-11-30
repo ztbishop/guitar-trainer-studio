@@ -83,10 +83,11 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     pages.forEach(p => observer.observe(p.node));
   }
   function resize(w) {
-    if (width === w) return;
+    if (width === w) return false;
     width = w;
     root.style.width = w+'px';
     pages.filter(p => p.near).forEach(draw);
+    return true;
   }
   function populate(boxes, makeBox, label) {
     pages.forEach(p => {
@@ -114,6 +115,14 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     }
     pages.filter(p=>p.near).forEach(scanBeatGlyphs);
   }
+  function revealHorizontal(rect, frame, number) {
+    const visible = scroll.clientWidth;
+    if (!visible || width <= visible) return;
+    if (rect.width > visible && activeMark && activeSegment?.number === number)
+      rect = activeMark.getBoundingClientRect();
+    if (rect.left < frame.left || rect.right > frame.left + visible)
+      scroll.scrollLeft += rect.left - frame.left - Math.min(8, Math.max(0,visible - rect.width));
+  }
   function revealMeasure(number, space='standard', align=false) {
     const el = targets.get(number);
     if (!el) return;
@@ -129,7 +138,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     const bottom = companion ? frame.top + scroll.clientHeight : frame.bottom;
     if (align || rect.top < frame.top + (companion ? headroom : 0) || rect.bottom > bottom)
       scroll.scrollTop += rect.top - frame.top - headroom;
-    if (rect.left < frame.left || rect.right > frame.right) scroll.scrollLeft += rect.left-frame.left-8;
+    revealHorizontal(rect, frame, number);
     onPage(Number(page.dataset.page));
   }
   function update(number, nextCue, loop, reveal, space) {
@@ -168,7 +177,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     box.append(mark);
     return mark;
   }
-  function updateBeatGuide(results, segment) {
+  function updateBeatGuide(results, segment, follow) {
     for (const [number, marks] of paintedMarks) {
       if (results.has(number)) continue;
       for (const {el} of marks.values()) el.remove();
@@ -193,6 +202,8 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     const box = targets.get(segment?.number);
     activeMark = box ? paintBeat(box, segment, true) : null;
     activeSegment = segment;
+    if (follow && activeMark && width > scroll.clientWidth && box.offsetWidth > scroll.clientWidth)
+      revealHorizontal(box.getBoundingClientRect(), scroll.getBoundingClientRect(), segment.number);
   }
   return {clear, load, resize, populate, update, revealMeasure, jump, placeEditor, updateBeatGuide};
 }

@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Side-by-side practice with the Arirang score, November 29, 2026
+
+**View** beside **Scores** offers Notation, PDF and Side by side when a companion is attached. The divider previews its position during a drag and commits the new pane widths on release. The companion's footer zoom slider works in either PDF layout. Notation keeps the Display menu zoom. Existing users start with their old zoom value in both controls. Grading, loop playback and the recording clock continue to use one practice session.
+
+Isolated desktop Chrome at 3440 × 1440 opened the owner's Arirang folder export with its Guitar Pro score, 145 printed boxes and 236 sync points. It reconnected the Yenne Lee MP4. The benchmark played the same passage across the first PDF page turn twice per layout, eight seconds per run, at 100% zoom. Chrome reported zero dropped video frames in all six runs. The 95th-percentile animation frame interval was 8.5 ms in each run. At the end of the passage, the PDF canvas pixel buffers occupied about 17.4 MiB in split view and 47.5 MiB in PDF-only view. These figures measure PDF canvas pixels only.
+
+Dragging and releasing the divider during a separate four-second playback sample produced an 83 ms longest animation interval and zero dropped video frames. Switching views during playback kept the video advancing. Both panes showed retained missed notes and loop shading. With notation at 100% and the PDF at 200%, the recording loop crossed the page boundary from measure 28 into 29 and returned to 28. Reproduce with `node tests/run-split-view-performance.cjs "<Arirang folder export>" "<matching MP4>"` using the project's Playwright setup.
+
+The companion browser suite checks the view menu at 320–1280 px, divider dragging and keyboard limits, independent zoom values, and horizontal beat following inside an oversized measure in both PDF layouts. With Auto-scroll off it checks that horizontal and vertical browsing positions hold through playback. The standalone PDF + recording browser suite also passed. The Node suite passed 994 tests with nine optional skips. Physical Fishman response and the owner's usual monitor and browser zoom remain local acceptance checks.
+
 ## Combine selected PDF passages, November 29, 2026
 
 Both marking editors support **Select multiple areas**. Rectangles stay visible while browsing and can be undone before scanning. The combined preview numbers passages in page order and uses drawing order within each page. Corrections update the rest of the song from one starting measure. Cancel discards the draft and Use area boxes saves the reviewed markings together.

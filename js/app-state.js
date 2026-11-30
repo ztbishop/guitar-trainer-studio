@@ -75,6 +75,7 @@ export const AppState = {
   },
   ui: {
     zoomPercent: 100,
+    pdfZoomPercent: 100,
     autoScroll: true,
     fullscreenOnPlay: false,
     chordDiagramPlacement: 'score-default',

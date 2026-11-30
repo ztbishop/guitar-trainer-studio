@@ -172,14 +172,17 @@ function twoBarMidi() {
     await page.locator('#pdf-map').click();
     assert.equal(await page.locator('#pdf-page').inputValue(), '1');
     assert.ok(await page.locator('#pdf-toolbar').isHidden());
-    const toggle=page.locator('#pdf-toggle');
+    const toggle=page.locator('#pdf-view-button');
+    const chooseView=async mode=>{
+      await toggle.click();
+      await page.locator('#pdf-view-menu [data-view="'+mode+'"]').click();
+    };
     for(const width of [320,390,800,1280]) {
       await page.setViewportSize({width,height:850});
       const initial=await toggle.boundingBox();
-      assert.equal(await toggle.textContent(),'Show notation');
-      await toggle.click();
+      await chooseView('notation');
       assert.ok(await page.locator('#pdf-view').isHidden());
-      assert.equal(await toggle.textContent(),'Show PDF');
+      assert.ok(await page.locator('#alphatab-wrapper').isVisible());
       const final=await toggle.boundingBox(),score=await page.locator('#alphatab-wrapper').boundingBox();
       assert.ok(final.x===initial.x && final.width===initial.width && Math.abs(final.y-initial.y)<=2,
         'the same toolbar space switches both ways');
@@ -190,8 +193,23 @@ function twoBarMidi() {
       });
       assert.ok(clear,'both edges of the switch are accessible at width '+width);
       await toggle.press('Enter');
+      await page.locator('#pdf-view-menu [data-view="pdf"]').press('Enter');
       assert.ok(await page.locator('#pdf-view').isVisible());
     }
+    await chooseView('split');
+    const divider=page.locator('#pdf-divider'),notation=page.locator('#alphatab-wrapper');
+    const left=await notation.boundingBox(),right=await page.locator('#pdf-view').boundingBox();
+    assert.ok(left.x+left.width<right.x && Math.abs(left.width-right.width)<=1);
+    const handleBox=await divider.boundingBox();
+    await page.mouse.move(handleBox.x+6,handleBox.y+50);
+    await page.mouse.down();await page.mouse.move(handleBox.x+126,handleBox.y+50,{steps:8});
+    assert.equal((await notation.boundingBox()).width,left.width,'dragging only moves the guide');
+    await page.mouse.up();
+    assert.ok((await notation.boundingBox()).width>left.width+110);
+    await divider.press('Home');assert.equal(await divider.getAttribute('aria-valuenow'),'20');
+    await divider.press('End');assert.equal(await divider.getAttribute('aria-valuenow'),'80');
+    await divider.press('ArrowLeft');assert.equal(await divider.getAttribute('aria-valuenow'),'75');
+    await chooseView('pdf');
     const resetButton=page.locator('#stop-button');
     const waitForResetBox=number=>page.waitForFunction(number=>{
       const box=document.querySelector('#pdf-pages .current'),rect=box?.getBoundingClientRect();
@@ -250,6 +268,49 @@ function twoBarMidi() {
     });
     assert.deepEqual(missingVisit,['This printed measure isn’t linked to a score measure.','This measure has no timing in the active recording.']);
     await page.getByRole('button',{name:'Go to measure 1',exact:true}).click();
+    await waitForResetBox(1);
+    await chooseView('split');
+    for(let i=0;i<5;i++)await divider.press('ArrowLeft');
+    const pdfZoom=page.locator('#pdf-zoom');
+    const setZoom=(control,value)=>control.evaluate((el,value)=>{
+      el.value=String(value);el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));
+    },value);
+    await setZoom(pdfZoom,200);
+    assert.equal(await page.locator('#score-zoom').inputValue(),'100');
+    const pageWidth=()=>page.locator('#pdf-pages').evaluate(el=>el.offsetWidth);
+    const wide=await pageWidth();
+    await setZoom(page.locator('#score-zoom'),120);
+    assert.equal(await pageWidth(),wide);
+    assert.equal(await page.locator('#pdf-zoom-percent').textContent(),'200%');
+    const savedZoom=await page.evaluate(()=>JSON.parse(localStorage.getItem('gts.displayPreferences')).ui);
+    assert.deepEqual([savedZoom.zoomPercent,savedZoom.pdfZoomPercent],[120,200]);
+    await setZoom(page.locator('#score-zoom'),100);
+    const second=page.locator('#pdf-pages [data-measure="2"]');
+    const playButton=page.locator('#play-pause-button');
+    await page.locator('#count-in-on-play').evaluate(el=>{if(el.checked)el.click();});
+    for(const mode of ['pdf','split']){
+      await chooseView(mode);
+      assert.equal(await pdfZoom.inputValue(),'200');
+      await second.evaluate(el=>el.click());
+      const startX=await page.locator('#pdf-scroll').evaluate(el=>el.scrollLeft);
+      assert.ok(await second.evaluate(el=>el.offsetWidth>document.querySelector('#pdf-scroll').clientWidth));
+      await playButton.click();
+      await page.waitForFunction(start=>{
+        const pane=document.querySelector('#pdf-scroll'),mark=pane.querySelector('[data-measure="2"] .pdf-beat-mark.live');
+        const beat=mark?.getBoundingClientRect(),left=pane.getBoundingClientRect().left;
+        return pane.scrollLeft>start+20 && beat && beat.left>=left-1 && beat.right<=left+pane.clientWidth+1;
+      },startX);
+      await resetButton.click();
+    }
+    await page.locator('#score-auto-scroll').evaluate(el=>el.click());
+    await second.evaluate(el=>el.click());
+    await page.locator('#pdf-scroll').evaluate(el=>{el.scrollLeft=0;el.scrollTop=0;});
+    await playButton.click();
+    await page.waitForFunction(()=>practiceState.tickPosition>practiceState.expectedEvents[6].startTick);
+    assert.deepEqual(await page.locator('#pdf-scroll').evaluate(el=>[el.scrollLeft,el.scrollTop]),[0,0]);
+    await resetButton.click();
+    await page.locator('#score-auto-scroll').evaluate(el=>el.click());
+    await setZoom(pdfZoom,100);
     await waitForResetBox(1);
     const scroll=page.locator('#pdf-scroll');
     await page.evaluate(()=>{practiceState.ui.autoScroll=false;});

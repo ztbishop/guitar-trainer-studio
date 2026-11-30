@@ -1353,11 +1353,23 @@ body.has-score .pdf-practice-hint { display:none; }
   background: var(--bg, #edf1f4);
 }
 .pdf-tools:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .45rem 3rem .45rem .6rem; }
+.score-stage.pdf-split {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, var(--notation-share, 1fr)) 12px minmax(0, var(--pdf-share, 1fr));
+}
+.pdf-split #pdf-view { position: relative; min-width: 0; min-height: 0; }
+#pdf-divider { position: relative; z-index: 3; cursor: col-resize; touch-action: none; user-select: none; }
+#pdf-divider::after { content: ""; position: absolute; inset: 35% 4px; border-radius: 8px; background: #94a3b8; }
+#pdf-divider:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+#pdf-divider.dragging::after { inset-block: 0; background: #2563eb; }
 .pdf-tools button, .pdf-tools select { min-height: 2rem; font-size: .9rem; }
 #pdf-order[open] { flex-basis:100%; }
 #pdf-order label { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin:.2rem .5rem .2rem 0; }
 #pdf-status { margin: 0; padding: .2rem .6rem .5rem; font-size: .9rem; }
 #pdf-scroll { overflow: auto; flex: 1; min-height: 0; scrollbar-gutter: stable; }
+.pdf-zoom-control { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; padding: .2rem .5rem; font-size: .85rem; background: var(--panel); }
+.pdf-zoom-control input { width: 8rem; max-width: 45%; min-width: 0; }
+.pdf-zoom-control output { min-width: 4ch; font-variant-numeric: tabular-nums; }
 #pdf-sheet { position:absolute; inset:0; }
 #pdf-pages.marking .pdf-boxes { display:none; }
 .pdf-review-boxes { position:absolute; inset:0; pointer-events:none; }

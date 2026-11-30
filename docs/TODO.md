@@ -2,6 +2,7 @@
 
 Guitar grading, PDF companions, MIDI import, Auto-sync and library recovery are implemented. The current milestone is normal practice with the released features. Physical Fishman response and personal take preferences are optional owner checks. Recording comparisons, browser recovery and fixture coverage can be tested by the project maintainer. The remaining timing ideas below are accuracy research.
 
+- [x] Show notation and a companion PDF side by side with independent zoom and scrolling, a draggable divider, and shared playback, loop and grading feedback. See [the Piano Trainer Studio follow-up prompt](#optional-for-later).
 - [x] Find measure boxes inside selected PDF excerpts and number passages across pages in both marking editors.
 - [x] Scan several selected PDF areas together and save their measures as one continuous song.
 - [x] Keep chord diagrams visible during companion PDF Auto-scroll with a zoom-aware margin and a remembered spacing choice for each PDF.
@@ -145,13 +146,13 @@ Mac Finder launch, physical printing, touch layout, and other devices or recordi
 
 ## Optional for later
 
-- **Side-by-side notation and companion PDF.** Proposed for wide practice screens. The view control beside Scores could offer Notation, PDF and Side by side. Keep the video in its existing area and divide the score area into independently scrollable panes. Check playback responsiveness with the Arirang score, PDF and video together before adopting it.
+- **Piano Trainer Studio follow-up.** Guitar Trainer Studio now offers **View → Side by side** for digital notation and a companion PDF.
 
   **Prompt to use later in Piano Trainer Studio**
 
   > Add an optional side-by-side practice view for a digital score with an attached companion PDF. First check Piano Trainer Studio's supported score formats, PDF measure mapping and feedback. If a prerequisite is missing, identify it before expanding the work. Use the existing view control, where available, to offer Notation, PDF and Side by side. Put digital notation on the left and the PDF on the right, with an adjustable divider and a scrollbar for each pane. Keep the keyboard and any video in their usual locations.
   >
-  > Drive both panes from one playback position, loop and MIDI grading session. With Auto-scroll on, each pane should reveal the current music in its own layout, including on repeats, seeks and loop restarts. With it off, let me browse each pane independently. Preserve piano staff and keyboard feedback and show the PDF's supported feedback at mapped printed measures. Keep single-view practice available on smaller screens.
+  > Drive both panes from one playback position, loop and MIDI grading session. Keep the existing notation zoom and put an independent, remembered PDF zoom slider below the PDF in both layouts. With Auto-scroll on, each pane should reveal the current music in its own layout, including on repeats, seeks and loop restarts. Follow printed measures vertically and horizontally and follow the active beat across a measure wider than the PDF pane. With Auto-scroll off, let me browse each pane independently. Preserve piano staff and keyboard feedback and show the PDF's supported feedback at mapped printed measures. Keep single-view practice available on smaller screens.
   >
   > Reuse Piano Trainer's own renderer and playback events. Render PDF pages near the viewport and update feedback overlays as notes change. Compare playback smoothness and memory with single-view practice on a long grand-staff score, including page turns and divider resizing. Check that playing the same passage earns the same result in each view.
 

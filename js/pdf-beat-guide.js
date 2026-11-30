@@ -62,7 +62,7 @@ export function createPdfBeatGuide(state, reader, liveColor) {
     }
   }
 
-  function sync(trainer, visit, tick, mapping, loop, playing) {
+  function sync(trainer, visit, tick, mapping, loop, playing, follow) {
     if (timeline !== state.playbackTimeline || track !== state.practiceTrackId) {
       timeline = state.playbackTimeline;
       track = state.practiceTrackId;
@@ -137,7 +137,7 @@ export function createPdfBeatGuide(state, reader, liveColor) {
       }
     }
     reader.updateBeatGuide(results, playing && segment && number != null ?
-      {number, ...segment, color: feedback && attack ? liveColor(attack) || 'active' : 'active'} : null);
+      {number, ...segment, color: feedback && attack ? liveColor(attack) || 'active' : 'active'} : null, follow);
   }
 
   return {sync, clear(numbers) {

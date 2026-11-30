@@ -8,6 +8,8 @@ import {initRepeatControls,visitLabel} from './pdf-repeat-controls.js';
 import {barlineHandle} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
+import {initPdfViewLayout} from './pdf-view-layout.js';
+import {saveDisplayPreferences} from './display-preferences.js';
 import {createPdfBeatGuide} from './pdf-beat-guide.js';
 
 function playbackVisitAt(measures, tick) {
@@ -44,7 +46,7 @@ export function expectedPdfNotes(event, states, waiting) {
 const assets = new URL('../assets/vendor/pdfjs/', import.meta.url);
 export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibraryBoxes=null, liveBeatColor=()=>null) {
   const byId = id => document.getElementById('pdf-' + id);
-  mountPdfEditor(byId('view'));
+  mountPdfEditor(byId('view'), !recording);
   const view = byId('view'), sheet = byId('sheet'), scroll = byId('scroll'), overlay = byId('boxes');
   const file = byId('file'), attach = byId('attach'), attachStatus = byId('attach-status');
   const pageSelect = byId('page'), measure = byId('measure'), mark = byId('map'), target = byId('target');
@@ -54,8 +56,13 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   const pageLabel=pageSelect.closest('label');
   if(readingControls)readingControls.append(byId('position'));
   const native = document.getElementById('alphatab-wrapper');
-  let pdf, documentTask, key, boxes = {}, page = 1, editing = false, visible = false, generation = 0;
+  let pdf, documentTask, key, boxes = {}, page = 1, editing = false, mode = 'pdf', generation = 0;
   let drag, current, trainerState;
+  const display = recording ? null : initPdfViewLayout(native, view, closeMenu, value => {
+    mode = value;
+    current = undefined;
+    sync();
+  });
   let attachedFile=null,attachedHash=null;
   let visitMapping=null;
   const repeatControls=recording?null:initRepeatControls(state,()=>visitMapping,next=>{
@@ -72,7 +79,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   let scoreReview=null;
   const pagesRoot=byId('pages');
   const reader=readingPages(scroll,pagesRoot,jumpToMeasure,number=>{
-    if(number===page || !visible || view.hidden)return;
+    if(number===page || view.hidden)return;
     if(editing){
       if((!proposals || (scoreReview && !scoreReview.correcting)) && !drag && !find.disabled && !sheet.querySelector(':active'))goPage(number,false);
     } else {page=number;pageSelect.value=String(number);}
@@ -128,7 +135,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   }
   function paintBoxes(reveal = false) {
     if (!editing) {
-      if (visible && !view.hidden) {
+      if (!view.hidden) {
         renderPage();
         reader.update(current,tapCue,loopMeasures,reveal && state.ui.autoScroll,scrollSpace?.value);
       }
@@ -432,8 +439,10 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     overlay.querySelector('.drawing')?.remove();
   }
   function renderPage() {
-    if (pdf && !view.hidden && scroll.clientWidth)
-      reader.resize(Math.max(1, Math.round(scroll.clientWidth * state.ui.zoomPercent / 100)));
+    if (!pdf || view.hidden || !scroll.clientWidth) return;
+    const zoom = recording ? state.ui.zoomPercent : state.ui.pdfZoomPercent;
+    const resized = reader.resize(Math.max(1, Math.round(scroll.clientWidth * zoom / 100)));
+    if (resized && !recording && !editing && state.ui.autoScroll) reader.revealMeasure(current,scrollSpace.value);
   }
   function goPage(number, scrollToPage=true) {
     if(scoreReview){
@@ -489,7 +498,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   function sync(trainer = trainerState) {
     trainerState = trainer;
     if(recording) {
-      if(!pdf || !visible)return;
+      if(!pdf || view.hidden)return;
       const number=recording.current(), range=recording.loop();
       const cue=number===null ? recording.selectedMeasure() : null;
       if(current!==number || loopRange!==range || tapCue!==cue) {
@@ -500,21 +509,12 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     }
     const canAttach = Boolean(state.currentScoreFile && state.playbackTimeline?.measures.length);
     if (attach.disabled === canAttach) attach.disabled = !canAttach;
-    const shown = visible && !!pdf && !state.media.editing;
+    display(pdf && !state.media.editing ? mode : null);
+    const shown = !view.hidden;
     const canForget=Boolean(pdf && !state.media.editing);
     if(forget.hidden===canForget)forget.hidden=!canForget;
     const showReadingControls=shown && !editing;
     if(readingControls.hidden===showReadingControls)readingControls.hidden=!showReadingControls;
-    if (view.hidden === shown) {
-      view.hidden = !shown;
-      native.inert = shown;
-      native.classList.toggle('pdf-covered', shown);
-    }
-    const toggle = byId('toggle');
-    const available = Boolean(pdf && !state.media.editing);
-    if (toggle.hidden === available) toggle.hidden = !available;
-    const labelText = shown ? 'Show notation' : 'Show PDF';
-    if (toggle.textContent !== labelText) toggle.textContent = labelText;
     if (!pdf) return;
     const event = trainer?.currentEvent;
     const waiting = state.mode === 'wait';
@@ -532,7 +532,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     }
     const playing = !outside && !state.media.editing && !state.countInActive &&
       (waiting ? trainer?.active && ['waiting','seeking','settling'].includes(trainer.phase) : state.isPlaying && !trainer?.sessionCompleted);
-    beatGuide.sync(trainer, visit, tick, visitMapping, loopMeasures, playing);
+    beatGuide.sync(trainer, visit, tick, visitMapping, loopMeasures, playing, shown && !editing && state.ui.autoScroll);
     if (!shown) {current = undefined;return;}
     if(noteVisit && (tick<noteVisit.startTick || tick>=noteVisit.endTick || state.isPlaying || changedRange))clearVisitSelection();
     if (current !== number || changedRange) {
@@ -548,7 +548,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     beatGuide?.clear();
     reader.clear();
     documentTask?.destroy(); documentTask = null;
-    pdf = null; key = null; boxes = {}; visible = false; current = null;loopRange=null;loopMeasures=null;
+    pdf = null; key = null; boxes = {}; mode = 'pdf'; current = null;loopRange=null;loopMeasures=null;
     file.value = '';
     setEditing(false); updateAttachStatus(''); sync(null);
   }
@@ -618,7 +618,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
           savedMapping.every(n=>n===null || Number.isSafeInteger(n) && n>=1 && n<=limit))visitMapping=savedMapping;
       }
       if(forget)forget.disabled=!visitMapping && !Object.keys(boxes).length;
-      visible = true; updateAttachStatus(''); closeMenu();
+      mode = 'pdf'; updateAttachStatus(''); closeMenu();
       setEditing(!Object.keys(boxes).length); sync();
       if(recording && Object.keys(boxes).length)message(Object.keys(boxes).length+' measure boxes across '+loaded.numPages+' pages. Choose Mark measures to review them.');
       if(missedPages.length)message('Check pages '+missedPages.join(', ')+'. No boxes found there. Use Mark measures to check numbering and draw any missing boxes.');
@@ -711,11 +711,25 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(!editing)scroll.focus({preventScroll:true});
   };
   if(!recording) {
+    const zoom = byId('zoom'), percent = byId('zoom-percent');
+    zoom.value = state.ui.pdfZoomPercent;
+    function showZoom() {
+      percent.value = zoom.value + '%';
+      zoom.setAttribute('aria-valuetext', percent.value);
+    }
+    showZoom();
+    zoom.oninput = showZoom;
+    zoom.onchange = () => {
+      state.ui.pdfZoomPercent = Number(zoom.value);
+      showZoom();
+      saveDisplayPreferences(state);
+      renderPage();
+    };
     scrollSpace.onchange=()=>{
       try {
         if (attachedHash) localStorage.setItem('gts.pdf.scrollSpace.'+attachedHash,scrollSpace.value);
       } catch { /* The choice still applies to the open PDF. */ }
-      if (visible && !view.hidden && !editing && state.ui.autoScroll) reader.revealMeasure(current,scrollSpace.value,true);
+      if (!view.hidden && !editing && state.ui.autoScroll) reader.revealMeasure(current,scrollSpace.value,true);
     };
     forget.onclick=()=>{
       if(!pdf || forget.disabled)return;
@@ -724,7 +738,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       closeMenu();
       boxes={};visitMapping=null;loopRange=undefined;repeatControls.reset();
       reader.populate(boxes,boxElement,n=>printedMeasure(state.score,n));
-      visible=true;
+      if (mode === 'notation') mode = 'pdf';
       setEditing(true);
       measure.selectedIndex=0;
       sync();
@@ -740,18 +754,12 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       mark.focus({preventScroll:true});
     };
     byId('start-order').onclick=()=>{closeMenu();setEditing(true);sync();repeatControls.open();};
-    byId('toggle').onclick=()=>{
-      closeMenu();
-      visible=!visible;
-      current=undefined;
-      sync();
-    };
   }
   attach.onclick = () => file.click();
   file.onchange = () => { const selected = file.files[0]; file.value = ''; if (selected) open(selected); };
   new ResizeObserver(renderPage).observe(scroll);
   function revealAtTick(tick) {
-    if(visible && !view.hidden && !editing && state.ui.autoScroll)
+    if(!view.hidden && !editing && state.ui.autoScroll)
       reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping),scrollSpace?.value);
   }
   return {sync,reset,open,revealAtTick,clearBeatResults:()=>beatGuide?.clear(),get revision(){return generation;},

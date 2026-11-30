@@ -15,7 +15,7 @@ export function effectiveChordDiagramPlacement(state) {
 }
 
 export function readDisplayPreferences(storage) {
-  const defaults = {viewMode: 'practice-only', ui: {appearance:'light',zoomPercent: 100, autoScroll: true, fullscreenOnPlay: false, chordDiagramPlacement: 'score-default', scoreDisplay:'score-default',tabRhythm:'automatic',showFretboard: true, instrumentView:'fretboard', leftHanded: false, fretboardView:'bar', fretboardLabels:'notes',showAlternatePositions:false}};
+  const defaults = {viewMode: 'practice-only', ui: {appearance:'light',zoomPercent: 100, pdfZoomPercent: 100, autoScroll: true, fullscreenOnPlay: false, chordDiagramPlacement: 'score-default', scoreDisplay:'score-default',tabRhythm:'automatic',showFretboard: true, instrumentView:'fretboard', leftHanded: false, fretboardView:'bar', fretboardLabels:'notes',showAlternatePositions:false}};
   try {
     storage ??= globalThis.window?.localStorage;
     const saved = JSON.parse(storage?.getItem(DISPLAY_PREFERENCES_KEY) ?? 'null');
@@ -32,6 +32,8 @@ export function readDisplayPreferences(storage) {
     if (CHORD_DIAGRAM_PLACEMENTS.includes(saved?.ui?.chordDiagramPlacement)) defaults.ui.chordDiagramPlacement = saved.ui.chordDiagramPlacement;
     const zoom = saved?.ui?.zoomPercent;
     if (typeof zoom === 'number' && Number.isFinite(zoom) && zoom >= 50 && zoom <= 200) defaults.ui.zoomPercent = zoom;
+    const pdfZoom = saved?.ui?.pdfZoomPercent;
+    defaults.ui.pdfZoomPercent = Number.isFinite(pdfZoom) && pdfZoom >= 50 && pdfZoom <= 200 ? pdfZoom : defaults.ui.zoomPercent;
   } catch { /* Missing, invalid or inaccessible storage uses first-use defaults. */ }
   return defaults;
 }
@@ -41,7 +43,7 @@ export function saveDisplayPreferences(state, storage) {
     storage ??= globalThis.window?.localStorage;
     storage?.setItem(DISPLAY_PREFERENCES_KEY, JSON.stringify({
       viewMode: state.viewMode==='all-tracks'?'all-tracks':'practice-only',
-      ui: Object.fromEntries(['zoomPercent', 'chordDiagramPlacement', ...DISPLAY_BOOLEAN_KEYS].map(key => [key, key==='showAlternatePositions'?state.ui[key]===true:state.ui[key]]).concat([
+      ui: Object.fromEntries(['zoomPercent', 'pdfZoomPercent', 'chordDiagramPlacement', ...DISPLAY_BOOLEAN_KEYS].map(key => [key, key==='showAlternatePositions'?state.ui[key]===true:state.ui[key]]).concat([
         ['appearance',normalizeAppearance(state.ui.appearance)],
         ['instrumentView',INSTRUMENT_VIEWS.includes(state.ui.instrumentView)?state.ui.instrumentView:'fretboard'],
         ['scoreDisplay',SCORE_DISPLAYS.includes(state.ui.scoreDisplay)?state.ui.scoreDisplay:'score-default'],
