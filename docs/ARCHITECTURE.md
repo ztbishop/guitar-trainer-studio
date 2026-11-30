@@ -1,5 +1,7 @@
 # Guitar Trainer Studio architecture
 
+When a fresh attack completes a multi-pitch Wait target immediately before a written all-X target, Wait attributes attacks within the next 60 ms (or the shorter configured chord window) to the completed stroke. This fixed interval starts at completion and expires even if additional tail notes arrive. The next eligible attack can satisfy the X. Completions via settled held-note support retain their existing timing.
+
 The MIDI recorder keeps score-target descriptions by event object for the current capture. It retains the latest published feedback for marked, stopped and limit snapshots, copying the relevant feedback marks for each individual message. The live count refreshes at most five times per second during input plus immediate control and limit updates. Export includes the initial tolerance settings and the effective values on each message, including Wait chord mode and window.
 
 Book mode (use score line breaks) preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. A forced reveal of the first measure on a line uses the same left alignment as entering the line during playback. Fit to window is the default and the fallback for ungrouped files.

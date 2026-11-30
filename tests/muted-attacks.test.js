@@ -87,6 +87,42 @@ test('one muted strum advances a controller once, not once per string, then acce
   assert.equal(state.phase,'complete');assert.equal(state.results.correct,5);
 });
 
+for(const {name,finish,release,tail} of [
+  {name:'A2 release and retrigger',finish:7809.9,release:22,tail:[[45,6,28.9],[49,5,47]]},
+  {name:'extra fifth string',finish:11627.9,tail:[[49,5,17]]}
+])test('Am7 retry before a written X: '+name,()=>{
+  const targets=[event('Am7'),{...event('X'),isPercussive:true},event('next')];
+  const c=new WaitController({acquire(){},hold(){},pause(){},release(){},finish(){}});
+  c.configure(targets,1440,true,false,{mode:'collect',windowMs:200,heldNoteTolerance:'one',extraStringTolerance:'all'});
+  c.start();
+  // Upper tones arrived on earlier attempts. The reversed stroke finishes on A2.
+  c.noteOn(note(55,finish-600,4));c.noteOn(note(60,finish-500,3));
+  c.noteOn(note(64,finish-50,2));c.noteOn(note(45,finish,6));
+  assert.equal(c.index,1);
+  if(release!==undefined)c.noteOn({...note(45,finish+release,6),type:'note-off'});
+  for(const [pitch,string,offset] of tail){
+    const feedback=c.noteOn(note(pitch,finish+offset,string));
+    assert.equal(feedback.type,'ignored-strum-tail');assert.equal(feedback.eventId,'Am7');assert.equal(c.index,1);
+  }
+  // Start the separate rake one eighth note after the start of the stroke at 112 BPM.
+  const rake=finish-50+30000/112;
+  assert.equal(c.noteOn(note(49,rake,5)).complete,true);
+  for(const [pitch,string,offset] of [[55,4,10],[60,3,20],[64,2,30]])
+    assert.equal(c.noteOn(note(pitch,rake+offset,string)).type,'ignored-strum-tail');
+  assert.equal(c.index,2);assert.equal(c.session.stats().correct,5);
+  assert.equal(c.session.stats().wrong,0);
+});
+
+test('the Wait chord-to-X guard ends at the smaller of 60 ms and the chord window',()=>{
+  for(const windowMs of [50,200]){
+    const s=new WaitSession([event('a'),{...event('x'),isPercussive:true}],{chordWindowMs:windowMs});
+    for(const [i,p] of [45,55,60,64].entries())s.noteOn(0,note(p,i*8));
+    const boundary=24+Math.min(windowMs,60);
+    assert.equal(s.noteOn(1,note(49,boundary-1)).type,'ignored-strum-tail');
+    assert.equal(s.noteOn(1,note(49,boundary)).complete,true);
+  }
+});
+
 for(const hex of [false,true])test(`Realtime finishes an active chord before a nearby matching future note (${hex?'Hex':'Poly'})`,()=>{
   const s=realtime([event('a',[60,64],[3,2],1000),event('b',[64],[2],1080)],{hex});
   s.noteOn(note(60,1000,3),1000);assert.equal(s.noteOn(note(64,1050,2),1050).eventId,'a');

@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Wait chord-to-X handoff — 2026-11-30
+
+Two isolated transitions from the owner's first measure of fvjgfr-002 reproduced through MIDI normalization and the Wait controller. The capture contained per-event MIDI tolerances, including One held note. Replay assumed Collect and 200 ms because this report omitted those two settings. Previously #97 (A2 retrigger 28.9 ms after #93) and #251 (extra fifth-string note 17 ms after #247) each consumed a written X. Both now leave the cursor on the X, including the subsequent fifth-string tail at #99. No capture files are included. Regression tests place a separate rake one eighth note later at 112 BPM and verify one advance. Live acceptance remains pending. The earlier incomplete pitched upstrokes require their own evidence and grading decision.
+
 ## MIDI capture during dense chords — 2026-11-30
 
 Capture now copies full feedback history only for snapshots, reuses target descriptions and throttles the live counter. Large reports use compact JSON and retain their readable event listing. The starting settings summary and individual events include MIDI tolerance, Wait chord mode and window. The last routed message at the limit gets its outcome and final snapshot.

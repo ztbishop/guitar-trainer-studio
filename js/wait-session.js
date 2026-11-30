@@ -132,6 +132,15 @@ export class WaitSession {
     // can change pitch repeatedly on one string, so retain the whole burst until
     // a quiet gap or a fresh attack on its starting identity. Singles have no guard.
     if(!correcting) {
+      // A written X accepts any pitch. A retrigger or an extra string at the end
+      // of the preceding chord can therefore spend the X on the very same stroke.
+      // Measure from chord completion, even if Collect started much earlier.
+      if(event.isPercussive && this.tail?.index===index-1 && !this.tail.percussive) {
+        const elapsed=at-this.tail.lastAt;
+        if(elapsed>=0 && elapsed<Math.min(TimingDefaults.chordGroupingMs,this.tail.window))
+          return {type:'ignored-strum-tail',eventId:this.records[index-1].eventId,midi:note.midi,complete:false};
+        this.tail=null;
+      }
       if(this.tail && this.tail.index===index-1 && at>=this.tail.at && at-this.tail.at<=this.tail.window) {
         const tail=this.tail,identity=this.hex?String(note.channel):String(note.midi);
         if(tail.percussive) {
