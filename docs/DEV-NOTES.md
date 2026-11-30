@@ -1,5 +1,17 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Comping follow-up for software MIDI and Realtime — 2026-11-30
+
+Keep the owner's Fishman comparison at All + Two. In the 22:14 UTC take, the bass A2 released at 4.408 s, before the written X at 4.431 s. The post-rake Am7 supplied E4, C4 and G3; the next A2 arrived at 4.965 s. Looking back across X could only recover a historical A2, not a still-held one. In the 22:15:27 take the stalled pre-X upstroke had no fresh required attack. These are different failure modes.
+
+| Behavior | Current scope | What to check next |
+| --- | --- | --- |
+| Separate a completed pitched chord from its trailing notes before a written X; allow a third verified held tone before X when Two is selected | Wait, Hex and Poly | Test the same normal and deliberately muted strokes with software conversion in standard Poly. Realtime uses playback windows; inspect which beat owns each attack before considering a port. |
+| Refresh held evidence when a unique pitch later arrives on its written string; rescue a range-filtered onset from a prompt measured bend on that string | Wait Hex | For Realtime Hex, replay attacks and bends near adjacent beat boundaries with the real playback clock. Standard Poly cannot establish physical string identity from the shared channel. |
+| Allow written bend ranges | Wait and Realtime pitch matching | A bend marking on the score defines acceptable pitches. The Hex onset correction above instead interprets incoming MIDI for an ordinary written pitch. |
+
+Candidate for replay only: an optional Wait MIDI tolerance for Hex and Poly could advance a four-pitch chord after a written X on three distinct correct fresh pitches from one stroke, with one pitch unconfirmed. Retain wrong-note feedback and report partial completion separately from full credit. Compare a complete voicing, an omitted bass, a wrong bass substitution and a muted substitution. Missing MIDI and a genuinely omitted note can look identical. Consider an off-by-default, editable localStorage preference after validation. Realtime already progresses on its clock; any scoring change is a separate decision.
+
 ## Recover early bends on range-filtered Wait Hex attacks — 2026-11-30
 
 With All + Two and written-range filtering enabled, replay of fvjgfr-002 recovered MIDI 74 to 64 after 2.1 ms and 75 to 64 after 1.1 ms on string 2. Using the recorded settings and a 5 ms controller clock, take 1 improved from seven to eight completed strokes and take 2 from four to five. The clean control retained all eight advances. On the deliberately muted take, an additional partial correction (49 to 55) occurred on the following rake, but neither rake completed Am7. The five cursor advances and one wrong penalty matched the baseline. Channel pitch alone cannot identify playing technique. Realtime would need timing-window tests on actual captures; ordinary Poly channel bends cannot identify a physical string. Suite: 1,004 passed, nine skipped.
