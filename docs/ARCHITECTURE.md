@@ -1,6 +1,6 @@
 # Guitar Trainer Studio architecture
 
-Authored line breaks use native row fitting and Normal spacing. Fit to window, including fallback for ungrouped scores, and Single line use the saved spacing.
+Use file’s line breaks preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
 
 The host applies the saved notation/tab spacing preset through native stretch force, rhythmic spacing ratio and engraving padding whenever it applies the score layout.
 

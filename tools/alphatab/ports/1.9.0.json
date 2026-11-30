@@ -35,16 +35,24 @@
         "alphaTab.core.mjs"
       ],
       "description": "Note-specific right-hand tapping in standard notation, TAB and print"
+    },
+    {
+      "file": "alphaTab-authored-lines.patch",
+      "targets": [
+        "alphaTab.js",
+        "alphaTab.core.mjs"
+      ],
+      "description": "Natural-width centered rows for authored line breaks"
     }
   ],
   "bundles": {
     "alphaTab.js": {
       "upstream": "8c650d7a869d4eba0c3e8a3c5e861e2c61a6aa222facaa4f1d33be5a24086304",
-      "patched": "0e41d6772be91036fb90055ffc52d3cd8d7d0bdb72c6dc10b599eb3545504ee6"
+      "patched": "43f5f42ca1296b7cfbe5c50e3c45c52506dd240f913a71f4cb944c0b5a9c180e"
     },
     "alphaTab.core.mjs": {
       "upstream": "7d5e9412c6d0a692c569f4b8a1afda0ef76be044f2538e6f8f43e907a2cf588e",
-      "patched": "a3e9145a5d50c6ce46c177318a93a26b0251b171930e33f854dc5e718ffd9ee0"
+      "patched": "3b0892b0f321db2a89aff848a80f2d28080e5eea99ea11f126f7e3e78f438fa8"
     }
   },
   "integrity": "sha512-pG/Um03DdiTW7i9KR+rPTRRnzIW5oJBWs67altBXtCkxGvUG1RuvkgRTZO3GIaOD2vATjcw+5OevMZl9I2/T+Q=="

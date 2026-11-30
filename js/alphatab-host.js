@@ -30,6 +30,26 @@ import {ScoreDisplayProjection,usesFileLineBreaks} from './score-display.js';
 
 const scoreDisplayProjection=new ScoreDisplayProjection();
 
+// Native beat bounds and scroll coordinates share the rendered score's pixel space.
+function createBookScrollHandler() {
+  let previousBar=null;
+  function reveal(beat,force=false){
+    if(!AppState.ui.autoScroll)return;
+    const bar=beat.barBounds.masterBarBounds;
+    if(!force && previousBar===bar)return;
+    const wrapper=document.getElementById('alphatab-wrapper');
+    if(!wrapper)return;
+    const {x,y,w,h}=bar.visualBounds;
+    const {scrollLeft:left,scrollTop:top,clientWidth:width,clientHeight:height}=wrapper;
+    const newLine=previousBar?.staffSystemBounds!==bar.staffSystemBounds;
+    if(newLine || x<left || x+w>left+width)wrapper.scrollLeft=Math.max(0,x-12);
+    if(newLine && bar===bar.staffSystemBounds?.bars[0])wrapper.scrollLeft=0;
+    if(newLine || y<top || y+h>top+height)wrapper.scrollTop=Math.max(0,y-12);
+    previousBar=bar;
+  }
+  return {forceScrollTo:beat=>reveal(beat,true),onBeatCursorUpdating:beat=>reveal(beat)};
+}
+
 function applyScoreLayout(tracks) {
   const {LayoutMode,ScrollMode}=window.alphaTab;
   const {display,player}=alphaTabApi.settings;
@@ -37,7 +57,7 @@ function applyScoreLayout(tracks) {
   const fileBreaks=usesFileLineBreaks(AppState,tracks);
   const layout=single ? LayoutMode.Horizontal : fileBreaks ? LayoutMode.Parchment : LayoutMode.Page;
   const engraving=display.resources.engravingSettings;
-  const spacing=fileBreaks ? 'normal' : AppState.ui.noteSpacing;
+  const spacing=AppState.ui.noteSpacing;
   const compact=spacing==='compact';
   display.spacingRatio=compact ? 1.2 : Math.SQRT2;
   engraving.beatContentPadding=engraving.oneStaffSpace*(compact ? 0.2 : 0.5);
@@ -46,6 +66,10 @@ function applyScoreLayout(tracks) {
   const changed=display.layoutMode!==layout || display.stretchForce!==stretchForce;
   display.stretchForce=stretchForce;
   display.layoutMode=layout;
+  display.systemsLayoutMode=fileBreaks ? window.alphaTab.SystemsLayoutMode.UseModelLayout : window.alphaTab.SystemsLayoutMode.Automatic;
+  if(fileBreaks && AppState.ui.autoScroll)alphaTabApi.customScrollHandler??=createBookScrollHandler();
+  else alphaTabApi.customScrollHandler=undefined;
+  notationContainer?.classList.toggle('book-layout',Boolean(fileBreaks));
   notationContainer?.classList.toggle('single-line-layout',single);
   player.scrollMode=AppState.ui.autoScroll ? (single ? ScrollMode.OffScreen : ScrollMode.Continuous) : ScrollMode.Off;
   return changed;
@@ -1575,7 +1599,7 @@ export function printScore() {
   if(!alphaTabApi || !AppState.score || !AppState.playerReady)return false;
   // Native print builds a clean, noninteractive renderer of the visible tracks.
   // App feedback, fretboard and media UI never enter that renderer.
-  alphaTabApi.print(undefined,{display:{startBar:1,barCount:-1,resources:scoreColors('light',{print:true})}});
+  alphaTabApi.print(undefined,{display:{systemsLayoutMode:window.alphaTab.SystemsLayoutMode.Automatic,startBar:1,barCount:-1,resources:scoreColors('light',{print:true})}});
   return true;
 }
 

@@ -18,11 +18,11 @@ const {createAppServer}=require('../local-web-server.cjs');
     await page.goto('http://127.0.0.1:'+server.address().port);
     await page.evaluate(async()=>{
       window.api=(await import('./js/alphatab-host.js')).getAlphaTabApi();
-      window.renders=0;
+      window.state=(await import('./js/app-state.js')).AppState; window.renders=0;
       api.postRenderFinished.on(()=>renders++);
     });
     await page.locator('#score-file-input').setInputFiles({name:'spacing.gp',mimeType:'application/octet-stream',buffer:bytes});
-    await page.waitForFunction(()=>api.boundsLookup?.isFinished && api.score?.masterBars.length===24);
+    await page.waitForFunction(()=>state.playerReady && api.boundsLookup?.isFinished && api.score?.masterBars.length===24);
     async function select(id,value){
       const field=page.locator('#'+id);
       if(await field.inputValue()===value)return;
@@ -33,15 +33,11 @@ const {createAppServer}=require('../local-web-server.cjs');
     for(const layout of ['fit','file','single']){
       await select('score-layout',layout);
       const selector=page.locator('#note-spacing');
-      assert.equal(await selector.isDisabled(),layout==='file');
-      if(layout==='file'){
-        assert.equal(await selector.inputValue(),'normal');
-        assert.equal(await page.evaluate(()=>api.settings.display.stretchForce),1);
-      }
-      if(layout==='single')assert.equal(await selector.inputValue(),'roomy');
+      assert.equal(await selector.isDisabled(),false);
       const results=[];
-      for(const spacing of layout==='file'?['normal']:['compact','normal','roomy']){
+      for(const spacing of ['compact','normal','roomy']){
         await select('note-spacing',spacing);
+        await page.waitForTimeout(150);
         const measured=await page.evaluate(()=>{
           const bars=api.score.tracks[0].staves[0].bars;
           const positions=bars.map(b=>b.voices[0].beats.map(e=>api.boundsLookup.findBeat(e).onNotesX));
@@ -54,7 +50,68 @@ const {createAppServer}=require('../local-web-server.cjs');
       }
       const [compact,normal,roomy]=results;
       if(layout==='fit')assert(compact.bars>normal.bars && normal.bars>roomy.bars);
-      if(layout==='single')assert(compact.beatSpan<normal.beatSpan && normal.beatSpan<roomy.beatSpan);
+      if(layout!=='fit')assert(compact.beatSpan<normal.beatSpan && normal.beatSpan<roomy.beatSpan);
+    }
+    await select('score-layout','file');
+    const groups=()=>api.score.tracks[0].staves[0].bars.map(b=>
+      api.boundsLookup.findBeat(b.voices[0].beats[0]).barBounds.masterBarBounds
+    ).filter(b=>b.isFirstOfLine).map(b=>b.index);
+    async function loadFixture(input,expected){
+      const before=await page.evaluate(()=>renders);
+      await page.evaluate(()=>{window.oldBounds=api.boundsLookup;window.oldScore=api.score});
+      await page.locator('#score-file-input').setInputFiles(input);
+      await page.waitForFunction(n=>renders>n && api.boundsLookup?.isFinished,before);
+      await page.waitForFunction(()=>state.playerReady && api.score!==oldScore && api.boundsLookup!==oldBounds && api.boundsLookup?.isFinished && api.boundsLookup.findBeat(api.score.tracks[0].staves[0].bars[0].voices[0].beats[0])?.barBounds.masterBarBounds.index===0);
+      assert.deepEqual(await page.evaluate(groups),expected);
+    }
+    const xmlBars=Array.from({length:9},(_,i)=>'<measure number="'+(i+1)+'">'+
+      ([4,7].includes(i)?'<print new-system="yes"/>':'')+
+      (i===0?'<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>':'')+
+      '<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>'.repeat(4)+'</measure>').join('');
+    const xml='<score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list><part id="P1">'+xmlBars+'</part></score-partwise>';
+    await loadFixture({name:'explicit.musicxml',mimeType:'application/xml',buffer:Buffer.from(xml)},[0,4,7]);
+    if(process.env.GTS_BOOK_XML){
+      const imported=at.importer.ScoreLoader.loadScoreFromBytes(require('node:fs').readFileSync(process.env.GTS_BOOK_XML),settings);
+      const breaks=[...imported.tracks[0].lineBreaks].filter(i=>i>0);
+      assert(breaks.length);
+      await loadFixture(process.env.GTS_BOOK_XML,[0,...breaks]);
+      console.log('MusicXML authored rows verified',breaks.length+1);
+    }
+    if(process.env.GTS_BOOK_GP){
+      await loadFixture(process.env.GTS_BOOK_GP,[0,1,5,9,13,17]);
+      const margins=await page.evaluate(()=>{const row=api.boundsLookup.findBeat(api.score.tracks[0].staves[0].bars[0].voices[0].beats[0]).barBounds.masterBarBounds.staffSystemBounds.realBounds;return [row.x,api.container.width-row.x-row.w];});
+      console.log('Short GPX row margins',margins);
+      assert(margins[0]>40 && Math.abs(margins[0]-margins[1])<4);
+      await page.setViewportSize({width:620,height:700});
+      await page.waitForTimeout(500);
+      await page.evaluate(()=>{
+        const wrapper=document.getElementById('alphatab-wrapper');
+        const follow=api.customScrollHandler;
+        window.moves=[];
+        const onBeat=follow.onBeatCursorUpdating;
+        follow.onBeatCursorUpdating=(beat,...args)=>{
+          onBeat(beat,...args);
+          const b=beat.barBounds.masterBarBounds;
+          moves.push({bar:b.index,left:wrapper.scrollLeft,top:wrapper.scrollTop,line:b.isFirstOfLine});
+        };
+        const bars=api.score.masterBars;
+        const ticks=api.tickCache;
+        api.playbackRange={startTick:ticks.getMasterBar(bars[1]).start,endTick:ticks.getMasterBar(bars[6]).start-1};
+        api.tickPosition=api.playbackRange.startTick;
+        api.isLooping=true;
+        api.playbackSpeed=2;
+        api.play();
+      });
+      await page.waitForFunction(()=>moves.some((m,i)=>i && m.bar===1 && moves[i-1].bar===5),null,{timeout:35000});
+      const moves=await page.evaluate(()=>{api.pause();return window.moves;});
+      const entries=moves.filter((m,i)=>!i || m.bar!==moves[i-1].bar);
+      console.log('Playback bar transitions',entries);
+      assert(entries.some(m=>m.bar>1 && m.bar<5 && m.left>0),'pan on overflow');
+      assert(entries.some(m=>m.bar===5 && m.left===0),'new line starts at left');
+      const restart=entries.findIndex((m,i)=>i && m.bar===1 && entries[i-1].bar===5);
+      assert(entries[restart].left===0 && entries[restart].top<entries[restart-1].top,'loop returns left and up');
+      assert(entries.find(m=>m.bar===5).top>entries.find(m=>m.bar===4).top,'advance down on a new line');
+      for(let i=1;i<moves.length;i++)if(moves[i].bar===moves[i-1].bar)assert.equal(moves[i].left,moves[i-1].left);
     }
     score.tracks[0].systemsLayout=[];
     const ungrouped=Buffer.from(new at.exporter.Gp7Exporter().export(score,settings));
@@ -62,5 +119,6 @@ const {createAppServer}=require('../local-web-server.cjs');
     await page.locator('#score-file-input').setInputFiles({name:'ungrouped.gp',mimeType:'application/octet-stream',buffer:ungrouped});
     await page.waitForFunction(()=>api.score?.tracks[0].systemsLayout.length===0 && !document.querySelector('#note-spacing').disabled);
     assert.equal(await page.locator('#note-spacing').inputValue(),'roomy');
+    assert.equal(await page.evaluate(()=>api.settings.display.layoutMode),0);
   } finally {await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

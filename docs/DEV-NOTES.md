@@ -1,6 +1,8 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
-Authored line breaks use native row fitting and Normal spacing. Fit to window, including fallback for ungrouped scores, and Single line use the saved spacing.
+Use file’s line breaks preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
+
+November 30 browser prototype: actual 20-measure GPX grouping 1/4/4/4/4/3, equal 490 px margins on its opening row, and two-axis playback following at 620 px including loop restart. The same browser test also accepts a local MXL and compares every rendered row start with the imported explicit breaks.
 
 November 29 browser follow-up: the original 0.75/1/1.5 spacing presets produced identical five-measure rows on the mixed eighth/quarter-note fixture. Compact now reduces engraving padding and rhythmic spacing ratio. With forces of 0.55/1/1.85, isolated Chrome at 1280 pixels fits six/five/three measures on the first row. Four authored measures still fill each row in file layout. Normal preserves the bundled default. The preference and host tests cover restoration and rerendering. Visual comfort on the owner’s scores remains a local check.
 

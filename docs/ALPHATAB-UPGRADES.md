@@ -1,12 +1,14 @@
 # alphaTab upgrade checklist
 
-Authored line breaks use native row fitting and Normal spacing. Fit to window, including fallback for ungrouped scores, and Single line use the saved spacing.
+Use file’s line breaks preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
+
+The opt-in is Parchment plus UseModelLayout. Keep ordinary Parchment fitting for print. Revisit the patch when upstream supports natural-width authored systems. Supply GTS_BOOK_GP with the 20-bar jazz-98027 GPX to exercise actual loop playback and GTS_BOOK_XML with a single-track MusicXML with explicit breaks to check all line starts.
 
 Run tests/run-note-spacing-browser.cjs to verify rendered spacing and file grouping at fixed zoom. Note spacing adapter regression: tests/stage1.test.js checks native stretchForce for all three presets, including Normal against the bundled default, and verifies that changes trigger a render.
 
 Score layout adapter regression: tests/stage1.test.js checks native Horizontal, OffScreen, Parchment and automatic fallback. Retain native surface widths for the single-line renderer.
 
-Guitar Trainer Studio v1.1.0 ships the qualified alphaTab 1.9.0 bundles. Use the procedure and four replay patches below for the current reader. The 1.8.4 inventory and the initial 1.9.0 staging checkpoint document earlier work and rollback. [Installed upgrade and verification](DEV-NOTES.md#installed-alphatab-190--2026-11-20)
+Guitar Trainer Studio v1.1.0 ships the qualified alphaTab 1.9.0 bundles. Use the procedure and five replay patches below for the current reader. The 1.8.4 inventory and the initial 1.9.0 staging checkpoint document earlier work and rollback. [Installed upgrade and verification](DEV-NOTES.md#installed-alphatab-190--2026-11-20)
 
 ## Qualifying 1.9 and later releases
 

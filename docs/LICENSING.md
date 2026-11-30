@@ -24,6 +24,7 @@ The bundled alphaTab runtime is copyright Daniel Kuschny and Contributors, licen
 - [Score model, GP import and export](licenses/alphatab-1.9.0/alphaTab-marked-scores.patch)
 - [MIDI generation and sampled playback](licenses/alphatab-1.9.0/alphaTab-marked-playback.patch)
 - [Score and MIDI worker serialization](licenses/alphatab-1.9.0/alphaTab-worker-compatibility.patch)
+- [Natural-width authored rows in the score viewer](licenses/alphatab-1.9.0/alphaTab-authored-lines.patch)
 - [Note-specific native tapping notation](licenses/alphatab-1.9.0/alphaTab-native-tapping.patch)
 
 ## alphaTab 1.8.4 rollback source record

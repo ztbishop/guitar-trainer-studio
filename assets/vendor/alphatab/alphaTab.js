@@ -72848,14 +72848,29 @@
 	* @internal
 	*/
 	var ParchmentLayout = class extends VerticalLayoutBase {
+		get usesNaturalRows() {
+			return this.renderer.settings.display.systemsLayoutMode === 1;
+		}
+		_fitSystem(system) {
+			if (!this.usesNaturalRows) return super._fitSystem(system);
+			const scale = this.renderer.settings.display.scale;
+			const available = this.renderer.width / scale - this.pagePadding[0] - this.pagePadding[2];
+			system.x = this.pagePadding[0] + Math.max(0, (available - system.width) / 2);
+			this.width = Math.max(this.width, Math.ceil((system.x + system.width + this.pagePadding[2]) * scale));
+			this._scaleToWidth(system, system.width);
+			system.finalizeSystem();
+		}
 		get name() {
 			return "Parchment";
 		}
 		getBarsPerSystem(systemIndex) {
+			const tracks = this.renderer.tracks;
+			const source = tracks.length === 1 ? tracks[0] : this.renderer.score;
+			if (this.usesNaturalRows && !source.systemsLayout.length && source.defaultSystemsLayout === 3) return Number.MAX_SAFE_INTEGER;
 			return ModelUtils.getSystemLayout(this.renderer.score, systemIndex, this.renderer.tracks);
 		}
 		get shouldApplyBarScale() {
-			return true;
+			return !this.usesNaturalRows;
 		}
 	};
 	// src/rendering/glyphs/NumberedTieGlyph.ts

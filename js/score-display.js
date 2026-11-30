@@ -5,7 +5,9 @@ export function usesFileLineBreaks(state, tracks=selectedScoreTracks(state)) {
   if(state.ui.scoreLayout!=='file' || !state.score)return false;
   const source=tracks.length===1 ? tracks[0] : state.score;
   // An ungrouped alphaTab model has an empty list and a default of three.
-  return source.systemsLayout?.some(count=>count>0) ||
+  const commonBreak=tracks[0]?.lineBreaks && [...tracks[0].lineBreaks].some(index=>
+    index>0 && tracks.every(track=>track.lineBreaks?.has(index)));
+  return commonBreak || source.systemsLayout?.some(count=>count>0) ||
     (source.defaultSystemsLayout>0 && source.defaultSystemsLayout!==3);
 }
 
