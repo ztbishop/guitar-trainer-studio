@@ -24,7 +24,9 @@ Guitar Trainer Studio runs in a browser and uses alphaTab to display and play yo
 
 ### Hosted website
 
-Open the published Guitar Trainer Studio website in a Web MIDI-capable browser. There is nothing to install for the browser app. Allow MIDI access when prompted, and select your input in Settings. On desktop, Chrome is a useful starting point; your guitar's driver or MIDI software may also need setup.
+Open the [hosted Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/) in a Web MIDI-capable browser. There is nothing to install for the browser app. Allow MIDI access when prompted, and select your input in Settings. On desktop, Chrome is a useful starting point; your guitar's driver or MIDI software may also need setup.
+
+**iPad and iPhone:** Safari can open scores and play them. For live MIDI input, use a browser that supports Web MIDI, such as MIDIWeb Browser. Connect your MIDI device to the iPad or iPhone, open the hosted trainer link above inside MIDIWeb Browser, then select your input in the trainer’s **Settings**. GitHub Pages serves the trainer directly, so you can leave your computer off. This setup has yet to be tested with Guitar Trainer Studio on a physical iPad or iPhone. [MIDIWeb Browser on the App Store](https://apps.apple.com/us/app/midiweb-browser/id6757226617)
 
 ### Download for local and offline practice
 
