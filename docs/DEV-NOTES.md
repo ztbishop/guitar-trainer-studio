@@ -1,5 +1,7 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+November 29 note spacing uses native stretch forces of 0.75, 1 and 1.5. Normal preserves the bundled default. The preference and host tests cover restoration and rerendering. Visual comfort on the owner’s scores remains a local check.
+
 The November 29 score layout selector remembers Fit to window, Single line or Use file’s line breaks. Single line uses native OffScreen follow at measure boundaries. Check reading comfort on a narrow screen and during loop restarts.
 
 ## Side-by-side practice with the Arirang score, November 29, 2026

@@ -198,6 +198,13 @@ test('host settings use bundled alphaTab serializer; loading, transport and play
   AppState.ui.autoScroll=true;applyScoreDisplay();
   assert.equal(api.settings.player.scrollMode,context.alphaTab.ScrollMode.Continuous);
   assert.equal(api.calls.filter(call=>call==='render').length,renderCount);
+  for(const [spacing,force] of [['compact',0.75],['roomy',1.5],['normal',new context.alphaTab.Settings().display.stretchForce]]){
+    AppState.ui.noteSpacing=spacing;
+    const before=api.calls.length;
+    applyScoreDisplay();
+    assert.equal(api.settings.display.stretchForce,force);
+    assert.deepEqual(api.calls.slice(before),['update','render']);
+  }
   AppState.ui.scoreLayout='single';
   applyScoreDisplay();
   assert.equal(api.settings.display.layoutMode,context.alphaTab.LayoutMode.Horizontal);

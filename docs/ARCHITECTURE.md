@@ -1,5 +1,7 @@
 # Guitar Trainer Studio architecture
 
+The host applies the saved notation/tab spacing preset through native display.stretchForce whenever it applies the score layout.
+
 The alphaTab host resolves the saved score layout for the visible tracks. Single line uses native horizontal layout and measure-edge scrolling. File grouping uses native Parchment when the model carries row counts or a distinguishable default. An empty list with the model default of three is treated as ungrouped.
 
 Whole-recording and ranged Auto-sync share the same local, embedded and readable URL analysis path. The browser fetches a direct recording into a Blob. Large or long inputs open the primary audio track with Mediabunny's seekable Blob reader. Eight-second offline audio renders place decoded packets at their original times, resample to the matcher rate and preserve channel separation for energy selection. The analysis identifier uses the library's block-based recording fingerprint across the entire file, cached for the selected File. Smaller recordings retain their existing raw SHA-256 identifier. Pin refinement and PDF passage comparisons also read the needed interval. Local waveform drawing accumulates peak bins progressively for large or long recordings and cancels on replacement. Ranged searches retain their features on a relative frame index so a late start does not allocate storage for the preceding hours.

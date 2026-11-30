@@ -286,6 +286,8 @@ Some scores put all chord diagrams in a separate **Chords** track. Showing it al
 - **Single line** puts the whole score on one horizontal row. With **Auto-scroll during playback** on, the view stays still while the cursor moves through the measure. When playback enters a measure that reaches the edge of the view or falls outside it, the row scrolls to that measure. Turn Auto-scroll off to scroll sideways yourself.
 - **Use file’s line breaks** follows the file’s saved measure groupings when available and otherwise uses Fit to window.
 
+**More → Display → Note spacing** adjusts horizontal spacing in notation and tab at your current zoom. Choose **Compact** for tighter passages, **Normal** for the original spacing (default), or **Roomy** for more reading space. Fit to window can fit a different number of measures per line. With file-defined line breaks, the grouping limits how much the spacing can change. The browser remembers your choice across scores and visits.
+
 **Tab rhythm** controls the stems and beams that show timing on tablature. Automatic shows them when notation is absent and hides them when notation supplies the rhythm; Show and Hide override that choice. The control is unavailable while no tab is visible, but remembers your choice. Score display, tab rhythm and chord diagram placement save independently across visits and score loads.
 
 Use **Scores → PDF → Print / Save PDF…** to print the full score for the currently visible tracks, using your score display, rhythm and chord diagram choices. The clean print view leaves out practice feedback and the fretboard. Choose a printer or Save as PDF in your browser's print dialog; allow pop-ups for the app if the print view is blocked.

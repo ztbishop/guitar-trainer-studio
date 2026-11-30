@@ -1,5 +1,6 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Remember Compact, Normal or Roomy note spacing for notation and tab.
 - [x] Remember the notation/tab layout in Display. Owner reading-comfort check pending for horizontal playback.
 
 Guitar grading, PDF companions, MIDI import, Auto-sync and library recovery are implemented. The current milestone is normal practice with the released features. Physical Fishman response and personal take preferences are optional owner checks. Recording comparisons, browser recovery and fixture coverage can be tested by the project maintainer. The remaining timing ideas below are accuracy research.

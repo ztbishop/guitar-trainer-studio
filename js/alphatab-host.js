@@ -40,7 +40,9 @@ function applyScoreLayout(tracks) {
   const single=AppState.ui.scoreLayout==='single';
   const fileBreaks=AppState.ui.scoreLayout==='file' && hasGrouping;
   const layout=single ? LayoutMode.Horizontal : fileBreaks ? LayoutMode.Parchment : LayoutMode.Page;
-  const changed=display.layoutMode!==layout;
+  const stretchForce={compact:0.75,normal:1,roomy:1.5}[AppState.ui.noteSpacing] ?? 1;
+  const changed=display.layoutMode!==layout || display.stretchForce!==stretchForce;
+  display.stretchForce=stretchForce;
   display.layoutMode=layout;
   notationContainer?.classList.toggle('single-line-layout',single);
   player.scrollMode=AppState.ui.autoScroll ? (single ? ScrollMode.OffScreen : ScrollMode.Continuous) : ScrollMode.Off;

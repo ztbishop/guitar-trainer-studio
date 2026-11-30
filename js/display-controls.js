@@ -1,7 +1,7 @@
 // Display preferences and form wiring; native rendering stays in the host.
 import {APPEARANCES,applyAppearance} from './appearance.js';
 import {AppState} from './app-state.js';
-import {saveDisplayPreferences,effectiveChordDiagramPlacement,SCORE_LAYOUTS,SCORE_DISPLAYS,TAB_RHYTHMS} from './display-preferences.js';
+import {saveDisplayPreferences,effectiveChordDiagramPlacement,NOTE_SPACINGS,SCORE_LAYOUTS,SCORE_DISPLAYS,TAB_RHYTHMS} from './display-preferences.js';
 import {visibleTab} from './score-display.js';
 
 export function initDisplayControls(onChange) {
@@ -15,6 +15,7 @@ export function initDisplayControls(onChange) {
   const chordDiagramHelp=document.getElementById('chord-diagram-help');
   const fretboard=document.getElementById('show-fretboard');
   const appearance=document.getElementById('appearance');
+  const noteSpacing=document.getElementById('note-spacing');
   const scoreLayout=document.getElementById('score-layout');
   const scoreDisplay=document.getElementById('score-display');
   const tabRhythm=document.getElementById('tab-rhythm');
@@ -24,6 +25,7 @@ export function initDisplayControls(onChange) {
     down.disabled=AppState.ui.zoomPercent<=50;up.disabled=AppState.ui.zoomPercent>=200;
     scroll.checked=AppState.ui.autoScroll;fullscreen.checked=AppState.ui.fullscreenOnPlay;
     if(appearance)appearance.value=AppState.ui.appearance;
+    if(noteSpacing)noteSpacing.value=AppState.ui.noteSpacing;
     if(scoreLayout)scoreLayout.value=AppState.ui.scoreLayout;
     if(scoreDisplay)scoreDisplay.value=AppState.ui.scoreDisplay;
     if(tabRhythm){tabRhythm.value=AppState.ui.tabRhythm;tabRhythm.disabled=!AppState.score || !visibleTab(AppState);}
@@ -66,7 +68,7 @@ export function initDisplayControls(onChange) {
     onChange();
     sync();
   });
-  for(const [control,key,choices] of [[appearance,'appearance',APPEARANCES],[scoreLayout,'scoreLayout',SCORE_LAYOUTS],[scoreDisplay,'scoreDisplay',SCORE_DISPLAYS],[tabRhythm,'tabRhythm',TAB_RHYTHMS]])
+  for(const [control,key,choices] of [[appearance,'appearance',APPEARANCES],[noteSpacing,'noteSpacing',NOTE_SPACINGS],[scoreLayout,'scoreLayout',SCORE_LAYOUTS],[scoreDisplay,'scoreDisplay',SCORE_DISPLAYS],[tabRhythm,'tabRhythm',TAB_RHYTHMS]])
     control?.addEventListener('change',()=>{
       if(control.disabled || !choices.includes(control.value)){sync();return;}
       AppState.ui[key]=control.value;applyAppearance(AppState.ui.appearance);saveDisplayPreferences(AppState);onChange();sync();
