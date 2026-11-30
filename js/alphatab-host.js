@@ -42,8 +42,8 @@ function createBookScrollHandler() {
     const {x,y,w,h}=bar.visualBounds;
     const {scrollLeft:left,scrollTop:top,clientWidth:width,clientHeight:height}=wrapper;
     const newLine=previousBar?.staffSystemBounds!==bar.staffSystemBounds;
-    if(newLine || x<left || x+w>left+width)wrapper.scrollLeft=Math.max(0,x-12);
-    if(newLine && bar===bar.staffSystemBounds?.bars[0])wrapper.scrollLeft=0;
+    if((newLine || force) && bar.isFirstOfLine)wrapper.scrollLeft=0;
+    else if(newLine || x<left || x+w>left+width)wrapper.scrollLeft=Math.max(0,x-12);
     if(newLine || y<top || y+h>top+height)wrapper.scrollTop=Math.max(0,y-12);
     previousBar=bar;
   }

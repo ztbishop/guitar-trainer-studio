@@ -76,6 +76,75 @@ const {createAppServer}=require('../local-web-server.cjs');
       assert(breaks.length);
       await loadFixture(process.env.GTS_BOOK_XML,[0,...breaks]);
       console.log('MusicXML authored rows verified',breaks.length+1);
+      if(process.env.GTS_BOOK_XML_LOOP){
+        const renderCount=await page.evaluate(()=>renders);
+        await page.setViewportSize({width:390,height:760});
+        await page.waitForFunction(n=>renders>n && api.boundsLookup?.isFinished,renderCount);
+        assert.deepEqual(await page.evaluate(groups),[0,...breaks]);
+        await page.evaluate(()=>{
+          const wrapper=document.getElementById('alphatab-wrapper');
+          const handler=api.customScrollHandler;
+          const onBeat=handler.onBeatCursorUpdating;
+          window.musicXmlScroll=[];
+          handler.onBeatCursorUpdating=(beat,...args)=>{
+            onBeat(beat,...args);
+            const bar=beat.barBounds.masterBarBounds;
+            musicXmlScroll.push({
+              measure:bar.index+1,left:wrapper.scrollLeft,top:wrapper.scrollTop,
+              barLeft:bar.visualBounds.x,barRight:bar.visualBounds.x+bar.visualBounds.w,
+              paneWidth:wrapper.clientWidth,beatX:beat.onNotesX,
+            });
+          };
+        });
+        assert.equal(await page.locator('#note-spacing').inputValue(),'roomy');
+        assert.equal(await page.locator('#score-auto-scroll').isChecked(),true);
+        async function playLoop(start){
+          await page.evaluate(start=>{
+            musicXmlScroll.length=0;
+            for(const [id,value] of [['practice-loop-start',start],['practice-loop-end',4]]){
+              const field=document.getElementById(id);
+              field.value=value;
+              field.dispatchEvent(new Event('change',{bubbles:true}));
+            }
+            const enabled=document.getElementById('practice-loop-enabled');
+            if(!enabled.checked)enabled.click();
+          },start);
+          assert.equal(await page.evaluate(()=>api.isLooping),true);
+          await page.locator('#play-pause-button').click();
+          await page.waitForFunction(start=>musicXmlScroll.some((entry,index)=>
+            entry.measure===start && musicXmlScroll[index-1]?.measure===4),start,{timeout:30000});
+          await page.locator('#play-pause-button').click();
+          await page.waitForFunction(()=>!state.isPlaying);
+          const moves=await page.evaluate(()=>musicXmlScroll);
+          for(let index=1;index<moves.length;index++){
+            const previous=moves[index-1],current=moves[index];
+            if(current.measure===previous.measure)assert.deepEqual([current.left,current.top],[previous.left,previous.top]);
+          }
+          return moves;
+        }
+        const moves=await playLoop(1);
+        const barEntries=moves=>moves.filter((move,index)=>move.measure!==moves[index-1]?.measure);
+        const entries=barEntries(moves);
+        const [first,second,third,fourth,restart]=entries;
+        console.log('MusicXML playback at 390 px',entries);
+        assert.deepEqual(entries.slice(0,5).map(move=>move.measure),[1,2,3,4,1]);
+        for(const [leading,trailing] of [[first,second],[third,fourth]]){
+          assert(trailing.barRight>leading.left+leading.paneWidth,'the next measure needs horizontal room');
+          assert(trailing.left>leading.left && trailing.left<=trailing.barLeft &&
+            trailing.barLeft<trailing.left+trailing.paneWidth,'pan to the start of the next measure');
+          assert.equal(trailing.top,leading.top,'stay on the same line when panning');
+        }
+        assert(third.left===0 && third.top>second.top,'return left and move down to the next line');
+        assert(restart.left===first.left && restart.top===first.top,'restore the loop start on both axes');
+        console.log('Measures with beats beyond the right edge',
+          [...new Set(moves.filter(move=>move.beatX>move.left+move.paneWidth).map(move=>move.measure))]);
+        const midLine=barEntries(await playLoop(2));
+        assert.deepEqual(midLine.slice(0,4).map(move=>move.measure),[2,3,4,2]);
+        assert(midLine[0].left>0 && midLine[3].left===midLine[0].left && midLine[3].top===midLine[0].top,
+          'restore the sideways offset when the loop starts within a line');
+        console.log('MusicXML restart at measure 2',midLine[3]);
+        await page.setViewportSize({width:1280,height:900});
+      }
     }
     if(process.env.GTS_BOOK_GP){
       await loadFixture(process.env.GTS_BOOK_GP,[0,1,5,9,13,17]);

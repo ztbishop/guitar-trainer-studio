@@ -4,6 +4,8 @@ Use file’s line breaks preserves authored GP row counts or MusicXML new-system
 
 November 30 browser prototype: actual 20-measure GPX grouping 1/4/4/4/4/3, equal 490 px margins on its opening row, and two-axis playback following at 620 px including loop restart. The same browser test also accepts a local MXL and compares every rendered row start with the imported explicit breaks.
 
+November 30 MusicXML playback check: Chrome opened the Recuerdos de la Alhambra guitar tab MXL at a 390 px viewport with Roomy spacing. Playback panned at measures 2 and 4 and returned left and moved down at measure 3. Loops 1–4 and 2–4 restored the starting horizontal and vertical offsets. Keep the same left alignment when a follow-up cursor reveal revisits the first measure on a line. Each of the first four measures exceeded the 344 px score pane, so some beats passed its right edge while the view held steady within the measure.
+
 November 29 browser follow-up: the original 0.75/1/1.5 spacing presets produced identical five-measure rows on the mixed eighth/quarter-note fixture. Compact now reduces engraving padding and rhythmic spacing ratio. With forces of 0.55/1/1.85, isolated Chrome at 1280 pixels fits six/five/three measures on the first row. Four authored measures still fill each row in file layout. Normal preserves the bundled default. The preference and host tests cover restoration and rerendering. Visual comfort on the owner’s scores remains a local check.
 
 The November 29 score layout selector remembers Fit to window, Single line or Use file’s line breaks. Single line uses native OffScreen follow at measure boundaries. Check reading comfort on a narrow screen and during loop restarts.
