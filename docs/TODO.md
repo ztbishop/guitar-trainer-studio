@@ -145,6 +145,16 @@ Mac Finder launch, physical printing, touch layout, and other devices or recordi
 
 ## Optional for later
 
+- **Side-by-side notation and companion PDF.** Proposed for wide practice screens. The view control beside Scores could offer Notation, PDF and Side by side. Keep the video in its existing area and divide the score area into independently scrollable panes. Check playback responsiveness with the Arirang score, PDF and video together before adopting it.
+
+  **Prompt to use later in Piano Trainer Studio**
+
+  > Add an optional side-by-side practice view for a digital score with an attached companion PDF. First check Piano Trainer Studio's supported score formats, PDF measure mapping and feedback. If a prerequisite is missing, identify it before expanding the work. Use the existing view control, where available, to offer Notation, PDF and Side by side. Put digital notation on the left and the PDF on the right, with an adjustable divider and a scrollbar for each pane. Keep the keyboard and any video in their usual locations.
+  >
+  > Drive both panes from one playback position, loop and MIDI grading session. With Auto-scroll on, each pane should reveal the current music in its own layout, including on repeats, seeks and loop restarts. With it off, let me browse each pane independently. Preserve piano staff and keyboard feedback and show the PDF's supported feedback at mapped printed measures. Keep single-view practice available on smaller screens.
+  >
+  > Reuse Piano Trainer's own renderer and playback events. Render PDF pages near the viewport and update feedback overlays as notes change. Compare playback smoothness and memory with single-view practice on a long grand-staff score, including page turns and divider resizing. Check that playing the same passage earns the same result in each view.
+
 - **Follow mode.** Decide whether the score cursor or the accompaniment should follow the player's timing before designing the feature.
 - **Other instrument setups and practice tools.** Consider deeper bass and extended-range fretboard support, coordinated score transposition, automatic latency calibration, or scale/chord-tone overlays when a specific workflow calls for them.
 
