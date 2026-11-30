@@ -19,6 +19,7 @@ export const AppState = {
   mode: 'realtime',
   waitTrainer: null,
   waitChord: { mode: 'collect', windowMs: 200 },
+  partialAfterRake: false,
   extraStringTolerance: 'internal',
   heldNoteTolerance: 'two',
   filterHexSpikes: true,

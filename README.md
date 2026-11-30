@@ -239,6 +239,8 @@ Some toolbar items move into **More** when the window is narrow.
 
 ### Practice and MIDI input tolerance
 
+In Wait, **Accept 3 of 4 pitches after a muted strum** lets a four-pitch chord immediately following a completed written X advance for partial credit when one stroke supplies three distinct correct pitches. The trainer gives the fourth pitch time to arrive. A counted wrong note on the chord blocks this option. The result shows **3 of 4 confirmed** and counts the missing pitch as unconfirmed in the accuracy calculation. The checkbox starts off, works in Hex and Poly, and saves in this browser independently of the held-note and extra-string settings.
+
 Practice selects one track and the practice mode. **Check MIDI input tolerance during setup**, especially if tracking causes unexpected errors or repeated chords stall. MIDI guitars and conversion software can report extra or lingering notes; these settings help balance comfortable practice against how strictly mistakes are counted. They do not replace correct device/channel setup.
 
 - **Held notes** helps recognize repeated identical chords while allowing some tones to keep ringing.

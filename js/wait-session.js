@@ -10,7 +10,8 @@ import {spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousO
 import {acceptsSlot,matchesRecord,attackAssignment} from './bend-matching.js';
 import {BendGestures} from './bend-gestures.js';
 export class WaitSession {
-  constructor(events, {hex=false,chordMode='collect',chordWindowMs=200,extraStringTolerance='off',heldNoteTolerance='one',filterHexSpikes=true,filterScoreRange=false,allowWrittenBendRanges=true,ignoreBriefErrors=false,minErrorMs=30,rangeStaves=[],pitchBendRange=12,pitchState=null} = {}) {
+  constructor(events, {hex=false,chordMode='collect',chordWindowMs=200,partialAfterRake=false,extraStringTolerance='off',heldNoteTolerance='one',filterHexSpikes=true,filterScoreRange=false,allowWrittenBendRanges=true,ignoreBriefErrors=false,minErrorMs=30,rangeStaves=[],pitchBendRange=12,pitchState=null} = {}) {
+    this.partialAfterRake=partialAfterRake;
     this.heldNoteTolerance=heldNoteTolerance;this.events=events;this.extraStringTolerance=extraStringTolerance;this.tail=null;
     this.records=events.map(event=>{
       return {eventId:event.id,slots:attackSlots(event,hex,false),wrong:0,wrongNotes:[],retries:0,attemptStartAt:null,skipped:false,burst:null};
@@ -211,7 +212,26 @@ export class WaitSession {
     return this.lastFeedback={type:'correct',eventId:record.eventId,midi:note.midi,noteIds:slot.noteIds,
       ...(slot.bendRange?{writtenBendRange:true,acceptedPitch:note.soundingMidi??note.midi}:{}),expiredAttempt,complete};
   }
+  settlePartialAfterRake(index,at) {
+    const event=this.events[index],record=this.records[index],burst=record?.burst;
+    if(!burst || record.partial || record.skipped || record.wrongNotes.length || event.practiceBreakBefore ||
+        !this.events[index-1]?.isPercussive || !this.records[index-1].slots.every(s=>s.hit) ||
+        event.notes.length!==4 || record.slots.length!==4 || new Set(record.slots.map(s=>s.midi)).size!==4)return null;
+    const together=this.chordMode==='together';
+    const window=together?this.chordWindowMs:Math.min(200,this.chordWindowMs);
+    const readyAt=together?burst.at+window:Math.max(burst.at+window,burst.lastAt+TimingDefaults.chordGroupingMs);
+    if(at<readyAt || at-readyAt>TimingDefaults.chordGroupingMs || together && readyAt>record.attemptStartAt+window)return null;
+    const hits=record.slots.filter(s=>s.hit);
+    if(hits.length!==3 || !hits.every(s=>burst.keys.has(this.hex?`${s.channel}:${s.midi}`:String(s.midi))))return null;
+    const missing=record.slots.find(s=>!s.hit);
+    missing.missed=true;record.partial=true;this.tail=null;
+    return this.lastFeedback={type:'partial-after-rake',eventId:record.eventId,confirmed:3,unconfirmedMidi:missing.midi,complete:true};
+  }
   settle(index,at) {
+    if(this.partialAfterRake){
+      const partial=this.settlePartialAfterRake(index,at);
+      if(partial)return partial;
+    }
     const supported=supportedHeldTone(this.events,this.records,this.held,index,at,this);
     if(!supported)return null;
     const record=this.records[index],noteIds=[];
@@ -314,9 +334,10 @@ export class WaitSession {
   }
   feedbackHistory(pass=1) {
     return this.records.filter(r=>!r.skipped).map(record=>({eventId:record.eventId,pass,
-      completed:record.slots.every(s=>s.hit),
+      completed:record.partial===true || record.slots.every(s=>s.hit),
       allHit:record.slots.every(s=>s.hit),wrongCount:record.wrong,
-      outcome:record.slots.every(s=>s.hit)?(record.wrongNotes.some(n=>!n.pending)?'completed-with-errors':'completed-clean'):'pending',
+      outcome:record.partial?'partial-after-rake':record.slots.every(s=>s.hit)?(record.wrongNotes.some(n=>!n.pending)?'completed-with-errors':'completed-clean'):'pending',
+      ...(record.partial?{confirmed:3,unconfirmedMidi:record.slots.find(s=>s.missed).midi}:{}),
       supportedHeldNotes:record.slots.filter(s=>s.evidence==='held').map(s=>({midi:s.midi,channel:s.channel,noteIds:[...s.noteIds],evidence:'held',freshAttack:false})),
       pitchCorrections:(record.pitchCorrections??[]).map(c=>({...c})),
       trackingSpikes:(record.trackingSpikes??[]).map(c=>({...c})),
@@ -328,7 +349,8 @@ export class WaitSession {
     const records=this.records.filter(r=>!r.skipped);const slots=records.flatMap(r=>r.slots);
     const correct=slots.filter(s=>s.hit).length;const wrong=records.reduce((n,r)=>n+r.wrong,0);
     const retries=records.reduce((n,r)=>n+r.retries,0);
-    return {correct,wrong,retries,missed:0,pending:slots.length-correct,total:slots.length,
-      supportedHeld:slots.filter(s=>s.evidence==='held').length,accuracy:correct+wrong?Math.round(100*correct/(correct+wrong)):null};
+    const missed=records.filter(r=>r.partial).length;
+    return {correct,wrong,retries,missed,pending:slots.length-correct-missed,total:slots.length,
+      supportedHeld:slots.filter(s=>s.evidence==='held').length,accuracy:correct+wrong+missed?Math.round(100*correct/(correct+wrong+missed)):null};
   }
 }

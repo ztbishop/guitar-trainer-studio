@@ -1,5 +1,7 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Add optional 3-of-4 Wait progression immediately after a completed written rake. Full Fishman replays, wrong-bass control and Chrome preference reload verified. Live Fishman and software Poly acceptance pending.
+
 - [ ] Run the [software MIDI and Realtime comping comparisons](DEV-NOTES.md#comping-follow-up-for-software-midi-and-realtime--2026-11-30), including the proposed optional partial-chord progression and its deliberately incorrect controls.
 
 - [x] Recover a range-filtered Wait Hex onset when its immediate same-string bend resolves to a pending written pitch. Two Fishman E4s recovered in replay. Live acceptance and separate Realtime timing evidence remain pending.

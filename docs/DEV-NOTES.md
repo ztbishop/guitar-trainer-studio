@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Optional three-of-four after a written rake
+
+Implemented for Wait Hex and Poly with a default-off browser preference. With All + Two, the 22:14 Fishman take completed the post-rake chord at 4.894 s with three confirmed pitches instead of waiting for the next stroke at 4.965 s. Final progress remained six of eight. Adding a 60 ms wrong bass G-sharp at 4.720 s to the same input produced one penalty and zero partials. The clean take retained all eight advances; the third take retained seven. The deliberate mute still failed the second Am7; later in that take the option accepted a separate post-X partial. Controller replays used the supplied GP5 and a 5 ms clock. Synthetic Hex/Poly tests cover both Wait modes and excluded cases. Isolated Chrome verified the checkbox is off by default, disabled in Realtime, and restored after reload. Full suite: 1,009 passed, nine skipped.
+
 ## Comping follow-up for software MIDI and Realtime — 2026-11-30
 
 Keep the owner's Fishman comparison at All + Two. In the 22:14 UTC take, the bass A2 released at 4.408 s, before the written X at 4.431 s. The post-rake Am7 supplied E4, C4 and G3; the next A2 arrived at 4.965 s. Looking back across X could only recover a historical A2, not a still-held one. In the 22:15:27 take the stalled pre-X upstroke had no fresh required attack. These are different failure modes.

@@ -5,6 +5,7 @@ export function syncPracticeMenuSummary(state, doc = globalThis.document) {
   const held = {off: 'Off', one: 'One', two: 'Two', three: 'Three'}[state.heldNoteTolerance] || 'Two';
   const hex = state.inputMode === 'hex-6ch';
   const count = Number(hex && state.extraStringTolerance !== 'off')
+    + Number(state.mode==='wait' && state.partialAfterRake===true)
     + Number(hex && state.filterHexSpikes === true)
     + Number(state.filterScoreRange === true)
     + Number(state.allowWrittenBendRanges !== false)
