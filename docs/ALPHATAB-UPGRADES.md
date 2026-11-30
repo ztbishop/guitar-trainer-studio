@@ -1,6 +1,6 @@
 # alphaTab upgrade checklist
 
-Use file’s line breaks preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
+Book mode (use score line breaks) preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
 
 The opt-in is Parchment plus UseModelLayout. Keep ordinary Parchment fitting for print. Revisit the patch when upstream supports natural-width authored systems. Supply GTS_BOOK_GP with the 20-bar jazz-98027 GPX to exercise actual loop playback and GTS_BOOK_XML with a single-track MusicXML with explicit breaks to check all line starts. Use the Recuerdos de la Alhambra guitar tab MXL for GTS_BOOK_XML and set GTS_BOOK_XML_LOOP=1 to check barline pans, new lines and loop restarts at 390 px with Roomy spacing.
 

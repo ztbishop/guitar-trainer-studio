@@ -1,6 +1,8 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
-Use file’s line breaks preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
+November 30 display wording: Book mode (use score line breaks) appears in Display, the README and Help. The existing saved option uses the same preference value, and Fit to window remains the first-use default.
+
+Book mode preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
 
 November 30 browser prototype: actual 20-measure GPX grouping 1/4/4/4/4/3, equal 490 px margins on its opening row, and two-axis playback following at 620 px including loop restart. The same browser test also accepts a local MXL and compares every rendered row start with the imported explicit breaks.
 
