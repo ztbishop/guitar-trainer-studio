@@ -278,7 +278,13 @@ The app remembers your viewing mode and custom choices for each song in this bro
 
 Some scores put all chord diagrams in a separate **Chords** track. Showing it alongside your guitar displays its own staff; it does not move diagrams onto the guitar staff. Use **Chord diagrams → Above Chord** or **Top of Score** for the existing placement choices. Friendly names such as Chords and Strumming are shown without provider markers; your original downloaded file stays unchanged.
 
-**Score display** offers Score Default, Notation + Tab, Tab Only and Notation Only. Score Default follows the file's original layout. A guitar tab score can also show notation using its written pitches and rhythms. Tracks without usable string/fret information keep notation instead of showing empty or guessed tab.
+**Score display** offers Score Default, Notation + Tab, Tab Only and Notation Only. Score Default follows the file’s choice of notation and tab. A guitar tab score can also show notation using its written pitches and rhythms. Tracks without usable string/fret information keep notation instead of showing empty or guessed tab.
+
+**More → Display → Score layout** controls how measures wrap in notation and tab. The browser remembers your choice across scores and visits.
+
+- **Fit to window** (default) fits as many measures on each line as the available width allows.
+- **Single line** puts the whole score on one horizontal row. With **Auto-scroll during playback** on, the view stays still while the cursor moves through the measure. When playback enters a measure that reaches the edge of the view or falls outside it, the row scrolls to that measure. Turn Auto-scroll off to scroll sideways yourself.
+- **Use file’s line breaks** follows the file’s saved measure groupings when available and otherwise uses Fit to window.
 
 **Tab rhythm** controls the stems and beams that show timing on tablature. Automatic shows them when notation is absent and hides them when notation supplies the rhythm; Show and Hide override that choice. The control is unavailable while no tab is visible, but remembers your choice. Score display, tab rhythm and chord diagram placement save independently across visits and score loads.
 
