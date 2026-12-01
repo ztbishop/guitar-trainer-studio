@@ -2,6 +2,44 @@
 export const PRACTICE_PREFERENCES_KEY = 'gts.practicePreferences';
 export const FEEDBACK_PREFERENCE_KEYS = ['showNotationFeedback', 'showTabCircles', 'showTabMistakes', 'inferPolyMistakes'];
 
+const fishmanDefaults = {extraStringTolerance:'all', heldNoteTolerance:'two', ringingBeforeRake:true,
+  partialAfterRake:true, filterScoreRange:true, filterHexSpikes:true, allowWrittenBendRanges:true};
+
+// Old versions saved all these fields together. A saved false may be an
+// intentional stricter choice, so migrate every valid stored field.
+export function createToleranceProfiles(generalPreferences, storage) {
+  const pick = state => Object.fromEntries(Object.keys(fishmanDefaults).map(key=>[key,state[key]]));
+  let general=pick(generalPreferences), fishman={...fishmanDefaults}, active=false;
+  try {
+    storage ??= globalThis.window?.localStorage;
+    const saved=JSON.parse(storage?.getItem(PRACTICE_PREFERENCES_KEY)??'null');
+    const profile=saved?.fishmanHexWait??saved;
+    for(const key of Object.keys(fishman)){
+      const value=profile?.[key];
+      if(typeof fishman[key]==='boolean' ? typeof value==='boolean' :
+          (key==='heldNoteTolerance'?['off','one','two','three']:['off','internal','all']).includes(value))fishman[key]=value;
+    }
+    if(profile===saved && typeof saved?.allowMutedStringNoise==='boolean' && !saved.extraStringTolerance)
+      fishman.extraStringTolerance=general.extraStringTolerance;
+  } catch { /* Use in-memory settings when storage is unavailable. */ }
+  return {
+    sync(state){
+      const input=state.midi.availableInputs.find(port=>port.id===state.midi.activeInputId);
+      const useFishman=state.mode==='wait' && state.inputMode==='hex-6ch' && Boolean(input) &&
+        /fishman|triple[\s-]*play/i.test(`${input.name} ${input.manufacturer}`);
+      if(useFishman===active)return false;
+      if(active)fishman=pick(state);else general=pick(state);
+      active=useFishman;
+      Object.assign(state,active?fishman:general);
+      return true;
+    },
+    save(state){
+      if(active)fishman=pick(state);else general=pick(state);
+      savePracticePreferences({...state,...general},storage,fishman);
+    },
+  };
+}
+
 export function readPracticePreferences(storage) {
   const defaults = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true, countInAfterBreak:false, mode: 'realtime', feedback: Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key => [key, true])), waitChord: {mode: 'collect', windowMs: 200}, extraStringTolerance: 'internal', heldNoteTolerance:'two', filterHexSpikes:true, filterScoreRange:false, allowWrittenBendRanges:true};
   try {
@@ -28,11 +66,12 @@ export function readPracticePreferences(storage) {
   return defaults;
 }
 
-export function savePracticePreferences(state, storage) {
+export function savePracticePreferences(state, storage, fishmanHexWait) {
   try {
     storage ??= globalThis.window?.localStorage;
     storage?.setItem(PRACTICE_PREFERENCES_KEY, JSON.stringify({
       mode: state.mode,
+      fishmanHexWait,
       ringingBeforeRake:state.ringingBeforeRake===true,
       partialAfterRake:state.partialAfterRake===true,
       countInOnPlay: state.countInOnPlay !== false,

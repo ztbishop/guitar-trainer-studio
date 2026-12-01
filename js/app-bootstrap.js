@@ -52,7 +52,7 @@ import {initScorePrintControls} from './score-print-controls.js';
 import {applyMasterVolume,applyTrackMixer,applyPlaybackPitchOffset,setTrackSound} from './alphatab-host.js';
 import {initAudioControls} from './audio-controls.js';
 import {initPitchControls} from './pitch-controls.js';
-import {readPracticePreferences,savePracticePreferences,FEEDBACK_PREFERENCE_KEYS} from './practice-preferences.js';
+import {readPracticePreferences,createToleranceProfiles,FEEDBACK_PREFERENCE_KEYS} from './practice-preferences.js';
 import {readDisplayPreferences,saveDisplayPreferences} from './display-preferences.js';
 import {initMediaControls} from './media-controls.js';
 import {practiceEvents,planPracticeRange,practiceTimingPlan} from './media-practice.js';
@@ -112,7 +112,10 @@ function browsePracticeTick(tick,reason) {
   return positioned;
 }
 
+let toleranceProfiles;
+function savePracticePreferences(state){toleranceProfiles.save(state);}
 function configureWaitSession() {
+  toleranceProfiles?.sync(AppState);
   waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.tracks.find((track,index)=>String(track.index??index)===String(AppState.practiceTrackId))?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
 }
 
@@ -413,9 +416,10 @@ function wirePracticeControls() {
   for(const mode of document.querySelectorAll('input[name="practice-mode"]'))mode.checked=mode.value===AppState.mode;
   for(const mode of document.querySelectorAll('input[name="practice-mode"]'))mode.addEventListener('change', event => {
     AppState.practiceLoop.speedTraining=null;
-    if(AppState.media.editing){AppState.mode=event.target.value==='wait'?'wait':'realtime';savePracticePreferences(AppState);renderTrainerUi();return;}
+    if(AppState.media.editing){AppState.mode=event.target.value==='wait'?'wait':'realtime';toleranceProfiles.sync(AppState);savePracticePreferences(AppState);renderTrainerUi();return;}
     waitController.stop();pauseWaitTransport();
     AppState.mode=event.target.value==='wait'?'wait':'realtime';
+    toleranceProfiles.sync(AppState);
     applyMasterVolume();
     savePracticePreferences(AppState);
     clearActiveMidiNotes();resetRealtimeSession('mode-change');
@@ -815,6 +819,7 @@ function wireMidiControls() {
 
   for(const mode of document.querySelectorAll('input[name="midi-input-mode"]'))mode.addEventListener('change', (event) => {
     AppState.inputMode = event.target.value;
+    toleranceProfiles.sync(AppState);
     saveActiveMidiSettings();
     clearActiveMidiNotes();
     resetRealtimeSession('input-settings-change');
@@ -868,6 +873,7 @@ function wireMidiControls() {
 async function bootstrap() {
   AppState.midi.pitchBendRange=readPitchRange();
   const preferences=readPracticePreferences();
+  toleranceProfiles=createToleranceProfiles(preferences);
   AppState.mode=preferences.mode;
   AppState.countInOnPlay=preferences.countInOnPlay;
   AppState.countInAfterBreak=preferences.countInAfterBreak;
@@ -1029,7 +1035,8 @@ async function bootstrap() {
     },
     onStateChange: (_,reason) => {
       if(reason==='message'){scheduleMidiUi();return;}
-      if (previousMidiInputId !== AppState.midi.activeInputId) {
+      const profileChanged=toleranceProfiles.sync(AppState);
+      if (profileChanged || previousMidiInputId !== AppState.midi.activeInputId) {
         previousMidiInputId = AppState.midi.activeInputId;
         suppressWaitPaint=true;
         try{resetRealtimeSession('midi-device-change');configureWaitSession();}

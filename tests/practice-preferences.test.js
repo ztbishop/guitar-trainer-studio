@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readPracticePreferences,savePracticePreferences,PRACTICE_PREFERENCES_KEY,FEEDBACK_PREFERENCE_KEYS} from '../js/practice-preferences.js';
+import {createToleranceProfiles,readPracticePreferences,savePracticePreferences,PRACTICE_PREFERENCES_KEY,FEEDBACK_PREFERENCE_KEYS} from '../js/practice-preferences.js';
 import {syncPracticeMenuSummary} from '../js/practice-menu.js';
 
 const storage = initial => {
@@ -33,6 +33,35 @@ test('saved true/false choices, Wait and Together timing survive a fresh read wi
     const saved=readPracticePreferences(store);
     assert.deepEqual([saved.ringingBeforeRake,saved.partialAfterRake],[enabled,!enabled]);
   }
+});
+
+test('Fishman Wait defaults and edits survive reload independently of Poly and Realtime',()=>{
+  const store=storage();
+  function load(){
+    const state={...readPracticePreferences(store),ui:{},inputMode:'hex-6ch',
+      midi:{activeInputId:'f',availableInputs:[{id:'f',name:'TriplePlay Connect'}]}};
+    return {state,profile:createToleranceProfiles(state,store)};
+  }
+  let {state,profile}=load();
+  profile.save(state); // Saving an unrelated setting before connecting must preserve first-use defaults.
+  state.mode='wait';profile.sync(state);
+  assert.deepEqual([state.extraStringTolerance,state.heldNoteTolerance,state.filterScoreRange,state.partialAfterRake,state.ringingBeforeRake],['all','two',true,true,true]);
+  state.partialAfterRake=false;profile.save(state);
+  ({state,profile}=load());profile.sync(state);
+  assert.equal(state.partialAfterRake,false);assert.equal(state.ringingBeforeRake,true);
+  state.inputMode='single-channel';profile.sync(state);
+  assert.equal(state.extraStringTolerance,'internal');assert.equal(state.ringingBeforeRake,false);
+  state.inputMode='hex-6ch';state.mode='realtime';profile.sync(state);
+  assert.equal(state.filterScoreRange,false);
+  state.mode='wait';profile.sync(state);assert.equal(state.filterScoreRange,true);
+});
+
+test('legacy Fishman choices override the new defaults field by field',()=>{
+  const store=storage(JSON.stringify({extraStringTolerance:'off',partialAfterRake:false}));
+  const state={...readPracticePreferences(store),mode:'wait',inputMode:'hex-6ch',
+    midi:{activeInputId:'1',availableInputs:[{id:'1',manufacturer:'Fishman'}]}};
+  createToleranceProfiles(state,store).sync(state);
+  assert.deepEqual([state.extraStringTolerance,state.partialAfterRake,state.ringingBeforeRake],['off',false,true]);
 });
 
 test('invalid stored fields fall back individually while valid choices survive', () => {

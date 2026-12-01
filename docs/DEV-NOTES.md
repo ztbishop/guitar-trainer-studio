@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Fishman Hex Wait defaults — 2026-11-30
+
+The comping profile uses All + Two, both X options, written-range and spike filtering, and written bend ranges. The latest successful replays used brief-error filtering off and ±12 semitones. Keep those device defaults and the 30 ms threshold. Browser choices are authoritative, including false values from older preference snapshots. Profile selection and saved edits are covered by switch and reload tests. Physical device acceptance remains pending.
+
 ## Wait chord and rake handoff — 2026-11-30
 
 Eight Fishman reports were replayed through WaitController with their score targets, recorded MIDI times, All + Two, both X options enabled and a 5 ms clock. In the 23:30:57 take, the corrected A2 finished the second Am7 at 4016.8 ms, 62 ms after the G♯2 onset. The stray G3 at 4075.8 ms fell inside the tail interval measured from confirmation. The actual rakes advanced at 4243.8 and 5457.8 ms. Both recent normal takes finished all eight strokes. The earlier difficult normal take and clean control also completed the measure.

@@ -241,7 +241,7 @@ Some toolbar items move into **More** when the window is narrow.
 
 ### Practice and MIDI input tolerance
 
-**Allow one missing note after X** applies to the first chord after a written muted strum. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait, start off, and save independently in this browser.
+**Allow one missing note after X** applies to the first chord after a written muted strum. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait and save independently in this browser.
 
 Practice selects one track and the practice mode. **Check MIDI input tolerance during setup**, especially if tracking causes unexpected errors or repeated chords stall. MIDI guitars and conversion software can report extra or lingering notes; these settings help balance comfortable practice against how strictly mistakes are counted. They do not replace correct device/channel setup.
 
@@ -252,7 +252,7 @@ Practice selects one track and the practice mode. **Check MIDI input tolerance d
 - **Ignore notes outside written fret range** uses the written shape as a guide, not your actual hand position.
 - **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes.
 
-These options apply in Realtime and both Wait chord choices; string-based options need Hex input. First use enables **Allow written bend ranges**, allows **Two held notes**, selects **Skipped strings only** for Hex extra-string tolerance, and enables **confirmed tracking-spike filtering**. Written-fret-range filtering and brief-note filtering start off; the brief-note duration starts at 30 ms when enabled. All four score-feedback switches start on. Saved choices take precedence over these defaults.
+With a Fishman or TriplePlay input in Hex Wait, first use selects **All unwritten strings**, **Two held notes**, both X options, the written-fret-range filter, the Hex tracking-spike filter and written bend ranges. Other setups start with Two held notes, Skipped strings only for Hex, spike filtering and written bends enabled, and both X options and the fret-range filter off. Brief-error filtering starts off with a 30 ms threshold and the bend range starts at ±12 semitones. You can change each setting. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Previously saved settings take priority.
 
 Change one option at a time and compare both comfortable playing and deliberate mistakes. More tolerance can also hide genuine mistakes. Two held notes verifies fewer reattacks than One, skipped-string tolerance forgives some real extra-string mistakes, and written-range filtering can omit distant wrong pitches. Brief-note filtering at 60 ms, for example, also forgives real wrong notes shorter than 60 ms. Correct required notes still count immediately.
 

@@ -15,7 +15,7 @@
 
 - [x] Retain a later Hex attack on the written string as ringing evidence for a unique chord pitch. Six capture replays completed; live Fishman acceptance pending.
 
-- [ ] Revisit first-use MIDI settings after testing software conversion in Poly. Candidate for Fishman Hex chordal comping is All extra strings and Two held notes. Preserve editable controls and existing localStorage overrides. See the November 30 upstroke comparison in DEV-NOTES.
+- [x] Apply comping defaults to Fishman Hex Wait and preserve saved choices. Software Poly comparison remains pending.
 
 - [x] Protect a written Wait X from the preceding chord retry. Both Am7 capture transitions replayed with One held note. Physical acceptance of separate rakes at 112 BPM is pending.
 
