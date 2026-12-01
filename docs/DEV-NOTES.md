@@ -1,5 +1,25 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Wait and Realtime processing latency — 2026-11-30
+
+Tested revision 3f29a18 in isolated headless Chrome on localhost with fvjgfr-002.gp5, a 1440 × 900 viewport, default visual feedback and a simulated Fishman Hex port. The page sent the written chords through the normal MIDI listener on an absolute wall-clock schedule, spacing strings 4 ms apart and releasing each after 85 ms. Written X strokes sent arbitrary pitches. Delay below means elapsed time between scheduled input and listener entry. Handler time includes synchronous feedback work. Animation-frame gaps indicate main-thread availability. None measures physical string-to-screen latency.
+
+| Full-length run, capture off | Targets completely hit by the end of input | First 12 targets, delivery p95 | Last 12 targets, delivery p95 | Handler p95 | Longest frame gap |
+| --- | --- | --- | --- | --- | --- |
+| Wait, 4,024 messages | 493/493 | 7.9 ms | 41.5 ms | 16.6 ms | 118 ms |
+| Realtime, 3,992 messages | 300/489 | 7.4 ms | 142.5 ms | 32.1 ms | 879 ms |
+| Realtime, same input, score-feedback overlay update bypassed in test page | 489/489 | 6.4 ms | 5.2 ms | 2.9 ms | 21 ms |
+
+The third run used a browser request override to make only the host's setNotationFeedback return immediately. Grading, transport, feedback history construction and the virtual fretboard continued running. Every injected Note-On was attributed to its intended target. The initial 13 unplayed slots in both anchored tests precede the fifth target. This comparison isolates the score-overlay path as the first performance fix to pursue. Each full-length condition was run once.
+
+Realtime input started on the fifth target, synchronized once to the running playback clock, then continued at score tempo independently. In the long run the scheduled input reached about 136 s while native playback reported about 117 s. Some inputs were graded against earlier targets. The test demonstrates divergence under load and cannot apportion all of it between browser audio scheduling, the transport and MIDI dispatch. Headless playback and a player following audible playback can behave differently. Starting directly from the Play click also gave misleading misses in a short run. After anchoring to running playback, the 96-target control graded 96/96 with capture off and on (delivery p95 6.4 ms in both). Wait finished 48/48 in both short runs.
+
+Eight actual Wait capture reports contained 1,480 messages, including 334 accepted Note-Ons. For those attacks the recorded dispatch p95 was 11.5 ms (maximum 33.4 ms), and handler p95 was 4.6 ms (maximum 6.3 ms). At the previously investigated low-A correction, the G♯ attack and bend arrived at the app 3.5 ms and 0.7 ms after their MIDI timestamps. The 62 ms gap between those messages was already in the incoming stream.
+
+Two isolated session checks reproduced grading sensitivity. With the same three post-X chord attacks and partial credit enabled, the first settlement check at 59 ms past the deadline succeeded and one at 61 ms past the deadline stalled. In Realtime a note stamped at 250 ms within a target ending at 268 ms was correct when processed before finalization. Advancing the clock to 280 ms before delivering that same note produced a miss on the original target and a wrong note on the next.
+
+With the same score loaded, alternately updating the active target for 18 frames measured the synchronous notation mark build and overlay update. Median time went from 0.6 ms with 48 overlay elements to 7.1 ms with 1,960, and back to 0.4 ms with 48. This excludes later browser layout and paint. Reuse historical marks and coalesce visual updates while retaining per-message MIDI timestamps. Verify the same long runs, accuracy, held-note deadlines and adjacent-target ownership before changing tolerances.
+
 ## Fishman Hex Wait defaults — 2026-11-30
 
 The comping profile uses All + Two, both X options, written-range and spike filtering, and written bend ranges. The latest successful replays used brief-error filtering off and ±12 semitones. Keep those device defaults and the 30 ms threshold. Browser choices are authoritative, including false values from older preference snapshots. Profile selection and saved edits are covered by switch and reload tests. Physical device acceptance remains pending.
