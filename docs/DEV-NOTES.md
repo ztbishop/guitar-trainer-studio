@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Wait notation auto-scroll, 2026-12-01
+
+Wait advances with paused seeks. alphaTab places its cursor on these seeks and skips playback scrolling. The companion PDF follows the trainer independently, which explains how the two panes could show different rows. Wait now asks alphaTab to reveal a clipped measure after its cursor has been placed.
+
+Isolated Chrome 158 runs with a generated Guitar Pro score and synthetic MIDI reproduced the clipping with no PDF (measure 19) and in split view (measure 12). The fix showed the full measure in both layouts and honored disabled Auto-scroll in split view. The browser read the local app files through request interception because this environment blocks loopback connections. The Node suite passed 1,028 checks and skipped nine. One launcher HTTP check was blocked by that same connection restriction. The original video lesson and physical MIDI setup still need owner confirmation.
+
 ## Stable release v1.11 — 2026-12-01
 
 The owner requested release numbers in hundredths. The previous v1.1.0 corresponds to 1.10 under that convention. The new version string and annotated tag use 1.11 and v1.11. [Release notes](releases/v1.11.md)

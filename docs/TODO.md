@@ -1,5 +1,8 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Bring a clipped digital measure into view when Wait advances with Auto-scroll enabled. Verified in split view with synthetic MIDI.
+- [ ] Confirm measures 8–12 on the owner's external monitor with the original Guitar Pro score, PDF and video.
+
 - [x] Bound companion PDF strips to two measure visits during practice and review only mistakes on pause or completion in PDF and Split.
 
 - [x] Keep live red staff and tab feedback through the following measure in Wait and Realtime, with green near the cursor and full review on pause or completion.

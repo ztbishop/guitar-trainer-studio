@@ -1,5 +1,7 @@
 # alphaTab upgrade checklist
 
+For Wait scrolling, check paused seek acknowledgements, rendered `.at-cursor-bar` bounds and public `scrollToCursor()` with the native layout handler. Run `tests/run-wait-scroll-browser.cjs` with Playwright and Chrome. It advances with MIDI to an offscreen measure in notation and split views and checks both Auto-scroll settings while playback is paused.
+
 Score feedback uses the native note bounds after layout. Keep the host regression in `tests/stage1.test.js` that retains unchanged staff and mistake SVG nodes across MIDI updates and rebuilds them after native render events. Check the independent staff, tab highlight and fret-number switches.
 
 Book mode (use score line breaks) preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
