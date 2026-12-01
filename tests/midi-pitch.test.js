@@ -33,6 +33,25 @@ const rangeChord={...chord('Am7',[45,55,60,64]),notes:[6,4,3,2].map((string,i)=>
 const rangeOptions={hex:true,filterScoreRange:true,rangeStaves:[{tuning:[64,59,55,50,45,40]}],
   heldNoteTolerance:'two',extraStringTolerance:'all'};
 
+test('late same-string correction can finish a chord and its tail cannot spend the written X',()=>{
+  for(const kind of ['match','late','inexact bend','another missing','other string','released']){
+    const session=new WaitSession([rangeChord,{...rangeChord,id:'rake',isPercussive:true}],{hex:true,pitchBendRange:12});
+    session.noteOn(0,on(64,2,0));
+    session.noteOn(0,on(60,3,12));
+    if(kind!=='another missing')session.noteOn(0,on(55,4,29));
+    const channel=kind==='other string'?5:6;
+    session.noteOn(0,on(44,channel,45));
+    if(kind==='released')session.noteOff(on(44,channel,100),0);
+    const at=kind==='late'?111:107;
+    const result=session.pitchBend(bend(channel,kind==='inexact bend'?490:683,at),at,0);
+    if(kind!=='match'){assert.equal(result,null,kind);continue;}
+    assert.equal(result.complete,true);
+    assert.equal(session.stats().wrong,0);
+    assert.equal(session.noteOn(1,on(55,5,166)).type,'ignored-strum-tail');
+    assert.equal(session.noteOn(1,on(40,5,360)).complete,true);
+  }
+});
+
 for(const [raw,wheel,delay] of [[74,-6826,2.1],[75,-7508,1.1]])test('Wait recovers filtered Hex onset '+raw+' from the measured bend',()=>{
   const s=new WaitSession([rangeChord],rangeOptions);
   assert.equal(s.noteOn(0,on(raw,2,100)).type,'ignored-score-range');

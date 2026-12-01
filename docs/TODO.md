@@ -3,9 +3,9 @@
 - [x] Keep the opening Wait target and idle note preview on the first attack when a synced recording seek lands up to two ticks late.
 
 - [x] Add optional ringing-chord support before X in Wait. One normal Fishman replay recovered both late strokes. Three muted substitutions, the earlier muted take and the clean take kept their original advances. Live acceptance pending.
-- [ ] Investigate Collect combining two muted strokes to finish one pitched target. The first 23:17 control reproduces it with the ringing-chord option both off and on.
+- [x] Separate two short released rakes before X in Collect, and protect the X after a late Hex chord correction. Eight saved Fishman takes replayed. Live acceptance pending.
 
-- [x] Add optional 3-of-4 Wait progression immediately after a completed written rake. Full Fishman replays, wrong-bass control and Chrome preference reload verified. Live Fishman and software Poly acceptance pending.
+- [x] Allow one missing pitch after a completed written rake with at least three different correct pitches. Four-, five- and six-pitch voicings covered in Hex and Poly Wait tests. Live testing of larger chords pending.
 
 - [ ] Run the [software MIDI and Realtime comping comparisons](DEV-NOTES.md#comping-follow-up-for-software-midi-and-realtime--2026-11-30), including the proposed optional partial-chord progression and its deliberately incorrect controls.
 

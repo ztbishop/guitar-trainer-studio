@@ -24,11 +24,11 @@ export class MidiPitchState {
   noteOff(note) {
     if(this.active.get(note.channel)?.rawMidi===(note.rawMidi??note.midi))this.active.delete(note.channel);
   }
-  bend(note) {
+  bend(note,settleMs=PITCH_SETTLE_MS) {
     if(!Number.isFinite(note.bendValue))return;
     this.bends.set(note.channel,note.bendValue);
     const attack=this.active.get(note.channel);
-    if(attack && Number.isFinite(note.at) && note.at>=attack.at && note.at-attack.at<=PITCH_SETTLE_MS)
+    if(attack && Number.isFinite(note.at) && note.at>=attack.at && note.at-attack.at<=settleMs)
       this.anchors.set(note.channel,{rawMidi:attack.rawMidi,bendValue:note.bendValue});
     else this.anchors.delete(note.channel);
   }

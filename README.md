@@ -208,7 +208,7 @@ Repeated notes normally need a fresh attack. The **Allow held notes in repeated 
 
 In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack.
 
-**Allow ringing chords before a muted strum** is a separate Wait option, off on first use. With held notes set to Two or Three, a repeated four-pitch chord immediately before a written X can earn partial credit for one fresh pitch and two pitches still ringing from the previous chord. The score marks the fourth pitch as missed. A pending or counted wrong note blocks partial credit. In Hex, when two repeats lead into the X, a pitch released on its written string within 10 ms of the first repeat's attack can complete that repeat if the two other pitches still ring. Wait saves your choice in this browser.
+With **Count ringing notes before X**, strum the repeated four-note chord as usual. On the chord just before a muted strum, Wait can give partial credit if MIDI reports one new note and two notes still ringing. The fourth pitch appears as missed. Choose Two or Three held notes to use this option.
 
 Written muted **X** beats need a fresh MIDI attack. If your muted strum produces no MIDI at all, Wait cannot detect it. In mixed chords, pitched notes remain required.
 
@@ -241,7 +241,7 @@ Some toolbar items move into **More** when the window is narrow.
 
 ### Practice and MIDI input tolerance
 
-In Wait, **Accept 3 of 4 pitches after a muted strum** lets a four-pitch chord immediately following a completed written X advance for partial credit when one stroke supplies three distinct correct pitches. The trainer gives the fourth pitch time to arrive. A counted wrong note on the chord blocks this option. The result shows **3 of 4 confirmed** and counts the missing pitch as unconfirmed in the accuracy calculation. The checkbox starts off, works in Hex and Poly, and saves in this browser independently of the held-note and extra-string settings.
+**Allow one missing note after X** applies to the first chord after a written muted strum. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait, start off, and save independently in this browser.
 
 Practice selects one track and the practice mode. **Check MIDI input tolerance during setup**, especially if tracking causes unexpected errors or repeated chords stall. MIDI guitars and conversion software can report extra or lingering notes; these settings help balance comfortable practice against how strictly mistakes are counted. They do not replace correct device/channel setup.
 

@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Wait chord and rake handoff — 2026-11-30
+
+Eight Fishman reports were replayed through WaitController with their score targets, recorded MIDI times, All + Two, both X options enabled and a 5 ms clock. In the 23:30:57 take, the corrected A2 finished the second Am7 at 4016.8 ms, 62 ms after the G♯2 onset. The stray G3 at 4075.8 ms fell inside the tail interval measured from confirmation. The actual rakes advanced at 4243.8 and 5457.8 ms. Both recent normal takes finished all eight strokes. The earlier difficult normal take and clean control also completed the measure.
+
+On the 23:17:52 deliberate mute, Collect formerly combined two rakes to finish Am7 at 5602.2 ms. All three accepted notes in the first rake had released after 12–52 ms. They now expire as a group at the next stroke. Only the final pitched strum completes Am7, at 5919.2 ms. Both other deliberate stroke-6 mutes and the earlier stroke-2 mute also waited for the pitched strum. Muting that actually produces a complete pitched chord in MIDI can still look like a valid strum.
+
+After a written X, partial credit now scales to chords with four or more distinct pitches and exactly one missing. Synthetic Hex and Poly tests cover 3/4, 4/5 and 5/6 in Collect and Together. Isolated Chrome verified the renamed checkboxes and preference reload. Full suite passed 1,021 tests with nine skipped. Live use of the revised handoff and larger voicings remains pending.
+
 Arirang opening in Wait, November 30: isolated Chrome loaded the exported GPX, companion PDF and matching MP4. At the opening, the recording seek reported tick 2 for the attack at tick 0. The previous one-tick lookup skipped to F♯ at tick 240 when Play started. The corrected preview and Wait lookup use the existing two-tick seek tolerance. The regression covers both accepted offsets, a later deliberate position, and closely spaced distinct onsets.
 
 ## Ringing chords before a written rake — 2026-11-30

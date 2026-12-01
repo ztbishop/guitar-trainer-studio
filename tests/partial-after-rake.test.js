@@ -3,11 +3,23 @@ import assert from 'node:assert/strict';
 import {WaitSession} from '../js/wait-session.js';
 import {readPracticePreferences,savePracticePreferences} from '../js/practice-preferences.js';
 
-const pitches=[45,55,60,64,69];
+const pitches=[45,55,60,64,69,72];
 const chord=count=>({id:'chord',stringCount:6,notes:pitches.slice(0,count).map((midi,i)=>({id:String(i),string:6-i,midi}))});
 const rake={...chord(4),id:'rake',isPercussive:true};
 const note=(midi,channel,at)=>({type:'note-on',midi,channel,stringHint:channel,at});
 for(const hex of [false,true])for(const chordMode of ['collect','together']){
+  test(`larger post-X voicings forgive exactly one missing pitch in ${hex?'Hex':'Poly'} ${chordMode}`,()=>{
+    for(const count of [5,6])for(const missing of [0,1,2]){
+      const s=new WaitSession([rake,chord(count)],{hex,chordMode,partialAfterRake:true});
+      s.noteOn(0,note(40,6,0));
+      for(let i=0;i<count-missing;i++)s.noteOn(1,note(pitches[i],hex?6-i:1,300+5*i));
+      const result=s.settle(1,500);
+      assert.equal(result?.confirmed,missing===1?count-1:undefined);
+      assert.equal(s.stats().missed,missing===1?1:0);
+      assert.equal(s.feedbackHistory()[1].completed,missing<=1);
+      if(missing===1)assert.equal(s.feedbackHistory()[1].unconfirmedMidi,pitches[count-1]);
+    }
+  });
   test(`partial after X in ${hex?'Hex':'Poly'} ${chordMode}`,()=>{
     for(const scenario of ['partial','wrong','pending wrong','two hits','five pitches','three pitches','full','off','ordinary','split stroke']){
       const target=chord(scenario==='five pitches'?5:scenario==='three pitches'?3:4);
@@ -78,5 +90,28 @@ test('a just-released Hex tone supports only the preceding repeat in the run to 
       assert.equal(s.held.has('5:55'),false);
       assert.equal(s.stats().missed,0);
     }else assert.equal(result,null,scenario);
+  }
+});
+
+test('Collect separates clipped strums before X and preserves sustained or individually collected notes',()=>{
+  for(const hex of [false,true])for(const kind of ['clipped','sustained','individual','outside handoff']){
+    const s=new WaitSession([chord(4),chord(4),kind==='outside handoff'?chord(4):rake],{hex});
+    const input=(i,at)=>note(pitches[i],hex?6-i:1,at);
+    for(let i=0;i<4;i++)s.noteOn(0,input(i,i*4));
+    const gap=kind==='individual'?66:15;
+    for(let i=0;i<3;i++){
+      s.noteOn(1,input(i,300+i*gap));
+      if(kind==='individual')s.noteOff(input(i,320+i*gap),1);
+    }
+    if(kind!=='individual'){
+      for(let i=0;i<3;i++)s.noteOff(input(i,350+i*gap+(kind==='sustained'?90:0)),1);
+    }
+    const last=s.noteOn(1,input(3,650));
+    assert.equal(last.complete,kind!=='clipped',kind);
+    if(kind==='clipped'){
+      assert.equal(s.records[1].slots.filter(slot=>slot.hit).length,1);
+      for(let i=0;i<3;i++)s.noteOn(1,input(i,660+i*10));
+      assert.ok(s.records[1].slots.every(slot=>slot.hit));
+    }
   }
 });
