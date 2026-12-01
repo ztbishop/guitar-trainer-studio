@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Two measures of live mistake feedback — 2026-12-01
+
+Wait and Realtime display red staff and tab mistakes through the following playback measure. Green feedback keeps its short window around the cursor. The display uses playback visits so a repeated written bar or a bar of rests advances the history window correctly. Pausing and finishing still restore the full attempt.
+
+The comparison uses the same 136-second `fvjgfr-002.gp5` performance on the previous and updated display, with score feedback on in isolated Chrome. It sends two wrong pitches on different strings on selected chords, releases them and plays the written chord. Each run sends 4,448 MIDI messages. Wait uses All + Two. Realtime follows the native playback clock using its normal Hex profile.
+
+All four runs completed 493/493 targets with 1,627 required hits, 212 wrong pitches and zero misses. The per-target outcomes and recorded wrong pitches and strings matched exactly. Over the last 12 targets, the 95th-percentile delay from scheduled MIDI input to handler entry went from 6.6 to 8.9 ms in Wait and from 13.0 to 6.5 ms in Realtime. Each condition ran once. These are browser scheduling measurements with synthetic input.
+
+Separate browser checks in both modes confirmed that opening-measure wrong noteheads and fret numbers remained in measure two, cleared in measure three and returned on pause. The Node suite passed 1,027 tests with nine skipped. Physical Fishman playability remains an owner check.
+
 ## Long-song score feedback and delayed Wait checks — 2026-11-30
 
 The first fix reused the SVG for unchanged written notes and left all historical colors visible. With the same headless Chrome protocol and score as the November 30 baseline below, Wait completed 493/493 and Realtime improved from 300/489 to 451/489. That left 38 incomplete Realtime targets. The live display now limits both mark construction and SVG work to the cursor area, including an arriving early note and the just-played target. Pause and completion restore the full attempt. All three score feedback categories stayed on throughout. No MIDI settings or grading windows were adjusted.

@@ -30,6 +30,29 @@ test('live score feedback follows the cursor and paused review restores earlier 
   const rest={...trainer,currentEvent:null,currentEventIndex:-1,liveWrongNotes:[]};
   assert.deepEqual(scoreFeedbackWindow(events,rest,true,2500).events.map(e=>e.id),['5','6','7']);
 });
+test('red feedback lasts through the following measure visit while green stays at the cursor',()=>{
+  const events=Array.from({length:12},(_,i)=>({...target(String(i)),startTick:i*480,
+    playbackMeasureIndex:Math.floor(i/4),measureNumber:[8,3,4][Math.floor(i/4)]}));
+  const history=events.map(e=>({eventId:e.id,completed:true,wrongNotes:e.id==='1'?[{midi:61}]:[]}));
+  const states=Object.fromEntries(events.map(e=>[e.notes[0].id,'correct']));
+  states['1:0']='completed-with-errors';states['2:0']='missed';
+  function project(index,live){
+    const current=events[index];
+    const view=scoreFeedbackWindow(events,{currentEvent:current,currentEventIndex:index,history},live,current.startTick);
+    return {notes:buildNotationMarks(view.events,current,states,view.correctEvents),
+      wrong:buildWrongPitchMarks(view.events,current,view.history)};
+  }
+  const recent=project(7,true);
+  assert.deepEqual(recent.wrong.map(mark=>mark.pitches),[[61]]);
+  assert.deepEqual(recent.notes.filter(mark=>mark.state!=='correct').map(mark=>mark.sourceNoteId),['1:0','2:0']);
+  assert.deepEqual(recent.notes.filter(mark=>mark.state==='correct').map(mark=>mark.sourceNoteId),['6:0','7:0','8:0']);
+  assert.deepEqual(project(8,true).wrong,[]);
+  assert.equal(project(8,true).notes.some(mark=>mark.sourceNoteId==='2:0'),false);
+  assert.deepEqual(project(8,false).wrong.map(mark=>mark.pitches),[[61]]);
+  const rest=scoreFeedbackWindow(events.slice(0,4),{currentEvent:null,currentEventIndex:-1,history},true,9000,
+    [{startTick:0,playbackMeasureIndex:0},{startTick:4000,playbackMeasureIndex:1},{startTick:8000,playbackMeasureIndex:2}]);
+  assert.deepEqual(rest.events,[]);
+});
 function harness(events,loop=false,settings={}) {
  let state;let time=0;
  const c=new WaitController({acquire(){},hold(){},pause(){},release(){},finish(){}},s=>state=s,()=>time);

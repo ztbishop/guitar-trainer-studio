@@ -225,7 +225,7 @@ Turn this option off to restore the original exact-pitch matching for new attack
 ### Reading the feedback
 
 - The light-blue score cursor shows the current beat.
-- Staff feedback uses green for correct notes and red for mistakes. Wrong pitches can appear as red noteheads. While you play, feedback follows the cursor and keeps the last target visible. Pause or finish the song to review the whole attempt.
+- Staff feedback uses green for correct notes and red for mistakes. In Wait and Realtime, green stays near the cursor. Red noteheads and tab mistakes stay visible through the following measure. Pause or finish the song to review the whole attempt.
 - Tab shows green correct frets on the active target and red errors. Original written frets remain intact; incorrect fret numbers appear beside them where supported.
 - The fretboard uses blue targets, green correct notes and red mistakes. Missed notes stay blue until the target moves on, so watching a Realtime playthrough does not flash unplayed targets red. Misses still appear on the score and count in your results. Incorrect notes you play keep their red rings until release. Optional upcoming-note views use gold outlines; earlier positions in the bar are faint.
 

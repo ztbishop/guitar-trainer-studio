@@ -721,8 +721,8 @@ function renderTrainerUi() {
   const tabStatus=document.getElementById('tab-feedback-status');
   if(tabStatus) {tabStatus.hidden=!AppState.ui.showTabMistakes;tabStatus.textContent=AppState.inputMode==='hex-6ch'?'Fret feedback interprets received MIDI pitches using the selected Hex layout; physical frets are not verified.':AppState.ui.inferPolyMistakes?'Fret numbers are inferred on expected strings, not detected positions.':'Enable non-hex fret inference to show unambiguous estimated frets.';}
   const live=AppState.mode==='wait'?trainer.active && trainer.phase!=='paused':AppState.isPlaying && !trainer.sessionCompleted;
-  const {events,history}=scoreFeedbackWindow(AppState.expectedEvents,trainer,live,AppState.tickPosition);
-  const marks=buildNotationMarks(events,trainer.currentEvent,trainer.noteStates);
+  const {events,history,correctEvents}=scoreFeedbackWindow(AppState.expectedEvents,trainer,live,AppState.tickPosition,AppState.playbackTimeline?.measures);
+  const marks=buildNotationMarks(events,trainer.currentEvent,trainer.noteStates,correctEvents);
   marks.push(...buildWrongPitchMarks(events,trainer.currentEvent,history,trainer.liveWrongNotes));
   marks.push(...buildTabErrorTargets(events,trainer.currentEvent,history,
     {liveWrongNotes:trainer.liveWrongNotes,inputMode:AppState.inputMode,noteStates:trainer.noteStates,mode:AppState.mode}));

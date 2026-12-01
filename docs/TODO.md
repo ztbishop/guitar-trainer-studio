@@ -1,5 +1,6 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Keep live red staff and tab feedback through the following measure in Wait and Realtime, with green near the cursor and full review on pause or completion.
 - [x] Limit live staff and tab redraws to the notes around the cursor and restore the attempt on pause or completion. Settle eligible Wait chords when the browser clock check runs late.
 - [ ] Confirm live feedback and paused mistake review on a full-length Fishman performance in the owner's usual browser.
 

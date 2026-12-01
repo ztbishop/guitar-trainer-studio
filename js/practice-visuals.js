@@ -19,7 +19,7 @@ export function noteStatesFromRecords(records=[],summarizeErrors=true,{hex=false
 
 // Keep the just-played target visible long enough to read a one-stroke Wait
 // result. Realtime can also accept the next target before the cursor gets there.
-export function scoreFeedbackWindow(events,trainer,live,tick) {
+export function scoreFeedbackWindow(events,trainer,live,tick,measures=[]) {
   const history=trainer.history??[];
   if(!live)return {events,history};
   let index=trainer.currentEventIndex;
@@ -30,20 +30,37 @@ export function scoreFeedbackWindow(events,trainer,live,tick) {
     index=events.findIndex(event=>event.startTick>tick);
     if(index<0)index=events.length;
   }
-  const nearby=events.slice(Math.max(0,index-1),index+2);
-  const ids=new Set(nearby.map(event=>event.id));
+  // Follow playback visits, including repeats and bars containing only rests.
+  const visit=trainer.currentEvent?.playbackMeasureIndex ??
+    measures.findLast(measure=>measure.startTick<=tick)?.playbackMeasureIndex;
+  const nearby=events.slice(Math.max(0,index-1),index+2)
+    .filter(event=>visit==null || event.playbackMeasureIndex==null || event.playbackMeasureIndex>=visit-1);
+  const correctEvents=new Set(nearby.map(event=>event.id));
+  let start=index;
+  while(start>0 && visit!=null){
+    const previous=events[start-1].playbackMeasureIndex;
+    if(previous!==visit && previous!==visit-1)break;
+    start--;
+  }
+  const visible=start<index-1?events.slice(start,index+2):nearby;
+  const ids=new Set(visible.map(event=>event.id));
   for(const note of trainer.liveWrongNotes??[])ids.add(note.eventId);
-  return {events:ids.size===nearby.length?nearby:events.filter(event=>ids.has(event.id)),history:history.filter(record=>ids.has(record.eventId))};
+  return {events:ids.size===visible.length?visible:events.filter(event=>ids.has(event.id)),
+    history:history.filter(record=>ids.has(record.eventId)),correctEvents};
 }
 
-export function buildNotationMarks(events,currentEvent,noteStates={}) {
+export function buildNotationMarks(events,currentEvent,noteStates={},correctEvents) {
   const marks=new Map();
   const put=(event,note,state,active=false)=>{
     if(note.sourceNoteId==null)return;
     marks.set(String(note.sourceNoteId),{sourceNoteId:String(note.sourceNoteId),state,active,
       label:`${state} • ${note.isDead?'muted attack':note.noteName||note.midi} • measure ${event.measureNumber} • occurrence ${event.occurrence||1}`});
   };
-  for(const event of events)for(const note of event.notes)if(noteStates[note.id])put(event,note,noteStates[note.id]);
+  for(const event of events)for(const note of event.notes){
+    const state=noteStates[note.id];
+    if(state==='correct' && correctEvents && !correctEvents.has(event.id))marks.delete(String(note.sourceNoteId));
+    else if(state)put(event,note,state);
+  }
   // The current occurrence wins over older results on the same written note.
   if(currentEvent)for(const note of currentEvent.notes)put(currentEvent,note,noteStates[note.id]||'expected',true);
   return [...marks.values()];
