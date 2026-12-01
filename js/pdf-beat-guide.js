@@ -48,7 +48,7 @@ export function createPdfBeatGuide(state, reader, liveColor) {
   let timeline, track, byVisit, events, attackById, attackByTick;
   let activeVisit, previousTick, waitPass, enabled, suppressed = new Set();
   const visitsByBox = new Map();
-  const results = new Map();
+  let results = new Map();
 
   function clear(numbers) {
     if (!numbers) {
@@ -119,24 +119,36 @@ export function createPdfBeatGuide(state, reader, liveColor) {
         activeVisit = visit;
       }
     }
-    if (feedback && trainer?.sessionStarted) {
+    const review = trainer?.sessionCompleted || (!playing && !state.media?.editing && !state.countInActive &&
+      (waiting ? trainer?.phase === 'paused' : !state.isPlaying));
+    const visible = new Map();
+    if (feedback && trainer?.sessionStarted && (review || playing && visit)) {
       for (const record of trainer.history ?? []) {
+        // Pausing a partial chord can reveal a counted wrong attack. Its
+        // untouched pitches only become misses if the grader finalizes them.
+        const color = review && record.wrongCount > 0 ? 'wrong' : completedBeatColor(record);
+        if (!color || (review && color !== 'wrong')) continue;
         const target = attackById.get(record.eventId);
-        if (!target || suppressed.has(target.id) || (!trainer.sessionCompleted && target.id === attack?.id)) continue;
+        if (!target || suppressed.has(target.id)) continue;
+        if (!review && (target.id === attack?.id || target.playbackMeasureIndex < visit.playbackMeasureIndex-1 ||
+            target.playbackMeasureIndex > visit.playbackMeasureIndex)) continue;
         const targetVisit = timeline.measures[target.playbackMeasureIndex];
         if (!targetVisit) continue;
         const box = printedBoxForVisit(targetVisit, mapping);
-        if (box == null || visitsByBox.get(box) !== targetVisit) continue;
-        const color = completedBeatColor(record);
+        if (box == null || (!review && visitsByBox.get(box) !== targetVisit)) continue;
         const beat = byVisit.get(target.playbackMeasureIndex)?.get(target.startTick) ?? target;
-        const geometry = color && beatSegment(beat, targetVisit);
+        const geometry = beatSegment(beat, targetVisit);
         if (!geometry) continue;
-        if (!results.has(box)) results.set(box, new Map());
-        const marks = results.get(box);
-        if (marks.get(target.id)?.color !== color) marks.set(target.id, {...geometry, color});
+        // Repeated visits can grade the same printed beat. Draw its mistake once in review.
+        const key = review ? geometry.start + ':' + geometry.end : target.id;
+        if (!visible.has(box)) visible.set(box, new Map());
+        const prior = results.get(box)?.get(key);
+        visible.get(box).set(key,prior?.color === color && prior.start === geometry.start && prior.end === geometry.end
+          ? prior : {...geometry, color});
       }
     }
-    reader.updateBeatGuide(results, playing && segment && number != null ?
+    results = visible;
+    reader.updateBeatGuide(results, !review && playing && segment && number != null ?
       {number, ...segment, color: feedback && attack ? liveColor(attack) || 'active' : 'active'} : null, follow);
   }
 

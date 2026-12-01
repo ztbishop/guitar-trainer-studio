@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Companion PDF mistake review — 2026-12-01
+
+PDF and Split keep a single 14 px strip above each graded beat in the current and preceding playback measures. Pausing or finishing projects red mistakes and misses across the attempt. A clean repeat can replace the live color while its earlier mistake remains available for review.
+
+An isolated Chrome rendering check used the Arirang score, its 145 printed boxes and synthetic grading snapshots for 1,694 targets. Both layouts peaked at 36 live strips and ended playback with 12, compared with 1,314 at the end of the earlier unbounded test. The mid-song pause showed 190 red strips and no green ones. Resume restored the local window, and completion showed 376 red segments. Late-song synchronous guide updates measured about 0.3 ms at the 95th percentile in both layouts. This measures feedback rendering separately from hardware MIDI and audible latency.
+
+The Arirang recording browser regression passed page turns, resizing during playback and the two-page loop at 200% PDF zoom. Chrome reported zero dropped video frames across its six eight-second samples. The Node suite passed 1,029 tests with nine skipped. PDF-specific checks cover both practice modes, a counted wrong note on a paused partial chord, pending errors, repeated printed bars, reset and the Staff feedback switch.
+
 ## Two measures of live mistake feedback — 2026-12-01
 
 Wait and Realtime display red staff and tab mistakes through the following playback measure. Green feedback keeps its short window around the cursor. The display uses playback visits so a repeated written bar or a bar of rests advances the history window correctly. Pausing and finishing still restore the full attempt.

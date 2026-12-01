@@ -140,7 +140,7 @@ Use **More → Display → Notation zoom** for the digital score and the **PDF z
 
 For a companion PDF, **Scores → PDF → Space above staff** controls how much of the page stays visible above the highlighted measure when Auto-scroll follows it. **Standard** leaves room for chord names and diagrams. Choose **Extra** for taller markings or **Compact** to see more of the music below. The browser remembers your choice for each PDF. On a short screen, the highlighted measure gets priority.
 
-During playback, a blue strip above the box marks the current beat or chord. With **Practice → Score feedback → Staff feedback** enabled, correct held notes turn it green and a held wrong note takes priority in red. After the beat, red marks a wrong or missed note and green marks a fully correct beat. Pause keeps the marks for review. Reset or turning Staff feedback off clears them.
+During playback, a blue strip above the box marks the current beat or chord. With **Practice → Score feedback → Staff feedback** enabled, correct held notes turn it green and a held wrong note takes priority in red. In PDF and Split views, the current and previous measures show green strips for correct beats and red strips for mistakes or misses. Pause or finish to see only the red strips across the attempt. Resume to return to the two-measure view. Reset or turning Staff feedback off clears the colored results from the PDF.
 
 Choose **Scores → Save to Library** with the companion PDF attached. If you already saved the MIDI or other playable score before attaching the PDF, choose **Save to Library** again. This updates the existing library entry with the PDF and its current measure boxes. Do the same whenever you replace the PDF with a different edition.
 

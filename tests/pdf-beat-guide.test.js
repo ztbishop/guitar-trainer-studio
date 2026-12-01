@@ -52,7 +52,7 @@ test('PDF beat geometry caps at the barline and uses grouped heads only as corro
   assert.equal(beatInset(box, [clef,{x:.15,y:.2,text:'\uE4E5'},first,run]), 0);
 });
 
-test('PDF results remain on pause, refresh on mapped repeat, and clear on loop or staff toggle', () => {
+test('PDF clean results hide on pause, refresh on mapped repeat, and clear on loop or staff toggle', () => {
   const visits = [0,1,2].map(i=>({measureNumber:i+1,playbackMeasureIndex:i,startTick:i*1920,endTick:(i+1)*1920}));
   const events = [chord,{...chord,id:'b',playbackMeasureIndex:2,startTick:3840,endTick:4800}];
   const state = {playbackTimeline:{measures:visits,events},practiceTrackId:'0',expectedEvents:events,ui:{showNotationFeedback:true}};
@@ -65,6 +65,8 @@ test('PDF results remain on pause, refresh on mapped repeat, and clear on loop o
   trainer.history = [{eventId:'a',completed:true,allHit:true,wrongCount:0}];
   sync(0,1000);
   sync(0,1000,false);
+  assert.equal(rendered.size,0);
+  sync(0,1000);
   assert.equal(rendered.get(1).get('a').color,'correct');
   sync(2,3840);
   assert.equal(active.number,1);
@@ -84,6 +86,32 @@ test('PDF results remain on pause, refresh on mapped repeat, and clear on loop o
   state.ui.showNotationFeedback = true;
   sync(2,4900);
   assert.equal(rendered.size,0);
+});
+
+for (const mode of ['wait','realtime']) test('PDF shows two visits live and reviews only graded mistakes in '+mode,()=>{
+  const visits=Array.from({length:5},(_,i)=>({playbackMeasureIndex:i,startTick:i*1920,endTick:(i+1)*1920}));
+  const events=visits.map((v,i)=>({...chord,...v,endTick:v.startTick+960,id:'beat'+i}));
+  const state={mode,practiceTrackId:'0',playbackTimeline:{measures:visits,events},expectedEvents:events,ui:{showNotationFeedback:true}};
+  const trainer={sessionStarted:true,history:[]};
+  let visible,active;
+  const guide=createPdfBeatGuide(state,{updateBeatGuide(marks,segment){visible=marks;active=segment;}},()=>null);
+  const sync=(i,playing)=>guide.sync(trainer,visits[i],visits[i].startTick,[1,2,1,4,5],null,playing);
+  for(let i=0;i<4;i++){
+    trainer.currentEvent=events[i];sync(i,true);
+    trainer.history.push({eventId:events[i].id,completed:true,allHit:i!==3,wrongCount:i===0?1:0});
+    if(i===1)assert.equal(visible.get(1).get('beat0').color,'wrong');
+    if(i===2){assert.equal(visible.has(1),false);assert.equal(visible.get(2).get('beat1').color,'correct');}
+  }
+  trainer.currentEvent=events[4];sync(4,true);
+  assert.deepEqual([...visible.keys()],[4]);
+  trainer.phase='paused';sync(4,false);
+  assert.deepEqual([...visible.keys()],[1,4],'earlier mistake survives a clean repeat on the same printed box');
+  assert.equal(active,null);
+  const unfinished={eventId:events[4].id,completed:false,allHit:false,wrongCount:0,pendingErrorCount:1};
+  trainer.history.push(unfinished);sync(4,false);assert.equal(visible.has(5),false);
+  unfinished.wrongCount=1;sync(4,false);assert.equal(visible.has(5),true);
+  trainer.phase='waiting';sync(4,true);assert.deepEqual([...visible.keys()],[4]);
+  trainer.sessionCompleted=true;sync(4,false);assert.deepEqual([...visible.keys()],[1,4,5]);
 });
 
 test('PDF uses one shortest segment per mixed-duration chord in Realtime and Wait', () => {
