@@ -1,4 +1,7 @@
 import {TimingDefaults} from './practice-timing.js';
+export function chordSettleAt(burst,window,together) {
+  return together?burst.at+window:Math.max(burst.at+window,burst.lastAt+TimingDefaults.chordGroupingMs);
+}
 // A real correct reattack may refresh ringing evidence without earning another hit.
 export function refreshHeldEvidence(record,note,at,hex) {
   const samePitch=record.slots.filter(s=>s.midi===note.midi);
@@ -24,8 +27,8 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   const window=realtime||chordMode==='together'?chordWindowMs:Math.min(200,chordWindowMs);
   if(!pending.length || (!ringingBeforeRake && pending.length>limit) || !burst || burst.wrong ||
       record.wrongNotes.some(n=>!n.pending) || burst.lastAt-burst.at>window)return null;
-  const readyAt=realtime||chordMode==='together'?burst.at+window:Math.max(burst.at+window,burst.lastAt+TimingDefaults.chordGroupingMs);
-  if(at<readyAt || at-readyAt>TimingDefaults.chordGroupingMs)return null;
+  const readyAt=chordSettleAt(burst,window,realtime || chordMode==='together');
+  if(at<readyAt || (realtime && at-readyAt>TimingDefaults.chordGroupingMs))return null;
   const latest=s=>extended && s.heldRefresh?s.heldRefresh:{channel:s.channel,at:s.hitAt};
   const fresh=record.slots.filter(s=>s.hit && latest(s).at>=burst.at && latest(s).at<=burst.lastAt &&
     (s.evidence==='attack' || extended && s.heldRefresh));

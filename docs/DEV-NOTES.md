@@ -1,5 +1,28 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Long-song score feedback and delayed Wait checks — 2026-11-30
+
+The first fix reused the SVG for unchanged written notes and left all historical colors visible. With the same headless Chrome protocol and score as the November 30 baseline below, Wait completed 493/493 and Realtime improved from 300/489 to 451/489. That left 38 incomplete Realtime targets. The live display now limits both mark construction and SVG work to the cursor area, including an arriving early note and the just-played target. Pause and completion restore the full attempt. All three score feedback categories stayed on throughout. No MIDI settings or grading windows were adjusted.
+
+Wait uses the stroke timestamps to settle eligible ringing and post-X chords even if a browser check runs late. The controller checks overdue credit before routing a subsequent MIDI message. New regressions cover a wrong pitch within the window, a fresh fourth pitch at its edge, a qualifying held pitch released on either side of the deadline, Together retry expiry and the next rake advancing only once.
+
+Replayed the two 23:30–23:31 normal Fishman takes and four deliberate mute controls with All + Two and both X options. With a 5 ms simulated clock, the normal takes completed eight strokes each. At a 350 ms clock interval the previous revision completed six and four respectively. The updated controller completed eight on each cadence. All six captures produced identical per-target completion, outcome and unconfirmed pitch at both cadences on the updated code. The muted takes retained their earlier mistakes. This exercises actual recorded MIDI and synthetic browser delays.
+
+Final display, same 136-second GP5, 4,024 synthetic MIDI messages per run, score feedback on and capture off. Delivery p95 measures scheduled input to entry into the MIDI listener. Review showed 2,012 staff marks after completion in both modes.
+
+| Mode | Complete targets | Delivery p95 across the song | Delivery p95 over last 12 targets | Previous last 12 |
+| --- | --- | --- | --- | --- |
+| Wait | 493/493 | 6.3 ms | 16.9 ms | 41.5 ms |
+| Realtime | 491/493, including 489/489 after startup | 8.9 ms | 10.2 ms | 142.5 ms |
+
+This Realtime run scheduled the opening from the first positive playback position and synchronized once more before target five. Two opening strokes were attributed to an earlier chord when the sender was about 300 ms ahead of the native playback position. The same 489 targets as the previous baseline then ran independently on wall-clock time through song end. Individual session timings vary. The physical pickup and audio output latency were outside these measurements.
+
+In a second independent-clock run, cueing the opening four targets from native playback earned all four. The run finished at 469/493, with 16.8 ms delivery p95 over the last 12 targets. Starting at target 215, several inputs were graded against the preceding target when they reached it just before the written onset. These two runs show much lower late-song dispatch delay and variation between independent playback and input clocks.
+
+In a separate playback-paced Realtime control, the sender scheduled each new stroke 35 ms into its target on the current native clock, retaining the same 4 ms string spacing and 85 ms releases. All 493 targets and all 1,627 required attacks were correct. Every Note-On was attributed to its intended target. Delivery p95 was 10.9 ms over the first 12 targets and 13.1 ms over the last 12. This run checks the app's ability to grade a performance following its transport. The independent-clock runs above test a different timing condition.
+
+A separate Chrome check injected an incorrect fretted note, played eight targets and paused. The earlier wrong notehead, fret number and mistake list entry all returned. Resuming restored the live view and retained exactly one graded mistake. The existing Chrome score-display and Realtime Hex/Poly timing regressions passed. The Node suite passed 1,026 tests with nine skipped. The six changed application modules passed syntax checks. The owner's physical Fishman and browser preferences were untouched.
+
 ## Wait and Realtime processing latency — 2026-11-30
 
 Tested revision 3f29a18 in isolated headless Chrome on localhost with fvjgfr-002.gp5, a 1440 × 900 viewport, default visual feedback and a simulated Fishman Hex port. The page sent the written chords through the normal MIDI listener on an absolute wall-clock schedule, spacing strings 4 ms apart and releasing each after 85 ms. Written X strokes sent arbitrary pitches. Delay below means elapsed time between scheduled input and listener entry. Handler time includes synchronous feedback work. Animation-frame gaps indicate main-thread availability. None measures physical string-to-screen latency.

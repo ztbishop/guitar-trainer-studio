@@ -21,7 +21,7 @@ import {initPracticeKeyboard,keyboardFeedback} from './practice-keyboard.js';
 import {FretboardHeldNotes} from './fretboard-held-notes.js';
 import {fretboardBeats,fretboardStepTick,fretboardContext} from './fretboard-context.js';
 import {seekPausedTick} from './alphatab-host.js';
-import { buildNotationMarks, buildFretboardModel, buildWrongPitchMarks, fretboardDisplayEvent } from './practice-visuals.js';
+import { buildNotationMarks, buildFretboardModel, buildWrongPitchMarks, fretboardDisplayEvent, scoreFeedbackWindow } from './practice-visuals.js';
 import { buildWrongFretMarks, buildTabErrorTargets } from './tab-feedback.js';
 import { buildPolyMistakeMarks, buildPolyWrongFretMarks } from './poly-feedback.js';
 import { setNotationFeedback } from './alphatab-host.js';
@@ -720,18 +720,20 @@ function renderTrainerUi() {
   const trainer=AppState.media.editing?{...practiceTrainer,currentEvent:null,noteStates:{},history:[],passHistory:[],liveWrongNotes:[],lastFeedback:null,sessionStarted:false,sessionCompleted:false,results:null,matchState:'idle',status:'Editing sync · Scoring paused',summary:'Close the sync editor to resume graded practice.'}:practiceTrainer;
   const tabStatus=document.getElementById('tab-feedback-status');
   if(tabStatus) {tabStatus.hidden=!AppState.ui.showTabMistakes;tabStatus.textContent=AppState.inputMode==='hex-6ch'?'Fret feedback interprets received MIDI pitches using the selected Hex layout; physical frets are not verified.':AppState.ui.inferPolyMistakes?'Fret numbers are inferred on expected strings, not detected positions.':'Enable non-hex fret inference to show unambiguous estimated frets.';}
-  const marks=buildNotationMarks(AppState.expectedEvents,trainer.currentEvent,trainer.noteStates);
-  marks.push(...buildWrongPitchMarks(AppState.expectedEvents,trainer.currentEvent,trainer.history,trainer.liveWrongNotes));
-  marks.push(...buildTabErrorTargets(AppState.expectedEvents,trainer.currentEvent,trainer.history,
+  const live=AppState.mode==='wait'?trainer.active && trainer.phase!=='paused':AppState.isPlaying && !trainer.sessionCompleted;
+  const {events,history}=scoreFeedbackWindow(AppState.expectedEvents,trainer,live,AppState.tickPosition);
+  const marks=buildNotationMarks(events,trainer.currentEvent,trainer.noteStates);
+  marks.push(...buildWrongPitchMarks(events,trainer.currentEvent,history,trainer.liveWrongNotes));
+  marks.push(...buildTabErrorTargets(events,trainer.currentEvent,history,
     {liveWrongNotes:trainer.liveWrongNotes,inputMode:AppState.inputMode,noteStates:trainer.noteStates,mode:AppState.mode}));
-  if(AppState.inputMode==='single-channel')marks.push(...buildPolyMistakeMarks({events:AppState.expectedEvents,currentEvent:trainer.currentEvent,
-    history:trainer.history,liveWrongNotes:trainer.liveWrongNotes,noteStates:trainer.noteStates,mode:AppState.mode,enabled:AppState.ui.inferPolyMistakes}));
+  if(AppState.inputMode==='single-channel')marks.push(...buildPolyMistakeMarks({events,currentEvent:trainer.currentEvent,
+    history,liveWrongNotes:trainer.liveWrongNotes,noteStates:trainer.noteStates,mode:AppState.mode,enabled:AppState.ui.inferPolyMistakes}));
   if(AppState.ui.showTabMistakes) {
     const track=AppState.tracks.find((item,index)=>getTrackId(item,index)===String(AppState.practiceTrackId));
-    marks.push(...buildWrongFretMarks({track,events:AppState.expectedEvents,currentEvent:trainer.currentEvent,history:trainer.history,
+    marks.push(...buildWrongFretMarks({track,events,currentEvent:trainer.currentEvent,history,
       liveWrongNotes:trainer.liveWrongNotes,inputMode:AppState.inputMode,mode:AppState.mode}));
-    if(AppState.inputMode==='single-channel')marks.push(...buildPolyWrongFretMarks({track,events:AppState.expectedEvents,
-      currentEvent:trainer.currentEvent,history:trainer.history,liveWrongNotes:trainer.liveWrongNotes,mode:AppState.mode,enabled:AppState.ui.inferPolyMistakes}));
+    if(AppState.inputMode==='single-channel')marks.push(...buildPolyWrongFretMarks({track,events,
+      currentEvent:trainer.currentEvent,history,liveWrongNotes:trainer.liveWrongNotes,mode:AppState.mode,enabled:AppState.ui.inferPolyMistakes}));
   }
   captureFeedbackView(marks,trainer);
   setNotationFeedback(AppState.media.editing?[]:marks,{notation:AppState.ui.showNotationFeedback,tabCircles:AppState.ui.showTabCircles,tabFrets:AppState.ui.showTabMistakes});
@@ -752,7 +754,8 @@ function renderTrainerUi() {
   }
   const historyEl=document.getElementById('trainer-error-history');
   if(historyEl) {
-    historyEl.replaceChildren();historyEl.hidden=false;
+    historyEl.hidden=Boolean(live);
+    if(!live)historyEl.replaceChildren();
     if(!historyEl.hidden)for(const record of [...(trainer.passHistory||[]),...(trainer.history||[])]) {
       if(!record.completed || !record.wrongNotes.length)continue;
       const event=AppState.expectedEvents.find(event=>event.id===record.eventId);

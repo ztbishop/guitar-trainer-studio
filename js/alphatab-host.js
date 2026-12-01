@@ -618,8 +618,23 @@ function drawLoopShading() {
   loopOverlay.replaceChildren(...rectangles.map(rect=>svgElement('rect',{x:rect.x,y:rect.y,width:rect.w,height:rect.h})));
 }
 
-let notationContainer=null,notationOverlay=null,notationMarks=[],feedbackVisibility={notation:true,tabCircles:true,tabFrets:true},notationSignature='';
+let notationContainer=null,notationOverlay=null,notationLayers=null,notationMarks=[],feedbackVisibility={notation:true,tabCircles:true,tabFrets:true};
+const drawnNotes=new Map();
 let scoreNoteLookup=new Map();
+function clearNotationDrawing() {
+  drawnNotes.clear();
+  if(notationLayers)for(const layer of Object.values(notationLayers))layer.replaceChildren();
+}
+function sameFeedbackMark(a,b) {
+  // Mark builders return fresh objects. Most are simple staff-note states.
+  if(!a.kind && !b.kind)return a.state===b.state && a.active===b.active && a.label===b.label;
+  if(a.kind!==b.kind)return false;
+  return Object.keys(a).length===Object.keys(b).length && Object.keys(a).every(key=>{
+    const value=a[key],other=b[key];
+    return value===other || Array.isArray(value) && Array.isArray(other) &&
+      value.length===other.length && value.every((entry,i)=>entry===other[i]);
+  });
+}
 function drawNotationFeedback() {
   if(!notationContainer)return;
   const settings=alphaTabApi?.settings;
@@ -629,28 +644,47 @@ function drawNotationFeedback() {
     tabLineSpacing:engraving?.tabLineSpacing,
     tabFontSize:settings?.display?.resources?.tablatureFont?.size,
     noteHeadWidth:engraving?.glyphWidths?.get(0xe0a4),noteHeadHeight:engraving?.glyphHeights?.get(0xe0a4)};
-  const geometry=notationFeedbackGeometry(notationMarks,scoreNoteLookup,alphaTabApi?.boundsLookup,metrics);
-  const activeCorrect=new Set(notationMarks.filter(mark=>mark.state==='correct' && mark.active).map(mark=>mark.sourceNoteId));
+  const grouped=new Map();
+  for(const mark of notationMarks) {
+    const group=grouped.get(mark.sourceNoteId);
+    if(group)group.push(mark);else grouped.set(mark.sourceNoteId,[mark]);
+  }
+  for(const [id,old] of drawnNotes)if(!grouped.has(id)){
+    for(const node of old.nodes)node.remove();
+    drawnNotes.delete(id);
+  }
+  for(const [id,marks] of grouped) {
+    const old=drawnNotes.get(id);
+    if(old && old.marks.length===marks.length && marks.every((mark,i)=>sameFeedbackMark(mark,old.marks[i])))continue;
+    if(old)for(const node of old.nodes)node.remove();
+    drawnNotes.set(id,{marks,nodes:drawNoteMarks(marks,metrics)});
+  }
+}
+function drawNoteMarks(marks,metrics) {
+  const geometry=notationFeedbackGeometry(marks,scoreNoteLookup,alphaTabApi?.boundsLookup,metrics);
+  const activeCorrect=marks.some(mark=>mark.state==='correct' && mark.active);
   const targets=geometry.targets.filter(target=>target.kind==='notehead'
     ?feedbackVisibility.notation && target.state!=='expected'
     :feedbackVisibility.tabCircles && (target.state==='correct' && target.active
-      || ['wrong','missed','completed-with-errors'].includes(target.state) && !activeCorrect.has(target.sourceNoteId)));
+      || ['wrong','missed','completed-with-errors'].includes(target.state) && !activeCorrect));
   const wrongNotes=feedbackVisibility.notation?geometry.wrongNotes:[];
-  const wrongFrets=feedbackVisibility.tabFrets?wrongFretGeometry(notationMarks,scoreNoteLookup,alphaTabApi?.boundsLookup,metrics):[];
-  if(!targets.length && !wrongNotes.length && !wrongFrets.length) {notationOverlay?.replaceChildren();return;}
+  const wrongFrets=feedbackVisibility.tabFrets?wrongFretGeometry(marks,scoreNoteLookup,alphaTabApi?.boundsLookup,metrics):[];
+  const nodes=[];
+  if(!targets.length && !wrongNotes.length && !wrongFrets.length)return nodes;
   if(!notationOverlay) {
     notationOverlay=document.createElementNS('http://www.w3.org/2000/svg','svg');
     notationOverlay.setAttribute('class','notation-feedback-overlay');notationOverlay.setAttribute('aria-hidden','true');
+    notationLayers={targets:svgElement('g'),frets:svgElement('g'),pitches:svgElement('g')};
+    for(const layer of Object.values(notationLayers))notationOverlay.appendChild(layer);
   }
   if(notationOverlay.parentNode!==notationContainer)notationContainer.appendChild(notationOverlay);
-  notationOverlay.replaceChildren();
   for(const target of targets) {
     const node=svgElement(target.kind==='notehead'?'ellipse':'rect',target.kind==='notehead'
       ?{cx:target.cx,cy:target.cy,rx:target.rx,ry:target.ry,class:'target-notehead','data-state':target.state}
       :{x:target.x,y:target.y,width:target.width,height:target.height,rx:3.5,
         class:target.state==='correct'?'tab-correct-highlight':'tab-error-highlight','data-state':target.state});
     if(target.inferred)node.setAttribute('data-inferred','true');
-    node.appendChild(svgElement('title',{},target.label));notationOverlay.appendChild(node);
+    node.appendChild(svgElement('title',{},target.label));notationLayers.targets.appendChild(node);nodes.push(node);
   }
   for(const fret of wrongFrets) {
     const group=svgElement('g',{class:'wrong-fret-feedback','data-string':fret.string,'data-retained':Boolean(fret.retained)});
@@ -658,7 +692,7 @@ function drawNotationFeedback() {
     group.appendChild(svgElement('title',{},fret.inferred?`Inferred fret ${fret.fret} on expected string ${fret.string}; pitch-only input`:`Received MIDI pitch implies fret ${fret.fret} on configured string ${fret.string}; physical fret is not verified`));
     group.appendChild(svgElement('rect',{x:fret.x,y:fret.y,width:fret.width,height:fret.height,rx:2,class:'wrong-fret-background'}));
     group.appendChild(svgElement('text',{x:fret.x+fret.width/2,y:fret.y+fret.height/2,'text-anchor':'middle','dominant-baseline':'central','font-size':fret.fontSize,class:'wrong-fret-number'},fret.displayFret??fret.fret));
-    notationOverlay.appendChild(group);
+    notationLayers.frets.appendChild(group);nodes.push(group);
   }
   for(const note of wrongNotes) {
     const group=svgElement('g',{class:'wrong-notehead-feedback','data-retained':note.retained,
@@ -668,8 +702,9 @@ function drawNotationFeedback() {
     group.appendChild(svgElement('ellipse',{cx:note.cx,cy:note.cy,rx:note.rx,ry:note.ry,class:'wrong-notehead'}));
     group.appendChild(svgElement('path',{d:accidentalPath(note.offset),class:'wrong-accidental',
       transform:`translate(${note.accidentalX} ${note.cy}) scale(${note.space*0.8})`,'data-accidental':note.accidental}));
-    notationOverlay.appendChild(group);
+    notationLayers.pitches.appendChild(group);nodes.push(group);
   }
+  return nodes;
 }
 
 function svgElement(name,attributes={},text) {
@@ -680,11 +715,11 @@ function svgElement(name,attributes={},text) {
 }
 export function setNotationFeedback(marks,enabled=true) {
   notationMarks=marks;
-  feedbackVisibility=typeof enabled==='boolean'
+  const visibility=typeof enabled==='boolean'
     ?{notation:enabled,tabCircles:enabled,tabFrets:enabled}
     :{notation:enabled.notation??true,tabCircles:enabled.tabCircles??true,tabFrets:enabled.tabFrets??true};
-  const signature=JSON.stringify([marks,feedbackVisibility]);if(signature===notationSignature)return;
-  notationSignature=signature;drawNotationFeedback();
+  if(Object.keys(visibility).some(key=>visibility[key]!==feedbackVisibility[key]))clearNotationDrawing();
+  feedbackVisibility=visibility;drawNotationFeedback();
 }
 
 const VISUAL_MODES = {
@@ -1175,8 +1210,8 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
       realtimePulseTimers.add(timer);
     }
   });
-  alphaTabApi.renderStarted?.on(()=>{notationOverlay?.replaceChildren();loopOverlay?.replaceChildren();});
-  alphaTabApi.postRenderFinished?.on(()=>{drawNotationFeedback();drawLoopShading();});
+  alphaTabApi.renderStarted?.on(()=>{clearNotationDrawing();loopOverlay?.replaceChildren();});
+  alphaTabApi.postRenderFinished?.on(()=>{clearNotationDrawing();drawNotationFeedback();drawLoopShading();});
   alphaTabApi.scoreLoaded.on((score) => {
     cancelRealtimePulses();
     const loadedScore = score || alphaTabApi.score || null;
@@ -1193,7 +1228,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     AppState.audio.tracks={};
     mixerMidi=null;mixerEvents=null;mixerReload=null;
     AppState.tracks = loadedScore?.tracks ?? [];
-    scoreNoteLookup=new Map();notationMarks=[];notationSignature='';notationOverlay?.replaceChildren();
+    scoreNoteLookup=new Map();notationMarks=[];clearNotationDrawing();
     for(const track of AppState.tracks)for(const staff of track.staves||[])for(const bar of staff.bars||[])
       for(const voice of bar.voices||[])for(const beat of voice.beats||[])for(const note of beat.notes||[])scoreNoteLookup.set(String(note.id),note);
     AppState.alphaTabReady = true;

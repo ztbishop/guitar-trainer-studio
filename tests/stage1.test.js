@@ -102,6 +102,7 @@ class Element {
   contains() { return false; }
   blur() {}
   appendChild(child) { this.children.push(child);child.parentNode=this; }
+  remove() { if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(node=>node!==this);this.parentNode=null; }
   replaceChildren() { this.children=[]; }
   click() { this.listeners.click?.({stopPropagation(){}}); }
   send(data) { this.listeners.midimessage?.({data, timeStamp:400}); }
@@ -273,46 +274,59 @@ test('host settings use bundled alphaTab serializer; loading, transport and play
   const nativeRenderer=new alpha.rendering.ScoreRenderer(renderSettings);nativeRenderer.width=900;nativeRenderer.renderScore(score,[0]);
   api.boundsLookup=nativeRenderer.boundsLookup;
   const pitchMark={kind:'wrong-pitches',sourceNoteId:String(renderedNote.id),label:'Errors: F2 (41)',retained:true,pitches:[41]};
-  setNotationFeedback([...marks,pitchMark]);const overlay=container.children.find(node=>node.attrs?.class==='notation-feedback-overlay');assert.equal(overlay.children.length,2);
-  assert.equal(overlay.children.at(-1).attrs.class,'wrong-notehead-feedback');
-  assert.equal(overlay.children.at(-1).attrs['data-spelling'],'F3');
-  assert.ok(overlay.children.some(node=>node.attrs.class==='target-notehead'));
-  assert.ok(overlay.children.some(node=>node.attrs.class==='target-notehead' && node.attrs['data-state']==='correct'));
-  assert.ok(!overlay.children.some(node=>node.attrs.class==='tab-error-highlight'));
-  assert.equal(overlay.children.at(-1).children.at(-1).attrs['data-accidental'],'♮');
-  setNotationFeedback([{...marks[0],state:'expected'},pitchMark]);
-  assert.equal(overlay.children.length,1);assert.equal(overlay.children[0].attrs.class,'wrong-notehead-feedback');
+  setNotationFeedback([...marks,pitchMark]);const overlay=container.children.find(node=>node.attrs?.class==='notation-feedback-overlay');
+  const feedbackShapes=()=>overlay.children.flatMap(layer=>layer.children);
+  assert.equal(feedbackShapes().length,2);
+  const originalShapes=feedbackShapes();
+  const otherNote=score.tracks[0].staves[0].bars[1].voices[0].beats[0].notes[0];
+  const nextMark={sourceNoteId:String(otherNote.id),state:'missed',label:'Missed'};
+  setNotationFeedback([{...marks[0]},{...pitchMark,pitches:[41]},nextMark]);
+  assert.equal(feedbackShapes().length,4,'the missed note adds staff and tab feedback');
+  for(const original of originalShapes)assert.ok(feedbackShapes().includes(original),'earlier staff color and mistake keep the same SVG nodes');
   setNotationFeedback([...marks,pitchMark]);
-  setNotationFeedback([...marks,pitchMark],false);assert.equal(overlay.children.length,0);
-  setNotationFeedback([...marks,pitchMark],true);api.renderStarted.emit();api.postRenderFinished.emit();assert.equal(overlay.children.length,2);
+  assert.deepEqual(feedbackShapes(),originalShapes);
+  api.renderStarted.emit();assert.equal(feedbackShapes().length,0);
+  api.postRenderFinished.emit();assert.equal(feedbackShapes().length,2);
+  assert.ok(originalShapes.every(original=>!feedbackShapes().includes(original)),'fresh native bounds rebuild the overlay');
+  assert.equal(feedbackShapes().at(-1).attrs.class,'wrong-notehead-feedback');
+  assert.equal(feedbackShapes().at(-1).attrs['data-spelling'],'F3');
+  assert.ok(feedbackShapes().some(node=>node.attrs.class==='target-notehead'));
+  assert.ok(feedbackShapes().some(node=>node.attrs.class==='target-notehead' && node.attrs['data-state']==='correct'));
+  assert.ok(!feedbackShapes().some(node=>node.attrs.class==='tab-error-highlight'));
+  assert.equal(feedbackShapes().at(-1).children.at(-1).attrs['data-accidental'],'♮');
+  setNotationFeedback([{...marks[0],state:'expected'},pitchMark]);
+  assert.equal(feedbackShapes().length,1);assert.equal(feedbackShapes()[0].attrs.class,'wrong-notehead-feedback');
+  setNotationFeedback([...marks,pitchMark]);
+  setNotationFeedback([...marks,pitchMark],false);assert.equal(feedbackShapes().length,0);
+  setNotationFeedback([...marks,pitchMark],true);api.renderStarted.emit();api.postRenderFinished.emit();assert.equal(feedbackShapes().length,2);
   const fretMark={kind:'wrong-fret',sourceNoteId:String(renderedNote.id),string:6,fret:12,retained:true};
   const tabError={kind:'tab-error',sourceNoteId:String(renderedNote.id),state:'completed-with-errors',label:'Mistake at this target'};
   const allMarks=[...marks,pitchMark,fretMark,tabError];
   setNotationFeedback(allMarks,{notation:true,tabCircles:false,tabFrets:false});
-  assert.equal(overlay.children.length,2);
-  assert.ok(overlay.children.every(node=>['target-notehead','wrong-notehead-feedback'].includes(node.attrs.class)));
+  assert.equal(feedbackShapes().length,2);
+  assert.ok(feedbackShapes().every(node=>['target-notehead','wrong-notehead-feedback'].includes(node.attrs.class)));
   setNotationFeedback(allMarks,{notation:false,tabCircles:true,tabFrets:false});
-  assert.equal(overlay.children.length,1);assert.equal(overlay.children[0].attrs.class,'tab-error-highlight');
-  assert.ok(overlay.children[0].attrs.width<20);assert.ok(overlay.children[0].attrs.height<30);
+  assert.equal(feedbackShapes().length,1);assert.equal(feedbackShapes()[0].attrs.class,'tab-error-highlight');
+  assert.ok(feedbackShapes()[0].attrs.width<20);assert.ok(feedbackShapes()[0].attrs.height<30);
   setNotationFeedback([...allMarks,{...marks[0],active:true}],{notation:false,tabCircles:true,tabFrets:false});
-  assert.equal(overlay.children.length,1);
-  assert.equal(overlay.children[0].attrs.class,'tab-correct-highlight');
-  assert.equal(overlay.children[0].attrs['data-state'],'correct');
+  assert.equal(feedbackShapes().length,1);
+  assert.equal(feedbackShapes()[0].attrs.class,'tab-correct-highlight');
+  assert.equal(feedbackShapes()[0].attrs['data-state'],'correct');
   setNotationFeedback([...allMarks,{...marks[0],active:false}],{notation:false,tabCircles:true,tabFrets:false});
-  assert.equal(overlay.children.length,1);assert.equal(overlay.children[0].attrs.class,'tab-error-highlight');
+  assert.equal(feedbackShapes().length,1);assert.equal(feedbackShapes()[0].attrs.class,'tab-error-highlight');
   setNotationFeedback(allMarks,{notation:false,tabCircles:false,tabFrets:true});
-  assert.equal(overlay.children.length,1);assert.equal(overlay.children[0].attrs.class,'wrong-fret-feedback');
-  assert.ok(!overlay.children[0].children.some(node=>node.attrs.class==='wrong-fret-pointer'));
+  assert.equal(feedbackShapes().length,1);assert.equal(feedbackShapes()[0].attrs.class,'wrong-fret-feedback');
+  assert.ok(!feedbackShapes()[0].children.some(node=>node.attrs.class==='wrong-fret-pointer'));
   setNotationFeedback(allMarks,{notation:false,tabCircles:false,tabFrets:false});
-  assert.equal(overlay.children.length,0);
+  assert.equal(feedbackShapes().length,0);
   const inferred={kind:'poly-error',sourceNoteId:String(renderedNote.id),state:'wrong',inferred:true,label:'Inferred Poly mistake'};
   setNotationFeedback([...marks,inferred],{notation:false,tabCircles:true,tabFrets:false});
-  assert.equal(overlay.children.length,1);assert.equal(overlay.children[0].attrs['data-inferred'],'true');
-  assert.equal(overlay.children[0].attrs['data-state'],'wrong');
-  api.renderStarted.emit();api.postRenderFinished.emit();assert.equal(overlay.children.length,1);
+  assert.equal(feedbackShapes().length,1);assert.equal(feedbackShapes()[0].attrs['data-inferred'],'true');
+  assert.equal(feedbackShapes()[0].attrs['data-state'],'wrong');
+  api.renderStarted.emit();api.postRenderFinished.emit();assert.equal(feedbackShapes().length,1);
   setNotationFeedback([{...fretMark,inferred:true}],{notation:false,tabCircles:false,tabFrets:true});
-  assert.equal(overlay.children.length,1);assert.equal(overlay.children[0].attrs['data-inferred'],'true');
-  assert.equal(String(overlay.children[0].children.at(-1).textContent),'12');
+  assert.equal(feedbackShapes().length,1);assert.equal(feedbackShapes()[0].attrs['data-inferred'],'true');
+  assert.equal(String(feedbackShapes()[0].children.at(-1).textContent),'12');
   const generator=new alpha.midi.MidiFileGenerator(score,new alpha.Settings(),new alpha.midi.AlphaSynthMidiFileHandler(new alpha.midi.MidiFile()));
   generator.generate(); api.tickCache=generator.tickLookup;
   api.midiLoaded.emit({});

@@ -3,7 +3,7 @@ import {briefErrorMs} from './brief-error-filter.js';
 import {inferPolyExpectedNoteIds} from './poly-feedback.js';
 import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {TimingDefaults} from './practice-timing.js';
-import {supportedHeldTone,refreshHeldEvidence} from './wait-chord-gesture.js';
+import {chordSettleAt,supportedHeldTone,refreshHeldEvidence} from './wait-chord-gesture.js';
 import {MidiPitchState,PITCH_SETTLE_MS} from './midi-pitch.js';
 import {outsideScoreRange} from './score-range-filter.js';
 import {spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset} from './hex-tracking-spikes.js';
@@ -240,15 +240,11 @@ export class WaitSession {
     return this.lastFeedback={type:'correct',eventId:record.eventId,midi:note.midi,noteIds:slot.noteIds,
       ...(slot.bendRange?{writtenBendRange:true,acceptedPitch:note.soundingMidi??note.midi}:{}),expiredAttempt,complete};
   }
-  settlePartialAfterRake(index,at) {
+  settlePartialAfterRake(index) {
     const event=this.events[index],record=this.records[index],burst=record?.burst;
     if(!burst || record.partial || record.skipped || record.wrongNotes.length || event.practiceBreakBefore ||
         !this.events[index-1]?.isPercussive || !this.records[index-1].slots.every(s=>s.hit) ||
         record.slots.length<4 || new Set(record.slots.map(s=>s.midi)).size!==record.slots.length)return null;
-    const together=this.chordMode==='together';
-    const window=together?this.chordWindowMs:Math.min(200,this.chordWindowMs);
-    const readyAt=together?burst.at+window:Math.max(burst.at+window,burst.lastAt+TimingDefaults.chordGroupingMs);
-    if(at<readyAt || at-readyAt>TimingDefaults.chordGroupingMs || together && readyAt>record.attemptStartAt+window)return null;
     const hits=record.slots.filter(s=>s.hit);
     if(hits.length!==record.slots.length-1 || !hits.every(s=>burst.keys.has(this.hex?`${s.channel}:${s.midi}`:String(s.midi))))return null;
     const missing=record.slots.find(s=>!s.hit);
@@ -258,14 +254,22 @@ export class WaitSession {
     missing.missed=true;record.partial=true;record.partialOutcome=type;this.tail=null;
     return this.lastFeedback={type,eventId:record.eventId,confirmed:record.slots.length-1,unconfirmedMidi:missing.midi,complete:true};
   }
-  settle(index,at) {
+  settle(index,at,beforeInput=false) {
+    const record=this.records[index],burst=record?.burst;
+    if(!burst || record.attemptStartAt===null || record.partial || !Number.isFinite(at))return null;
+    const together=this.chordMode==='together';
+    const window=together?this.chordWindowMs:Math.min(200,this.chordWindowMs);
+    const readyAt=chordSettleAt(burst,window,together);
+    // The deadline belongs to this stroke. A late browser tick can still judge
+    // it, and a MIDI message exactly on the boundary gets to finish it first.
+    if(at<readyAt || (beforeInput && at===readyAt) || (together && readyAt>record.attemptStartAt+window))return null;
     if(this.partialAfterRake){
-      const partial=this.settlePartialAfterRake(index,at);
+      const partial=this.settlePartialAfterRake(index);
       if(partial)return partial;
     }
     const supported=supportedHeldTone(this.events,this.records,this.held,index,at,this);
     if(!supported)return null;
-    const record=this.records[index],noteIds=[];
+    const noteIds=[];
     for(const {slot,source,releasedAt} of supported.supports){
       slot.hit=true;slot.channel=source.channel;slot.evidence='held';slot.originAt=source.originAt??source.hitAt;delete slot.heldRefresh;
       if(releasedAt!==undefined)slot.releasedAt=releasedAt;

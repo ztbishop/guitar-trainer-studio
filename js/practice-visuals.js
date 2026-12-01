@@ -17,6 +17,25 @@ export function noteStatesFromRecords(records=[],summarizeErrors=true,{hex=false
   return states;
 }
 
+// Keep the just-played target visible long enough to read a one-stroke Wait
+// result. Realtime can also accept the next target before the cursor gets there.
+export function scoreFeedbackWindow(events,trainer,live,tick) {
+  const history=trainer.history??[];
+  if(!live)return {events,history};
+  let index=trainer.currentEventIndex;
+  if(events[index]?.id!==trainer.currentEvent?.id || !trainer.currentEvent){
+    index=trainer.currentEvent?events.findIndex(event=>event.id===trainer.currentEvent.id):-1;
+  }
+  if(index<0){
+    index=events.findIndex(event=>event.startTick>tick);
+    if(index<0)index=events.length;
+  }
+  const nearby=events.slice(Math.max(0,index-1),index+2);
+  const ids=new Set(nearby.map(event=>event.id));
+  for(const note of trainer.liveWrongNotes??[])ids.add(note.eventId);
+  return {events:ids.size===nearby.length?nearby:events.filter(event=>ids.has(event.id)),history:history.filter(record=>ids.has(record.eventId))};
+}
+
 export function buildNotationMarks(events,currentEvent,noteStates={}) {
   const marks=new Map();
   const put=(event,note,state,active=false)=>{

@@ -1,12 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WaitSession} from '../js/wait-session.js';
+import {WaitController} from '../js/wait-controller.js';
 import {readPracticePreferences,savePracticePreferences} from '../js/practice-preferences.js';
 
 const pitches=[45,55,60,64,69,72];
 const chord=count=>({id:'chord',stringCount:6,notes:pitches.slice(0,count).map((midi,i)=>({id:String(i),string:6-i,midi}))});
 const rake={...chord(4),id:'rake',isPercussive:true};
 const note=(midi,channel,at)=>({type:'note-on',midi,channel,stringHint:channel,at});
+test('a delayed Wait check settles one post-rake chord and preserves the next stroke',()=>{
+  for(const chordMode of ['collect','together'])for(const delivery of ['timer','next attack','wrong before deadline','fourth at deadline']){
+    const events=[rake,chord(4),{...rake,id:'next rake'}].map((event,i)=>({...event,startTick:i*480}));
+    const c=new WaitController({acquire(){},release(){},hold(){},finish(){}});
+    c.configure(events,1440,true,false,{partialAfterRake:true,mode:chordMode,heldNoteTolerance:'two',extraStringTolerance:'all'});
+    c.start();c.noteOn(note(46,6,0));
+    for(let i=0;i<3;i++)c.noteOn(note(pitches[i],6-i,300+i*10));
+    if(delivery==='wrong before deadline')c.noteOn(note(63,3,499));
+    if(delivery==='fourth at deadline')c.noteOn(note(64,3,500));
+    if(delivery==='next attack')assert.equal(c.noteOn(note(49,5,635)).eventId,'next rake');
+    c.advance(850);c.advance(900);
+    const history=c.session.feedbackHistory();
+    if(delivery==='wrong before deadline'){
+      assert.equal(c.index,1);assert.equal(history[1].completed,false);continue;
+    }
+    assert.equal(history[1].completed,true);
+    assert.equal(history[1].allHit,delivery==='fourth at deadline');
+    assert.equal(history[2].completed,delivery==='next attack');
+  }
+});
 for(const hex of [false,true])for(const chordMode of ['collect','together']){
   test(`larger post-X voicings forgive exactly one missing pitch in ${hex?'Hex':'Poly'} ${chordMode}`,()=>{
     for(const count of [5,6])for(const missing of [0,1,2]){

@@ -102,6 +102,10 @@ export class WaitController {
     // Target identity is ready before the asynchronous native cursor seek.
     // Accept attacks during positioning; never depend on playback/duration.
     // Releases also apply while paused, so stale held markers never reappear.
+    if(this.active && ['waiting','seeking'].includes(this.phase)) {
+      const at=(Number.isFinite(note.at)?note.at:this.now())-this.pauseOffset;
+      if(this.session.settle(this.index,at,true)?.complete)this.finishGate();
+    }
     if(note.type==='note-off') {
       const at=(this.phase==='paused'?this.pausedAt:(Number.isFinite(note.at)?note.at:this.now()))-this.pauseOffset;
       if(this.session.noteOff({...note,at},this.index))this.publish();return null;

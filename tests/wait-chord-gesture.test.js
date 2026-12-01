@@ -119,7 +119,9 @@ test('fresh notes must belong to one short multi-channel gesture; arpeggios and 
   const s=new WaitSession([chord(),chord('b')],{hex:true});play(s,0);
   s.noteOn(1,on(45,6,500));s.noteOn(1,on(55,4,900));s.noteOn(1,on(60,3,1300));assert.equal(s.settle(1,1400),null);
   const reused=repeated();reused.records[1].slots[1].channel=6;assert.equal(reused.settle(1,700),null);
-  assert.equal(repeated().settle(1,10000),null,'a delayed timer cannot resurrect an old gesture');
+  const abandoned=repeated({chordMode:'together'});
+  assert.equal(abandoned.expire(1,850),true);
+  assert.equal(abandoned.settle(1,10000),null,'a late timer cannot resurrect an expired attempt');
 });
 
 test('a fresh fourth note completes immediately, and a late wrong note inside the check cannot be hidden',()=>{
@@ -136,11 +138,25 @@ test('controller settles once through its active clock; pause and new attempts d
   c.configure([chord(),{...chord('b'),startTick:480}, {...chord('c'),startTick:960}],1440,true);c.start();
   for(const [i,p] of [45,55,60,64].entries())c.noteOn(on(p,[6,4,3,2][i],i*20));
   for(const [i,p] of [45,55,60].entries())c.noteOn(on(p,[6,4,3][i],500+i*20));
-  c.advance(699);assert.equal(state.currentEvent.id,'b');c.advance(700);
+  c.advance(699);assert.equal(state.currentEvent.id,'b');c.advance(780);
   assert.equal(state.currentEvent.id,'c');assert.equal(state.results.supportedHeld,1);
-  assert.match(state.summary,/reattack unverified/);c.advance(701);assert.equal(calls.length,3);
+  assert.match(state.summary,/reattack unverified/);c.advance(781);assert.equal(calls.length,3);
   time=800;c.toggle();assert.equal(c.session.held.size,0);
   c.newAttemptHere();assert.equal(c.session.held.size,0);assert.equal(state.results.supportedHeld,0);
+});
+
+test('a held string released before the deadline blocks credit, and a release after it preserves the qualifying stroke',()=>{
+  for(const releaseAt of [699,780]){
+    const c=new WaitController({acquire(){},hold(){},release(){},finish(){}});
+    c.configure([chord(),chord('b'),chord('c')],1440,true);c.start();
+    for(const [i,p] of [45,55,60,64].entries())c.noteOn(on(p,[6,4,3,2][i],i*20));
+    for(const [i,p] of [45,55,60].entries())c.noteOn(on(p,[6,4,3][i],500+i*20));
+    c.noteOn({...on(64,2,releaseAt),type:'note-off'});
+    c.advance(900);
+    assert.equal(c.index,releaseAt<700?1:2);
+    assert.equal(c.session.stats().supportedHeld,releaseAt<700?0:1);
+    assert.equal(c.session.held.has('2:64'),false);
+  }
 });
 
 test('raw MIDI boundary preserves every delivered message and keeps recording independent of routing',async()=>{

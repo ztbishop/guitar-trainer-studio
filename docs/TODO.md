@@ -1,5 +1,8 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Limit live staff and tab redraws to the notes around the cursor and restore the attempt on pause or completion. Settle eligible Wait chords when the browser clock check runs late.
+- [ ] Confirm live feedback and paused mistake review on a full-length Fishman performance in the owner's usual browser.
+
 - [x] Keep the opening Wait target and idle note preview on the first attack when a synced recording seek lands up to two ticks late.
 
 - [x] Add optional ringing-chord support before X in Wait. One normal Fishman replay recovered both late strokes. Three muted substitutions, the earlier muted take and the clean take kept their original advances. Live acceptance pending.

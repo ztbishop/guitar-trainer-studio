@@ -1,5 +1,9 @@
 # Guitar Trainer Studio architecture
 
+During active practice, `scoreFeedbackWindow` projects the previous, current and next target and any still-live wrong attacks. This covers immediate Wait advances and early Realtime attacks. Pause and completion project the full attempt and expose the mistake list. Capture snapshots retain the displayed marks and the trainer's full grading evidence. The alphaTab host reconciles staff and tab feedback by written note ID. It reuses each unchanged note's SVG and native geometry across MIDI and cursor updates. Separate drawing layers preserve the order of highlights, fret numbers and wrong pitches. Native score layout and display visibility changes invalidate the drawing.
+
+Wait judges a collected stroke once its MIDI-time chord window has elapsed. The next active clock check can finish an eligible chord even when the browser runs late. If another MIDI message arrives first, Wait checks the preceding stroke before applying that message. An attack exactly at the window boundary can still complete the chord. Together still requires the original attempt to qualify within its configured window. Realtime uses its own clock and settlement cutoff.
+
 Practice preferences store a separate fishmanHexWait tolerance profile in localStorage. Device name or manufacturer, Hex input and Wait mode select it. Legacy global fields seed the profile where present. Switching context restores its settings before session configuration. Device-specific bend range and brief-error controls use MIDI device storage.
 
 Wait start, an idle new attempt, and the idle note preview share the two-tick tolerance used to acknowledge native seeks. An exact onset takes precedence over a nearby earlier attack.
