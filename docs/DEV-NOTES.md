@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Stable release v1.11 — 2026-12-01
+
+The owner requested release numbers in hundredths. The previous v1.1.0 corresponds to 1.10 under that convention. The new version string and annotated tag use 1.11 and v1.11. [Release notes](releases/v1.11.md)
+
 ## Companion PDF mistake review — 2026-12-01
 
 PDF and Split keep a single 14 px strip above each graded beat in the current and preceding playback measures. Pausing or finishing projects red mistakes and misses across the attempt. A clean repeat can replace the live color while its earlier mistake remains available for review.

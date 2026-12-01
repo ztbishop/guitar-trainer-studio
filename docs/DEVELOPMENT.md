@@ -72,7 +72,7 @@ For manual acceptance in the normal Live Server/browser/Fishman setup:
 Browser-origin storage and library backup exclusions remain unchanged. A score with different bytes gets a new identity. Cross-track chord overlays remain deferred. Record physical MIDI/audible/user acceptance separately from automated native/browser results.
 
 
-The root README is the player guide shared by GitHub and README.html. Use [Current status and to-do](TODO.md) for shipped work and open checks, [Development notes](DEV-NOTES.md) for implementation history, and [Architecture](ARCHITECTURE.md) for module contracts. Read [AGENTS.md](../AGENTS.md) before editing. The stable baseline is [v1.1.0](releases/v1.1.0.md). The owner authorizes agents to commit and push completed, verified updates with descriptive messages. See [Publishing](PUBLISHING.md) for the separate release workflow and owner-controlled visibility and Pages settings.
+The root README is the player guide shared by GitHub and README.html. Use [Current status and to-do](TODO.md) for shipped work and open checks, [Development notes](DEV-NOTES.md) for implementation history, and [Architecture](ARCHITECTURE.md) for module contracts. Read [AGENTS.md](../AGENTS.md) before editing. The stable baseline is [v1.11](releases/v1.11.md). The owner authorizes agents to commit and push completed, verified updates with descriptive messages. See [Publishing](PUBLISHING.md) for the separate release workflow and owner-controlled visibility and Pages settings.
 
 ## Licensing maintenance
 
