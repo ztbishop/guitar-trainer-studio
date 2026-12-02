@@ -113,6 +113,30 @@ for(const {name,finish,release,tail} of [
   assert.equal(c.session.stats().wrong,0);
 });
 
+test('after a chord, elapsed time alone never spends an X; captured Poly attacks advance it once',()=>{
+  // Local chord transitions reconstructed from the two software reports.
+  // The reports identify the incoming attack, but not the player's pick stroke.
+  for(const {stroke,rake} of [
+    {stroke:[[64,10604.1,1],[60,10631.2,1],[55,10658.2,1],[45,10719.2,1]],rake:[73,10802.1,1]},
+    {stroke:[[64,9424.9,2],[60,9454.8,3],[55,9477.9,4],[45,9535.8,6]],rake:[67,9628.9,9]}
+  ]){
+    const targets=[event('chord'),{...event('X'),isPercussive:true},event('next')];
+    let time=0;
+    const c=new WaitController({acquire(){},hold(){},pause(){},finish(){},release(){}},()=>{},()=>time);
+    c.configure(targets,1440,false,false,{mode:'collect',windowMs:200,heldNoteTolerance:'three',ignoreBriefErrors:true,minErrorMs:100});
+    c.start();
+    function send([pitch,at,channel]){
+      time=at;
+      return c.noteOn({type:'note-on',midi:pitch,channel,at});
+    }
+    stroke.forEach(send);
+    assert.equal(c.index,1);
+    c.advance(rake[1]);assert.equal(c.index,1);
+    assert.equal(send(rake).complete,true);assert.equal(c.index,2);
+    c.advance(rake[1]+500);assert.equal(c.index,2);
+  }
+});
+
 test('the Wait chord-to-X guard ends at the smaller of 60 ms and the chord window',()=>{
   for(const windowMs of [50,200]){
     const s=new WaitSession([event('a'),{...event('x'),isPercussive:true}],{chordWindowMs:windowMs});
