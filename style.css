@@ -862,6 +862,11 @@ body.fretboard-visible .app-main {
   color: rgba(79, 163, 255, 0.9);
 }
 
+.alphatab-wrapper.score-drop-active {
+  outline: 3px dashed var(--text);
+  outline-offset: -5px;
+}
+
 .score-empty-title {
   font-size: 1.2rem;
   font-weight: 800;

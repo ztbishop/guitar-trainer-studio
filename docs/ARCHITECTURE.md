@@ -1,5 +1,7 @@
 # Guitar Trainer Studio architecture
 
+The main document handles external file drops in `js/score-drop.js`. A single file matching the library's digital-score extensions can open from the empty notation pane. The bootstrap shares the picker’s open path and tracks an in-flight load through alphaTab’s score-loaded or error callback. PDF and recording drops show directions to their existing controls.
+
 The alphaTab host handles digital score following for Wait. After a target seek reaches the native player and its cursor layout completes, the host compares the rendered measure with the notation pane's visible area. With Auto-scroll enabled, it delegates a clipped measure to the active layout's scroll handler. A new seek supersedes queued work. Wait grading and the companion PDF follow their own target updates.
 
 The companion PDF shares one beat guide between PDF and Split. Live results use the current and previous playback visit, with the current visit taking priority on a reused printed box. Paused and completed review projects recorded wrong attacks and finalized misses across the attempt, merging identical printed segments on repeats. The guide reuses visible strip geometry across updates. Each strip sits above its box at 14 CSS pixels.

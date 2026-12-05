@@ -1,5 +1,7 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Open one dropped Guitar Pro, MusicXML or MIDI file from the empty notation pane and keep the current session on rejected drops.
+
 - [x] Bring a clipped digital measure into view when Wait advances with Auto-scroll enabled. Verified in split view with synthetic MIDI.
 - [ ] Confirm measures 8–12 on the owner's external monitor with the original Guitar Pro score, PDF and video.
 

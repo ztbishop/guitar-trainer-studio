@@ -64,7 +64,7 @@ Keep using it. Open this folder, start Live Server for `index.html`, and use `lo
 2. Open **Settings** and select the correct MIDI input. Match **Poly** or **Hex** to your device output:
    - **Poly / single channel:** notes share a MIDI channel; the app knows pitch but cannot reliably identify the played string.
    - **Hex / six channels:** each string sends on a different channel. Set the lowest-string base channel and channel order to match your device.
-3. Open **Scores**. Choose **Open File**, or select **Demo Scores** and open **First notes**.
+3. Drop one Guitar Pro, MusicXML or MIDI file into the empty notation area, or open **Scores** and choose **Open File** or the **First notes** demo.
 4. Open **Practice**, select the guitar track you want to practice, and choose **Wait** to learn at your own pace or **Realtime** to practice timing.
 5. Press **Play**. By default, you hear a one-bar count-in with synth playback or a synced recording. Uncheck **Practice → Count-in → On Play or Resume** to start immediately. In Wait, play the expected note or chord to move forward. In Realtime, follow the score at the set tempo.
 6. Use **Pause** for a break; ordinary Pause/Resume preserves your results. You can also pause during count-in or while playback is starting. **Reset** returns to the start and brings the cursor into view when auto-scroll is enabled, without needing Play. **Clear practice results** starts fresh at the current position.
@@ -149,6 +149,7 @@ Once the PDF is saved with the score, **measure box edits and repeat mappings sa
 To start over, choose **Scores → PDF → Forget markings…** and confirm the two filenames. This clears the measure boxes for that score and PDF, including their saved library mapping. The PDF stays attached and opens on page 1 ready to draw or scan again.
 
 - **Open File** opens a score for this session. It does not save it automatically.
+- To replace an open score, choose **Open File**. For a standalone PDF, choose **Open File** and select the PDF. To attach one to your digital score, use **Scores → PDF → Attach PDF**.
 - **Save to Library** keeps a browser copy of the open score.
 - With the recording loaded, choose **Save to Library** to save its source and current sync points together. Choose it again after editing to update the same score. Opening the library score reloads its recording and selected timing profile. For a local file the trainer remembers the file handle when available. Browsers that supply only the file keep a device-local copy on save, which uses browser storage. Online recordings reopen from the saved URL.
 - If the recording is unavailable, choose **Reconnect recording** beside the score. A moved or renamed local copy can restore the saved points when its contents match. For a changed URL, confirm that it plays the same performance. Unresolved drafts can be exported from the reviewer.

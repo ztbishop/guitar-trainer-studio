@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Opening a score by dropping a file, 2026-12-05
+
+The empty notation pane accepts one digital score. Chrome desktop automation sent filesystem drag events with local Guitar Pro, MusicXML and MIDI files. It checked unsupported types, PDF and recording guidance, multiple files, drops outside the pane, recovery after invalid MIDI, protection of an open score, replacement through Open File, and no automatic playback or library save. The empty-state link also remained visible at 390 px. Run `node tests/run-score-drop-browser.cjs` with Playwright and Chrome available. The Node suite passed 1,031 tests with nine skips. A physical File Explorer mouse drag remains a manual check.
+
 ## Empty score panel, 2026-12-05
 
 The startup message points to Scores and demos, explains standalone and companion PDFs with recording sync, and links piano players using MusicXML directly to Piano Trainer Studio. Checked the centered layout at 1280 × 720 with the fretboard visible and followed the link to the piano app. The Node regression suite passed.
