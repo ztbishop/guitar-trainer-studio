@@ -839,12 +839,12 @@ body.fretboard-visible .app-main {
   position: absolute;
   inset: 0;
   display: grid;
-  place-content: center;
+  place-content: safe center;
   gap: 10px;
-  padding: 40px 24px;
+  padding: 24px;
   text-align: center;
   color: var(--muted);
-  z-index: 0;
+  z-index: 2;
   pointer-events: none;
 }
 
@@ -868,9 +868,22 @@ body.fretboard-visible .app-main {
   color: var(--text);
 }
 
-.score-empty-copy {
-  max-width: 420px;
+.score-empty-state p {
+  margin: 0;
+  max-width: 64ch;
+  justify-self: center;
   line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.score-empty-detail {
+  font-size: 0.9rem;
+}
+
+.score-empty-detail a {
+  pointer-events: auto;
+  color: var(--text);
+  text-underline-offset: 0.15em;
 }
 
 body.has-score .score-empty-state {

@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Empty score panel, 2026-12-05
+
+The startup message points to Scores and demos, explains standalone and companion PDFs with recording sync, and links piano players using MusicXML directly to Piano Trainer Studio. Checked the centered layout at 1280 × 720 with the fretboard visible and followed the link to the piano app. The Node regression suite passed.
+
 ## Wait notation auto-scroll, 2026-12-01
 
 Wait advances with paused seeks. alphaTab places its cursor on these seeks and skips playback scrolling. The companion PDF follows the trainer independently, which explains how the two panes could show different rows. Wait now asks alphaTab to reveal a clipped measure after its cursor has been placed.
