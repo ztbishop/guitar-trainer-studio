@@ -157,11 +157,21 @@ export function matchPdfTab(events,systems,tuning) {
   let matched=0;
   candidates.forEach((shape,index)=>{
     if (!shape) return;
-    const notes=events[index].notes.slice().sort((a,b)=>a.midi-b.midi);
-    // Doubled unisons can establish where a passage lies. Only assign a
-    // fingering when the actual notes, including their counts, match exactly.
-    if (shape.length!==notes.length || notes.some((note,i)=>note.midi!==shape[i].midi)) return;
-    notes.forEach((note,i)=>byNote.set(note.id,shape[i]));
+    const notes=events[index].notes;
+    const groups=[...new Set(notes.map(n=>n.midi))].map(pitch=>({
+      notes:notes.filter(n=>n.midi===pitch), positions:shape.filter(p=>p.midi===pitch)
+    }));
+    // One MIDI note can light every printed string for its pitch. Multiple
+    // MIDI notes of the same pitch retain their individual feedback IDs.
+    if (groups.some(g=>!g.positions.length || (g.notes.length>1 && g.positions.length!==g.notes.length))) return;
+    for (const group of groups) {
+      if (group.notes.length===1 && group.positions.length>1) {
+        const [first,...additionalPositions]=group.positions;
+        byNote.set(group.notes[0].id,{...first,additionalPositions});
+      } else {
+        group.notes.forEach((note,i)=>byNote.set(note.id,group.positions[i]));
+      }
+    }
     matched++;
   });
   return {byNote,matched,total:events.length};

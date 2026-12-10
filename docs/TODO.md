@@ -1,7 +1,8 @@
 # Guitar Trainer Studio status and to-do
 
 - [x] Prototype MIDI fretboard positions from attached digital guitar TAB. Test Arirang, a second digital edition, and image-only TAB.
-- [x] Audit the 214 missing Arirang attacks. Recover 195 from the printed TAB and retain the 19 ambiguous doubled-pitch attacks as blanks.
+- [x] Audit the 214 missing Arirang attacks. Recover 195 through text extraction and phrase matching and identify the 19 printed unisons.
+- [x] Display the printed unisons on those final 19 attacks and grade each single MIDI pitch once.
 - [ ] Try the TAB PDF source during physical guitar practice, including a passage with unmatched attacks.
 
 - [x] Keep the MIDI fingering action on the desktop Scores toolbar and scroll long libraries within their lists. The owner confirmed dual-source practice works.

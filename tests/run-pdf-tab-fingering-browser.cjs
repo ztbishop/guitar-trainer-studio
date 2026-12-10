@@ -51,15 +51,17 @@ const {createAppServer}=require('../local-web-server.cjs');
         const result=matchPdfTab(state.expectedEvents,systems,pdfTabTunings[tuning]);
         const {readFingeringScore}=await import('/js/alphatab-host.js');
         const {getPracticeEvents}=await import('/js/score-playback.js');
-        const {matchFingeringScore}=await import('/js/fingering-score.js');
+        const {matchFingeringScore,projectFingeringEvent}=await import('/js/fingering-score.js');
         const score=readFingeringScore(bytes(gpData)), track=score.tracks[0];
         const ref=matchFingeringScore(state.expectedEvents,getPracticeEvents(score.timeline,track.index),track);
-        let shared=0,agree=0;
+        let shared=0,agree=0,printedUnisons=0;
         const differences=[];
         for(const event of state.expectedEvents){
+          const displayed=map=>projectFingeringEvent(event,map).notes;
+          if(displayed(result.byNote).length>event.notes.length) printedUnisons++;
           if(!event.notes.every(n=>ref.byNote.has(n.id)&&result.byNote.has(n.id))) continue;
           shared++;
-          const shape=map=>event.notes.map(n=>{const p=map.get(n.id);return [p.string,p.fret].join('/');}).sort().join(',');
+          const shape=map=>displayed(map).map(p=>[p.string,p.fret].join('/')).sort().join(',');
           if(shape(ref.byNote)===shape(result.byNote)) agree++;
           else differences.push({measure:event.measureNumber,tick:event.startTick,pdf:shape(result.byNote),gp:shape(ref.byNote)});
         }
@@ -67,7 +69,7 @@ const {createAppServer}=require('../local-web-server.cjs');
           const pos=result.byNote.get(n.id);
           return pos ? [pos.string,pos.fret] : null;
         }).sort((a,b)=>(a?.[0]??0)-(b?.[0]??0));
-        return {total:result.total,pdf:result.matched,gp:ref.matched,shared,agree,differences,
+        return {total:result.total,pdf:result.matched,gp:ref.matched,shared,agree,differences,printedUnisons,
           bar11:firstAttack(11),bar65:firstAttack(65)};
       } finally {await task.destroy();}
     },{pdfData:fs.readFileSync(pdf).toString('base64'),gpData:fs.readFileSync(gp).toString('base64'),tuning});
@@ -88,6 +90,8 @@ const {createAppServer}=require('../local-web-server.cjs');
       await page.evaluate(async()=>{window.state=(await import('/js/app-state.js')).AppState;});
       assert.equal(await identity(),original);
       if(tuning==='drop-d' && path.basename(midi).includes('Arirang')){
+        assert.equal(comparison.printedUnisons,19);
+        assert.equal(comparison.pdf,comparison.total);
         assert.deepEqual(comparison.bar11,[[1,2],[2,0],[3,0],[6,5]]);
         assert.deepEqual(comparison.bar65,[[6,0]]);
         for(const [s,f] of [[6,0],[3,2]]) assert.equal(await page.locator('.fretboard-marker-target[data-string="'+s+'"][data-fret="'+f+'"]').count(),1);
@@ -99,6 +103,20 @@ const {createAppServer}=require('../local-web-server.cjs');
         await page.waitForFunction(()=>document.querySelector('.fretboard-marker-target[data-string="6"][data-state="correct"]'));
         await page.evaluate(()=>playNote(57));
         await page.waitForFunction(()=>state.waitTrainer.currentEvent?.startTick>0);
+        await page.locator('#stop-button').click();
+        const doubledTick=await page.evaluate(async()=>{
+          const e=state.expectedEvents.find(e=>e.measureNumber===100 && e.pitches.includes(43) && e.pitches.includes(50));
+          (await import('/js/alphatab-host.js')).seekPausedTick(e.startTick);
+          return e.startTick;
+        });
+        await page.locator('#play-pause-button').click();
+        await page.waitForFunction(t=>state.waitTrainer?.phase==='waiting' && state.waitTrainer.currentEvent.startTick===t,doubledTick);
+        await page.evaluate(()=>playNote(50)); // D3 sounds once; both printed positions get credit.
+        await page.waitForFunction(()=>[[4,0],[5,5]].every(([s,f])=>document.querySelector(
+          '.fretboard-marker-target[data-string="'+s+'"][data-fret="'+f+'"][data-state="correct"]')));
+        assert.equal(await page.evaluate(()=>state.waitTrainer.currentEvent.startTick),doubledTick);
+        await page.evaluate(()=>playNote(43));
+        await page.waitForFunction(t=>state.waitTrainer.currentEvent?.startTick>t,doubledTick);
         await page.locator('#stop-button').click();
         await page.locator('input[name="practice-mode"][value="realtime"]').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change'));});
         await page.locator('#play-pause-button').click();

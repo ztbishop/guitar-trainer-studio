@@ -120,8 +120,10 @@ export function matchFingeringScore(midiEvents, tabEvents, track) {
 
 export function projectFingeringEvent(event, byNote) {
   if (!event) return null;
-  return {...event,staffIndex:0,notes:event.notes.map(note => {
+  return {...event,staffIndex:0,notes:event.notes.flatMap(note => {
     const position = byNote.get(note.id);
-    return {...note,string:position?.string ?? null,fret:position?.fret ?? null,leftHandFinger:position?.leftHandFinger ?? -2};
+    return [position,...(position?.additionalPositions ?? [])].map(p=>({
+      ...note,string:p?.string ?? null,fret:p?.fret ?? null,leftHandFinger:p?.leftHandFinger ?? -2
+    }));
   })};
 }

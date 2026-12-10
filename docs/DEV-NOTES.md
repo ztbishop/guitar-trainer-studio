@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Written unisons on the PDF fretboard, 2026-12-09
+
+The owner requested every printed string when the TAB doubles a single MIDI pitch. The current target and previews now show each written position. They share the original note ID for feedback. Conflicting printed shapes still leave the attack blank. Wait and Realtime continue to grade the original MIDI events.
+
+On Arirang in Drop D, the PDF now covers all 1,695 attacks, including the 19 written unisons. All 1,640 attacks also matched by the GPX agreed on every position. In a Chrome Wait session at MIDI measure 100, one D3 lit open string 4 and fret 5 on string 5. Wait stayed on the chord until G2 arrived, then advanced. Realtime session tests checked one correct credit out of one for a doubled target in both Poly and Hex. Chopin retained its prior 501 matches, and both image-only tests kept the Guitar Pro source. Physical MIDI acceptance is pending.
+
 ## Arirang TAB fingering coverage, 2026-12-09
 
 A staged rerun compared every MIDI attack with the prototype in `2e184aa`. Locating separate fret numbers inside grouped PDF text recovered 115 attacks. Longer distinctive phrases within one printed system recovered 32. Following a unique phrase into a repetitive line on the same page recovered 24. Using a doubled pitch to identify the surrounding passage recovered 24 neighboring attacks with exact pitch counts. The staged counts attribute each recovery once.

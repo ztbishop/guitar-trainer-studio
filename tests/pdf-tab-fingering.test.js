@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {matchPdfTab,pdfTabTunings,printedTokenCenters} from '../js/pdf-tab-fingering.js';
+import {projectFingeringEvent} from '../js/fingering-score.js';
+import {buildFretboardModel} from '../js/practice-visuals.js';
+import {RealtimeSession} from '../js/realtime-session.js';
 
 const tuning=pdfTabTunings.standard;
 const tab=[0,2,3,0,4,2,1,3].map(fret=>[{string:1,fret}]);
@@ -42,12 +45,29 @@ test('joined PDF text uses the actual ink positions, including two-digit frets',
   assert.equal(locate(['2','1','2']),null);
 });
 
-test('a doubled unison supplies phrase context but the ambiguous attack stays blank',()=>{
+test('a printed unison shares the primary MIDI note and feedback across both positions',()=>{
   const doubled=structuredClone(tab);
   doubled[2].push({string:2,fret:8}); // Same G as first string, fret 3.
   const result=matchPdfTab(midi,[doubled],tuning);
-  assert.equal(result.matched,7);
-  assert.equal(result.byNote.has('2-0'),false);
+  assert.equal(result.matched,8);
+  const currentEvent=projectFingeringEvent(midi[2],result.byNote);
+  assert.deepEqual(currentEvent.notes.map(n=>[n.id,n.string,n.fret]),[['2-0',1,3],['2-0',2,8]]);
+  const track={staves:[{tuning}]};
+  const model=buildFretboardModel({track,currentEvent,noteStates:{'2-0':'correct'}});
+  assert.deepEqual(model.targets.map(p=>[p.string,p.fret,p.state]),[[1,3,'correct'],[2,8,'correct']]);
+  const preview=buildFretboardModel({track,currentEvent:projectFingeringEvent(midi[1],result.byNote),
+    contextEvents:[{...currentEvent,previewState:'future'}]});
+  assert.deepEqual(preview.context.map(p=>[p.string,p.fret]),[[1,3],[2,8]]);
+  for(const hex of [false,true]) {
+    const session=new RealtimeSession([{...midi[2],id:'unison',startTick:0,startTimeMs:0}],{hex});
+    session.started=true;
+    session.noteOn({midi:67,rawMidi:67,velocity:90,channel:3,stringHint:hex?3:null,at:0},0);
+    assert.equal(session.stats().correct,1);
+    assert.equal(session.stats().total,1);
+  }
+  const conflict=structuredClone(doubled);
+  conflict[2][1]={string:3,fret:12};
+  assert.equal(matchPdfTab(midi,[doubled,conflict],tuning).byNote.has('2-0'),false);
   // Even with equal note counts, the duplicated pitch must be the same.
   const written=structuredClone(tab), played=structuredClone(midi);
   written[0].push({string:2,fret:5});
