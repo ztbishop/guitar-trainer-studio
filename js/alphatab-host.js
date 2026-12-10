@@ -1438,6 +1438,25 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
   return alphaTabApi;
 }
 
+// Parse the secondary score without giving it to the active player or renderer.
+export function readFingeringScore(bytes) {
+  const at = detectAlphaTabGlobal();
+  const settings = new at.Settings();
+  const score = at.importer.ScoreLoader.loadScoreFromBytes(bytes,settings);
+  const tracks = score.tracks.filter(track => track.staves.length === 1 &&
+    !track.staves[0].isPercussion && track.staves[0].tuning?.length);
+  if (!tracks.length) throw Error('Choose a Guitar Pro file with a fretted instrument part.');
+  const file = new at.midi.MidiFile();
+  const generator = new at.midi.MidiFileGenerator(score,settings,new at.midi.AlphaSynthMidiFileHandler(file));
+  generator.generate();
+  const timeline = buildPlaybackTimeline(generator.tickLookup,{score,tempo:score.tempo,ticksPerQuarter:file.division});
+  return {timeline,tracks:tracks.map(track => ({
+    index:track.index,name:track.name || 'Part '+(track.index+1),
+    staves:track.staves.map(staff => ({tuning:Array.from(staff.tuning),capo:staff.capo || 0,
+      transpositionPitch:staff.transpositionPitch || 0}))
+  }))};
+}
+
 export async function loadScoreFile(file) {
   cursorRevealTick=null;cursorRevealGeneration++;
   if (!alphaTabApi) throw new Error('alphaTab is not ready yet. Fix the alphaTab asset path first.');

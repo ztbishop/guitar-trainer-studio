@@ -172,6 +172,7 @@ Mac Finder launch, physical printing, touch layout, and other devices or recordi
 - [x] Use the pulse near a tap to flag the misleading M10/M11 accents in Chord Scale 7. The reviewer suggests keeping even spacing and adding a closer tap.
 - [x] Protect already-close Easy Guitar FYLT M95/M96 and Acoustic Guitar FWYS M10–M12 starts when a steady bass pattern emphasizes an offbeat. Keep Single-Note M26/M27 as controls.
 - [ ] Owner listening checks on rubato and repeated takes remain open.
+- [x] Use an optional Guitar Pro part for MIDI fretboard practice. Remember its reference through Save to Library. Physical instrument acceptance remains open.
 - [x] **Standard MIDI File as a companion.** Local conversion supplies selectable parts, pitches and a measure timeline. Assign any converted measure to a printed rectangle, including multiple measures at the same printed location for expanded repeats.
 - [ ] Check real MIDI exports with pickups or missing meter. A box can correct the visual assignment. Correcting a beat or bar boundary inside the converted score would require a change to the score itself.
 - [ ] **Evaluate Piano Trainer after the guitar workflow works on real lessons.** Keep audio analysis, timing by playback pass, and PDF page coordinates independent of the renderer. Assess a Piano Trainer adapter for its OSMD score, transport, MIDI import and feedback before planning Media Sync there.

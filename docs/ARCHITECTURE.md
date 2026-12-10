@@ -54,6 +54,10 @@ The Scores dropdowns use native popovers. `js/toolbar-ui.js` positions each open
 
 Auto-sync can apply ready timing while Media Sync remains open. The editor retains its grading pause until the user chooses Finish editing.
 
+## Optional fingering score for MIDI
+
+The host reads the secondary Guitar Pro score with a separate MIDI generator and playback lookup. Fingering controls match full, repeat-expanded practice events by ordered chords, then match sufficiently distinctive runs across displaced barlines. The cached projection uses primary note IDs and the guitar part’s tuning and capo for fretboard display. Loops and browsing reuse the same full-score match. The MIDI player, grading and keyboard use the primary events. Library rows retain the companion filename, part and available file handle. Backup carries the filename and part for reconnection.
+
 ## PDF practice and MIDI file import
 
 The companion PDF reader calculates vertical scroll space from the rendered page width. It limits that space to the printed area above the measure and the room left in the viewport after fitting the box. Playback and Reset share this calculation. The Scores menu stores the reading preference in local storage by PDF fingerprint, independently of measure geometry and library backups.

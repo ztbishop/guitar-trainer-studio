@@ -262,6 +262,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     await refresh();
     if(attachments.unreviewed)message('Score and recording saved. Review the draft timing or export it to keep your draft.');
     else if(attachments.profileId)message('Score, recording and sync timing saved to the library.');
+    else if(Object.hasOwn(attachments,'fingering'))message(attachments.fingering?'Score and attachments saved to the library.':'Score saved without a fingering attachment.');
     else message(attachments.pdf || attachments.recording?'Score and attachments saved to the library.':result.duplicate?'This score is already saved in the library.':'Saved to the library.');
   }));
   get('library-new-folder').addEventListener('click',()=>run(async()=>{

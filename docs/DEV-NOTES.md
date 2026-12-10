@@ -4,6 +4,10 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 The owner requested release numbers in hundredths. The previous v1.1.0 corresponds to 1.10 under that convention. The new version string and annotated tag use 1.11 and v1.11. [Release notes](releases/v1.11.md)
 
+## Guitar Pro fingering with a MIDI score, December 9, 2026
+
+Arirang’s Drop D GPX supplied written positions for 1,640 of 1,695 MIDI attacks in the integrated browser check. This measures coverage. The selected edition supplies the fingerings. Run `tests/run-fingering-score-browser.cjs` with the Arirang MIDI and matching Drop D GPX. Physical guitar acceptance remains open.
+
 ## Companion PDF mistake review — 2026-12-01
 
 PDF and Split keep a single 14 px strip above each graded beat in the current and preceding playback measures. Pausing or finishing projects red mistakes and misses across the attempt. A clean repeat can replace the live color while its earlier mistake remains available for review.

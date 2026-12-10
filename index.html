@@ -80,6 +80,14 @@
             <input id="score-file-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi,audio/midi,audio/x-midi,.pdf,application/pdf" />
           </label>
           <button id="library-save" type="button" disabled>Save to Library</button>
+          <button id="fingering-tools-button" type="button" popovertarget="fingering-tools" hidden>Fingering score ▾</button>
+          <div id="fingering-tools" class="score-action-list" popover>
+            <button id="fingering-attach" type="button">Attach Guitar Pro file…</button>
+            <input id="fingering-file" type="file" accept=".gp,.gpx,.gp3,.gp4,.gp5" hidden>
+            <label id="fingering-part-label" hidden>Guitar part <select id="fingering-part"></select></label>
+            <p id="fingering-status" class="field-help" role="status"></p>
+            <button id="fingering-remove" type="button" hidden>Remove fingering score</button>
+          </div>
           <button type="button" popovertarget="score-pdf-tools">PDF <span aria-hidden="true">▾</span></button>
           <div id="score-pdf-tools" class="score-action-list" popover>
             <div id="pdf-reading-controls" hidden>

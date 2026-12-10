@@ -99,6 +99,12 @@ For other hardware/software paths, see the [MIDI input comparison appendix](#app
 
 **Scores → Open File** accepts Guitar Pro (`.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`), MusicXML (`.xml`, `.musicxml`, `.mxl`) and Standard MIDI Files (`.mid`, `.midi`). MIDI opens through a bundled MIDI-to-MusicXML converter. Select the part to grade in **Practice**. MIDI supplies pitches and rhythm. For written string and fret positions, use a companion with tablature.
 
+### Use Guitar Pro fingering with MIDI
+
+Open the MIDI, then choose **Scores → Fingering score → Attach Guitar Pro file…**. Select the Guitar Pro arrangement and, for a file with multiple eligible parts, choose **Guitar part**. The status shows how many MIDI attacks have matching positions. In **Fretboard** view, blue targets and previews use those written strings and frets. Unmatched attacks have no written marker. MIDI supplies timing, pitches and practice grades in Realtime and Wait.
+
+Choose **Save to Library** to remember the companion file reference and part with this MIDI. If the browser needs the file again, use **Reconnect Guitar Pro file…**. To undo the pairing, choose **Remove fingering score** and save again.
+
 ### Practice with a printed PDF
 
 **Scores → Open File** also accepts `.pdf` for realtime play-along with just a local recording.

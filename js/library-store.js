@@ -56,6 +56,12 @@ export async function validateBackup(data) {
     scoreIds.add(score.id);
     const bytes=decodeBytes(score.data);
     const saved={id:score.id,title:name(score.title),fileName:String(score.fileName),folderId:score.folderId || null,bytes,hash:await fingerprint(bytes)};
+    if(score.fingering){
+      const {fileName,part}=score.fingering;
+      if(!/\.midi?$/i.test(score.fileName) || typeof fileName!=='string' || !/\.(gp|gpx|gp[345])$/i.test(fileName) ||
+        !Number.isSafeInteger(part) || part<0)throw new Error('Invalid fingering score reference.');
+      saved.fingering={fileName,part};
+    }
     if(data.version===5 && /\.pdf$/i.test(score.fileName)) saved.pdfRecording=validatePdfRecording(score.pdfRecording);
     if(data.version>=4 && score.pdf){
       const {hash,fileName,boxes}=score.pdf;
@@ -189,7 +195,15 @@ export class LibraryStore {
             score.recordingHandle=attachments.handle || null;
             score.recordingProfileId=attachments.profileId || (keepProfile && score.recordingProfileId) || '';
           }
-          if(!duplicate || attachments.pdf || attachments.recording)stores.scores.put(score);
+          if(Object.hasOwn(attachments,'fingering')){
+            if(attachments.fingering){
+              score.fingering=attachments.fingering;
+              score.fingeringHandle=attachments.fingeringHandle || null;
+            }else{
+              delete score.fingering;delete score.fingeringHandle;
+            }
+          }
+          if(!duplicate || attachments.pdf || attachments.recording || Object.hasOwn(attachments,'fingering'))stores.scores.put(score);
           if(previous && previous!==score.pdf.hash)releasePdf(stores,previous);
           done({score,duplicate:Boolean(duplicate)});
         };
@@ -244,6 +258,7 @@ export class LibraryStore {
         const row=event.target.result;
         if(!row)return;
         const result={recording:row.recording,handle:row.recordingHandle,profileId:row.recordingProfileId};
+        if(row.fingering)Object.assign(result,{fingering:row.fingering,fingeringHandle:row.fingeringHandle});
         done(result);
         if(row.recording?.kind==='local' && !row.recordingHandle)
           recordingFiles.get(scoreId).onsuccess=e=>{result.file=e.target.result?.file;};
@@ -354,7 +369,7 @@ export class LibraryStore {
       pdfs.push({hash,data:encodeBytes(new Uint8Array(await blob.arrayBuffer()))});
     }
     return {format:LIBRARY_FORMAT,version:scores.some(s=>s.pdfRecording)?5:attachments?4:mediaProfiles.some(p=>p.timingPlan)?3:2,exportedAt:new Date().toISOString(),folders,mediaProfiles,...(attachments || scores.some(s=>s.pdfRecording)?{pdfs}:{}),
-      scores:scores.map(({bytes,recordingHandle,...score})=>({...score,data:encodeBytes(bytes)}))};
+      scores:scores.map(({bytes,recordingHandle,fingeringHandle,...score})=>({...score,data:encodeBytes(bytes)}))};
   }
   async merge(data) {
     // Validate every entry before starting the single atomic write transaction.
@@ -383,13 +398,15 @@ export class LibraryStore {
           const existing=byHash.get(score.hash);
           const addPdf=score.pdf && !existing?.pdf,addRecording=score.recording && !existing?.recording;
           const addPdfRecording=score.pdfRecording && !existing?.pdfRecording;
-          if(existing && !addPdf && !addRecording && !addPdfRecording){skipped++;continue;}
+          const addFingering=score.fingering && !existing?.fingering;
+          if(existing && !addPdf && !addRecording && !addPdfRecording && !addFingering){skipped++;continue;}
           const row=existing || {...score,id:id(),folderId:folderMap.get(score.folderId)||null,createdAt:Date.now()};
           if(addPdf){
             stores.pdfs.put({id:score.pdf.hash,blob:incoming.pdfs.get(score.pdf.hash)});
             row.pdf=score.pdf;
           }
           if(addPdfRecording)row.pdfRecording=score.pdfRecording;
+          if(addFingering)row.fingering=score.fingering;
           if(addRecording){row.recording=score.recording;row.recordingProfileId=profileIds.get(score.recordingProfileId)||'';}
           stores.scores.put(row);byHash.set(row.hash,row);
           if(existing)skipped++;else added++;

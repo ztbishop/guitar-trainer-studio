@@ -18,6 +18,7 @@ import { formatStringHint, midiToNoteName } from './note-utils.js';
 import { initFretboard, renderFretboard } from './fretboard-ui.js';
 import {initFretboardControls} from './fretboard-controls.js';
 import {initPracticeKeyboard,keyboardFeedback} from './practice-keyboard.js';
+import {initFingeringControls} from './fingering-controls.js';
 import {FretboardHeldNotes} from './fretboard-held-notes.js';
 import {fretboardBeats,fretboardStepTick,fretboardContext} from './fretboard-context.js';
 import {seekPausedTick} from './alphatab-host.js';
@@ -659,7 +660,9 @@ function renderPracticeFretboard(trainer) {
     renderKeyboard?.(keyboardFeedback(fretboardEvent,browsing?{}:states,held,trainer.liveWrongNotes??[]));
     return;
   }
-  renderFretboard(buildFretboardModel({track,noScore:!AppState.score,currentEvent:fretboardEvent,contextEvents:fretboardContext(beats,fretboardEvent,AppState.ui.fretboardView,{loop:AppState.practiceLoop.enabled}),labelMode:AppState.ui.fretboardLabels,showAlternatePositions:AppState.ui.showAlternatePositions,noteStates:!browsing && trainer.currentEvent?trainer.noteStates:{},
+  const contextEvents=fretboardContext(beats,fretboardEvent,AppState.ui.fretboardView,{loop:AppState.practiceLoop.enabled});
+  const instrument=fingeringControls?.projection(fretboardEvent,contextEvents) ?? {track,currentEvent:fretboardEvent,contextEvents};
+  renderFretboard(buildFretboardModel({...instrument,noScore:!AppState.score,labelMode:AppState.ui.fretboardLabels,showAlternatePositions:AppState.ui.showAlternatePositions,noteStates:!browsing && trainer.currentEvent?trainer.noteStates:{},
     activeNotes:fretboardHeldNotes.visible([...AppState.midi.activeNotes.values()],trainer).map(n=>{
       const projected=AppState.mode==='wait' && AppState.inputMode==='hex-6ch'?waitController.pitchState.interpret(n):n;
       return fretboardHeldNotes.isUngraded(n)?{...projected,fretboardUngraded:true}:projected;
@@ -668,12 +671,14 @@ function renderPracticeFretboard(trainer) {
 
 let trainerPaintFrame=null;
 let pdfCompanion;
+let fingeringControls;
 function requestTrainerPaint() {
   if(trainerPaintFrame!==null)return;
   trainerPaintFrame=requestAnimationFrame(()=>{trainerPaintFrame=null;renderTrainerUi();});
 }
 
 function renderTrainerUi() {
+  fingeringControls?.sync();
   audioControls?.syncAvailability();
   // Input, seeks and controls still paint immediately. Cancel an older queued
   // clock paint so it cannot repeat the same full-score visual projection.
@@ -896,6 +901,7 @@ async function bootstrap() {
   loadMidiDebugPreference();
   const toolbar=initToolbar();
   const libraryStore=new LibraryStore();
+  fingeringControls=initFingeringControls(AppState,renderTrainerUi);
   pdfCompanion=initPdfCompanion(AppState,toolbar.closeAllPopups,tick=>browsePracticeTick(tick,'pdf-seek'),null,
     (scoreHash,pdfHash,boxes,mapping)=>libraryStore.updatePdfBoxes(scoreHash,pdfHash,boxes,mapping),
     event=>AppState.mode==='wait'
@@ -908,15 +914,17 @@ async function bootstrap() {
     const loading=loadScoreFile(file);
     pendingLibraryRow=row;
     return loading;
-  },libraryStore,async()=>({pdf:pdfCompanion.attachment(),...await mediaControls?.libraryAttachment()}));
+  },libraryStore,async()=>({pdf:pdfCompanion.attachment(),...fingeringControls.attachment(),...await mediaControls?.libraryAttachment()}));
   async function restoreLibraryAttachments(){
     const row=pendingLibraryRow,score=AppState.currentScoreFile;
     if(!row || score?.hash!==row.hash || !AppState.playbackTimeline || !AppState.playerReady)return;
     pendingLibraryRow=null;
     const revision=pdfCompanion.revision,mediaRevision=mediaControls.recordingRevision;
+    const fingeringRevision=fingeringControls.revision;
     try{
       const saved=await libraryStore.attachments(row.id);
       if(!saved || score!==AppState.currentScoreFile)return;
+      if(fingeringRevision===fingeringControls.revision)void fingeringControls.restore(saved);
       if(saved.pdf && revision===pdfCompanion.revision){
         if(saved.pdf.blob)await pdfCompanion.open(new File([saved.pdf.blob],saved.pdf.fileName,{type:'application/pdf'}),saved.pdf.boxes,saved.pdf.mapping);
         else document.getElementById('library-status').textContent='The saved PDF is missing. Attach the original PDF again.';
@@ -997,7 +1005,7 @@ async function bootstrap() {
       },
       onScoreDisplayChanged: () => {displayControls.sync();pdfCompanion.sync();},
       onPlayerReady: () => {printControls.sync();audioControls?.sync();pitchControls?.sync({enabled:true,value:AppState.pitchOffsetSemitones});renderTrainerUi();void restoreLibraryAttachments();},
-      onScoreLoading: () => {pendingLibraryRow=null;pdfCompanion.reset();displayControls.sync();printControls.loading(true);lessonImport.scoreLoading();mediaControls?.scoreLoading();scoreLibrary?.sync();audioControls?.sync();pitchControls?.sync({enabled:false,value:AppState.pitchOffsetSemitones});},
+      onScoreLoading: () => {pendingLibraryRow=null;fingeringControls.reset();pdfCompanion.reset();displayControls.sync();printControls.loading(true);lessonImport.scoreLoading();mediaControls?.scoreLoading();scoreLibrary?.sync();audioControls?.sync();pitchControls?.sync({enabled:false,value:AppState.pitchOffsetSemitones});},
       onScoreLoadError: () => {printControls.loading(true);scoreLibrary?.sync();},
       onMetronomeTick: () => transportControls?.pulse(),
       onMetronomeError: () => renderTrainerUi(),
