@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Arirang TAB fingering coverage, 2026-12-09
+
+A staged rerun compared every MIDI attack with the prototype in `2e184aa`. Locating separate fret numbers inside grouped PDF text recovered 115 attacks. Longer distinctive phrases within one printed system recovered 32. Following a unique phrase into a repetitive line on the same page recovered 24. Using a doubled pitch to identify the surrounding passage recovered 24 neighboring attacks with exact pitch counts. The staged counts attribute each recovery once.
+
+The result was 1,676 of 1,695 attacks. All 1,481 previous fingerings were preserved. All 1,640 GPX matches agreed on the complete printed fingering, and the PDF supplied another 36. Each of the 19 blanks had one extra printed string doubling a MIDI pitch. For example, at MIDI measure 100 the PDF gives D3 on open string 4 and string 5 fret 5 while the MIDI contains one D3. Both printed digits are visible in the engraving.
+
+The Chopin comparison retained all 501 earlier positions and the same six differences from Guitar Pro. The Chrome checks covered Arirang measure 11, the repeat at MIDI measure 65, Wait with synthetic MIDI, Realtime, library reopening, and image-only fallback. The full Node suite passed 1,041 tests with nine skips. Hardware acceptance of the PDF source remains open.
+
 ## MIDI fretboard from attached TAB, 2026-12-09
 
 The optional source reads embedded digits in each six-line system with the existing local PDF renderer. It accepts Standard and Drop D tuning. A matching phrase stays within one system. The earlier Arirang experiment allowed phrases to cross systems and used a different staff detector.

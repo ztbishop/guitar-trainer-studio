@@ -113,6 +113,8 @@ Choose **Save to Library** to remember the companion file reference and part wit
 
 The prototype reads embedded fret numbers on six-line guitar TAB. It checks complete chords in sequence and leaves uncertain attacks blank. Image-only scans, capo arrangements and other tunings are outside this prototype. You can select **Attach Guitar Pro file…** for those scores or when you want greater coverage.
 
+If the TAB plays the same pitch on two strings and the MIDI has only one note at that pitch, the fretboard leaves that attack blank. The surrounding notes can still show their printed positions.
+
 ### Practice with a printed PDF
 
 **Scores → Open File** also accepts `.pdf` for realtime play-along with just a local recording.
