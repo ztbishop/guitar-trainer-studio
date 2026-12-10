@@ -439,8 +439,18 @@
 /* Give the desktop library the space previously occupied by the track summary. */
 #scores-panel > .panel-header { align-items: baseline; flex-wrap: wrap; }
 #scores-panel > .panel-header .current-score-heading { margin-left: auto; min-width: 0; max-width: 80%; }
-@media (min-width: 761px) {
- .library-folder-list, .library-score-list { max-height: min(55vh,620px); min-height: min(40vh,360px); }
+@media (min-width: 621px) {
+ .scores-menu-content > .scores-library-actions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); }
+}
+/* Let the lists yield space to the header and status messages. On very short
+   screens the whole menu can still scroll to reach the library controls. */
+@media (min-width: 761px) and (min-height: 550px) {
+ #scores-panel, .scores-menu-content, .library-pane { display: flex; flex-direction: column; }
+ .scores-menu-content { min-height: 0; }
+ #scores-panel > .panel-header, .scores-menu-content > :not(.library-browser),
+ .library-pane > :not(.library-folder-list, .library-score-list) { flex-shrink: 0; }
+ .library-browser { min-height: 0; grid-template-rows: minmax(0,1fr); }
+ .library-folder-list, .library-score-list { max-height: min(55vh,620px); min-height: 0; }
 }
 
 .library-backup-warning { margin: 8px 2px; }

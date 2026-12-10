@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Scores menu with a MIDI file, 2026-12-09
+
+The owner confirmed MIDI timing with Guitar Pro fretboard positions in practice and reported a second scrollbar in Scores. The fixed four-column action row wrapped Library tools when Fingering score appeared. The row now fits the visible actions, and the desktop lists shrink to the space below the controls. The Chrome library-height check loads and saves a MIDI file, scrolls to the last of 66 scores, and checks that the menu header stays in place at 1435 × 729, 1024 × 650 and 1920 × 1400.
+
 ## Opening a score by dropping a file, 2026-12-05
 
 The empty notation pane accepts one digital score. Chrome desktop automation sent filesystem drag events with local Guitar Pro, MusicXML and MIDI files. It checked unsupported types, PDF and recording guidance, multiple files, drops outside the pane, recovery after invalid MIDI, protection of an open score, replacement through Open File, and no automatic playback or library save. The empty-state link also remained visible at 390 px. Run `node tests/run-score-drop-browser.cjs` with Playwright and Chrome available. The Node suite passed 1,031 tests with nine skips. A physical File Explorer mouse drag remains a manual check.

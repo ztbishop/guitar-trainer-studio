@@ -1,5 +1,7 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Keep the MIDI fingering action on the desktop Scores toolbar and scroll long libraries within their lists. The owner confirmed dual-source practice works.
+
 - [x] Open one dropped Guitar Pro, MusicXML or MIDI file from the empty notation pane and keep the current session on rejected drops.
 
 - [x] Bring a clipped digital measure into view when Wait advances with Auto-scroll enabled. Verified in split view with synthetic MIDI.
