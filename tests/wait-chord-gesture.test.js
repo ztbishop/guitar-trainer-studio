@@ -159,6 +159,27 @@ test('a held string released before the deadline blocks credit, and a release af
   }
 });
 
+test('a changed Hex pitch replaces only its own string even when the previous release is missing',async()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+  let receive;
+  const input={id:'replacement',name:'Replacement test',addEventListener:(_,fn)=>receive=fn,removeEventListener(){}};
+  try {
+    Object.defineProperty(globalThis,'navigator',{configurable:true,value:{requestMIDIAccess:async()=>({inputs:new Map([[input.id,input]])})}});
+    for(const mode of ['hex-6ch','single-channel']){
+      const attacks=[];
+      await initMidiRouter({onMidiEvent:e=>{if(e.type==='note-on')attacks.push(e.midi);}});
+      setActiveMidiInput(input.id);
+      AppState.inputMode=mode;
+      Object.assign(AppState.midi,{hexChannelBase:6,hexChannelReverse:true,singleChannel:'any'});
+      for(const data of [[0x95,45,80],[0x94,52,80],[0x95,47,80],[0x95,45,80],[0x85,47,0],[0x95,45,80]]){
+        receive({data,timeStamp:performance.now()});
+      }
+      assert.deepEqual(attacks,mode==='hex-6ch'?[45,52,47,45]:[45,52,47]);
+      assert.deepEqual([...AppState.midi.activeNotes.keys()].sort(),['5:52','6:45']);
+    }
+  } finally {clearActiveMidiNotes(false);if(original)Object.defineProperty(globalThis,'navigator',original);else delete globalThis.navigator;}
+});
+
 test('raw MIDI boundary preserves every delivered message and keeps recording independent of routing',async()=>{
   const original=Object.getOwnPropertyDescriptor(globalThis,'navigator');
   let receive;const input={id:'audit',name:'Audit port',addEventListener:(_,fn)=>receive=fn,removeEventListener(){}};

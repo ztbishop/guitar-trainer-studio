@@ -9,7 +9,8 @@ import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 // Owns: startup wiring and module initialization order
 // Do NOT: let this grow into a giant logic file
 
-import { initAlphaTab, loadScoreFile, play, stop, applyPlaybackTrackState, acquireWaitTransport, holdWaitAtTick, pauseWaitTransport, releaseWaitTransport, finishWaitTransport, setPlaybackSpeed, setMetronomeVolume, applyPracticeLoop, startCountIn } from './alphatab-host.js';
+import { initAlphaTab, loadScoreFile as loadNativeScoreFile, play, stop, applyPlaybackTrackState, acquireWaitTransport, holdWaitAtTick, pauseWaitTransport, releaseWaitTransport, finishWaitTransport, setPlaybackSpeed, setMetronomeVolume, applyPracticeLoop, startCountIn } from './alphatab-host.js';
+import { initScoreDrop } from './score-drop.js';
 import {canTrainSpeed,finishSpeedTrainingPass} from './speed-trainer.js';
 import { AppState } from './app-state.js';
 import { WaitController } from './wait-controller.js';
@@ -279,6 +280,20 @@ function wireScoreStageUi() {
   return {sync(){displayControls.sync();trackVisibilityControls.sync();}};
 }
 
+// alphaTab accepts the bytes before its scoreLoaded event finishes opening them.
+let pendingOpen = null;
+async function loadScoreFile(file) {
+  const request = {};
+  pendingOpen = request;
+  let accepted = false;
+  try {
+    accepted = await loadNativeScoreFile(file);
+    return accepted;
+  } finally {
+    if (!accepted && pendingOpen === request) pendingOpen = null;
+  }
+}
+
 function wireFilePicker(closeMenu,libraryStore) {
   const fileInput = document.getElementById('score-file-input');
   if (!fileInput) return;
@@ -308,11 +323,7 @@ function wireFilePicker(closeMenu,libraryStore) {
   document.getElementById('open-pdf-recording').onclick=()=>openRecordingRoom(null);
   window.addEventListener('pdf-library-saved',()=>scoreLibrary.scoreLoaded());
 
-  fileInput.addEventListener('change', async (event) => {
-    const file = event.target?.files?.[0];
-    if (!file) return;
-    // Selecting the same file again must fire change and offer pairing again.
-    event.target.value='';
+  async function openFile(file) {
     try {
       if(/\.pdf$/i.test(file.name) || file.type==='application/pdf')await openRecordingRoom(file);
       else await loadScoreFile(file);
@@ -320,7 +331,14 @@ function wireFilePicker(closeMenu,libraryStore) {
       console.error('Could not load score file.', error);
       alert(error?.message || 'Could not load that score file. Check the browser console for details.');
     }
+  }
+  fileInput.addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    // Selecting the same file again must fire change and offer pairing again.
+    event.target.value = '';
+    if (file) void openFile(file);
   });
+  initScoreDrop(openFile, () => !AppState.score && !pendingOpen);
   return openRecordingRoom;
 }
 
@@ -962,6 +980,7 @@ async function bootstrap() {
   try {
     await initAlphaTab(document.getElementById('alphatab-container'), {
       onScoreLoaded: () => {
+        pendingOpen = null;
         printControls.loading(false);
         displayControls.sync();
         scoreLibrary?.scoreLoaded();audioControls?.sync();
@@ -1006,7 +1025,7 @@ async function bootstrap() {
       onScoreDisplayChanged: () => {displayControls.sync();pdfCompanion.sync();},
       onPlayerReady: () => {printControls.sync();audioControls?.sync();pitchControls?.sync({enabled:true,value:AppState.pitchOffsetSemitones});renderTrainerUi();void restoreLibraryAttachments();},
       onScoreLoading: () => {pendingLibraryRow=null;fingeringControls.reset();pdfCompanion.reset();displayControls.sync();printControls.loading(true);lessonImport.scoreLoading();mediaControls?.scoreLoading();scoreLibrary?.sync();audioControls?.sync();pitchControls?.sync({enabled:false,value:AppState.pitchOffsetSemitones});},
-      onScoreLoadError: () => {printControls.loading(true);scoreLibrary?.sync();},
+      onScoreLoadError: () => {pendingOpen=null;printControls.loading(true);scoreLibrary?.sync();},
       onMetronomeTick: () => transportControls?.pulse(),
       onMetronomeError: () => renderTrainerUi(),
       onCountInChanged: () => renderTrainerUi(),

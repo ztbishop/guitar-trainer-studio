@@ -1,5 +1,19 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Opening a score by dropping a file, 2026-12-05
+
+The empty notation pane accepts one digital score. Chrome desktop automation sent filesystem drag events with local Guitar Pro, MusicXML and MIDI files. It checked unsupported types, PDF and recording guidance, multiple files, drops outside the pane, recovery after invalid MIDI, protection of an open score, replacement through Open File, and no automatic playback or library save. The empty-state link also remained visible at 390 px. Run `node tests/run-score-drop-browser.cjs` with Playwright and Chrome available. The Node suite passed 1,031 tests with nine skips. A physical File Explorer mouse drag remains a manual check.
+
+## Empty score panel, 2026-12-05
+
+The startup message points to Scores and demos, explains standalone and companion PDFs with recording sync, and links piano players using MusicXML directly to Piano Trainer Studio. Checked the centered layout at 1280 × 720 with the fretboard visible and followed the link to the piano app. The Node regression suite passed.
+
+## Wait notation auto-scroll, 2026-12-01
+
+Wait advances with paused seeks. alphaTab places its cursor on these seeks and skips playback scrolling. The companion PDF follows the trainer independently, which explains how the two panes could show different rows. Wait now asks alphaTab to reveal a clipped measure after its cursor has been placed.
+
+Isolated Chrome 158 runs with a generated Guitar Pro score and synthetic MIDI reproduced the clipping with no PDF (measure 19) and in split view (measure 12). The fix showed the full measure in both layouts and honored disabled Auto-scroll in split view. The browser read the local app files through request interception because this environment blocks loopback connections. The Node suite passed 1,028 checks and skipped nine. One launcher HTTP check was blocked by that same connection restriction. The original video lesson and physical MIDI setup still need owner confirmation.
+
 ## Stable release v1.11 — 2026-12-01
 
 The owner requested release numbers in hundredths. The previous v1.1.0 corresponds to 1.10 under that convention. The new version string and annotated tag use 1.11 and v1.11. [Release notes](releases/v1.11.md)

@@ -182,7 +182,7 @@ function pauseAtRecordingTime(time=mediaHandler.currentTime) {
   AppState.media.clock={timeMs:time,at:performance.now(),playing:false};
 }
 let cursorRevealTick=null,cursorRevealGeneration=0;
-let cursorRevealFollowOnly=false;
+let cursorRevealReason='seek';
 let editingCountIn=null;
 let draftCursor=null,draftCursorBar=null;
 function clearDraftCursor(){
@@ -250,12 +250,22 @@ export function setMediaEditing(enabled) {
   hostCallbacks.onMediaChanged?.();
 }
 
-function revealScoreCursor(followOnly=false) {
+function revealScoreCursor(reason='seek') {
   const token=++cursorRevealGeneration;
   // Native cursor bounds update after the seek notification reaches the UI.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(token!==cursorRevealGeneration || !AppState.score || AppState.media.returning)return;
-    if(followOnly && !AppState.ui.autoScroll)return;
+    if(reason!=='seek' && !AppState.ui.autoScroll)return;
+    if(reason==='wait') {
+      const pane=document.getElementById('alphatab-wrapper');
+      if(!savedWaitTransport || !pane || pane.inert)return;
+      const bar=pane.querySelector('.at-cursor-bar')?.getBoundingClientRect();
+      if(!bar?.height)return;
+      const area=pane.getBoundingClientRect();
+      const left=area.left+pane.clientLeft,top=area.top+pane.clientTop;
+      if(bar.top>=top && bar.bottom<=top+pane.clientHeight &&
+         bar.left>=left && bar.right<=left+pane.clientWidth)return;
+    }
     if(AppState.ui.autoScroll){alphaTabApi.scrollToCursor();return;}
     // ScrollMode.Off has no native scroll handler. Reveal only inside the score
     // viewport, without toggling the preference or scrolling the whole page.
@@ -520,7 +530,7 @@ export function seekMediaTime(timeMs,{planTransition=false,nativeSeek=false,skip
   if(!resume && !nativeSeek)alphaTabApi.pause();
   const time=Math.max(0,Math.min(mediaHandler.backingTrackDuration,timeMs));
   AppState.media.clock={timeMs:time,at:performance.now(),playing:resume};
-  cursorRevealFollowOnly=false;cursorRevealTick=mediaTimingPlan?planCursor(time).tick:tickAtMediaTime(mediaPoints,AppState.playbackTimeline,time);
+  cursorRevealReason='seek';cursorRevealTick=mediaTimingPlan?planCursor(time).tick:tickAtMediaTime(mediaPoints,AppState.playbackTimeline,time);
   mediaPlanTransitionTick=planTransition?cursorRevealTick:null;
   const full=fullRecordingPractice(AppState);
   if(full)mediaScoreFinished=false;
@@ -1381,7 +1391,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     const currentTime = event?.currentTime ?? 0;
     AppState.timePositionMs = currentTime;
     AppState.tickPosition = event?.currentTick ?? 0;
-    if(cursorRevealTick!==null && Math.abs(AppState.tickPosition-cursorRevealTick)<=3){cursorRevealTick=null;revealScoreCursor(cursorRevealFollowOnly);}
+    if(cursorRevealTick!==null && Math.abs(AppState.tickPosition-cursorRevealTick)<=3){cursorRevealTick=null;revealScoreCursor(cursorRevealReason);}
     AppState.playbackSpeed = alphaTabApi.playbackSpeed || 1;
     setPlaybackPosition(currentTime);
     if(explicitSeekAck)explicitPlanSeek.acknowledged=true;
@@ -1798,7 +1808,7 @@ export function applyPracticeLoop(range,{retainMediaPosition=false}={}) {
   alphaTabApi.playbackRange=range;
   cursorRevealTick=null;cursorRevealGeneration++;
   if(range) {
-    if(!AppState.media.returning){cursorRevealFollowOnly=false;cursorRevealTick=range.startTick;}
+    if(!AppState.media.returning){cursorRevealReason='seek';cursorRevealTick=range.startTick;}
     alphaTabApi.tickPosition=range.startTick;
     // Explicit range choices reveal the paused destination, too. Repeat the
     // reveal on the seek acknowledgement because native cursor layout is async.
@@ -1844,11 +1854,11 @@ export function stop() {
   cancelCountIn();
   // Stop is asynchronous with the native worker. Reveal again when its reset
   // position arrives, after native cursor layout, without starting playback.
-  cursorRevealGeneration++;cursorRevealFollowOnly=true;
+  cursorRevealGeneration++;cursorRevealReason='reset';
   cursorRevealTick=AppState.ui.autoScroll?(alphaTabApi.playbackRange?.startTick ?? 0):null;
   AppState.isPlaying = false;
   alphaTabApi.stop();
-  if(AppState.ui.autoScroll)revealScoreCursor(true);
+  if(AppState.ui.autoScroll)revealScoreCursor('reset');
   AppState.isPlaying = false;
   updatePlayPauseLabel();
   return true;
@@ -1879,7 +1889,13 @@ export function holdWaitAtTick(tick) {
   if(AppState.media.preview){mediaHandler?.pause();mediaHandler.masterVolume=0;}
   alphaTabApi.pause();
   alphaTabApi.playbackRange=null;
+  // Paused seeks place the native cursor but skip playback scrolling.
+  const samePosition=AppState.tickPosition===tick;
+  cursorRevealGeneration++;
+  cursorRevealReason='wait';
+  cursorRevealTick=AppState.ui.autoScroll ? tick : null;
   alphaTabApi.tickPosition=tick;
+  if(samePosition && AppState.ui.autoScroll)revealScoreCursor('wait');
 }
 export function playWaitSegment(startTick,endTick) {
   if(!alphaTabApi || !(endTick>startTick))return;

@@ -146,6 +146,14 @@ function setActiveInput(input,restore=null) {
           captureMidiOutcome(capture,{type:'ignored-held-duplicate',eventId:null,midi:normalized.midi});
           return;
         }
+        // Each Hex channel represents one string. A new pitch ends the
+        // previous pitch on that string even if its Note Off never arrived.
+        if (normalized.inputMode === 'hex-6ch') {
+          const previous = AppState.midi.activeNotesByChannel.get(normalized.channel);
+          if (previous) {
+            for (const midi of previous) removeActiveNote({channel:normalized.channel,midi});
+          }
+        }
         addActiveNote(normalized);
       }
 
