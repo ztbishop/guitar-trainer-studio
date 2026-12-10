@@ -1,5 +1,16 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## MIDI fretboard from attached TAB, 2026-12-09
+
+The optional source reads embedded digits in each six-line system with the existing local PDF renderer. It accepts Standard and Drop D tuning. A matching phrase stays within one system. The earlier Arirang experiment allowed phrases to cross systems and used a different staff detector.
+
+Chrome tested the attached-PDF menu with the original MIDI timing, saved and reopened each pairing, validated its backup, and switched back to Guitar Pro. Arirang in Drop D supplied 1,481 of 1,695 complete attacks. Guitar Pro supplied 1,640. All 1,480 shared attacks agreed on every string and fret. The opening chord displayed open string 6 and fret 2 on string 3, and Realtime playback advanced with targets visible.
+
+Chopin’s *Nocturne Op. 9, No. 2* for solo guitar supplied 501 of 586 attacks from the standard-tuned TAB. Guitar Pro supplied 451. Of 440 shared attacks, 434 agreed. For example, at MIDI tick 5760 the PDF prints an open second string over fret 6 on string 4. Guitar Pro gives the same upper pitch at fret 4 on string 3. These counts compare editions and do not establish accuracy for all six differences.
+
+An image-only copy of Arirang’s opening page and a handwritten guitar TAB scan both produced the scan fallback and kept the active Guitar Pro source. Run `node tests/run-pdf-tab-fingering-browser.cjs MIDI TAB-PDF GUITAR-PRO TUNING SCAN-PDF` with local files. The owner’s earlier physical acceptance covers the Guitar Pro companion. Physical practice with the new PDF source is pending.
+
+The browser check also verified Arirang’s four-note attack in MIDI measure 11, the open sixth string on the repeat in MIDI measure 65, and Wait progression on the opening chord with synthetic MIDI input. The Node suite passed 1,037 tests with nine skips.
 ## Scores menu with a MIDI file, 2026-12-09
 
 The owner confirmed MIDI timing with Guitar Pro fretboard positions in practice and reported a second scrollbar in Scores. The fixed four-column action row wrapped Library tools when Fingering score appeared. The row now fits the visible actions, and the desktop lists shrink to the space below the controls. The Chrome library-height check loads and saves a MIDI file, scrolls to the last of 66 scores, and checks that the menu header stays in place at 1435 × 729, 1024 × 650 and 1920 × 1400.

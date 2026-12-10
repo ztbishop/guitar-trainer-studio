@@ -44,7 +44,7 @@ export function expectedPdfNotes(event, states, waiting) {
 }
 
 const assets = new URL('../assets/vendor/pdfjs/', import.meta.url);
-export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibraryBoxes=null, liveBeatColor=()=>null) {
+export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibraryBoxes=null, liveBeatColor=()=>null,onDocumentChange=null) {
   const byId = id => document.getElementById('pdf-' + id);
   mountPdfEditor(byId('view'), !recording);
   const view = byId('view'), sheet = byId('sheet'), scroll = byId('scroll'), overlay = byId('boxes');
@@ -549,6 +549,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     reader.clear();
     documentTask?.destroy(); documentTask = null;
     pdf = null; key = null; boxes = {}; mode = 'pdf'; current = null;loopRange=null;loopMeasures=null;
+    onDocumentChange?.(null);
     file.value = '';
     setEditing(false); updateAttachStatus(''); sync(null);
   }
@@ -620,6 +621,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       if(forget)forget.disabled=!visitMapping && !Object.keys(boxes).length;
       mode = 'pdf'; updateAttachStatus(''); closeMenu();
       setEditing(!Object.keys(boxes).length); sync();
+      onDocumentChange?.({document:loaded,hash,fileName:selected.name});
       if(recording && Object.keys(boxes).length)message(Object.keys(boxes).length+' measure boxes across '+loaded.numPages+' pages. Choose Mark measures to review them.');
       if(missedPages.length)message('Check pages '+missedPages.join(', ')+'. No boxes found there. Use Mark measures to check numbering and draw any missing boxes.');
     } catch (error) {

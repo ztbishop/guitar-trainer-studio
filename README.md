@@ -105,6 +105,14 @@ Open the MIDI, then choose **Scores → Fingering score → Attach Guitar Pro fi
 
 Choose **Save to Library** to remember the companion file reference and part with this MIDI. If the browser needs the file again, use **Reconnect Guitar Pro file…**. To undo the pairing, choose **Remove fingering score** and save again.
 
+### Use an attached TAB PDF for MIDI fretboard positions (prototype)
+
+1. Open the MIDI and select the guitar part in **Practice**. Choose **Scores → PDF → Attach PDF…** and open the matching digital TAB. You can skip marking measure boxes for this feature.
+2. Open **Scores → Fingering score**, select the printed **TAB PDF tuning** (Standard or Drop D), and click **Use attached TAB PDF**. Check the count of matched MIDI attacks.
+3. Practice in **Fretboard** view. Each matched chord shows the printed strings and frets. MIDI supplies the timing and grades. **Save to Library** remembers the choice and tuning with the attached PDF.
+
+The prototype reads embedded fret numbers on six-line guitar TAB. It checks complete chords in sequence and leaves uncertain attacks blank. Image-only scans, capo arrangements and other tunings are outside this prototype. You can select **Attach Guitar Pro file…** for those scores or when you want greater coverage.
+
 ### Practice with a printed PDF
 
 **Scores → Open File** also accepts `.pdf` for realtime play-along with just a local recording.
@@ -126,7 +134,7 @@ Choose **Save to Library** to reopen the PDF and timing from Scores. When your b
 
 You can also reopen the same two files to restore the taps and any reviewed passage timing. The browser saves box positions and timing. PDF practice and the optional audio comparison run in the hosted app using your local files. For Wait mode and pitch grading, use the playable-score workflow below.
 
-Use a PDF with a MIDI when the print is your reference for reading the music. A Guitar Pro or MusicXML companion also works when you prefer the publisher's layout. Written fingerings for the virtual fretboard come from the companion. TAB printed on a PDF is visible to you but supplies no string data to the trainer.
+Use a PDF with a MIDI when the print is your reference for reading the music. If it contains digital guitar TAB, you can also select it under **Fingering score** for fretboard positions. Guitar Pro and MusicXML scores can have a companion PDF for reading the publisher’s layout.
 
 1. Open the playable score, then choose **Scores → PDF → Attach PDF…**. For a lesson with a downloadable PDF, select the saved PDF from your device.
 2. Choose **Find boxes in score** to preview the whole PDF. Scroll or jump to any page. If a box needs work, choose **Correct this page**, make your edits, then choose **Review whole score**. Later pages renumber automatically unless you set their **First measure** explicitly. **Use score boxes** saves all pages in one click. **Cancel** discards the draft. Existing markings are kept unless you edit them. **Find on this page** can replace the markings on one page.

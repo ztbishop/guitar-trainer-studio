@@ -165,7 +165,7 @@ export async function readPdfRaster(pdfPage, analyze, area=null) {
     const rgba=context.getImageData(0,0,canvas.width,canvas.height).data;
     const gray=new Uint8Array(canvas.width*canvas.height);
     for(let i=0;i<gray.length;i++) gray[i]=(rgba[i*4]+2*rgba[i*4+1]+rgba[i*4+2])/4;
-    return analyze(gray,canvas.width,canvas.height,{left,top,pageWidth,pageHeight});
+    return analyze(gray,canvas.width,canvas.height,{left,top,pageWidth,pageHeight,viewport});
   } finally {canvas.width=canvas.height=1;}
 }
 

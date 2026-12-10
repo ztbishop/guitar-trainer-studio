@@ -1,5 +1,8 @@
 # Guitar Trainer Studio status and to-do
 
+- [x] Prototype MIDI fretboard positions from attached digital guitar TAB. Test Arirang, a second digital edition, and image-only TAB.
+- [ ] Try the TAB PDF source during physical guitar practice, including a passage with unmatched attacks.
+
 - [x] Keep the MIDI fingering action on the desktop Scores toolbar and scroll long libraries within their lists. The owner confirmed dual-source practice works.
 
 - [x] Open one dropped Guitar Pro, MusicXML or MIDI file from the empty notation pane and keep the current session on rejected drops.

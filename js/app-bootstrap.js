@@ -924,7 +924,7 @@ async function bootstrap() {
     (scoreHash,pdfHash,boxes,mapping)=>libraryStore.updatePdfBoxes(scoreHash,pdfHash,boxes,mapping),
     event=>AppState.mode==='wait'
       ? waitController.session.heldFeedbackColor(waitController.session.records[waitController.index])
-      : realtimeHeldFeedback(event.id));
+      : realtimeHeldFeedback(event.id),fingeringControls.setPdf);
   let pendingLibraryRow=null;
   const openRecordingRoom=wireFilePicker(toolbar.closeAllPopups,libraryStore);
   scoreLibrary=initScoreLibrary((file,row)=>{

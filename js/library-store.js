@@ -58,9 +58,16 @@ export async function validateBackup(data) {
     const saved={id:score.id,title:name(score.title),fileName:String(score.fileName),folderId:score.folderId || null,bytes,hash:await fingerprint(bytes)};
     if(score.fingering){
       const {fileName,part}=score.fingering;
-      if(!/\.midi?$/i.test(score.fileName) || typeof fileName!=='string' || !/\.(gp|gpx|gp[345])$/i.test(fileName) ||
-        !Number.isSafeInteger(part) || part<0)throw new Error('Invalid fingering score reference.');
-      saved.fingering={fileName,part};
+      if(!/\.midi?$/i.test(score.fileName))throw new Error('Invalid fingering score reference.');
+      if(score.fingering.kind==='pdf'){
+        const {hash,tuning}=score.fingering;
+        if(!score.pdf || hash!==score.pdf.hash || !['standard','drop-d'].includes(tuning))throw new Error('Invalid fingering PDF reference.');
+        saved.fingering={kind:'pdf',hash,tuning};
+      }else{
+        if(typeof fileName!=='string' || !/\.(gp|gpx|gp[345])$/i.test(fileName) ||
+          !Number.isSafeInteger(part) || part<0)throw new Error('Invalid fingering score reference.');
+        saved.fingering={fileName,part};
+      }
     }
     if(data.version===5 && /\.pdf$/i.test(score.fileName)) saved.pdfRecording=validatePdfRecording(score.pdfRecording);
     if(data.version>=4 && score.pdf){
@@ -185,6 +192,9 @@ export class LibraryStore {
             stores.pdfs.put({id:hash,blob:file});
             score.pdf={hash,fileName:file.name,boxes};
             if(mapping)score.pdf.mapping=mapping;
+            if(score.fingering?.kind==='pdf' && score.fingering.hash!==hash){
+              delete score.fingering;delete score.fingeringHandle;
+            }
           }
           if(attachments.recording){
             for(const p of profiles)stores.mediaProfiles.put(p);
@@ -398,7 +408,8 @@ export class LibraryStore {
           const existing=byHash.get(score.hash);
           const addPdf=score.pdf && !existing?.pdf,addRecording=score.recording && !existing?.recording;
           const addPdfRecording=score.pdfRecording && !existing?.pdfRecording;
-          const addFingering=score.fingering && !existing?.fingering;
+          const addFingering=score.fingering && !existing?.fingering &&
+            (score.fingering.kind!=='pdf' || addPdf || existing?.pdf?.hash===score.fingering.hash);
           if(existing && !addPdf && !addRecording && !addPdfRecording && !addFingering){skipped++;continue;}
           const row=existing || {...score,id:id(),folderId:folderMap.get(score.folderId)||null,createdAt:Date.now()};
           if(addPdf){

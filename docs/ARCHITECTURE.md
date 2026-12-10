@@ -62,6 +62,8 @@ Auto-sync can apply ready timing while Media Sync remains open. The editor retai
 
 ## Optional fingering score for MIDI
 
+The attached-PDF option uses the existing PDF.js document and the six-line staff detector. On request, `js/pdf-tab-fingering.js` reads the embedded fret numbers in each system. The controls retain those columns for the open document, and recompute matches when the MIDI practice part or selected tuning changes. Eight consecutive complete attacks with at least three distinct pitch combinations establish a match. Conflicting string assignments for an attack leave it blank. The library stores the selected PDF fingerprint and tuning alongside the existing attachment. Reopening derives positions again.
+
 The host reads the secondary Guitar Pro score with a separate MIDI generator and playback lookup. Fingering controls match full, repeat-expanded practice events by ordered chords, then match sufficiently distinctive runs across displaced barlines. The cached projection uses primary note IDs and the guitar part’s tuning and capo for fretboard display. Loops and browsing reuse the same full-score match. The MIDI player, grading and keyboard use the primary events. Library rows retain the companion filename, part and available file handle. Backup carries the filename and part for reconnection.
 
 ## PDF practice and MIDI file import

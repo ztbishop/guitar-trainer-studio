@@ -1,6 +1,7 @@
 import {readFingeringScore} from './alphatab-host.js';
 import {getPracticeEvents} from './score-playback.js';
 import {matchFingeringScore,projectFingeringEvent} from './fingering-score.js';
+import {matchPdfTab,pdfTabTunings,readPdfTab} from './pdf-tab-fingering.js';
 
 const guitarFile = /\.(gp|gpx|gp[345])$/i;
 
@@ -10,28 +11,77 @@ export function initFingeringControls(state, repaint) {
   const label=el('part-label'), status=el('status'), remove=el('remove');
   let source=null, handle=null, parsed=null, match=null, track=null, edited=false, revision=0;
   let lastTimeline, lastPart, lastFile;
+  const usePdf=el('use-pdf'), tuning=el('tuning');
+  let attachedPdf=null, systems=null, reading=false;
 
-  function update() {
+  function update(pdfMatch=null) {
     lastTimeline=state.playbackTimeline; lastPart=state.practiceTrackId; lastFile=state.currentScoreFile;
     button.hidden=!/\.midi?$/i.test(lastFile?.fileName || '');
-    attach.textContent=parsed?'Replace Guitar Pro file…':source?'Reconnect Guitar Pro file…':'Attach Guitar Pro file…';
+    const pdfSelected=source?.kind==='pdf';
+    attach.textContent=parsed?'Replace Guitar Pro file…':source && !pdfSelected?'Reconnect Guitar Pro file…':'Attach Guitar Pro file…';
+    usePdf.disabled=!attachedPdf || reading;
+    el('tuning-label').hidden=!attachedPdf;
     label.hidden=!parsed || parsed.tracks.length<2;
     remove.hidden=!source;
     match=null;
     track=parsed?.tracks.find(t=>t.index===source?.part);
-    if (track && lastTimeline && lastPart!=null) {
+    if (pdfSelected && attachedPdf?.hash===source.hash && systems && lastTimeline && lastPart!=null) {
+      const strings=pdfTabTunings[source.tuning];
+      track={name:'TAB PDF',staves:[{tuning:strings,capo:0,transpositionPitch:0}]};
+      match=pdfMatch??matchPdfTab(getPracticeEvents(lastTimeline,lastPart),systems,strings);
+    } else if (track && lastTimeline && lastPart!=null) {
       match=matchFingeringScore(getPracticeEvents(lastTimeline,lastPart),getPracticeEvents(parsed.timeline,track.index),track);
     }
-    status.textContent=match ? source.fileName+' · Written positions for '+match.matched+' of '+match.total+' MIDI attacks.'
+    status.textContent=match ? (pdfSelected?attachedPdf.fileName:source.fileName)+' · Written positions for '+match.matched+' of '+match.total+' MIDI attacks.'
+      : pdfSelected ? 'Attach the saved TAB PDF to restore its positions.'
       : source ? source.fileName+' · Select the file to restore its fretboard positions.'
-      : 'Use a Guitar Pro part for the fretboard while practicing this MIDI.';
+      : attachedPdf ? 'Choose the tuning printed in the TAB, then select Use attached TAB PDF.'
+      : 'Choose a Guitar Pro part or attach a digital TAB PDF through Scores → PDF.';
   }
   function sync() {
     if (lastTimeline!==state.playbackTimeline || lastPart!==state.practiceTrackId || lastFile!==state.currentScoreFile) update();
   }
   function reset() {
-    revision++; parsed=null; source=null; handle=null; edited=false; input.value='';
+    revision++; parsed=null; source=null; handle=null; edited=false; reading=false; input.value='';
+    tuning.value='standard';
     part.replaceChildren(); update();
+  }
+  async function selectPdf() {
+    if (!attachedPdf) return;
+    const token=++revision, current=()=>token===revision;
+    reading=true; usePdf.disabled=true;
+    try {
+      const found=systems??await readPdfTab(attachedPdf.document,current,(page,total)=>{
+        status.textContent='Reading TAB page '+page+' of '+total+'…';
+      });
+      if (!current()) return;
+      systems=found;
+      if (!systems?.some(system=>system.some(Boolean))) {
+        status.textContent='No readable fret numbers found on six-line TAB. '+(parsed?'Your Guitar Pro part is still active.':'For a scan, use a Guitar Pro part.');
+        return;
+      }
+      const nextMatch=matchPdfTab(getPracticeEvents(state.playbackTimeline,state.practiceTrackId),systems,pdfTabTunings[tuning.value]);
+      if (parsed && !nextMatch.matched) {
+        status.textContent='No matching MIDI attacks. Check the TAB tuning and MIDI part. Your Guitar Pro part is still active.';
+        return;
+      }
+      source={kind:'pdf',hash:attachedPdf.hash,tuning:tuning.value};
+      parsed=null; handle=null; edited=true;
+      update(nextMatch); repaint();
+      if (match && !match.matched) status.textContent+=' Check the tuning and MIDI part, or choose Guitar Pro.';
+    } catch(error) {
+      if (current()) status.textContent='Could not read the attached TAB PDF. '+error.message;
+    } finally {
+      if (current()) {reading=false; usePdf.disabled=!attachedPdf;}
+    }
+  }
+  function setPdf(next) {
+    if (next?.document===attachedPdf?.document) return;
+    if (reading) revision++;
+    reading=false; attachedPdf=next; systems=null;
+    if (source?.kind==='pdf' && next && source.hash!==next.hash) {source=null;edited=true;}
+    update(); repaint();
+    if (next && source?.kind==='pdf') void selectPdf();
   }
   async function read(file,newHandle,token,preferred) {
     if (!guitarFile.test(file.name)) throw Error('Choose a Guitar Pro score.');
@@ -46,6 +96,7 @@ export function initFingeringControls(state, repaint) {
   }
   async function pick(file=null) {
     const token=++revision;
+    reading=false;usePdf.disabled=!attachedPdf;
     let selectedHandle=null;
     try {
       if (!file && !parsed && handle) {
@@ -75,15 +126,22 @@ export function initFingeringControls(state, repaint) {
     } catch(error) { if (token===revision) status.textContent='Could not attach the fingering score. '+error.message; }
   }
   attach.onclick=()=>pick();
+  usePdf.onclick=event=>{event.stopPropagation();void selectPdf();};
+  tuning.onchange=()=>{if(source?.kind==='pdf' && !reading)void selectPdf();};
   input.onchange=()=>{const file=input.files[0];input.value='';if(file)void pick(file);};
   remove.onclick=()=>{reset();edited=true;repaint();};
   part.onchange=()=>{if(parsed){source={...source,part:Number(part.value)};edited=true;update();repaint();}};
-  return {sync,reset,get revision(){return revision;},
+  return {sync,reset,setPdf,get revision(){return revision;},
     attachment:()=>source || edited ? {fingering:source,fingeringHandle:handle} : {},
     async restore(saved) {
       if (!saved.fingering) return;
       const token=++revision;
       source=saved.fingering;handle=saved.fingeringHandle || null;update();
+      if (source.kind==='pdf') {
+        tuning.value=source.tuning;
+        if (attachedPdf?.hash===source.hash) await selectPdf();
+        return;
+      }
       try {
         if (handle && await handle.queryPermission({mode:'read'})==='granted' && token===revision) {
           const file=await handle.getFile();
