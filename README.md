@@ -99,6 +99,18 @@ For other hardware/software paths, see the [MIDI input comparison appendix](#app
 
 **Scores → Open File** accepts Guitar Pro (`.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`), MusicXML (`.xml`, `.musicxml`, `.mxl`) and Standard MIDI Files (`.mid`, `.midi`). MIDI opens through a bundled MIDI-to-MusicXML converter. Select the part to grade in **Practice**. MIDI supplies pitches and rhythm. For written string and fret positions, use a companion with tablature.
 
+### If you only have a PDF
+
+For **Wait mode or pitch grading**, use a digital score that tells the trainer which notes to expect and when. First check whether the publisher offers the same arrangement as Guitar Pro, MusicXML or MIDI. If the PDF is your only copy, choose a converter that reads the kind of notation on the page.
+
+- For **guitar TAB with standard notation above it**, try TabOtter first. It reads strings and frets from the TAB and rhythm from the notation staff. Review any measures it flags for fitted rhythm, then download the Guitar Pro (`.gp5`) file. [TabOtter PDF to Guitar Pro](https://tabotter.com/pdf-to-guitar-pro/)
+- For **standard notation exported from notation software**, try Pianomi for a MusicXML export. It is designed for piano scores. If you use it for guitar, check the sounding octave against a known note. [Pianomi PDF to MusicXML](https://pianomi.app/tools/pdf-to-musicxml/)
+- For **scanned standard notation**, Audiveris can recognize the page locally. Review and correct the result in its editor, then export MusicXML. [Audiveris](https://github.com/Audiveris/audiveris)
+
+Open the GP5 or MusicXML directly with **Scores → Open File**. A separate MIDI file is optional. Compare playback with the print, especially where a bass note sustains under faster notes or a repeat changes the playing order. To read the original page during practice, choose **Scores → PDF → Attach PDF…**.
+
+For **ungraded play-along with a recording**, open the PDF directly and sync its measures to your audio or video. [Practice with a printed PDF](#practice-with-a-printed-pdf)
+
 ### Use Guitar Pro fingering with MIDI
 
 Open the MIDI, then choose **Scores → Fingering score → Attach Guitar Pro file…**. Select the Guitar Pro arrangement and, for a file with multiple eligible parts, choose **Guitar part**. The status shows how many MIDI attacks have matching positions. In **Fretboard** view, blue targets and previews use those written strings and frets. Unmatched attacks have no written marker. MIDI supplies timing, pitches and practice grades in Realtime and Wait.
@@ -202,7 +214,7 @@ You can use your own scores or download compatible files from music publishers a
 - [Michel Lelong's Music House](https://www.michel-lelong-music-house.com/en/free-tablatures/) offers guitar material in Guitar Pro and PDF formats. Choose the Guitar Pro file for this app.
 - If you already write or edit music, export **MusicXML** from your notation program, preferably retaining guitar tablature and tuning information.
 
-Check the actual download format before buying or downloading. An online player or PDF is not enough; save a supported file to your computer, then use Scores → Open File. Accounts, prices and download availability are set by the source. Follow each publisher's usage terms. These links are suggestions for finding files, not a promise that every arrangement has been tested with this app.
+Check the available download formats before buying. For graded practice, look for Guitar Pro, MusicXML or MIDI. Accounts, prices and download availability are set by the source. Follow each publisher's usage terms. If the download is a PDF, see [If you only have a PDF](#if-you-only-have-a-pdf).
 
 Scores with clear guitar tracks and written tab are especially useful for the virtual fretboard. Check the arrangement's tuning, capo and difficulty against your guitar before practicing. You do not need Guitar Pro installed just to open a supported file here.
 
