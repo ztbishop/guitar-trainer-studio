@@ -7,6 +7,12 @@ export function highlightReview(dialog) {
   const get = name => dialog.querySelector('[data-field="'+name+'"]');
   const bar = get('bar'), attack = get('attack'), picture = get('picture'), markers = get('markers');
   const status = get('status'), next = get('missing');
+  const warning = get('warning');
+  function warn(text) {
+    warning.textContent = text;
+    warning.hidden = false;
+    if (dialog.scrollHeight>dialog.clientHeight) warning.scrollIntoView({block:'nearest'});
+  }
   const autoSuggest = get('auto-suggest');
   const previousBar = get('previous-bar'), nextBar = get('next-bar');
   const referenceStaff = get('reference-staff');
@@ -14,6 +20,7 @@ export function highlightReview(dialog) {
   let preview = null, displayedNotes = null;
   function stopRender() { renderId++; task?.cancel(); task = null; }
   function update(selected = Math.max(0,attack.selectedIndex)) {
+    warning.hidden = true;
     const row = draft.rows[bar.selectedIndex];
     const points = row.points;
     attack.replaceChildren(...points.map((p,i)=>new Option([i+1,row.labels.get(p.t),p.x===null?'missing':''].filter(Boolean).join(' · '),i)));
@@ -35,9 +42,9 @@ export function highlightReview(dialog) {
     nextBar.disabled = bar.selectedIndex===draft.rows.length-1;
     const missingHere = points.filter(p=>p.x===null).length;
     const missing = draft.missing;
-    const notice = row.needsReview ? 'Check this measure against the print. The export and score differ. ' : '';
+    const notice = row.needsReview ? 'Check this measure. ' : '';
     status.textContent = notice + (missing
-      ? missing+' missing '+(missing===1?'position':'positions')+' across this review ('+missingHere+' in this measure). You can save now. The vertical cursor skips unplaced notes. The horizontal guide appears in boxed measures when “Measure box and beat line” is on.'
+      ? missing+' missing '+(missing===1?'position':'positions')+' across this review ('+missingHere+' here). You can save now. The cursor skips gaps.'
       : 'Every attack has a position. Check the marks before saving.');
     next.disabled = !missing;
     const options = suggestedPositions(points, attack.selectedIndex);
@@ -53,7 +60,7 @@ export function highlightReview(dialog) {
       markers.append(tick);
       status.textContent = notice+'Suggestion '+(preview+1)+' of '+options.length+' · '+missing+' missing ('+missingHere+' in this measure). Click the printed note or choose Use suggestion.';
     } else if (points[attack.selectedIndex]?.x === null && !options.length) {
-      status.textContent += ' No matching printed position is available here. Click the note or leave it open.';
+      status.textContent += ' Click to place this note or leave it open.';
     }
     get('slider').value = preview === null ? (points[attack.selectedIndex]?.x ?? 0.5) : options[preview];
   }
@@ -65,20 +72,37 @@ export function highlightReview(dialog) {
       const pg = await draft.pdf.getPage(box.page);
       if (id!==renderId) return;
       const base = pg.getViewport({scale:1});
-      const scale = Math.min(1400/(box.w*base.width),700/(box.h*base.height));
+      // Single-staff boxes can cut through high notes and low guitar bass lines.
+      // Add vertical context only to the preview. Clicks still span exactly the bar.
+      const extra = Math.max(0, Math.min(box.h * 1.15, .14 * base.width/base.height - box.h));
+      const top = Math.max(0, box.y - .44 * extra);
+      const height = Math.min(1, box.y + box.h + .56 * extra) - top;
+      const scale = Math.min(1400/(box.w*base.width),700/(height*base.height));
       const vp = pg.getViewport({scale});
       const canvas = picture.querySelector('canvas');
       canvas.width = Math.max(1,Math.round(vp.width*box.w));
-      canvas.height = Math.max(1,Math.round(vp.height*box.h));
+      canvas.height = Math.max(1,Math.round(vp.height*height));
       picture.style.setProperty('--crop-ratio',canvas.width/canvas.height);
-      task = pg.render({canvas,viewport:vp,transform:[1,0,0,1,-vp.width*box.x,-vp.height*box.y]});
+      task = pg.render({canvas,viewport:vp,transform:[1,0,0,1,-vp.width*box.x,-vp.height*top]});
       await task.promise;
       if (id===renderId) picture.disabled=false;
     } catch (error) { if (id===renderId) status.textContent='Could not display this measure. '+error.message; }
   }
   function place(x, advanceIfMissing = false) {
+    const {points,number} = draft.rows[bar.selectedIndex];
+    const index = attack.selectedIndex, point = points[index];
+    if (x!==null) {
+      const left = points.findLastIndex((p,i)=>i<index && p.x!==null);
+      const right = points.findIndex((p,i)=>i>index && p.x!==null);
+      const conflict = left>=0 && x<=points[left].x ? 'after attack '+(left+1)
+        : right>=0 && x>=points[right].x ? 'before attack '+(right+1) : null;
+      if (conflict) {
+        get('slider').value = preview===null ? (point.x ?? .5) : suggestedPositions(points,index)[preview];
+        warn('Measure '+number+' · Place attack '+(index+1)+' '+conflict+'. Position unchanged. You can still save.');
+        return;
+      }
+    }
     preview = null;
-    const point = draft.rows[bar.selectedIndex].points[attack.selectedIndex];
     const filledGap = point.x===null && x!==null;
     if (x===null && point.x!==null) draft.missing++;
     if (filledGap) draft.missing--;
@@ -141,13 +165,12 @@ export function highlightReview(dialog) {
   get('cancel').onclick = () => dialog.close();
   get('enabled').onchange = e => { for (const row of draft.rows) row.enabled=e.target.checked; };
   get('save').onclick = () => {
-    for (const [i,row] of draft.rows.entries()) {
-      const xs = row.points.map(p=>p.x).filter(x=>x!==null);
-      if (xs.some((x,j)=>j && x<=xs[j-1])) {
-        bar.selectedIndex=i; bar.onchange(); status.textContent='Place the attacks from left to right, or clear an uncertain position.'; return;
-      }
+    try {
+      draft.save(draft.rows);
+      dialog.close();
+    } catch (error) {
+      warn('Could not save highlights. '+error.message);
     }
-    draft.save(draft.rows); dialog.close();
   };
   dialog.onclose = () => { stopRender(); draft=null; };
   return (rows,pdf,label,save,startMeasure) => {
@@ -160,6 +183,8 @@ export function highlightReview(dialog) {
     const enabled = get('enabled');
     enabled.checked = rows.some(row => row.enabled!==false);
     enabled.indeterminate = enabled.checked && rows.some(row=>row.enabled===false);
-    attack.replaceChildren(); update(); dialog.showModal(); showBar();
+    attack.replaceChildren(); update(); dialog.showModal();
+    dialog.querySelector('.pdf-review-scroll').scrollTop=0;
+    showBar();
   };
 }

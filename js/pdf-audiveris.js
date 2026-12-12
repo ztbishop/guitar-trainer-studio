@@ -66,6 +66,27 @@ function match(notes, groups) {
   return points;
 }
 
+// Reanalysis can refill gaps beside manually shifted marks. Keep the user's
+// positions and leave conflicting automatic ones open for review.
+export function restoreReviewedPositions(points, saved) {
+  const previous = new Map(saved.filter(p=>p.x!==null).map(p=>[p.t,p.x]));
+  for (const p of points) {
+    if (previous.has(p.t)) p.x=previous.get(p.t);
+  }
+  let right=Infinity;
+  for (let i=points.length-1;i>=0;i--) {
+    const p=points[i];
+    if (previous.has(p.t)) right=p.x;
+    else if (p.x!==null && p.x>=right) p.x=null;
+  }
+  let left=-Infinity;
+  for (const p of points) {
+    if (p.x===null) continue;
+    if (p.x<=left) p.x=null;
+    else left=p.x;
+  }
+}
+
 export function suggestedPositions(points, index) {
   const point = points[index];
   if (point?.x !== null) return [];
@@ -191,8 +212,7 @@ export async function importPositions(xml, {boxes, score, first, firstPage, page
     const points = match(notes,result.groups);
     const saved = box.highlights;
     if (saved?.source === source && saved.signature===signature) {
-      const previous = new Map(saved.points.map(p=>[p.t,p.x]));
-      for (const p of points) if (previous.get(p.t)!=null) p.x=previous.get(p.t);
+      restoreReviewedPositions(points,saved.points);
     }
     const needsReview = result.groups.length !== notes.length || notes.some((note,k) => {
       const group = result.groups[k];

@@ -47,38 +47,45 @@ export function mountPdfEditor(view, companion=false) {
             <button type="button" data-field="cancel">Cancel</button>
           </dialog>
           <dialog id="pdf-highlight-review" aria-labelledby="pdf-highlight-heading">
-            <h2 id="pdf-highlight-heading" tabindex="-1" autofocus>Review PDF highlights</h2>
-            <p data-field="track"></p>
-            <p data-field="skipped" hidden></p>
-            <p>Find the selected note or chord in the PDF, then click its printed position. Blue lines mark other attacks. Moving a line only changes the PDF cursor.</p>
-            <div class="pdf-review-selection">
-              <div class="pdf-review-measures">
-                <label>Measure <select data-field="bar"></select></label>
-                <button type="button" data-field="previous-bar" aria-label="Previous measure" title="Previous measure (←)">← Previous</button>
-                <button type="button" data-field="next-bar" aria-label="Next measure" title="Next measure (→)">Next →</button>
+            <div class="pdf-review-scroll">
+              <div class="pdf-review-heading">
+                <h2 id="pdf-highlight-heading" tabindex="-1" autofocus>Review PDF highlights</h2>
+                <span data-field="track"></span>
               </div>
-              <div class="pdf-review-attack">
-                <label>Attack <select data-field="attack"></select></label>
-                <button type="button" data-field="missing">Next missing</button>
+              <p data-field="skipped" hidden></p>
+              <p>Click the printed note or chord to set the cursor. Blue lines mark other attacks.</p>
+              <div class="pdf-review-selection">
+                <div class="pdf-review-measures">
+                  <label>Measure <select data-field="bar"></select></label>
+                  <button type="button" data-field="previous-bar" aria-label="Previous measure" title="Previous measure (←)">← Previous</button>
+                  <button type="button" data-field="next-bar" aria-label="Next measure" title="Next measure (→)">Next →</button>
+                </div>
+                <div class="pdf-review-attack">
+                  <label>Attack <select data-field="attack"></select></label>
+                  <button type="button" data-field="missing">Next missing</button>
+                </div>
+                <div class="pdf-review-gaps">
+                  <label title="After you click to place a missing note, select the next missing position."><input type="checkbox" data-field="auto-next-missing"> Auto-advance on click</label>
+                  <label><input type="checkbox" data-field="auto-suggest"> Show suggestions automatically</label>
+                </div>
+                <figure class="pdf-review-reference">
+                  <figcaption title="Guitar treble clef with sounding pitch names">Guitar part</figcaption>
+                  <div data-field="reference-staff"></div>
+                </figure>
               </div>
-              <div class="pdf-review-gaps">
-                <label title="After you click to place a missing note, select the next missing position."><input type="checkbox" data-field="auto-next-missing"> Auto-advance on click</label>
-                <label><input type="checkbox" data-field="auto-suggest"> Show suggestions automatically</label>
-              </div>
-              <figure class="pdf-review-reference">
-                <figcaption title="Guitar treble clef with sounding pitch names">Guitar part</figcaption>
-                <div data-field="reference-staff"></div>
-              </figure>
+              <button type="button" data-field="picture" aria-label="Place selected attack on this measure"><canvas></canvas><span data-field="markers"></span></button>
+              <button type="button" data-field="suggest" hidden>Suggest a position</button>
+              <button type="button" data-field="accept" hidden>Use suggestion</button>
+              <label>Selected position <input data-field="slider" type="range" min="0" max="1" step=".001"></label>
+              <button type="button" data-field="clear">Clear spot</button>
+              <p data-field="status" role="status"></p>
             </div>
-            <button type="button" data-field="picture" aria-label="Place selected attack on this measure"><canvas></canvas><span data-field="markers"></span></button>
-            <button type="button" data-field="suggest" hidden>Suggest a position</button>
-            <button type="button" data-field="accept" hidden>Use suggestion</button>
-            <label>Selected position <input data-field="slider" type="range" min="0" max="1" step=".001"></label>
-            <button type="button" data-field="clear">Clear spot</button>
-            <p data-field="status" role="status"></p>
-            <label><input type="checkbox" data-field="enabled"> Use these highlights during practice</label>
-            <button type="button" data-field="save">Save highlights</button>
-            <button type="button" data-field="cancel">Cancel</button>
+            <div class="pdf-review-actions">
+              <div data-field="warning" role="alert" hidden></div>
+              <label><input type="checkbox" data-field="enabled"> Use these highlights during practice</label>
+              <button type="button" data-field="save">Save highlights</button>
+              <button type="button" data-field="cancel">Cancel</button>
+            </div>
           </dialog>
           ` : ''}
           <p id="pdf-status" role="status" hidden></p>

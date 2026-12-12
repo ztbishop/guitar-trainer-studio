@@ -107,8 +107,7 @@ export function initPdfPositions(state, reader, context) {
       (skipped?' · '+skipped+' measures left out. Check Map repeats and endings.':'');
     review(rows,pdf,n=>printedMeasure(state.score,n),draft=>{
       if (version!==revision || track!==state.practiceTrackId || timeline!==state.playbackTimeline) {
-        context.message('The score, track or markings changed. Reopen the review.');
-        return;
+        throw Error('The score, track or markings changed. Reopen the review.');
       }
       const anchors=part()?.anchors ?? {};
       for (const {number,box,clickBox,source,signature,points,needsReview} of draft) {

@@ -5,6 +5,7 @@
 - [x] Use a trusted score for practice. Offer PDF + recording or pairing when opening a PDF, including an empty-stage drop.
 - [x] Import Audiveris MXL positions, run optional local analysis and review or reopen saved positions by track. Keep boxes and positions independent. Restore both kinds of PDF in a mixed backup.
 - [x] Allow MusicXML and MXL to use the same attached TAB PDF projection as MIDI.
+- [x] Keep the PDF review usable with high and low notes, reject crossed marks immediately and save partial reviews.
 - [ ] Verify a mixed notation/TAB page with the Fishman in Wait and Realtime, across an ending, a gap and a track change. Check Mac launcher discovery separately.
 - [ ] Defer **Create practice score from PDF** until generated practice material can be checked for guitar octave, voices, timing, track choice, endings and repeat order. TAB matching cannot recover missing pitches or rhythm.
 

@@ -1,5 +1,17 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Saving partial PDF reviews and seeing ledger notes, 2026-12-12
+
+The original editor allowed a misplaced click to cross a neighboring attack and auto-advance. Save later returned to the first attack in that measure with a warning below the crop, leaving the dialog open. Gaps alone saved successfully. Guitar now checks clicks and slider moves before changing the draft, leaves the selection and previous placement intact on a conflict, and keeps the warning beside Save. Reanalysis drops automatic positions that would cross retained marks. Review adds vertical room around short staff crops without changing horizontal click coordinates or stored boxes.
+
+In Chrome, checked both full Arirang editions with Audiveris 5.11. The six-page notation-only PDF ran at 160 DPI. It yielded 142 review rows and 394 gaps for the test GPX. After 27 simulated placements, measure 33 attack 4 showed 367 gaps. A crossed click stayed on attack 4. Save closed the dialog, reopen retained 367 gaps, a valid placement saved and reopened with 366. The eight-page score with TAB also saved and reopened. This exercises draft persistence, not recognition accuracy. Check the bar alignment against the digital score when working with different editions.
+
+Regression coverage in tests/pdf-positions.test.js and tests/run-pdf-positions-browser.cjs includes reimport collisions, click and slider order, preview geometry, partial save and recall. Node passed 1,048 tests with nine skips. Hardware was not involved.
+
+### Piano Trainer follow-up
+
+At Piano commit 79aad91, reproduced the same save issue with the actual Piano review module and a synthetic three-attack measure in Chrome. Mark the first and last positions, click left of the first for the middle attack, then save. The dialog stays open and selects attack one. Clear the middle position and saving works. For a port compare js/pdf-highlight-review.js (place, showBar and save), js/pdf-audiveris.js (retain manual corrections on reimport), js/pdf-editor-layout.js and style.css. Test short single-staff crops separately from grand staves. Piano was unchanged.
+
 ## Printed guitar cursor and TAB matching, 2026-12-12
 
 Adapted [Piano Trainer’s Audiveris handoff](https://github.com/ztbishop/piano-trainer-studio/blob/79aad91be247e1da42851655e5c187aefc619d7d/docs/AUDIVERIS_GUITAR_HANDOFF.md) at 79aad91. Relevant Piano history includes b65139d and 8d79ceb for importing and local recognition, f475ae8 and e8e307b for mixed systems and the cursor, 7228058 and 7996f5f for independent controls and reopening, a8978ab, 377a0fc and 81750c for review navigation, pitches and suggestions. Adapted 59ec47a to preserve Guitar's recording room. Left c86cd29 practice conversion out. Guitar's digital TAB extraction and unisons (2e184aa, f32296c, 7e31753) now also project onto MusicXML. It reads embedded fret numbers and checks matching pitches separately from Audiveris. No change to the Audiveris executable.

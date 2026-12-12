@@ -84,7 +84,28 @@ const {createAppServer}=require('../local-web-server.cjs');
     await field('auto-suggest').check();
     await field('missing').click();
     await el('#pdf-highlight-review .suggestion').waitFor();
+    // A click or slider move crossing another attack must not poison a long
+    // draft, auto-advance, or prevent saving the remaining gaps.
+    await field('auto-next-missing').check();
+    await field('bar').selectOption({value:'1'});
+    await field('attack').selectOption({index:1});
+    const originalX=await field('slider').inputValue();
+    await field('picture').click({position:{x:2,y:45}});
+    const ratio=await field('picture').locator('canvas').evaluate(c=>c.width/c.height);
+    assert(ratio>2 && ratio<3,'Include ledger notes above and below the first staff');
+    assert(await field('save').evaluate(b=>b.getBoundingClientRect().bottom<=innerHeight));
+    assert.match(await field('warning').textContent(),/attack 2 after attack 1/);
+    assert.equal(await field('attack').inputValue(),'1');
+    await field('slider').evaluate(e=>{e.value='1'; e.dispatchEvent(new Event('input'));});
+    assert.match(await field('warning').textContent(),/attack 2 before attack 3/);
+    assert.equal(await field('attack').inputValue(),'1');
+    assert.equal(await field('slider').inputValue(),originalX);
+    await field('auto-next-missing').uncheck();
+    await field('missing').click();
+    assert(await field('warning').isHidden());
+    await el('#pdf-highlight-review .suggestion').waitFor();
     await field('save').click(); // A preview must stay missing.
+    assert(await el('#pdf-highlight-review').isHidden());
     await el('.pdf-note-cursor').waitFor();
     const first=await el('.pdf-note-cursor').evaluate(n=>n.style.left);
     assert.equal(await el('button.pdf-box').count(),23);

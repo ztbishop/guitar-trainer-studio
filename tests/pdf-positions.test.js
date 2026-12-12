@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {buildPdfIndex,pointAt} from '../js/pdf-attack-index.js';
-import {suggestedPositions} from '../js/pdf-audiveris.js';
+import {restoreReviewedPositions,suggestedPositions} from '../js/pdf-audiveris.js';
 import {validPdfMarkers} from '../js/pdf-markers.js';
 import {extractMusicXmlFromMxl} from '../js/pdf-mxl.js';
 import {LibraryStore,validateBackup,fingerprint} from '../js/library-store.js';
@@ -59,6 +59,15 @@ test('expanded repeats require equivalent attacks, and unmapping removes the cur
     assert.equal(index.sourceFor(2),null);
     assert.equal(pointAt(index,{1:anchor},timeline.measures[1],1,480)?.x,source ? .25 : undefined);
   }
+});
+
+test('reimport respects hand-placed marks on both sides of gaps',()=>{
+  const points=xs=>xs.map((x,t)=>({x,t}));
+  const automatic=points([.1,.2,.3,.4,.5,.6,.7,.8]);
+  const saved=points([null,null,.2,null,null,.75,null,null]);
+  restoreReviewedPositions(automatic,saved);
+  assert.deepEqual(automatic,points([.1,null,.2,.4,.5,.75,null,.8]));
+  assert.deepEqual(saved,points([null,null,.2,null,null,.75,null,null]));
 });
 
 test('candidate previews respect adjacent positions without changing stored gaps',()=>{
