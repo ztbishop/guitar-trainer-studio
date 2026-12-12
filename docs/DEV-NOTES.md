@@ -43,6 +43,22 @@ Automated evidence on Windows with Chrome and Audiveris 5.11, using a private ma
 
 Also checked a two-track MXL with identical part names, real local analysis, manual import, offline edits, cancel, movement recovery, synthetic Wait/Realtime input, independent marker settings, PDF + recording, drop handling, saved library and backup restore. The Node run passed 1,047 tests with nine skips. Physical MIDI and Mac launcher checks are pending. No private songs or generated exports are included.
 
+## Practice workflow audit, 2026-12-12
+
+The first screen opens files and First notes directly. Settings reports MIDI availability and activity. Practice shows results after pause or completion. Listen only is an explicit, temporary Realtime choice. Disabled-loop edits no longer interrupt practice. Active loop changes and dragging on the score retain the existing behavior.
+
+Replacement files are read and parsed while the existing score is usable. Manual replacements check for unsaved timing, including after leaving the sync editor. Lesson import keeps its existing review and automatic import settings. PDF timing still requires Save to Library for backups. Dark mode preserves the transparency of printed measure buttons.
+
+The library reads its catalog on first use, retains only list fields and fetches selected scores by ID. Plain scores need a single read. The existing database format is unchanged. Backup conversion uses native byte helpers where available and a typed-array fallback. The Realtime clock reuses totals within a single update. Unchanged synth ticks reuse feedback history. The fretboard reuses beat selections within a track and loop.
+
+The shorter Reset fixture fit on one line in Chrome with the cursor already visible. The same scroll-distance assertion failed before and after these updates. Gentle picking at 150% spans multiple systems and exercises the original Reset assertions in both scroll modes.
+
+Browser coverage includes `run-practice-workflow-browser.cjs`, `run-menu-access-browser.cjs`, `run-library-catalog-browser.cjs` and updated PDF recording and sync scenarios. Tests use disposable storage and synthetic input. Physical Fishman and touch acceptance remain open. No vendor, grading-rule or version changes.
+
+In a local Node comparison, 300 simulated synth clock updates at 10 ms intervals on 5,120 evenly spaced attacks produced the same 24 misses and 5,096 pending notes. Totals ran 300 times instead of 600. History rebuilt 24 times instead of 300. These counts cover silent, regular playback only. Chrome also exercised held notes, active playing, score replacement and a mobile PDF chooser with a generated PDF and a matching demo.
+
+Chrome took a median of 58 ms to merge a one-score backup with 4 MiB of synthetic score bytes, down from 315 ms across three trials per version. Each trial used a new score in a temporary library and included reading an in-memory File, parsing JSON, validating, hashing and committing to IndexedDB. This excludes the picker, disk access, catalog repaint and any score rendering. Actual collections still need measurement. The automated suite passed 1,060 tests with nine skipped. The original paired MusicXML and GPX comparison files were unavailable for the separate browser comparison.
+
 ## Written unisons on the PDF fretboard, 2026-12-09
 
 The owner requested every printed string when the TAB doubles a single MIDI pitch. The current target and previews now show each written position. They share the original note ID for feedback. Conflicting printed shapes still leave the attack blank. Wait and Realtime continue to grade the original MIDI events.

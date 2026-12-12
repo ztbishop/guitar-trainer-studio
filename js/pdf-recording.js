@@ -1,6 +1,6 @@
 import {initPdfCompanion} from './pdf-companion.js';
 import {readDisplayPreferences, DISPLAY_PREFERENCES_KEY} from './display-preferences.js';
-import {LibraryStore,fingerprint} from './library-store.js';
+import {LibraryStore,fingerprint,pdfTimingChanged} from './library-store.js';
 import {measureIntervals,putAnchor,recordingLoop,shiftAnchors} from './pdf-recording-timing.js';
 import {initAudioReview} from './pdf-audio-review.js';
 
@@ -12,12 +12,12 @@ const status=text=>{el('status').textContent=text;};
 const stamp=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
 const key=()=>pdfHash && mediaHash && 'gts.pdf.recording.taps.v1.'+pdfHash+'.'+mediaHash;
 const time=()=>Math.round(media.currentTime*1000)/1000;
-let recordingHandle=null, savedHandle=null, savedScoreId=null;
+let recordingHandle=null, savedHandle=null, savedScoreId=null, saving=false;
 let localRecording=null, pdfFile=null, currentBoxes={}, restoredPair=null, restoredPdf=null, acceptedTiming={};
 const library=new LibraryStore();
 const audioReview=initAudioReview({recording:()=>localRecording,media,
   listen(t){stopLoop();media.currentTime=t;tick();media.play().catch(e=>status(e.message));},
-  changed(accepted){acceptedTiming=accepted;spans=measureIntervals(anchors,accepted);stopLoop();tick();}
+  changed(accepted){acceptedTiming=accepted;spans=measureIntervals(anchors,accepted);stopLoop();updateReady();tick();}
 });
 
 function stopLoop() {
@@ -40,7 +40,12 @@ function updateReady() {
   const ready=Boolean(key() && Number.isFinite(media.duration) && measures.length);
   el('timing').disabled=el('loop-controls').disabled=!ready;
   speed.disabled=!Number.isFinite(media.duration);
-  el('save-pair').disabled=!ready;
+  el('save-pair').disabled=!ready || saving;
+  const note=el('pair-save-note');
+  const linked=restoredPair?.mediaHash===mediaHash;
+  const changed=linked && pdfTimingChanged(restoredPair,{boxes:currentBoxes,anchors,estimates:acceptedTiming});
+  note.hidden=!ready || saving || (linked && !changed);
+  note.textContent=changed?'Unsaved library edits. Save again to include them in backups.':'Only saved timing is included in backups.';
 }
 function restore() {
   anchors=[];
@@ -98,7 +103,8 @@ document.addEventListener('open-printed-score',async e=>{
   savedScoreId=scoreId;
   restoredPair=pair;
   restoredPdf=pdf;
-  let boxes=pair?.boxes;
+  // The editor updates boxes in place. Keep the saved snapshot independent.
+  let boxes=pair && structuredClone(pair.boxes);
   if(pair) {
     const hash=await fingerprint(await pdf.arrayBuffer());
     try {boxes=JSON.parse(localStorage.getItem('gts.pdf.recording.boxes.v1.'+hash)) ?? boxes;}catch {}
@@ -115,16 +121,24 @@ document.addEventListener('pdf-practice-close',()=>media.pause());
 el('edit-sync').onclick=()=>showTiming(true);
 el('save-pair').onclick=async()=>{
   const pdf=pdfFile, recording=localRecording;
-  if(!pdf || !recording)return;
-  const pair={boxes:currentBoxes,anchors,estimates:acceptedTiming,mediaHash,mediaName:recording.name};
+  if(!pdf || !recording || saving)return;
+  const pair=structuredClone({boxes:currentBoxes,anchors,estimates:acceptedTiming,mediaHash,mediaName:recording.name});
+  saving=true;updateReady();
   try {
     const handle=recordingHandle;
-    savedScoreId=await library.savePdfRecording(pdf,handle,structuredClone(pair));
+    const id=await library.savePdfRecording(pdf,handle,pair,previous=>
+      pdf===pdfFile && recording===localRecording &&
+      window.confirm('This PDF is saved with “'+previous+'”. Replace that recording and its saved timing with “'+recording.name+'”? Future backups will include only the new pairing.'));
+    if(!id)return;
+    window.parent.dispatchEvent(new Event('pdf-library-saved'));
+    if(pdf!==pdfFile || recording!==localRecording)return;
+    savedScoreId=id;
     savedHandle=handle;
     restoredPair=pair;
     status(handle ? 'PDF timing and recording reference saved to the library.' : 'PDF timing saved. Choose the original recording when you reopen it.');
-    window.parent.dispatchEvent(new Event('pdf-library-saved'));
-  } catch(error){status('Could not save to the library. '+error.message);}
+  } catch(error){
+    if(pdf===pdfFile && recording===localRecording)status('Could not save to the library. '+error.message);
+  } finally {saving=false;updateReady();}
 };
 window.addEventListener('storage',e=>{
   if(e.key===DISPLAY_PREFERENCES_KEY || e.key===null){display.ui=readDisplayPreferences().ui;editor.sync();}

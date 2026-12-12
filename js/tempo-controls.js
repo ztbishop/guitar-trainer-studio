@@ -28,7 +28,7 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
   const volumeSlider = get('metronome-volume-slider'), visual = get('metronome-visual-pulse');
   const status = get('tempo-controls-status'), button = get('btn-tempo');
   let pulseTimer = null;
-  let waitBaseTempo = null, lastTimeline = null;
+  let waitBaseTempo = null, lastTimeline = null, lastRecording = AppState.media.preview;
   const scoreTempo = () => tempoAtTick(AppState.playbackTimeline, AppState.tickPosition, AppState.score?.tempo);
   const baseTempo = () => AppState.mode === 'wait' ? (waitBaseTempo ?? scoreTempo()) : scoreTempo();
   const ready = () => Boolean(AppState.playerReady && AppState.playbackTimeline?.measures.length);
@@ -59,6 +59,7 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
       status.textContent = 'Enter a speed from 25% to 200%, or a BPM within that range.';
       return;
     }
+    status.textContent = '';
     if (Math.abs(value - AppState.playbackSpeed) > 1e-10) onSpeedChange(value);
     updateNumbers(true);
     sync();
@@ -73,6 +74,7 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
       status.textContent = 'Enter a metronome volume from 0% to 100%.';
       return;
     }
+    status.textContent = '';
     AppState.metronome.volumePercent = number;
     saveMetronomeVolume(number);
     updateNumbers(true);
@@ -114,6 +116,7 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
   volumeSlider?.addEventListener('input', () => changeVolume(volumeSlider.value));
   enabled?.addEventListener('change', () => {
     if (!usable()) return;
+    status.textContent = '';
     AppState.metronome.enabled = enabled.checked;
     sync();
   });
@@ -127,7 +130,17 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
   wireSteppers(volume, 'volume', () => [0, 100], changeVolume);
 
   function sync() {
-    if (AppState.playbackTimeline !== lastTimeline) { lastTimeline = AppState.playbackTimeline; waitBaseTempo = null; }
+    // Keep validation readable through playback frames. A different source
+    // may support a different set of playback speeds.
+    if (AppState.media.preview !== lastRecording) {
+      lastRecording = AppState.media.preview;
+      status.textContent = '';
+    }
+    if (AppState.playbackTimeline !== lastTimeline) {
+      lastTimeline = AppState.playbackTimeline;
+      waitBaseTempo = null;
+      status.textContent = '';
+    }
     if (AppState.mode !== 'wait') waitBaseTempo = null;
     else if (waitBaseTempo === null && ready()) waitBaseTempo = scoreTempo();
     const available = usable(), metroAvailable = available && AppState.metronome.enabled;
@@ -142,7 +155,6 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
     if (visual) visual.checked = AppState.metronome.visualPulse;
     for (const id of ['metronome-volume-label', 'metronome-visual-label']) get(id)?.classList?.toggle('tempo-unavailable', !metroAvailable);
     updateNumbers();
-    status.textContent = '';
     onMetronomeChange(available && AppState.metronome.enabled ? AppState.metronome.volumePercent / 100 : 0,
       {wait: AppState.mode === 'wait', bpm: baseTempo() * AppState.playbackSpeed, running: running(), enabled: available && AppState.metronome.enabled});
     if (!running() || !metroAvailable || !AppState.metronome.visualPulse) clearPulse();

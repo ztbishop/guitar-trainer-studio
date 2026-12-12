@@ -17,6 +17,7 @@ export const AppState = {
   customTrackIds: [],
   customTrackSelectionSet: false,
   mode: 'realtime',
+  listenOnly: false,
   waitTrainer: null,
   waitChord: { mode: 'collect', windowMs: 200 },
   ringingBeforeRake: false,

@@ -167,6 +167,7 @@ function wav() {
     await drag(2,1000,{during:async()=>{
       assert(await page.evaluate(()=>document.querySelector('#media-timeline').hasPointerCapture(syncGroupPointer)),'test holds native pointer capture');
       await page.locator('#media-file').setInputFiles({name:'replacement-group-alignment.wav',mimeType:'audio/wav',buffer:wav()});
+      await page.locator('#media-replace [value=discard]').evaluate(button=>button.click());
       await page.waitForFunction(()=>syncGroupState.playerReady && syncGroupState.media.preview &&
         syncGroupState.media.points.length===2 && !document.querySelector('#media-move-scope').disabled &&
         document.querySelector('#media-recording-label').textContent.includes('replacement-group-alignment.wav'));

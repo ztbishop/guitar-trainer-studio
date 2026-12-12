@@ -60,11 +60,15 @@ Keep using it. Open this folder, start Live Server for `index.html`, and use `lo
 
 ## Your first practice session
 
+Choose **Try First notes** to open a short demo, or **Open score or PDF** to choose a file. You can also drag a supported score into the empty notation area. For a first listen without a grade, open **Practice**, select **Realtime**, turn on **Listen only**, then press **Listen**.
+
+For graded practice, follow these steps.
+
 1. Connect your MIDI guitar system or start separate audio-to-MIDI conversion software. Make sure it sends MIDI to an input your browser can select; plugging a guitar into an audio interface alone is not enough.
 2. Open **Settings** and select the correct MIDI input. Match **Poly** or **Hex** to your device output:
    - **Poly / single channel:** notes share a MIDI channel; the app knows pitch but cannot reliably identify the played string.
    - **Hex / six channels:** each string sends on a different channel. Set the lowest-string base channel and channel order to match your device.
-3. Drop one PDF, Guitar Pro, MusicXML or MIDI file into the empty notation area, or open **Scores** and choose **Open File** or the **First notes** demo.
+3. Open a Guitar Pro, MusicXML or MIDI score, or try **First notes**. The Settings button shows the MIDI connection. Play a note to check for **MIDI active**.
 4. Open **Practice**, select the guitar track you want to practice, and choose **Wait** to learn at your own pace or **Realtime** to practice timing.
 5. Press **Play**. By default, you hear a one-bar count-in with synth playback or a synced recording. Uncheck **Practice → Count-in → On Play or Resume** to start immediately. In Wait, play the expected note or chord to move forward. In Realtime, follow the score at the set tempo.
 6. Use **Pause** for a break; ordinary Pause/Resume preserves your results. You can also pause during count-in or while playback is starting. **Reset** returns to the start and brings the cursor into view when auto-scroll is enabled, without needing Play. **Clear practice results** starts fresh at the current position.
@@ -100,6 +104,8 @@ For other hardware/software paths, see the [MIDI input comparison appendix](#app
 **Scores → Open File** accepts Guitar Pro (`.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`), MusicXML (`.xml`, `.musicxml`, `.mxl`) and Standard MIDI Files (`.mid`, `.midi`). MIDI opens through a bundled MIDI-to-MusicXML converter. Select the part to grade in **Practice**. MIDI supplies pitches and rhythm. For written string and fret positions, use a companion with tablature.
 
 ### If you only have a PDF
+
+When opening a PDF, choose **Open matching digital score…** to pair it with a score for grading. If the right score is already open, choose **Attach to current score**.
 
 For **Wait mode or pitch grading**, use a digital score that tells the trainer which notes to expect and when. First check whether the publisher offers the same arrangement as Guitar Pro, MusicXML or MIDI. If the PDF is your only copy and has standard notation, you can try **Create practice score** in the [desktop launcher](#optional-desktop-pdf-analysis). For other conversion options, choose one that reads the kind of notation on the page.
 
@@ -144,7 +150,9 @@ If the reviewer says the accents fit two possible rhythms, tap a measure start y
 
 For a recorded repeat of measures 35–45, tap the first start of measure 35. Pause exactly where the second pass begins, then open **Mark a repeat**, choose **45** as the end of the first pass and **35** as the restart, and click **Mark repeat at playhead**. Tap measure 46 when the second pass ends. Add more taps where either pass drifts.
 
-Choose **Save to Library** to reopen the PDF and timing from Scores. When your browser supplies a file reference, the trainer can reopen the original recording with permission. If the file moved or the browser supplied no reference, choose it again to restore timing. The PDF library entry does not store a copy of the recording. **Back to trainer** hides the sync controls while keeping playback open. **Edit sync** brings them back. **Close PDF practice** pauses the recording and returns to the main trainer. Reopen **Scores → PDF → PDF + recording…** to resume that session. Library backups carry the PDF and timing. Reconnect the original recording after importing a backup on another browser.
+Choose **Save to Library** to reopen the PDF and timing from Scores. After correcting taps, boxes or timing, choose **Save to Library** again before making a backup. **Save time** changes the working copy. If the trainer detects differences when you export, you can cancel and save the latest timing or export the older saved copy. Saving a different recording with the same PDF replaces its library pairing after confirmation.
+
+**Hide sync controls** leaves playback open. **Edit sync** brings the controls back. **Return to trainer** pauses the recording and closes PDF practice. Reopen **Scores → PDF → PDF + recording…** to resume that session. Library backups carry the PDF and saved timing. The trainer can reopen the recording with permission if your browser supplies a file reference. Choose the recording again if the file moved, you changed browsers or no reference is available.
 
 You can also reopen the same two files to restore the taps and any reviewed passage timing. The browser saves box positions and timing. PDF practice and the optional audio comparison run in the hosted app using your local files. For Wait mode and pitch grading, use the playable-score workflow below.
 
@@ -215,7 +223,7 @@ Compare playback against the print before relying on Wait or grading, especially
 - **Manage** lets you select multiple scores or folders. Deleting a folder also deletes its saved scores after confirmation. Original files on your computer are unaffected.
 - **Backup Library** downloads saved scores, folders, companion PDFs with measure boxes and saved note positions, recording references and saved sync profiles. Each distinct PDF appears once. Local recording bytes and file permissions stay on your device. After importing on another device, reconnect the original recording. **Import Library (Merge)** keeps existing attachments and adds missing ones to matching scores. Identical sync profiles are skipped and different sync versions are retained.
 
-For a separate transfer of sync settings, open **Media & Sync → Profile name & saved profiles → Transfer sync profiles only**. Export profiles includes all saved profiles, without scores or recordings. You do not need a separate profile export when using Backup Library.
+For a separate transfer of sync settings, open **More → Media Sync → Load / options → Profile name & saved profiles → Transfer sync profiles only**. Export profiles includes all saved profiles, without scores or recordings. You do not need a separate profile export when using Backup Library.
 
 **Keep backups outside your browser.** The library belongs to this browser profile and website address. The hosted site, local launcher, and Live Server can have separate libraries. Even `localhost` and `127.0.0.1`, or different ports, are separate. Clearing browser data can remove saved scores and sync profiles. Browsers can also remove site storage automatically when space is low or under inactivity/cleanup policies; private browsing is temporary. Use **Backup Library** regularly, especially after saving scores or editing sync profiles, and keep the downloaded JSON outside the browser. Restore it with **Import Library (Merge)**. Backups include saved sync profiles but exclude recordings, MIDI settings, display preferences and practice results.
 
@@ -247,7 +255,11 @@ Scores with clear guitar tracks and written tab are especially useful for the vi
 
 ## Practice modes and feedback
 
+After pausing or finishing a take, open **Practice → Practice results** to see your breakdown and the measures to review. On wider screens, click the score percentage to jump there. Repeated measures show their visit number when needed.
+
 ### Realtime
+
+**Listen only** plays the score without grading, even with a MIDI device connected. Changing this option pauses playback and clears the current results. It turns off when you switch to Wait or load another score.
 
 The score moves at the selected tempo. Realtime gives you the current written note or chord span to play the required pitches, up to the next required attack or the written end/rest, whichever comes first. Notes can also arrive up to 120 ms early for the immediately upcoming target. If both targets need the same pitch, an unfinished current target gets it first; another attack can then count for the upcoming target. Missed notes turn red on the score only after their opportunity closes, and still affect your result.
 
@@ -316,6 +328,8 @@ The maintainer's current preferred setup is Two held notes, Skipped strings only
 
 ### Tempo and Loop
 
+With Loop off, you can prepare the beginning and ending measures without interrupting the take. **Enable Loop** applies the range and starts a fresh attempt. Dragging on the score still enables a loop immediately.
+
 Tempo links BPM and playback percentage. Metronome volume and visual pulse help you keep time; Wait's metronome runs independently. Changing playback speed pauses practice and resets results.
 
 For Realtime with a synced recording, the recording and metronome volume controls set the count-in level. You can turn the synth volume all the way down and still hear the count.
@@ -369,6 +383,8 @@ On wide screens, the fretboard stays centered with its width limited by the pane
 Fretboard arrows pause and browse targets while clearing the current attempt. Drag the divider to resize the panel; double-click it to restore automatic fit. Saved display choices return when you reopen the app.
 
 ### Audio and recordings
+
+**Unsaved sync** on More means you still have timing edits to save. When switching scores, recordings or saved profiles manually, you can cancel, discard changes or save a ready profile. For an unresolved draft or a second edited alignment, follow the prompt to keep your work. Save before refreshing the page, closing the app or importing a lesson.
 
 Choose **Auto-sync** in Media Sync for a one-click editable alignment. In **More → Media Sync → Suggest sync points from audio**, choose **Analyze lesson audio** to match the selected practice track to a recording. Listen to the suggested takes, choose one per written repeat pass, and open the draft to check the timing. Explanations and extra demonstrations can stay in the recording as unscored gaps. [Audio suggestions and supported sources](docs/MEDIA-SYNC.md#suggest-sync-points-from-audio)
 

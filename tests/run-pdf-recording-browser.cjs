@@ -106,7 +106,7 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
     await room.getByRole('button',{name:'Go to measure 2',exact:true}).click();
     const refined=await player.evaluate(v=>v.currentTime);
     if(!process.argv[2])assert.ok(Math.abs(refined-4.3)<.08);
-    await page.getByRole('button',{name:'Close PDF practice'}).click();await open();
+    await page.getByRole('button',{name:'Return to trainer'}).click();await open();
     await room.locator('#audio-review summary').click();await room.locator('#restore-even').waitFor();
     await room.getByRole('button',{name:'Go to measure 2',exact:true}).click();
     assert.ok(Math.abs(await player.evaluate(v=>v.currentTime)-refined)<.02);
@@ -131,7 +131,7 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
       check();
     }));
     assert.equal(await room.locator('#following').textContent(),'Measure 2');
-    await page.getByRole('button',{name:'Back to trainer'}).click();
+    await page.getByRole('button',{name:'Hide sync controls'}).click();
     assert.equal(await room.locator('#timing').isVisible(),false);
     assert.equal(await player.evaluate(v=>v.paused),false);
     await room.locator('#edit-sync').click();
@@ -145,6 +145,20 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
     assert.ok(Number(await room.locator('#anchors').inputValue())>=8.5);
     await room.locator('#save-pair').click();
     await room.getByText('PDF timing saved. Choose the original recording when you reopen it.').waitFor();
+    assert.equal(await room.locator('#pair-save-note').isVisible(),false);
+    if(!process.argv[2]){
+      if(!await room.locator('#seconds').isVisible())await room.getByText('Adjust taps and mark breaks',{exact:true}).click();
+      await room.locator('#seconds').fill('8.60');await room.locator('#adjust').click();
+      await room.locator('#pair-save-note').waitFor();
+      await room.locator('#save-pair').click();
+      await room.locator('#save-pair:enabled').waitFor();
+      assert.equal(await room.locator('#pair-save-note').isVisible(),false);
+      const anchors=await page.evaluate(async()=>{
+        const {LibraryStore}=await import('/js/library-store.js');
+        return (await new LibraryStore().backup()).scores[0].pdfRecording.anchors;
+      });
+      assert.equal(anchors.at(-1).time,8.60);
+    }
     const stored=await page.evaluate(async()=>{
       const {LibraryStore}=await import('/js/library-store.js');
       const store=new LibraryStore(), {scores}=await store.list();
@@ -153,7 +167,7 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
       });
     });
     assert.equal(stored,false,'saving with the fallback picker stores no media copy');
-    await page.getByRole('button',{name:'Close PDF practice'}).click();
+    await page.getByRole('button',{name:'Return to trainer'}).click();
     await page.evaluate(()=>{for(const key of Object.keys(localStorage))if(key.startsWith('gts.pdf.recording.'))localStorage.removeItem(key);});
     await page.reload();
     await page.locator('#btn-scores').click();
@@ -165,6 +179,8 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
     assert.equal(await room.locator('#anchors option').count(),4);
     assert.equal(await player.evaluate(v=>Boolean(v.src)),true);
     if(!process.argv[2]){
+      assert.equal(await room.locator('#anchors option').last().getAttribute('value'),'8.6');
+      assert.equal(await room.locator('#pair-save-note').isVisible(),false);
       await room.locator('#recording-file').setInputFiles(audioFixture([1,2.64,4.65,7.34,9],'mixed.wav',.13));
       await room.locator('#tap:enabled').waitFor();
       await tap(1,1);await tap(5,9);

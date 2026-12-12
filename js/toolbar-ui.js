@@ -5,6 +5,7 @@
 const PANEL_BY_BUTTON = {
   'btn-scores': 'scores-panel',
   'btn-practice': 'practice-popup',
+  'toolbar-score-value': 'practice-popup',
   'btn-tempo': 'tempo-popup',
   'btn-looper': 'looper-popup',
   'btn-more': 'more-popup',
@@ -55,6 +56,22 @@ export function initToolbar({ onIntent } = {}) {
 
   let activeButtonId = null;
   let activePanelId = null;
+  const results = document.getElementById('practice-results');
+  function updateTriggers() {
+    for (const button of buttons) {
+      const panelId = PANEL_BY_BUTTON[button.id];
+      const active = activeButtonId === button.id;
+      button.classList.toggle('is-open', active);
+      button.setAttribute('aria-controls', active ? activePanelId : panelId);
+      button.setAttribute('aria-expanded', String(activePanelId === panelId || active));
+    }
+    for (const button of launchButtons) {
+      button.setAttribute('aria-controls', button.dataset.launchPanel);
+      button.setAttribute('aria-expanded', String(activePanelId === button.dataset.launchPanel));
+    }
+  }
+  updateTriggers();
+
   const scoreActions = document.querySelectorAll('.score-action-list');
   for (const list of scoreActions) {
     const trigger = document.querySelector(`button[popovertarget="${list.id}"]`);
@@ -94,55 +111,60 @@ export function initToolbar({ onIntent } = {}) {
 
   function closeAllPopups() {
     for (const list of scoreActions) list.hidePopover();
+    if (!activePanelId) return;
     panels.forEach((panel) => {
       blurFocusedDescendant(panel);
       setPopupState(panel, false);
     });
     activeButtonId = null;
     activePanelId = null;
-    buttons.forEach((button) => button.classList.remove('is-open'));
+    updateTriggers();
     if (backdrop) {
       backdrop.classList.add('hidden');
     }
   }
 
-  function openPanelById(panelId, sourceButtonId = null) {
+  function openPanelById(panelId, sourceButtonId, keyboard) {
     const nextPanel = document.getElementById(panelId);
     if (!nextPanel) return;
 
-    const isSamePanel = activePanelId === panelId;
+    const showResults = sourceButtonId === 'toolbar-score-value' && results && !results.hidden;
+    const isSamePanel = activePanelId === panelId && (!showResults || (activeButtonId === sourceButtonId && results.open));
     closeAllPopups();
     if (isSamePanel) return;
 
     activeButtonId = sourceButtonId;
     activePanelId = panelId;
-    if (sourceButtonId) {
-      document.getElementById(sourceButtonId)?.classList.add('is-open');
-    }
     setPopupState(nextPanel, true);
+    if (showResults) results.open = true;
+    updateTriggers();
     if (backdrop) {
       backdrop.classList.remove('hidden');
     }
-  }
 
-  function openPopup(buttonId) {
-    const panelId = PANEL_BY_BUTTON[buttonId];
-    if (!panelId) return;
-    openPanelById(panelId, buttonId);
+    if (showResults) {
+      results.scrollIntoView({block: 'nearest'});
+      if (keyboard) results.querySelector('summary')?.focus();
+    } else if (keyboard) {
+      // Native activation fires click after Space is released. Move focus only then.
+      const controls = nextPanel.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled, summary, a[href]');
+      const first = Array.from(controls).find(control => control.getClientRects().length);
+      if (!first) nextPanel.tabIndex = -1;
+      (first || nextPanel).focus();
+    }
   }
 
   buttons.forEach((button) => {
     button.addEventListener('click', (event) => {
       event.stopPropagation();
-      openPopup(button.id);
+      openPanelById(PANEL_BY_BUTTON[button.id], button.id, event.detail === 0);
     });
   });
 
   launchButtons.forEach((button) => {
     button.addEventListener('click', (event) => {
       event.stopPropagation();
-      button.blur();
-      openPanelById(button.dataset.launchPanel, 'btn-more');
+      openPanelById(button.dataset.launchPanel, 'btn-more', event.detail === 0);
     });
   });
 
@@ -170,9 +192,16 @@ export function initToolbar({ onIntent } = {}) {
 
   backdrop?.addEventListener('click', closeAllPopups);
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && activePanelId && !event.defaultPrevented) {
+      if (event.target?.closest('dialog[open]')) return;
       if (Array.from(scoreActions).some(list => list.matches(':popover-open'))) return;
+      let trigger = document.getElementById(activeButtonId);
+      // The toolbar may have collapsed while its panel was open.
+      if (trigger?.getClientRects?.().length === 0) {
+        trigger = document.getElementById(activePanelId === 'practice-popup' ? 'btn-practice' : 'btn-more');
+      }
       closeAllPopups();
+      trigger?.focus?.({preventScroll: true});
     }
   });
   document.addEventListener('click', closeAllPopups);

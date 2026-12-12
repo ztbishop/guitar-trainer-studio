@@ -1505,17 +1505,13 @@ export function readFingeringScore(bytes) {
   }))};
 }
 
-export async function loadScoreFile(file) {
+function beginScoreReplacement(file) {
   cursorRevealTick=null;cursorRevealGeneration++;
-  if (!alphaTabApi) throw new Error('alphaTab is not ready yet. Fix the alphaTab asset path first.');
-  if (!file) return false;
   if(AppState.media.preview) {
     endMediaPlayback();
     // A new score supersedes restoration of the previous practice position.
     AppState.media.preview=false;AppState.media.returning=false;AppState.media.points=null;AppState.media.clock=null;AppState.media.timingPlan=null;mediaSnapshot=null;mediaHandler=null;mediaRestoreTick=null;mediaTimingPlan=null;mediaPlanTransitionTick=null;
   }
-  const generation=++scoreLoadGeneration;
-  cancelNotationTabChoice();
   AppState.currentScoreFile=null;
   pendingScoreFile=null;
   pauseSeekPending = false;
@@ -1527,7 +1523,7 @@ export async function loadScoreFile(file) {
   alphaTabApi.isLooping=false;
   alphaTabApi.playbackRange=null;
 
-  // Invalidate the previous score's targets before asynchronous loading starts.
+  // Only clear targets once the replacement has been read and accepted.
   AppState.playbackTimeline = null;
   AppState.playerReady = false;
   hostCallbacks.onScoreLoading?.();
@@ -1539,26 +1535,28 @@ export async function loadScoreFile(file) {
   setTransportEnabled(false);
   updatePracticeControlsEnabled(false);
   setPlaybackPosition(0);
+  const wrapperEl = document.getElementById('alphatab-wrapper');
+  if (wrapperEl) wrapperEl.scrollTop = 0;
+}
 
+export async function loadScoreFile(file, beforeReplace) {
+  if (!alphaTabApi) throw new Error('alphaTab is not ready yet. Fix the alphaTab asset path first.');
+  if (!file) return false;
+  const generation=++scoreLoadGeneration;
+  cancelNotationTabChoice();
   const buffer = await readFileAsArrayBuffer(file);
   if(generation!==scoreLoadGeneration)return false;
   const bytes = new Uint8Array(buffer);
   let hash=null;
   try {hash=await fingerprint(bytes);} catch { /* Display still works without persistence. */ }
   if(generation!==scoreLoadGeneration)return false;
-  const wrapperEl = document.getElementById('alphatab-wrapper');
-  if (wrapperEl) wrapperEl.scrollTop = 0;
   let input=bytes;
   if (/\.midi?$/i.test(file.name)) {
-    setStatus('Importing MIDI…');
     try {
       const {midiToMusicXml} = await import('./midi-score-import.js');
       input = await midiToMusicXml(bytes);
     } catch (error) {
       if (generation !== scoreLoadGeneration) return false;
-      setScoreTitle('MIDI import failed');
-      setStatus(error.message || 'Could not convert MIDI to MusicXML.');
-      hostCallbacks.onScoreLoadError?.(error);
       throw error;
     }
   }
@@ -1609,6 +1607,16 @@ export async function loadScoreFile(file) {
     }
   }
   if(generation!==scoreLoadGeneration)return false;
+  // Parse a replacement once, with the same settings as the native byte loader.
+  // Pass the resulting Score to the player, as for combined MusicXML parts.
+  if(AppState.currentScoreFile && input instanceof Uint8Array) {
+    input=detectAlphaTabGlobal().importer.ScoreLoader.loadScoreFromBytes(input,alphaTabApi.settings);
+  }
+  if(AppState.currentScoreFile && (!input?.tracks?.length || !input.masterBars?.length))
+    throw new Error('This file has no playable score. Your current score is still open.');
+  if(beforeReplace && !await beforeReplace())return false;
+  if(generation!==scoreLoadGeneration)return false;
+  beginScoreReplacement(file);
   pendingScoreFile={fileName:file.name,bytes,hash};
   const accepted=alphaTabApi.load(input);
   if(!accepted)pendingScoreFile=null;

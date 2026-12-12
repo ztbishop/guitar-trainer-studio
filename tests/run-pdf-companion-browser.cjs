@@ -52,8 +52,12 @@ function twoBarMidi() {
       assert.ok(await page.locator('#pdf-toolbar').isVisible());
     };
     const loadPair = async (name=midi.name, attachment=pdf) => {
+      // The old score now stays ready until the replacement passes validation.
+      // This scenario also reopens the same filename with a different PDF.
+      await page.evaluate(()=>{window.previousScore=practiceState.currentScoreFile;});
       await page.locator('#score-file-input').setInputFiles({...midi,name});
-      await page.waitForFunction(() => practiceState.playerReady && !document.querySelector('#pdf-attach').disabled);
+      await page.waitForFunction(() => practiceState.currentScoreFile!==window.previousScore &&
+        practiceState.playerReady && !document.querySelector('#pdf-attach').disabled);
       const loaded = await page.evaluate(() => ({
         bars:practiceState.playbackTimeline.measures.length, pitches:practiceState.expectedEvents.map(e => e.pitches[0]),
         bytes:practiceState.currentScoreFile.bytes.length

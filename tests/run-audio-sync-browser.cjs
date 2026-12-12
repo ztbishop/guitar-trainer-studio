@@ -69,6 +69,7 @@ async function checkLargeRecording(page,score,wav) {
     const picker=document.querySelector('#media-file');
     picker.files=transfer.files;picker.dispatchEvent(new Event('change'));
   },{base64:wav.toString('base64'),delay});
+  await page.locator('#media-replace [value="discard"]').click();
   await page.waitForFunction(()=>document.querySelector('#media-audio').duration>45*60 && !document.querySelector('#media-listen').disabled);
   await page.locator('#media-show-editor').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change'));});
   if(!await range.evaluate(el=>el.open))await range.locator('summary').click();
@@ -382,6 +383,7 @@ async function run() {
       const kind = document.querySelector('#media-source-kind'); kind.value='url'; kind.dispatchEvent(new Event('change'));
       document.querySelector('#media-url').value=url; document.querySelector('#media-load-link').click();
     },mediaUrl);
+    await page.locator('#media-replace [value="discard"]').click();
     await page.waitForFunction(() => document.querySelector('#media-audio').src.endsWith('test-lesson.wav') && s.playerReady && s.media.preview && !s.media.timingPlan);
     assert.match(await search.locator('summary').textContent(),/Full recording/);
     await page.locator('#media-show-editor').evaluate(box => {box.checked=true;box.dispatchEvent(new Event('change'));});

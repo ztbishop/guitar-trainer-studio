@@ -23,21 +23,33 @@
       <h2 id="pdf-open-title">Open PDF</h2>
       <p id="pdf-open-name"></p>
       <form method="dialog">
+        <button value="score" type="submit" aria-describedby="pdf-match-hint">Open matching digital score…</button>
+        <p id="pdf-match-hint">For grading and Wait mode, choose a Guitar Pro, MusicXML or MIDI file that matches this PDF.</p>
+        <button value="attach" type="submit" hidden>Attach to current score</button>
         <button value="recording" type="submit">PDF + recording</button>
-        <p>Play along with audio or video. Tap measure starts, adjust timing and loop passages without grading.</p>
-        <button value="create" type="submit" disabled>Create practice score</button>
+        <p>Play along with audio or video. Tap measure starts and loop passages without grading.</p>
+        <button value="create" type="submit" aria-describedby="pdf-create-hint" disabled>Create practice score (experimental)</button>
         <p id="pdf-create-hint">Checking the local Audiveris launcher…</p>
         <label id="pdf-isolate-tab-label" hidden><input id="pdf-isolate-tab" type="checkbox" checked> Ignore paired TAB during recognition</label>
-        <button value="attach" type="submit" hidden>Attach to current score</button>
-        <button value="score" type="submit">Open matching digital score…</button>
-        <p>For reliable grading, use a matching Guitar Pro, MusicXML or MIDI file. The PDF will open alongside your score. You can then use Audiveris to locate printed notes.</p>
         <a href="README.html#if-you-only-have-a-pdf" target="_blank" rel="noopener">I only have a PDF</a>
         <button value="cancel" type="submit" autofocus>Cancel</button>
       </form>
     </dialog>
     <input hidden type="file" id="pdf-matching-score" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi">
     <dialog id="pdf-recording-room" aria-label="PDF and recording practice">
-      <form method="dialog"><button id="pdf-back-to-trainer" type="button" autofocus>Back to trainer</button> <button>Close PDF practice</button></form>
+      <form method="dialog"><button id="pdf-back-to-trainer" type="button" autofocus>Hide sync controls</button> <button>Return to trainer</button></form>
+    </dialog>
+    <dialog id="media-replace" aria-labelledby="media-replace-title" aria-describedby="media-replace-help">
+      <form method="dialog">
+        <h2 id="media-replace-title">Unsaved sync changes</h2>
+        <p id="media-replace-help"></p>
+        <p id="media-replace-error" role="alert" hidden></p>
+        <div>
+          <button value="cancel" autofocus>Cancel</button>
+          <button value="discard">Discard changes</button>
+          <button value="save">Save profile</button>
+        </div>
+      </form>
     </dialog>
     <header id="static-menu" class="app-toolbar">
       <div class="toolbar-side toolbar-left">
@@ -59,22 +71,22 @@
         <div class="toolbar-separator" aria-hidden="true"></div>
 
         <div class="toolbar-group toolbar-popup-group">
-          <button id="btn-practice" type="button">🎸 Practice ▾</button>
-          <button id="btn-tempo" type="button" data-toolbar-collapse="more">♪ Tempo ▾</button>
-          <button id="btn-looper" type="button" data-toolbar-collapse="more">🔁 Loop ▾</button>
-          <button id="btn-more" type="button">⋯ More ▾</button>
+          <button id="btn-practice" type="button"><span class="toolbar-icon" aria-hidden="true">🎸 </span>Practice<span id="practice-mode-label"></span> ▾</button>
+          <button id="btn-tempo" type="button" data-toolbar-collapse="more">♪ Tempo<span id="tempo-label"></span> ▾</button>
+          <button id="btn-looper" type="button" data-toolbar-collapse="more">🔁 Loop<span id="loop-label"></span> ▾</button>
+          <button id="btn-more" type="button"><span class="toolbar-icon" aria-hidden="true">⋯ </span>More ▾<span id="media-unsaved" hidden>Unsaved sync</span></button>
         </div>
 
         <div class="toolbar-separator toolbar-separator--score" aria-hidden="true"></div>
 
         <div class="toolbar-group toolbar-score-group" aria-label="Current score summary">
           <span class="toolbar-score-label">Score:</span>
-          <span id="toolbar-score-value" class="toolbar-score-value" title="Press Play to start realtime practice">—</span>
+          <button type="button" id="toolbar-score-value" class="toolbar-score-value" aria-label="Practice results" title="Open practice results">—</button>
         </div>
       </div>
 
       <div class="toolbar-side toolbar-right">
-        <button id="btn-options" type="button">⚙ Settings</button>
+        <button id="btn-options" type="button"><span>⚙ Settings</span><span id="toolbar-midi">Checking MIDI</span></button>
       </div>
     </header>
 
@@ -205,6 +217,12 @@
       </div>
 
       <div class="popup-panel-grid">
+        <details id="practice-results" hidden>
+          <summary>Practice results <span id="practice-result-score"></span></summary>
+          <p id="practice-result-summary"></p>
+          <p id="practice-result-measures"></p>
+          <ul id="practice-result-history"></ul>
+        </details>
         <div class="popup-card practice-setup">
           <div class="form-grid form-grid--practice">
             <label class="field-group" for="practice-track-select">
@@ -218,6 +236,10 @@
           <fieldset class="menu-radio-group practice-mode-options"><legend>Practice mode</legend>
             <label><input type="radio" name="practice-mode" value="realtime" checked /><span><strong>Realtime</strong> — follow the tempo</span></label>
             <label><input type="radio" name="practice-mode" value="wait" /><span><strong>Wait for Me</strong> — advance after correct notes</span></label>
+            <div id="listen-option">
+              <label><input id="listen-only" type="checkbox" aria-describedby="listen-help" /><span><strong>Listen only</strong> — play this score without grading</span></label>
+              <p id="listen-help" class="field-help">Changing this option pauses playback and clears results. It turns off when you change scores or switch to Wait.</p>
+            </div>
             <p class="field-help pdf-practice-hint">PDF + recording supports realtime play-along. For scoring and Wait mode, open a MIDI, MusicXML or Guitar Pro score.</p>
           </fieldset>
           <fieldset class="menu-radio-group practice-mode-options"><legend>Count-in</legend>
@@ -364,7 +386,6 @@
             </div>
           </div>
         </div>
-        <label class="menu-option tempo-unavailable"><input type="checkbox" disabled /> Accented downbeat <span class="field-help">Not implemented yet</span></label>
         <label id="metronome-visual-label" class="menu-option tempo-unavailable"><input id="metronome-visual-pulse" type="checkbox" checked disabled /> Visual pulse</label>
         <p id="tempo-controls-status" role="status"></p>
       </div>
@@ -423,11 +444,11 @@
       </div>
 
       <div class="more-popup-grid" role="group" aria-label="Additional controls">
-        <button type="button" class="more-shortcut-button" data-launch-panel="tempo-popup">♪ Tempo</button>
-        <button id="more-loop-shortcut" type="button" class="more-shortcut-button" data-launch-panel="looper-popup">🔁 Loop</button>
+        <button type="button" class="more-shortcut-button" data-launch-panel="tempo-popup">♪ Tempo<span id="more-tempo-label"></span></button>
+        <button id="more-loop-shortcut" type="button" class="more-shortcut-button" data-launch-panel="looper-popup">🔁 Loop<span id="more-loop-label"></span></button>
         <button type="button" class="more-shortcut-button" data-launch-panel="audio-popup">🎚 Audio</button>
         <button type="button" class="more-shortcut-button" data-launch-panel="display-popup">🖥 Display</button>
-        <button type="button" class="more-shortcut-button" data-open-media-editor aria-controls="media-editor">Media Sync</button>
+        <button type="button" class="more-shortcut-button" data-open-media-editor aria-controls="media-editor">Media Sync<span id="media-unsaved-menu" hidden>Unsaved changes</span></button>
         <button type="button" class="more-shortcut-button" data-launch-panel="help-popup">ℹ Help &amp; Guide</button>
       </div>
     </section>
@@ -749,7 +770,12 @@
           <div id="score-empty-state" class="score-empty-state">
             <div class="score-empty-icon" aria-hidden="true">🎸</div>
             <div class="score-empty-title">Load a score to begin</div>
-            <p class="score-empty-copy">Drop a Guitar Pro, MusicXML or MIDI file here, or open a file or demo from <strong>Scores</strong>.</p>
+            <div class="score-start-actions">
+              <button id="start-open" type="button">Open score or PDF</button>
+              <button id="start-demo" type="button">Try First notes</button>
+            </div>
+            <p id="start-demo-status" role="status"></p>
+            <p class="score-empty-copy">Drop a Guitar Pro, MusicXML, MIDI or PDF file here, or find your library in <strong>Scores</strong>.</p>
             <p class="score-empty-detail">Read a PDF on its own or beside your score, and sync it to audio or video.</p>
             <p class="score-empty-detail">For piano practice with MusicXML, try <a href="https://pianotrainerstudio.com/">Piano Trainer Studio</a>.</p>
           </div>

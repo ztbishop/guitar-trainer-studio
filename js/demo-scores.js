@@ -7,10 +7,12 @@ export const DEMO_SCORES = Object.freeze({
 
 export function initDemoScores(loadFile) {
   const buttons = [...document.querySelectorAll('[data-demo-score]')];
-  const status = document.getElementById('demo-score-status');
+  const shortcut=document.getElementById('start-demo');
+  buttons.push(shortcut);
   let busy = false;
   for (const button of buttons) button.addEventListener('click', async () => {
-    const demo = DEMO_SCORES[button.dataset.demoScore];
+    const demo = button===shortcut ? DEMO_SCORES.melody : DEMO_SCORES[button.dataset.demoScore];
+    const status = document.getElementById(button===shortcut?'start-demo-status':'demo-score-status');
     if (busy || !demo) return;
     busy = true;
     buttons.forEach(item => { item.disabled = true; });

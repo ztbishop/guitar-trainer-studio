@@ -59,6 +59,33 @@ const {createAppServer}=require('../local-web-server.cjs');
       if(silent)assert(await page.locator('.notation-feedback-overlay .target-notehead[data-state="missed"]').count()>0,'score shows misses after the written span');
       console.log(`PASS ${hex?'Hex':'Poly'} ${silent?'silent misses wait for the written end':'late chord pitches stay green across a spread over 60 ms'}`);
     }
+    await page.locator('#stop-button').click();
+    const loopParser=new at.importer.AlphaTexImporter();
+    loopParser.initFromString(String.raw`\tempo 60 . 0.6.1 | 2.6.1 | 3.6.1`,settings);
+    await page.locator('#score-file-input').setInputFiles({name:'inactive-loop.gp',mimeType:'application/octet-stream',
+      buffer:Buffer.from(new at.exporter.Gp7Exporter().export(loopParser.readScore(),settings))});
+    await page.waitForFunction(()=>timingState.playerReady && timingState.expectedEvents.length===3);
+    await page.locator('#play-pause-button').click();
+    await page.waitForFunction(()=>timingState.isPlaying && !timingState.countInActive && timingState.tickPosition>50);
+    const originalTick=await page.evaluate(()=>{
+      const n=timingState.expectedEvents[0].notes[0];
+      sendTimingMidi([0x90+6-n.string,n.midi,100]);
+      return timingState.tickPosition;
+    });
+    assert.equal(await page.evaluate(()=>timingState.trainer.results.correct),1);
+    await page.locator('#btn-looper').click();
+    const start=page.locator('#practice-loop-start');
+    await start.fill('4');await start.press('Enter');
+    await page.waitForFunction(tick=>timingState.tickPosition>tick+100,originalTick);
+    assert.match(await page.locator('#loop-controls-status').textContent(),/whole measure from 1 to 3/);
+    await start.fill('2');await start.press('Enter');
+    await page.locator('#loop-end-slider').press('ArrowLeft');
+    assert(await page.evaluate(()=>timingState.isPlaying && !timingState.practiceLoop.enabled &&
+      timingState.trainer.results.correct===1 && timingState.midi.activeNotes.size===1));
+    await page.locator('#practice-loop-enabled').check();
+    await page.waitForFunction(()=>!timingState.isPlaying && timingState.expectedEvents.length===1);
+    assert.deepEqual(await page.evaluate(()=>[timingState.practiceLoop.startIndex,timingState.practiceLoop.endIndex]),[1,1]);
+    console.log('PASS inactive loop edits preserve playback, the held note and the grade until enabled');
     assert.deepEqual(errors,[]);
   } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { AppState } from '../js/app-state.js';
 import { initTempoControls, stepToFive, tempoAtTick } from '../js/tempo-controls.js';
 
-function harness() {
+function harness({rejectSpeed=false}={}) {
   const previous = globalThis.document;
   const saved = Object.fromEntries(['playbackTimeline','playerReady','playbackSpeed','mode','tickPosition','score','isPlaying','metronome','waitTrainer'].map(key => [key, AppState[key]]));
   const elements = new Map();
@@ -22,7 +22,7 @@ function harness() {
     metronome: { enabled: false, volumePercent: 25, visualPulse: true },
     playbackTimeline: { measures: [{}], tempoMap: [{ tick: 0, bpm: 120 }, { tick: 3840, bpm: 60 }] } });
   const speeds = [], volumes = [];
-  const controls = initTempoControls({ onSpeedChange: speed => { speeds.push(speed); AppState.playbackSpeed = speed; }, onMetronomeChange: volume => volumes.push(volume) });
+  const controls = initTempoControls({ onSpeedChange: speed => { speeds.push(speed); if(!rejectSpeed)AppState.playbackSpeed = speed; }, onMetronomeChange: volume => volumes.push(volume) });
   controls.sync();
   return { get, controls, speeds, volumes, change(id, value, type = 'change') { get(id).value = value; get(id).handlers[type](); },
     cleanup() { controls.clearPulse(); globalThis.document = previous; Object.assign(AppState, saved); } };
@@ -77,6 +77,40 @@ test('invalid entries restore controls and unloaded scores cannot change tempo o
     assert.equal(h.get('playback-bpm').disabled, true);
     assert.equal(h.get('speed-up').disabled, true);
   } finally { h.cleanup(); }
+});
+
+test('tempo and volume guidance survives playback refreshes until correction or a new score', () => {
+  const h = harness();
+  try {
+    const status = h.get('tempo-controls-status');
+    AppState.isPlaying = true;
+    h.change('playback-speed-percent', '220');
+    AppState.tickPosition = 3840; h.controls.sync();
+    assert.match(status.textContent, /25% to 200%/);
+    h.change('playback-bpm', '60');
+    assert.equal(status.textContent, '');
+    h.get('metronome-enabled').checked = true; h.get('metronome-enabled').handlers.change();
+    h.change('metronome-volume-percent', '-1'); h.controls.sync();
+    assert.match(status.textContent, /metronome volume/);
+    h.change('metronome-volume-slider', '75', 'input');
+    assert.equal(status.textContent, '');
+    h.change('playback-bpm', '0');
+    AppState.playbackTimeline = { measures: [{}] }; h.controls.sync();
+    assert.equal(status.textContent, '');
+  } finally { h.cleanup(); }
+});
+
+test('unsupported recording speed remains explained until the player changes source', () => {
+  const h = harness({rejectSpeed:true}), media = AppState.media;
+  try {
+    const status = h.get('tempo-controls-status');
+    AppState.media = {...media,preview:true}; h.controls.sync();
+    h.change('playback-speed-percent', '83'); h.controls.sync();
+    assert.match(status.textContent, /does not support/);
+    assert.equal(AppState.playbackSpeed, 1);
+    AppState.media.preview = false; h.controls.sync();
+    assert.equal(status.textContent, '');
+  } finally { AppState.media = media; h.cleanup(); }
 });
 
 test('metronome preferences never dispatch speed changes and pulse clears on pause and disable', () => {

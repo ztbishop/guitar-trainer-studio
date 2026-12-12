@@ -95,7 +95,18 @@ test('Tempo/Loop forms keep endpoints ordered, expose repeated occurrences, and 
   const speed=get('playback-speed-percent'),start=get('practice-loop-start'),end=get('practice-loop-end');
   assert.equal(start.value,'1');assert.equal(end.value,'3');assert.match(get('loop-controls-status').textContent,/occurrence 2/);
   assert.equal(get('loop-count-in').disabled,true);
+  start.value='4';start.handlers.change();controls.sync();
+  assert.match(get('loop-controls-status').textContent,/whole measure from 1 to 3/);
+  start.value='2';start.handlers.change();
+  get('loop-end-slider').value='2';get('loop-end-slider').handlers.input();
+  controls.sync();
+  assert.equal(start.value,'2');assert.equal(end.value,'2');
+  assert.doesNotMatch(get('loop-controls-status').textContent,/whole measure/);
+  assert.equal(loops.length,0,'preparing an inactive range must not dispatch a transport or practice reset');
+  assert.equal(AppState.practiceLoop.range,null);
   get('practice-loop-enabled').checked=true;get('practice-loop-enabled').handlers.change();
+  assert.equal(loops.length,1);assert.deepEqual(loops[0].range,{startTick:3840,endTick:7680});
+  start.value='1';start.handlers.change();end.value='3';end.handlers.change();
   assert.deepEqual(loops.at(-1).range,{startTick:0,endTick:11520});assert.equal(get('loop-count-in').disabled,false);
   end.value='1';end.handlers.change();start.value='3';start.handlers.change();
   assert.equal(end.value,'3');assert.deepEqual(loops.at(-1).range,{startTick:7680,endTick:11520});

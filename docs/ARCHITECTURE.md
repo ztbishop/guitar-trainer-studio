@@ -76,6 +76,16 @@ The Scores dropdowns use native popovers. `js/toolbar-ui.js` positions each open
 
 Auto-sync can apply ready timing while Media Sync remains open. The editor retains its grading pause until the user chooses Finish editing.
 
+## Practice controls and score replacement
+
+`js/practice-overview.js` projects connection, mode, tempo, loop range and results from existing state. The pause and completion review uses trainer history and missed note states. Listen only is temporary Realtime state. A toggle pauses playback and resets the attempt. Targets continue to follow the player while the grading clock and note handlers skip the take. The next score or mode change clears the switch. No preference or pitch rule changes.
+
+Loop controls keep disabled-loop endpoints separate from applying a range. Realtime publishes totals once per synchronous update. Each synth clock tick still checks for held support, pending errors and expired targets. Unchanged ticks reuse the previous history and note colors. Recording playback, MIDI changes, seeks and resets retain full updates. A weak map caches the fretboard beat list by event array, track and loop endpoints. Browsing finds the target in playback order using binary search.
+
+The host reads and checks replacement scores before invalidating playback. The bootstrap callback asks Media Sync whether a manual replacement can continue. Matching library attachments follow the accepted request. A superseded load cannot commit after a slower check. An error after the native player accepts a score can still require reopening the original.
+
+The Scores menu defers its first catalog read until opened. A version 5 cursor reads one row at a time, keeping only list fields. Opening a score fetches its row by ID. Library writes invalidate or refresh the list. Backup and restore still use full content. PDF + recording compares local timing with the last explicit library save, including before backup when the local data is available.
+
 ## Optional fingering for MIDI and MusicXML
 
 MIDI and MusicXML (including MXL) support PDF fingering. The Guitar Pro companion remains MIDI-only. The attached-PDF option uses the existing PDF.js document and six-line staff detector. When a text item contains multiple fret numbers, `js/pdf-tab-fingering.js` separates them only if the bands of ink beside the string confirm each token’s location and digit count. An unreadable run interrupts matching. The controls cache the printed columns for the open document and rematch when the practice part or tuning changes.

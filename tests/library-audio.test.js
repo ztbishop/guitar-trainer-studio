@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateBackup,encodeBytes,decodeBytes,fingerprint,LIBRARY_FORMAT,LibraryStore} from '../js/library-store.js';
+import {validateBackup,encodeBytes,decodeBytes,fingerprint,LIBRARY_FORMAT,LibraryStore,pdfTimingChanged} from '../js/library-store.js';
 import {playbackGroups,clampVolume,initAudioControls} from '../js/audio-controls.js';
 import {AppState} from '../js/app-state.js';
 
@@ -15,6 +15,28 @@ test('library backup preserves every original byte and computes identity from co
   assert.deepEqual(decodeBytes(encodeBytes(large)),large);
   const longName=backup();longName.scores[0].fileName='a'.repeat(245)+'.musicxml';
   assert.equal((await validateBackup(longName)).scores[0].fileName,longName.scores[0].fileName,'backup filenames retain their original extension');
+});
+
+test('library binary conversion preserves padding and rejects malformed input before decoding',()=>{
+  for(const length of [1,2,3,8191,8192,8193,1024*1024]){
+    const original=Uint8Array.from({length},(_,i)=>i%251);
+    const text=Buffer.from(original).toString('base64');
+    assert.equal(encodeBytes(original),text);
+    assert.deepEqual(decodeBytes(text),original);
+  }
+  for(const invalid of ['',null,'AAAA\nAAA','ab==cd==','a===','AAA','AA#$'])assert.throws(()=>decodeBytes(invalid),/Invalid score data/);
+});
+
+test('standalone PDF backup status compares local taps, accepted audio timing and measure boxes',()=>{
+  const saved={boxes:{1:{page:1,x:.1,y:.1,w:.8,h:.2}},anchors:[{measure:1,time:1,end:false},{measure:3,time:4,end:false}],estimates:{'1/1/3/4/false':[2]}};
+  const current=structuredClone(saved);
+  delete current.anchors[0].end;
+  assert.equal(pdfTimingChanged(saved,current),false);
+  current.boxes[1].w=.7;
+  assert.equal(pdfTimingChanged(saved,current),true);
+  assert.equal(pdfTimingChanged(saved,{...saved,anchors:saved.anchors.slice(0,1)}),true);
+  assert.equal(pdfTimingChanged(saved,{...saved,estimates:{}}),true);
+  assert.equal(pdfTimingChanged(saved,{...saved,anchors:[saved.anchors[0],{measure:3,time:5}]}),true);
 });
 
 test('invalid backup versions, references, repeated ids and data reject before any database access',async()=>{

@@ -84,6 +84,52 @@ test('engine ignores paused attacks, grades from event timestamps, and does not 
  advanceRealtimeClock(2500);
  assert.equal(AppState.trainer.results.missed,1);
 });
+test('Realtime totals are calculated once per clock or attack and stay current in the summary',t=>{
+ setup();AppState.isPlaying=true;
+ const stats=t.mock.method(RealtimeSession.prototype,'stats');
+ handlePlaybackPosition({currentTick:960,at:1500});
+ assert.equal(stats.mock.callCount(),1);
+ handleMidiEvent(note(60,1,1500));
+ assert.equal(stats.mock.callCount(),2);
+ assert.match(AppState.trainer.summary,/Correct 1 .*Pending 2/);
+ advanceRealtimeClock(2000);
+ assert.equal(stats.mock.callCount(),3);
+ assert.match(AppState.trainer.summary,/Correct 1 .*Missed 1 .*Pending 1/);
+ assert.equal(AppState.trainer.results.missed,1);
+ assert.equal(AppState.trainer.history[0].completed,true);
+});
+test('synth ticks reuse unchanged feedback until a MIDI attack, expiry or seek',t=>{
+ setup();AppState.isPlaying=true;
+ const history=t.mock.method(RealtimeSession.prototype,'feedbackHistory');
+ handlePlaybackPosition({currentTick:960,at:1500});
+ assert.equal(history.mock.callCount(),1);
+ for(let at=1501;at<1600;at++)advanceRealtimeClock(at);
+ handlePlaybackPosition({currentTick:1152,at:1600});
+ assert.equal(history.mock.callCount(),1);
+ handleMidiEvent(note(60,1,1600));
+ assert.equal(history.mock.callCount(),2);
+ assert.equal(AppState.trainer.noteStates['a:0'],'correct');
+ advanceRealtimeClock(2000);
+ assert.equal(history.mock.callCount(),3);
+ assert.equal(AppState.trainer.noteStates['a:1'],'missed');
+ assert.equal(AppState.trainer.history[0].completed,true);
+ handlePlaybackPosition({currentTick:0,at:2100,isSeek:true});
+ assert.deepEqual(AppState.trainer.noteStates,{});
+ assert.equal(AppState.trainer.history[0].completed,false);
+});
+test('a pending brief error updates history on its settling tick',t=>{
+ const previous=AppState.midi.ignoreBriefErrors;
+ t.after(()=>{AppState.midi.ignoreBriefErrors=previous;});
+ AppState.midi.ignoreBriefErrors=true;
+ setup();AppState.isPlaying=true;
+ handlePlaybackPosition({currentTick:960,at:1500});
+ handleMidiEvent(note(61,1,1500));
+ assert.equal(AppState.trainer.history[0].pendingErrorCount,1);
+ advanceRealtimeClock(1650);
+ assert.equal(AppState.trainer.history[0].pendingErrorCount,0);
+ assert.equal(AppState.trainer.history[0].wrongCount,1);
+ assert.equal(AppState.trainer.results.wrong,1);
+});
 test('engine resets on explicit forward seek, backward loop and stop/reset',()=>{
  setup();AppState.isPlaying=true;handlePlaybackPosition({currentTick:960,at:1500});handleMidiEvent(note(60,1,1500));
  assert.equal(AppState.trainer.results.correct,1);

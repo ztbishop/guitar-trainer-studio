@@ -4,6 +4,7 @@ import {applyVisibleTracks} from './alphatab-host.js';
 import {applyAppearance} from './appearance.js';
 import {initBriefErrorControls} from './brief-error-controls.js';
 import {syncPracticeMenuSummary} from './practice-menu.js';
+import {showMidiConnection,showPracticeOverview} from './practice-overview.js';
 import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 // app-bootstrap.js
 // Owns: startup wiring and module initialization order
@@ -284,26 +285,34 @@ function wireScoreStageUi() {
 // alphaTab accepts the bytes before its scoreLoaded event finishes opening them.
 let pendingOpen = null;
 let pendingCompanion=null;
-async function loadScoreFile(file, companion=null, creation=null) {
-  const request = {companion,creation};
+async function loadScoreFile(file, {companion=null,creation=null,libraryRow,lesson=false}={}) {
+  const request = {companion,creation,libraryRow};
   pendingOpen = request;
-  let accepted = false;
+  const fileAction=document.querySelector('label[for="score-file-input"] .button-like');
+  fileAction.textContent='Checking…';
+  let accepted = false, cancelled = false;
   try {
-    accepted = await loadNativeScoreFile(file);
+    // Lesson imports already have their own review and automatic-import preference.
+    accepted = await loadNativeScoreFile(file, async () => {
+      cancelled = !lesson && mediaControls && !await mediaControls.confirmReplacement('open another score');
+      return !cancelled;
+    });
+    if (cancelled) return null;
     return accepted;
   } finally {
+    if (!pendingOpen || pendingOpen === request) fileAction.textContent='Open File';
     if (!accepted && pendingOpen === request) pendingOpen = null;
   }
 }
 
-function wireFilePicker(closeMenu,libraryStore) {
+function wireFilePicker(closeMenu) {
   const fileInput = document.getElementById('score-file-input');
   if (!fileInput) return;
   const room=document.getElementById('pdf-recording-room');
   async function openRecordingRoom(file,row) {
     if(room.open)return;
     const pair=row?.pdfRecording;
-    const handle=pair ? (await libraryStore.attachments(row.id))?.handle : null;
+    const handle=pair ? row.recordingHandle : null;
     closeMenu();
     if(AppState.isPlaying || AppState.countInActive || (waitController.active && waitController.phase!=='paused'))
       document.getElementById('play-pause-button').click();
@@ -323,7 +332,7 @@ function wireFilePicker(closeMenu,libraryStore) {
   room.onclose=()=>room.querySelector('iframe')?.contentDocument?.dispatchEvent(new Event('pdf-practice-close'));
   document.getElementById('pdf-back-to-trainer').onclick=()=>room.querySelector('iframe')?.contentDocument?.dispatchEvent(new Event('pdf-practice-view'));
   document.getElementById('open-pdf-recording').onclick=()=>openRecordingRoom(null);
-  window.addEventListener('pdf-library-saved',()=>scoreLibrary.scoreLoaded());
+  window.addEventListener('pdf-library-saved',()=>scoreLibrary.scoreLoaded({libraryChanged:true}));
 
   const choice=document.getElementById('pdf-open-choice');
   const matching=document.getElementById('pdf-matching-score');
@@ -335,7 +344,7 @@ function wireFilePicker(closeMenu,libraryStore) {
     const previous=AppState.currentScoreFile;
     pdfCompanion.create(pdf,async(file,options)=>{
       if (previous!==AppState.currentScoreFile || pendingOpen) throw Error('Score changed. Choose the PDF again.');
-      if (!await loadScoreFile(file,pdf,options)) throw Error('Could not load the recognized score.');
+      if (await loadScoreFile(file,{companion:pdf,creation:options})===false) throw Error('Could not load the recognized score.');
     },isolateTab);
   }
   document.getElementById('pdf-create-score').onclick=()=>{closeMenu();pdfInput.click();};
@@ -360,8 +369,8 @@ function wireFilePicker(closeMenu,libraryStore) {
       create.disabled=!setup?.installed;
       isolate.parentElement.hidden=create.disabled;
       hint.textContent=create.disabled
-        ? 'Requires the included desktop launcher and Audiveris. You can still pair a digital score or play along with a recording.'
-        : 'Experimental · Recognize standard notation with Audiveris. Review pitches and repeats before grading.'+
+        ? 'Requires the desktop launcher and Audiveris.'
+        : 'Recognize standard notation with Audiveris. Review pitches and repeats before grading.'+
           (score?' Opening the result replaces your current score.':'');
     });
     choice.returnValue='cancel';
@@ -390,7 +399,7 @@ function wireFilePicker(closeMenu,libraryStore) {
   async function openFile(file,companion=null) {
     try {
       if(/\.pdf$/i.test(file.name) || file.type==='application/pdf')offerPdf(file);
-      else await loadScoreFile(file,companion);
+      else await loadScoreFile(file,{companion});
     } catch (error) {
       console.error('Could not load score file.', error);
       alert(error?.message || 'Could not load that score file. Check the browser console for details.');
@@ -402,6 +411,7 @@ function wireFilePicker(closeMenu,libraryStore) {
     event.target.value = '';
     if (file) void openFile(file);
   });
+  document.getElementById('start-open').addEventListener('click',()=>fileInput.click());
   initScoreDrop(openFile, () => !AppState.score && !pendingOpen);
   return openRecordingRoom;
 }
@@ -497,7 +507,18 @@ function wirePracticeControls() {
     savePracticePreferences(AppState);resetRealtimeSession('muted-string-setting');configureWaitSession();renderTrainerUi();
   });
   for(const mode of document.querySelectorAll('input[name="practice-mode"]'))mode.checked=mode.value===AppState.mode;
+  document.getElementById('listen-only').addEventListener('change',event=>{
+    if(AppState.media.editing || AppState.mode!=='realtime')return;
+    pauseWaitTransport();
+    AppState.listenOnly=event.target.checked;
+    clearActiveMidiNotes();
+    resetRealtimeSession('listen-only');
+    pdfCompanion?.clearBeatResults();
+    updateActiveTargetsFromPlayback(AppState.tickPosition);
+    renderTrainerUi();
+  });
   for(const mode of document.querySelectorAll('input[name="practice-mode"]'))mode.addEventListener('change', event => {
+    AppState.listenOnly=false;
     AppState.practiceLoop.speedTraining=null;
     if(AppState.media.editing){AppState.mode=event.target.value==='wait'?'wait':'realtime';toleranceProfiles.sync(AppState);savePracticePreferences(AppState);renderTrainerUi();return;}
     waitController.stop();pauseWaitTransport();
@@ -560,6 +581,7 @@ function populateMidiChannelOptions(selectElement, { includeAny = false, min = 1
 }
 
 function renderMidiUi() {
+  showMidiConnection(AppState);
   const deviceAvailable=AppState.midi.supported && Boolean(AppState.midi.activeInputId);
   const supportEl = document.getElementById('midi-support-status');
   const statusEl = document.getElementById('midi-status');
@@ -829,28 +851,17 @@ function renderTrainerUi() {
   const playButton=document.getElementById('play-pause-button');
   if(playButton && !(AppState.media.editing && (document.body.classList.contains('draft-timing-active') || document.body.classList.contains('media-take-audition')))) {
     const running=AppState.countInActive || (AppState.mode==='wait' && !AppState.media.editing ? trainer.active && trainer.phase!=='paused' : AppState.isPlaying);
-    playButton.textContent=AppState.media.editing?(running?'⏸ Pause preview':'▶ Preview'):(running?'⏸ Pause':'▶ Play');
-    const action=AppState.media.editing?(running?'Pause sync preview':'Preview sync · Grading and loops paused; choose Finish editing to practice'):(running?'Pause practice':'Start or resume practice');
-    playButton.setAttribute('aria-label',action);
-    playButton.title=action;
-  }
-  const scoreValue = document.getElementById('toolbar-score-value');
-  if (scoreValue) {
-    scoreValue.textContent = !AppState.media.editing && trainer.sessionStarted && trainer.results?.accuracy != null ? `${trainer.results.accuracy}%` : '—';
-    scoreValue.title = trainer.sessionStarted ? (AppState.mode==='wait'?'Correct / (correct + wrong attacks + unconfirmed notes); chord retries are separate':'Correct / (correct + missed + wrong attacks)') : 'Press Play to start practice';
-  }
-  const historyEl=document.getElementById('trainer-error-history');
-  if(historyEl) {
-    historyEl.hidden=Boolean(live);
-    if(!live)historyEl.replaceChildren();
-    if(!historyEl.hidden)for(const record of [...(trainer.passHistory||[]),...(trainer.history||[])]) {
-      if(!record.completed || !record.wrongNotes.length)continue;
-      const event=AppState.expectedEvents.find(event=>event.id===record.eventId);
-      const item=document.createElement('li');
-      item.textContent=`Pass ${record.pass} • measure ${event?.measureNumber??'—'} • occurrence ${event?.occurrence??1} • target ${(AppState.expectedEvents.indexOf(event)+1)}: ${record.wrongNotes.map(note=>`${midiToNoteName(note.midi)} (${note.midi})`).join(', ')}`;
-      historyEl.appendChild(item);
+    const display=AppState.media.editing ? (running?'⏸ Pause preview':'▶ Preview') :
+      running?'⏸ Pause':AppState.listenOnly?'▶ Listen':'▶ Play';
+    const action=AppState.media.editing ? (running?'Pause sync preview':'Preview sync · Grading and loops paused; choose Finish editing to practice') :
+      AppState.listenOnly ? (running?'Pause listening':'Listen without grading') : (running?'Pause practice':'Start or resume practice');
+    if(playButton.textContent!==display)playButton.textContent=display;
+    if(playButton.title!==action || playButton.getAttribute('aria-label')!==action) {
+      playButton.setAttribute('aria-label',action);
+      playButton.title=action;
     }
   }
+  showPracticeOverview(AppState,trainer,live);
   const currentEvent = trainer.currentEvent;
 
   if (pillEl) {
@@ -997,12 +1008,10 @@ async function bootstrap() {
         project:event=>fingeringControls.projection(event,[])?.currentEvent ?? event
       });
   let pendingLibraryRow=null;
-  const openRecordingRoom=wireFilePicker(toolbar.closeAllPopups,libraryStore);
+  const openRecordingRoom=wireFilePicker(toolbar.closeAllPopups);
   scoreLibrary=initScoreLibrary((file,row)=>{
     if(row?.pdfRecording)return openRecordingRoom(file,row);
-    const loading=loadScoreFile(file);
-    pendingLibraryRow=row;
-    return loading;
+    return loadScoreFile(file,{libraryRow:row});
   },libraryStore,async()=>({pdf:pdfCompanion.attachment(),...fingeringControls.attachment(),...await mediaControls?.libraryAttachment()}));
   async function restoreLibraryAttachments(){
     const row=pendingLibraryRow,score=AppState.currentScoreFile;
@@ -1020,6 +1029,7 @@ async function bootstrap() {
     }
     if(!row || score?.hash!==row.hash || !AppState.playbackTimeline || !AppState.playerReady)return;
     pendingLibraryRow=null;
+    if(!row.recording && !row.pdf && !row.fingering)return;
     const revision=pdfCompanion.revision,mediaRevision=mediaControls.recordingRevision;
     const fingeringRevision=fingeringControls.revision;
     try{
@@ -1059,10 +1069,12 @@ async function bootstrap() {
   initMidiCaptureControls(()=>renderTrainerUi());
 
   const practiceReference=initPracticeReference();
-  const lessonImport=initLessonImport({loadFile:loadScoreFile,mediaControls,state:AppState,practiceReference});
+  const lessonImport=initLessonImport({loadFile:file=>loadScoreFile(file,{lesson:true}),mediaControls,state:AppState,practiceReference});
   try {
     await initAlphaTab(document.getElementById('alphatab-container'), {
       onScoreLoaded: () => {
+        AppState.listenOnly=false;
+        pendingLibraryRow=pendingOpen?.libraryRow ?? null;
         if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,revision:pdfCompanion.revision};
         pendingOpen = null;
         printControls.loading(false);

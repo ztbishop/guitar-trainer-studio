@@ -46,6 +46,8 @@ const {createAppServer} = require('../local-web-server.cjs');
     await openEmpty();
     await drop([pdf]);
     await page.locator('#pdf-open-choice').waitFor();
+    assert.equal(await page.locator('#pdf-open-choice button').first().getAttribute('value'),'score');
+    assert.match(await page.locator('#pdf-open-choice [value=create]').textContent(),/experimental/i);
     assert.equal(await page.locator('#pdf-open-choice [value=attach]').isVisible(),false);
     await page.locator('#pdf-open-choice [value=cancel]').click();
     for (const [files, expected] of [

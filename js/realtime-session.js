@@ -47,7 +47,8 @@ export class RealtimeSession extends WaitSession {
     if(!this.started || this.completed)return;
     if(Number.isFinite(at))this.clockAt=at;
     else if(Number.isFinite(scoreMs)&&this.lastClock)this.clockAt=this.lastClock.at+(scoreMs-this.lastClock.scoreMs)/speed;
-    this.flushPendingErrors(this.clockAt);
+    // Report changes to the display history without skipping any timing work.
+    let historyChanged=this.flushPendingErrors(this.clockAt);
     for(let i=this.finalizeIndex;i<this.records.length;i++){
       const r=this.records[i];
       if(r.skipped || r.finalized)continue;
@@ -59,6 +60,7 @@ export class RealtimeSession extends WaitSession {
       const support=supportedHeldTone(this.events,this.records,this.held,i,this.clockAt,{hex:this.hex,
         heldNoteTolerance:this.heldNoteTolerance,realtime:true,chordWindowMs:this.timing.chordGroupingMs});
       if(support){
+        historyChanged=true;
         const noteIds=[];
         for(const {slot,source} of support.supports){slot.hit={at:this.clockAt,channel:source.channel};slot.channel=source.channel;slot.evidence='held';slot.originAt=source.originAt??source.hitAt;noteIds.push(...slot.noteIds);}
         this.lastFeedback={type:'supported-held-tone',eventId:r.eventId,noteIds,complete:true};
@@ -69,8 +71,10 @@ export class RealtimeSession extends WaitSession {
       if(!r.skipped){const missing=r.slots.filter(s=>!s.hit&&!s.missed);missing.forEach(s=>s.missed=true);
         if(missing.length)this.lastFeedback={type:'missed',eventId:r.eventId,pitches:missing.map(s=>s.midi),isPercussive:r.event.isPercussive};}
       r.finalized=true;this.finalizeIndex++;
+      historyChanged=true;
     }
     if(this.finishRequested&&!this.pendingErrors.size)this.completed=true;
+    return historyChanged;
   }
   selectTarget(note,correctedMs,speed,receivedMs=correctedMs){
     // The current pending pitch wins over an early repeat. Only the immediate

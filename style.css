@@ -1482,7 +1482,10 @@ body.has-score .pdf-practice-hint { display:none; }
 #pdf-analysis [data-field="practice"] label:not([hidden]) { display:grid; gap:.25rem; margin-bottom:.65rem; min-width:0; }
 #pdf-analysis [data-field="practice"] select { width:100%; min-width:0; }
 #pdf-analysis [data-field="practice"] legend { font-weight:600; }
-#pdf-analysis [data-field="use"], #pdf-open-choice [value="create"]:enabled { background:#185d97; color:white; }
+#pdf-analysis [data-field="use"], #pdf-open-choice [value="score"] { background:#185d97; color:white; }
+#pdf-open-choice [value="score"]:hover { background:#114978; }
+#pdf-open-name { overflow-wrap:anywhere; }
+#pdf-open-choice button { white-space:normal; min-height:44px; }
 #pdf-analysis [data-field="timing-warning"] { background:#fff1cf; color:#683608; padding:.5rem; border-radius:.3rem; }
 #pdf-analysis progress { max-width:100%; }
 #pdf-analysis select { max-width:100%; }

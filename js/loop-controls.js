@@ -62,11 +62,19 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     if(!ready())return;
     const number=Number(value),max=AppState.playbackTimeline.measures.length;
     if(String(value).trim()==='' || !Number.isInteger(number) || number<1 || number>max) {
-      sync(true);get('loop-controls-status').textContent=`Enter a whole measure from 1 to ${max}.`;return;
+      selectionMessage=`Enter a whole measure from 1 to ${max}.`;
+      sync(true);return;
     }
+    selectionMessage='';
     const next={...AppState.practiceLoop,[which]:number-1};
     if(next.startIndex>next.endIndex)next[which==='startIndex'?'endIndex':'startIndex']=number-1;
-    if(next.startIndex!==AppState.practiceLoop.startIndex || next.endIndex!==AppState.practiceLoop.endIndex)apply(next);
+    // With Loop off these are just proposed endpoints. Applying a range pauses
+    // playback and starts a new attempt, so wait for Enable Loop or a score drag.
+    if(!next.enabled) {
+      AppState.practiceLoop.startIndex=next.startIndex;
+      AppState.practiceLoop.endIndex=next.endIndex;
+      sync(true);
+    } else if(next.startIndex!==AppState.practiceLoop.startIndex || next.endIndex!==AppState.practiceLoop.endIndex)apply(next);
     else sync(true);
   }
   for(const [control,which,prefix] of [[start,'startIndex','loop-start'],[end,'endIndex','loop-end']]) {
@@ -138,8 +146,10 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     if(countIn){countIn.disabled=!available || !loop.enabled;countIn.checked=Boolean(loop.countIn);}
     get('loop-count-in-label')?.classList?.toggle('menu-unavailable',!available || !loop.enabled);
     const repeated=timeline?.measures.some(measure=>measure.occurrence>1);
-    get('loop-controls-status').textContent=AppState.media.editing ? 'Loops are paused while editing sync. Choose Finish editing in Media Sync to restore your loop.' : AppState.media.returning ? 'Restoring the player…' : !available ? 'Load a score to choose a section.' : selectionMessage || loop.notice || (repeated
+    const status=get('loop-controls-status');
+    const message=AppState.media.editing ? 'Loops are paused while editing sync. Choose Finish editing in Media Sync to restore your loop.' : AppState.media.returning ? 'Restoring the player…' : !available ? 'Load a score to choose a section.' : selectionMessage || loop.notice || (repeated
       ? `${measureOccurrenceLabel(timeline.measures[loop.startIndex])} through ${measureOccurrenceLabel(timeline.measures[loop.endIndex])}. Numbers follow playback order, including repeats.` : '');
+    if(status.textContent!==message)status.textContent=message;
   }
   return {sync,selectByDrag};
 }

@@ -137,6 +137,15 @@ The local draft editor can now activate confirmed passages through **Use reviewe
 
 **Stable release v1.11 · December 1, 2026.** The core practice and usability work is complete. The next milestone is a few normal practice sessions with the released build. Use this page for current priorities and the dated archive for earlier decisions. [Release notes](releases/v1.11.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.11) · [Historical to-do entries](TODO-HISTORY.md)
 
+## Practice workflow audit, 2026-12-12
+
+- [x] Protect timing when replacing a score or recording, flag stale PDF backups and preserve a take while preparing a disabled loop.
+- [x] Add starter actions, MIDI status, ungraded listening, practice review, keyboard focus handling and transparent printed measures in Dark mode.
+- [x] Defer library reads, reduce repeated playback calculations and speed up backup conversion.
+- [ ] Check a real Fishman Connect in Poly and Hex. Listen, switch to graded playback and try a paused loop on a familiar song.
+- [ ] Check the smaller toolbar, sync confirmation and PDF controls on a physical touch device.
+- [ ] Measure first library opening and full restore with a large real collection before considering a storage migration.
+
 ## Practice and recording changes in v1.1.0
 
 - Reviewed recording timing can activate when the generated guitar playback proves that a ringing note ends before a spoken passage or exactly at its start.

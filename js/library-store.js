@@ -22,12 +22,16 @@ export async function recordingContentId(file,signal) {
   return fingerprint(digests);
 }
 export function encodeBytes(bytes) {
+  if(typeof bytes.toBase64==='function')return bytes.toBase64();
   let text='';for(let offset=0;offset<bytes.length;offset+=8192)text+=String.fromCharCode(...bytes.subarray(offset,offset+8192));
   return btoa(text);
 }
 export function decodeBytes(text) {
   if(typeof text!=='string' || !text.length || text.length%4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(text))throw new Error('Invalid score data in backup.');
-  return Uint8Array.from(atob(text),char=>char.charCodeAt(0));
+  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(text);
+  const raw=atob(text),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return bytes;
 }
 
 export async function validateBackup(data) {
@@ -126,6 +130,18 @@ function validatePdfRecording(pair) {
   return {boxes:pair.boxes,anchors,estimates,mediaHash:pair.mediaHash,mediaName:name(pair.mediaName)};
 }
 
+// Standalone PDF practice keeps a working copy for the current browser.
+// Only the explicitly saved snapshot is portable in a library backup.
+export function pdfTimingChanged(saved,{boxes,anchors,estimates}) {
+  const sameEntries=(left,right)=>Object.keys(left).length===Object.keys(right).length &&
+    Object.keys(left).every(key=>JSON.stringify(left[key])===JSON.stringify(right[key]));
+  return !saved || !sameEntries(saved.boxes,boxes) || !sameEntries(saved.estimates ?? {},estimates) ||
+    anchors.length!==saved.anchors.length || anchors.some((a,i)=>{
+      const b=saved.anchors[i];
+      return a.time!==b.time || a.measure!==b.measure || Boolean(a.end)!==Boolean(b.end);
+    });
+}
+
 export class LibraryStore {
   constructor(factory=globalThis.indexedDB){this.factory=factory;this.dbPromise=null;}
   async open() {
@@ -166,6 +182,28 @@ export class LibraryStore {
     return this.transaction(['folders','scores'],'readonly',(stores,done)=>{
       const result={folders:[],scores:[]};
       for(const key of ['folders','scores'])stores[key].getAll().onsuccess=event=>{result[key]=event.target.result;done(result);};
+    });
+  }
+  // Keep v5 databases readable by earlier releases. The current indexes don't
+  // contain titles or folder membership, so project one row at a time and
+  // release its bytes, recording references and markings before the next row.
+  listCatalog() {
+    return this.transaction(['folders','scores'],'readonly',({folders,scores},done)=>{
+      const catalog={folders:[],scores:[]};
+      done(catalog);
+      folders.getAll().onsuccess=event=>{catalog.folders=event.target.result;};
+      scores.openCursor().onsuccess=event=>{
+        const cursor=event.target.result;
+        if(!cursor)return;
+        const {id,title,fileName,folderId,hash}=cursor.value;
+        catalog.scores.push({id,title,fileName,folderId,hash});
+        cursor.continue();
+      };
+    });
+  }
+  getScore(id) {
+    return this.transaction(['scores'],'readonly',({scores},done)=>{
+      scores.get(id).onsuccess=event=>done(event.target.result);
     });
   }
   listProfiles() {return this.transaction(['mediaProfiles'],'readonly',({mediaProfiles},done)=>{mediaProfiles.getAll().onsuccess=event=>done(event.target.result);});}
@@ -228,18 +266,32 @@ export class LibraryStore {
       else write();
     });
   }
-  async savePdfRecording(pdf,handle,pair) {
+  async savePdfRecording(pdf,handle,pair,confirmReplacement) {
     if(!/\.pdf$/i.test(pdf.name) || !pdf.size)throw new Error('Choose a PDF and recording first.');
     const bytes=new Uint8Array(await pdf.arrayBuffer()),hash=await fingerprint(bytes);
     const pdfRecording=validatePdfRecording(pair);
-    return this.transaction(['scores','recordingFiles'],'readwrite',({scores,recordingFiles},done)=>{
+    const save=replaceHash=>this.transaction(['scores','recordingFiles'],'readwrite',({scores,recordingFiles},done)=>{
       scores.index('scoreHash').get(hash).onsuccess=event=>{
         const score=event.target.result || {id:id(),title:pdf.name.replace(/\.pdf$/i,''),fileName:pdf.name,bytes,hash,folderId:null,createdAt:Date.now()};
+        const previous=score.pdfRecording;
+        if(previous && previous.mediaHash!==pdfRecording.mediaHash && previous.mediaHash!==replaceHash){
+          done({conflict:previous});
+          return;
+        }
         scores.put({...score,pdfRecording,recordingHandle:handle || null});
         recordingFiles.delete(score.id);
-        done(score.id);
+        done({id:score.id});
       };
     });
+    // Never hold an IndexedDB transaction open during a user decision. Check
+    // the previous recording again in case another tab updated this PDF.
+    let result=await save();
+    if(result.conflict){
+      if(!await confirmReplacement?.(result.conflict.mediaName))return null;
+      result=await save(result.conflict.mediaHash);
+      if(result.conflict)throw new Error('The saved recording changed. Check the PDF and save again.');
+    }
+    return result.id;
   }
   reconnectPdfRecording(scoreId,mediaHash,handle) {
     return this.transaction(['scores'],'readwrite',({scores})=>{

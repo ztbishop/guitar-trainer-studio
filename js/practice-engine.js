@@ -58,14 +58,34 @@ function preparePracticeClock(scoreMs,at,speed=AppState.playbackSpeed||1) {
   return outsideRecordingScore(AppState,scoreMs);
 }
 
-function publishRealtimeStats() {
+function publishRealtimeStats(refreshHistory=true) {
   AppState.trainer.results = realtime?.stats() ?? null;
   AppState.trainer.lastFeedback = realtime?.lastFeedback ?? null;
   AppState.trainer.sessionStarted = Boolean(realtime?.started);
   AppState.trainer.sessionCompleted = Boolean(realtime?.completed);
-  AppState.trainer.noteStates = noteStatesFromRecords(realtime?.records,false);
-  AppState.trainer.history = realtime?.feedbackHistory() ?? [];
+  if(refreshHistory) {
+    AppState.trainer.noteStates = noteStatesFromRecords(realtime?.records,false);
+    AppState.trainer.history = realtime?.feedbackHistory() ?? [];
+  }
   AppState.trainer.liveWrongNotes = [...(realtime?.liveWrong.values() ?? [])];
+  return AppState.trainer.results;
+}
+
+// Reuse totals only within this synchronous update. The next clock, input or
+// seek publishes fresh results, including any newly settled notes or errors.
+function publishRealtimeMatch(refreshHistory=true) {
+  refreshTrainerMatchState(AppState.tickPosition,publishRealtimeStats(refreshHistory));
+}
+
+function publishRealtimePosition(tick,refreshHistory=true) {
+  updateActiveTargetsFromPlayback(tick,publishRealtimeStats(refreshHistory));
+}
+
+// A recording can also change evidence in preparePracticeClock. Reuse only
+// an unchanged synth clock tick. Seeks, resets and MIDI changes publish fully.
+function advancePlaybackClock(scoreMs,speed,at) {
+  const changed=realtime.advance(scoreMs,speed,realtime.eventTime(at));
+  return changed!==false || AppState.media.preview || !AppState.trainer.sessionStarted;
 }
 
 export function realtimeHeldFeedback(eventId) {
@@ -77,30 +97,32 @@ export function newRealtimeAttemptHere(at = performance.now()) {
   resetRealtimeSession('new-attempt-here', AppState.tickPosition);
   realtime.started = started;
   realtime.anchorPosition(mediaPracticeTime(AppState,at,timeAtTick(AppState.tickPosition) ?? 0),at,AppState.playbackSpeed || 1);
-  publishRealtimeStats();
-  updateActiveTargetsFromPlayback(AppState.tickPosition);
+  publishRealtimePosition(AppState.tickPosition);
 }
 
 export function handlePlaybackPosition({currentTick, at = performance.now(), speed = 1, isSeek = false, isPauseSnap = false, isPlanTransition = false, mediaSeekChanged = false}) {
   if(AppState.media.editing)return;
+  if(AppState.listenOnly) {
+    updateActiveTargetsFromPlayback(currentTick);
+    return;
+  }
   const scoreMs = mediaPracticeTime(AppState,at,timeAtTick(currentTick));
   if (scoreMs === null) return;
   if (!realtime) resetRealtimeSession('playback-ready', currentTick);
   const outside=preparePracticeClock(scoreMs,at,speed);
-  if(outside && !isSeek){publishRealtimeStats();refreshTrainerMatchState();return;}
+  if(outside && !isSeek){publishRealtimeMatch();return;}
   if (isPauseSnap) {
     lastPositionTick = currentTick;
     realtime.anchorPosition(scoreMs,at,speed);
-    publishRealtimeStats();
-    updateActiveTargetsFromPlayback(currentTick);
+    publishRealtimePosition(currentTick);
     return;
   }
   // Native non-loop completion reports Finished then seeks back before Paused.
   // Retain the finished summary through that automatic transport rewind.
   if(finishedAwaitingRewind && isSeek && Math.abs(currentTick-(AppState.practiceLoop.range?.startTick??0))<=2) {
     finishedAwaitingRewind=false;lastPositionTick=currentTick;
-    realtime.anchorPosition(scoreMs,at,speed);publishRealtimeStats();
-    updateActiveTargetsFromPlayback(currentTick);return;
+    realtime.anchorPosition(scoreMs,at,speed);
+    publishRealtimePosition(currentTick);return;
   }
   finishedAwaitingRewind=false;
   // Native seek acknowledgements at the unchanged position are not new attempts.
@@ -113,16 +135,16 @@ export function handlePlaybackPosition({currentTick, at = performance.now(), spe
   }
   lastPositionTick = currentTick;
   realtime.anchorPosition(scoreMs,at,speed);
+  let refreshHistory=true;
   if (AppState.isPlaying && !outside) {
     realtime.started = true;
-    realtime.advance(scoreMs-(AppState.trainer.latencyMs||0)*speed,speed,realtime.eventTime(at));
+    refreshHistory=advancePlaybackClock(scoreMs-(AppState.trainer.latencyMs||0)*speed,speed,at) || isSeek;
   }
-  publishRealtimeStats();
-  updateActiveTargetsFromPlayback(currentTick);
+  publishRealtimePosition(currentTick,refreshHistory);
 }
 
 export function handlePlaybackState() {
-  if(AppState.media.editing)return;
+  if(AppState.media.editing || AppState.listenOnly)return;
   if (!realtime) resetRealtimeSession('transport');
   if (AppState.isPlaying) {
     if (realtime.completed && !outsideRecordingScore(AppState)) resetRealtimeSession('restart');
@@ -133,31 +155,28 @@ export function handlePlaybackState() {
   const scoreMs=mediaPracticeTime(AppState,at,timeAtTick(AppState.tickPosition)??0);
   preparePracticeClock(scoreMs,at);
   realtime.anchorPosition(scoreMs,at,AppState.playbackSpeed||1);
-  publishRealtimeStats();
-  refreshTrainerMatchState();
+  publishRealtimeMatch();
 }
 
 export function advanceRealtimeClock(at = performance.now()) {
-  if(AppState.media.editing)return;
+  if(AppState.media.editing || AppState.listenOnly)return;
   if (!realtime?.started || !AppState.isPlaying || realtime.completed) return;
   const scoreMs = mediaPracticeTime(AppState,at,realtime.scoreTime(at));
   if (scoreMs === null) return;
-  if(preparePracticeClock(scoreMs,at)){publishRealtimeStats();refreshTrainerMatchState();return;}
-  realtime.advance(scoreMs-realtime.latencyMs*realtime.anchor.speed,realtime.anchor.speed,realtime.eventTime(at));
-  publishRealtimeStats();
-  refreshTrainerMatchState();
+  if(preparePracticeClock(scoreMs,at)){publishRealtimeMatch();return;}
+  const refreshHistory=advancePlaybackClock(scoreMs-realtime.latencyMs*realtime.anchor.speed,realtime.anchor.speed,at);
+  publishRealtimeMatch(refreshHistory);
 }
 
 export function finishRealtimeSession({expectRewind=true}={}) {
-  if(AppState.media.editing || !AppState.isPlaying)return;
+  if(AppState.media.editing || AppState.listenOnly || !AppState.isPlaying)return;
   realtime?.finish();
   if(realtime?.pendingErrors.size){
     const session=realtime,at=session.clockAt;
-    finishTimer=setTimeout(()=>{if(realtime!==session)return;session.flushPendingErrors(at+session.minErrorMs);session.advance(Infinity);publishRealtimeStats();refreshTrainerMatchState();},session.minErrorMs);
+    finishTimer=setTimeout(()=>{if(realtime!==session)return;session.flushPendingErrors(at+session.minErrorMs);session.advance(Infinity);publishRealtimeMatch();},session.minErrorMs);
   }
   finishedAwaitingRewind=expectRewind && Boolean(realtime?.finishRequested) && !AppState.practiceLoop.enabled;
-  publishRealtimeStats();
-  refreshTrainerMatchState();
+  publishRealtimeMatch();
 }
 
 
@@ -313,7 +332,7 @@ export function buildExpectedEventsFromPracticeTrack({ tracks = AppState.tracks,
   return expectedEvents;
 }
 
-export function updateActiveTargetsFromPlayback(position) {
+export function updateActiveTargetsFromPlayback(position, publishedStats) {
   const tickPosition = Number.isFinite(position) ? position : 0;
   if (!AppState.expectedEvents.length) {
     const notice=repeatPracticeNotice(AppState.playbackTimeline,AppState.practiceTrackId);
@@ -331,11 +350,15 @@ export function updateActiveTargetsFromPlayback(position) {
 
   const nextIndex = outsideRecordingScore(AppState)?-1:findEventIndexAtTick(tickPosition);
   const currentEvent = setCurrentTrainerEventByIndex(nextIndex);
-  refreshTrainerMatchState(tickPosition);
+  refreshTrainerMatchState(tickPosition,publishedStats);
   return currentEvent;
 }
 
-export function refreshTrainerMatchState(position = AppState.tickPosition) {
+export function refreshTrainerMatchState(position = AppState.tickPosition, publishedStats) {
+  if(AppState.listenOnly) {
+    setTrainerState({matchState:'idle',status:'Listen only',summary:'Grading off for this score',detectedPitches:getFilteredActivePitches()});
+    return 'idle';
+  }
   const notice=repeatPracticeNotice(AppState.playbackTimeline,AppState.practiceTrackId);
   if(!AppState.expectedEvents.length && notice) {
     setTrainerState({...notice,matchState:'idle',awaitingReleaseForEventId:null});
@@ -370,7 +393,7 @@ export function refreshTrainerMatchState(position = AppState.tickPosition) {
     } else if (!record && feedback?.type === 'missed' && !realtime.completed) {
       matchState = 'missed'; status = feedback.isPercussive ? 'Missed muted strum (X)' : `Missed: ${formatPitchList(feedback.pitches)}`;
     }
-    const stats = realtime.stats();
+    const stats = publishedStats ?? realtime.stats();
     if (realtime.completed) status = 'Practice complete';
     setTrainerState({matchState,status,summary:`Correct ${stats.correct} • Wrong ${stats.wrong} • Missed ${stats.missed} • Pending ${stats.pending}`,awaitingReleaseForEventId:null});
     return matchState;
@@ -426,17 +449,21 @@ export function refreshTrainerMatchState(position = AppState.tickPosition) {
 export function handleMidiEvent(midiEvent) {
   let outcome=null;
   AppState.midi.lastEvent = midiEvent;
-  if(AppState.media.editing)return null;
+  if(AppState.media.editing || AppState.listenOnly)return null;
   const at=Number.isFinite(midiEvent?.at)?midiEvent.at:performance.now();
   const scoreMs=mediaPracticeTime(AppState,at,realtime?.scoreTime(at));
   const outside=preparePracticeClock(scoreMs,at);
-  if(midiEvent?.type==='note-off' && realtime?.noteOff({...midiEvent,at:realtime.eventTime(midiEvent.at??performance.now())}))publishRealtimeStats();
+  let changed=false;
+  if(midiEvent?.type==='note-off' && realtime)changed=realtime.noteOff({...midiEvent,at:realtime.eventTime(midiEvent.at??performance.now())});
   if (midiEvent?.type === 'note-on' && AppState.isPlaying && realtime?.started && !outside) {
     outcome=realtime.noteOn({...midiEvent,at:realtime.eventTime(at)},scoreMs,realtime.anchor?.speed || 1);
-    publishRealtimeStats();
+    changed=true;
   }
-  if(midiEvent?.type==='pitch-bend' && realtime && !outside){outcome=realtime.pitchBend(midiEvent,realtime.eventTime(midiEvent.at??performance.now()),null,AppState.isPlaying);if(outcome)publishRealtimeStats();}
-  if(outside)publishRealtimeStats();
-  refreshTrainerMatchState(AppState.tickPosition);
+  if(midiEvent?.type==='pitch-bend' && realtime && !outside){
+    outcome=realtime.pitchBend(midiEvent,realtime.eventTime(midiEvent.at??performance.now()),null,AppState.isPlaying);
+    changed=Boolean(outcome);
+  }
+  if(changed || outside)publishRealtimeMatch();
+  else refreshTrainerMatchState();
   return outcome;
 }

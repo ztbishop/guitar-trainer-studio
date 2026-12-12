@@ -18,6 +18,12 @@ Score layout adapter regression: tests/stage1.test.js checks native Horizontal, 
 
 Guitar Trainer Studio v1.1.0 ships the qualified alphaTab 1.9.0 bundles. Use the procedure and five replay patches below for the current reader. The 1.8.4 inventory and the initial 1.9.0 staging checkpoint document earlier work and rollback. [Installed upgrade and verification](DEV-NOTES.md#installed-alphatab-190--2026-11-20)
 
+## Replacement score loading
+
+In `js/alphatab-host.js`, verify that `importer.ScoreLoader.loadScoreFromBytes(bytes, alphaTabApi.settings)` still returns a Score with tracks and master bars and that the public player accepts it via `load(score)`. The host parses a replacement before releasing the existing score. First loads keep the native byte path. Paired MusicXML may already supply a parsed Score. Check MIDI conversion and the generation guard across the asynchronous replacement prompt.
+
+Run `tests/run-practice-workflow-browser.cjs` for malformed MIDI and Guitar Pro, canceled replacement, a saved alignment and successful replacement. Run the guide demos, PDF companion, lesson import and paired MusicXML checks with applicable fixtures. This adapter change needs no vendor patch.
+
 ## Qualifying 1.9 and later releases
 
 Run `node tests/run-track-sounds-browser.cjs` against the installed candidate. The synth mixer relies on mutable bank and program events from `midiLoad`, public player MIDI reload, and ordered load and seek acknowledgements to restore the paused position. Check shared-channel overrides, the original instrument on reset, loop bounds and subsequent playback.

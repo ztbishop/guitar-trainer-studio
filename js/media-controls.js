@@ -307,10 +307,19 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     placeRecordingTimeline();
     get('divider').setAttribute('aria-orientation',['left','right'].includes(layout) && window.innerWidth>700?'vertical':'horizontal');
     get('editor').hidden=!showEditor;document.body.classList.toggle('media-editor-visible',showEditor);
+    updateSaveStatus();
     get('layout').value=layout;get('show-player').checked=showPlayer;get('show-editor').checked=showEditor;
     get('edit-sync').setAttribute('aria-expanded',String(showEditor));
     document.querySelectorAll('[data-open-media-editor]').forEach(button=>button.setAttribute('aria-expanded',String(showEditor)));
     renderPoints();
+  }
+  function updateSaveStatus() {
+    const pending=Boolean(dirty || alternateAlignment?.dirty || draftTiming);
+    if(get('unsaved').hidden!==(showEditor || !pending))get('unsaved').hidden=showEditor || !pending;
+    if(get('unsaved-menu').hidden===pending)get('unsaved-menu').hidden=!pending;
+    const label=draftTiming?'Export draft to keep edits':dirty?'Unsaved changes':
+      alternateAlignment?.dirty?'Other alignment unsaved':profileId?'Saved profile':'Not saved';
+    if(get('dirty').textContent!==label)get('dirty').textContent=label;
   }
   function sync() {
     suggestions.sync();
@@ -361,7 +370,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       get(key).setAttribute('aria-label',`Move ${movingLabel} 50 milliseconds ${direction}`);
     }
     for(const key of ['move-scope','section-first','section-last','measure','beat','point-time'])get(key).disabled=Boolean(timingPlan||draftTiming) || !ready;
-    get('dirty').textContent=dirty?'Unsaved changes':profileId?'Saved profile':'Not saved';
+    updateSaveStatus();
     get('save-profile').textContent=profileId?'Save changes':'Save profile';
     get('seek').disabled=!player || busy;
     get('load-embedded').disabled=!host.embeddedMedia();
@@ -443,6 +452,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     get('local-controls').hidden=kind!=='local';get('link-controls').hidden=!['url','youtube'].includes(kind);get('embedded-controls').hidden=kind!=='embedded';
   }
   function disposal() {
+    if(get('replace').open)get('replace').close('cancel');
+    dirty=false;
     alternateAlignment=null;
     stopPointRefinement();
     stopAudition();
@@ -979,7 +990,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       if(!saved.contentId && !sourceMatches(saved,next) && !window.confirm('Use the saved sync points for this copy of '+saved.fileName+'?'))return;
       return relinkRecording(link,next,file,handle);
     }
-    await loadRecording(next,file,{handle});
+    if(await confirmReplacement('change recordings'))await loadRecording(next,file,{handle});
   }
   async function chooseRecording(link=null){
     const score=AppState.currentScoreFile;
@@ -1039,16 +1050,18 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       message('Retry this link or enter a new link to the same performance.');
     }else await restoreRecording(link,true);
   }));
-  get('load-link').addEventListener('click',action(()=>{
+  get('load-link').addEventListener('click',action(async()=>{
     const kind=get('source-kind').value,value=get('url').value.trim();
     const next=kind==='youtube'?{kind,videoId:youtubeId(value),label:'YouTube '+youtubeId(value)}:{kind:'url',url:mediaUrl(value),label:mediaUrl(value)};
     if(reconnectUrl && reconnectUrl===missingRecording){
       if(!sourceMatches(next,reconnectUrl.recording) && !window.confirm('Is this the same performance? Use its saved sync points at this new link?'))return;
       return relinkRecording(reconnectUrl,next);
     }
-    return loadRecording(next);
+    if(await confirmReplacement('change recordings'))return loadRecording(next);
   }));
-  get('load-embedded').addEventListener('click',action(()=>loadRecording({kind:'embedded',label:'Embedded backing audio'})));
+  get('load-embedded').addEventListener('click',action(async()=>{
+    if(await confirmReplacement('change recordings'))await loadRecording({kind:'embedded',label:'Embedded backing audio'});
+  }));
   async function reloadSource(resume=false){
     if(!player?.reload || busy || reloadInProgress)return;
     const selectedPlayer=player,token=generation;
@@ -1072,7 +1085,11 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     if(reviewedPlayback){reviewedPlayback=null;renderLayout();sync();}
     message('Practice restored with synthesized audio. Recording alignment is retained.');
   }));
-  get('unload').addEventListener('click',action(async()=>{await returnToPractice();generation++;disposal();points=[];profileId='';pendingProfile=null;renderPoints();renderLayout();sync();message('Recording unloaded. Saved profiles are kept.');}));
+  get('unload').addEventListener('click',action(async()=>{
+    if(!await confirmReplacement('unload the recording'))return;
+    await returnToPractice();generation++;disposal();points=[];profileId='';pendingProfile=null;
+    renderPoints();renderLayout();sync();message('Recording unloaded. Saved profiles are kept.');
+  }));
   get('pip').addEventListener('click',action(()=>document.pictureInPictureElement?document.exitPictureInPicture():get('video').requestPictureInPicture()));
   get('close-player').addEventListener('click',()=>{showPlayer=false;renderLayout();persistLayout();document.getElementById('play-pause-button').focus();});
   get('info-button').addEventListener('click',()=>showRecordingInfo(get('info').hidden));
@@ -1227,18 +1244,63 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         await refreshProfiles();sync();
       }};
   }
-  get('save-profile').addEventListener('click',action(async()=>{
+  async function saveProfile() {
     if(draftTiming)throw new Error('Export the draft to keep unresolved work.');
     const token=generation,alignment=captureAlignment(),name=alignment.name.trim();
     if(!name)throw new Error('Enter a profile name.');
     const profile=buildProfile(alignment,source,name);
     await store.saveProfile(profile);if(token!==generation)return;profileId=profile.id;
     dirty=points!==alignment.points || timingPlan!==alignment.timingPlan || get('profile-name').value!==alignment.name;
-    await refreshProfiles();message(dirty?'Sync profile saved; newer alignment edits still need saving.':'Sync profile saved.');
-  }));
+    await refreshProfiles();sync();message(dirty?'Sync profile saved; newer alignment edits still need saving.':'Sync profile saved.');
+  }
+  get('save-profile').addEventListener('click',action(saveProfile));
+
+  // Explicit user replacements only. Lesson imports keep their existing review
+  // and automatic-import contract. Closing the editor never discards an edit.
+  async function confirmReplacement(actionName) {
+    if(!dirty && !alternateAlignment?.dirty && !draftTiming)return true;
+    const dialog=get('replace'),save=dialog.querySelector('[value="save"]');
+    if(dialog.open)return false;
+    const token=generation;
+    const warning=draftTiming?'Cancel and export the draft to keep it.':
+      alternateAlignment?.dirty?'Cancel and use Save to Library to keep both alignments.':
+      get('save-profile').disabled || !get('profile-name').value.trim()
+        ?'Cancel and finish saving in Media Sync to keep your changes.':'';
+    save.hidden=Boolean(warning);
+    save.textContent=profileId?'Save changes':'Save profile';
+    get('replace-help').textContent=warning
+      ? 'You will lose unsaved timing if you '+actionName+'. '+warning
+      : 'Save your changes to “'+get('profile-name').value.trim()+'” before you '+actionName+'?';
+    const error=get('replace-error');
+    error.hidden=true;
+    dialog.returnValue='cancel';
+    dialog.showModal();
+    while(token===generation) {
+      await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+      if(token!==generation || dialog.returnValue==='cancel')return false;
+      if(dialog.returnValue==='discard')return true;
+      if(dialog.returnValue!=='save' || save.hidden)return false;
+      try {
+        await saveProfile();
+        if(token!==generation)return false;
+        if(!dirty && !alternateAlignment?.dirty && !draftTiming)return true;
+        error.textContent='Newer edits still need saving.';
+      } catch(e) {
+        if(token!==generation)return false;
+        error.textContent=e.message || 'Could not save the profile. Your edits are still open.';
+      }
+      error.hidden=false;
+      dialog.returnValue='cancel';
+      dialog.showModal();
+    }
+    return false;
+  }
   get('profile-select').addEventListener('change',action(async()=>{
+    const requested=get('profile-select').value;
+    get('profile-select').value=profileId;
+    if((requested || alternateAlignment?.dirty) && !await confirmReplacement('switch profiles'))return;
     alternateAlignment=null;
-    await returnToPractice();profileId=get('profile-select').value;
+    await returnToPractice();profileId=requested;get('profile-select').value=requested;
     const profile=profiles.find(p=>p.id===profileId);pendingProfile=profile || null;
     if(!profile){sync();return;}
     get('profile-name').value=profile.name;layout=profile.layout;persistLayout();renderLayout();
@@ -1311,7 +1373,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     })();return timelineReadyPromise;
   }
   renderLayout();sourceControls();sync();refreshProfiles().catch(error=>message(error.message));
-  return {sync,timelineReady,finishEditing,
+  return {sync,timelineReady,finishEditing,confirmReplacement,
     get recordingRevision(){return generation;},
     libraryAttachment:captureLibraryRecording,
     async restoreLibraryRecording(link){

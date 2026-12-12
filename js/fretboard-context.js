@@ -1,28 +1,58 @@
-// Pure score-display selection. Playback occurrences, not written bar numbers,
+// Score-display selection. Playback occurrences, not written bar numbers,
 // distinguish repeats. No session, MIDI, storage or native API mutations.
+// A timeline owns a fixed event array. Keep one read-only selection per array
+// and allow discarded scores to be collected even if the fretboard is hidden.
+const selections=new WeakMap();
 export function fretboardBeats(timeline, trackId, range=null) {
-  return (timeline?.events??[]).filter(event=>event.trackId===String(trackId) &&
+  const events=timeline?.events;
+  if(!events)return [];
+  const cached=selections.get(events),track=String(trackId);
+  if(cached && cached.track===track && cached.start===range?.startTick && cached.end===range?.endTick)
+    return cached.beats;
+  const beats=events.filter(event=>event.trackId===track &&
     (!range || event.startTick>=range.startTick-1 && event.startTick<range.endTick));
+  selections.set(events,{track,start:range?.startTick,end:range?.endTick,beats});
+  return beats;
+}
+
+// buildPlaybackTimeline sorts all voices by startTick. Filtering preserves that
+// order, so find the first onset at (or strictly after) a boundary directly.
+function beatBoundary(beats,tick,strict=false) {
+  let low=0,high=beats.length;
+  while(low<high) {
+    const mid=(low+high)>>>1;
+    const start=beats[mid].startTick;
+    if(start<tick || (strict && start===tick))low=mid+1;
+    else high=mid;
+  }
+  return low;
 }
 
 export function fretboardStepTick(beats,tick,direction) {
-  const ticks=[...new Set(beats.map(event=>event.startTick))].sort((a,b)=>a-b);
-  return direction<0 ? ticks.filter(value=>value<tick-2).at(-1)??null
-    : ticks.find(value=>value>tick+2)??null;
+  if(!Number.isFinite(tick))return null;
+  const index=direction<0 ? beatBoundary(beats,tick-2)-1 : beatBoundary(beats,tick+2,true);
+  return beats[index]?.startTick??null;
 }
 
 export function fretboardContext(beats,currentEvent,mode='beat',{loop=false}={}) {
-  if(!currentEvent || mode==='beat')return [];
+  if(!currentEvent || (mode!=='bar' && mode!=='next'))return [];
   const tick=currentEvent.startTick;
-  const next=beats.find(event=>event.startTick>tick+1)??(loop?beats[0]:null);
-  const nextEvents=next && next.startTick!==tick?beats.filter(event=>event.startTick===next.startTick).map(event=>({...event,previewState:'future'})):[];
-  if(mode==='next') {
-    return nextEvents;
+  const context=[];
+  if(mode==='bar') {
+    for(const event of beats) {
+      if(event.playbackMeasureIndex!==currentEvent.playbackMeasureIndex || event.startTick===tick)continue;
+      context.push({...event,previewState:event.startTick<tick?'past':'future'});
+    }
+    if(context.some(event=>event.previewState==='future'))return context;
   }
-  if(mode!=='bar')return [];
-  const context=beats.filter(event=>event.playbackMeasureIndex===currentEvent.playbackMeasureIndex && event.startTick!==tick)
-    .map(event=>({...event,previewState:event.startTick<tick?'past':'future'}));
-  if(!context.some(event=>event.previewState==='future'))context.push(...nextEvents);
+  // Preview all simultaneous voices of the next beat, including a loop return.
+  let index=beatBoundary(beats,tick+1,true);
+  if(loop && index===beats.length)index=0;
+  const next=beats[index];
+  if(next && next.startTick!==tick) {
+    while(index<beats.length && beats[index].startTick===next.startTick)
+      context.push({...beats[index++],previewState:'future'});
+  }
   return context;
 }
 

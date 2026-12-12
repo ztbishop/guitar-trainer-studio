@@ -79,7 +79,9 @@ function recording() {
       assert.equal(await page.locator('.loop-shading-overlay rect').count(),0);
       assert.equal(await page.locator('.fretboard-marker-target').count(),0);
       if(!(await page.evaluate(()=>syncState.media.preview))) {
+        const replacing=await page.locator('#media-dirty').textContent()==='Unsaved changes';
         await page.locator('#media-file').setInputFiles({name:'sync-test.wav',mimeType:'audio/wav',buffer:recording()});
+        if(replacing)await page.locator('#media-replace [value=discard]').click();
         await page.waitForFunction(()=>!document.querySelector('#media-listen').disabled);
         await page.waitForFunction(()=>syncState.media.preview && syncState.playerReady);
         assert.equal(await page.evaluate(()=>syncState.isPlaying),false,'loading selects recording without autoplay');

@@ -12,7 +12,8 @@
     <label><input id="auto-find" type="checkbox" checked> Find measure boxes on open</label>
     <button id="choose-media" type="button">Open audio or video…</button><input id="recording-file" type="file" accept="audio/*,video/*" hidden>
     <button id="reopen-media" type="button" hidden>Allow saved recording access</button>
-    <button id="save-pair" type="button" disabled>Save to Library</button>
+    <button id="save-pair" type="button" disabled aria-describedby="pair-save-note">Save to Library</button>
+    <small id="pair-save-note" role="status" hidden></small>
     <button id="edit-sync" type="button" hidden>Edit sync</button>
     <span class="practice-note"><strong>Realtime practice</strong> · Scoring and Wait mode require a MIDI, MusicXML or Guitar Pro score.</span>
   </header>

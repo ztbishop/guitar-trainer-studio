@@ -10,6 +10,19 @@ const note=(string,fret,midi=64)=>({string,fret,midi,id:`${string}:${fret}`,left
 const beat=(tick,bar,notes=[],extra={})=>({trackId:'0',startTick:tick,playbackMeasureIndex:bar,staffIndex:0,notes,...extra});
 const beats=[beat(0,0,[note(1,0)]),beat(240,0,[],{isRest:true}),beat(480,0,[note(1,2)]),beat(960,1,[note(2,3)]),beat(1920,2,[note(1,0)])];
 
+test('beat lists follow score, track and loop boundaries without refiltering on every frame',()=>{
+  const timeline={events:beats};
+  const all=fretboardBeats(timeline,0);
+  assert.equal(fretboardBeats(timeline,'0'),all);
+  const range={startTick:480,endTick:1920};
+  const selected=fretboardBeats(timeline,0,range);
+  assert.equal(fretboardBeats(timeline,0,{...range}),selected);
+  range.startTick=960;
+  assert.deepEqual(fretboardBeats(timeline,0,range),[beats[3]]);
+  assert.deepEqual(fretboardBeats(timeline,1,range),[]);
+  assert.deepEqual(fretboardBeats(timeline,0),beats);
+  assert.deepEqual(fretboardBeats({events:[beats[1]]},0),[beats[1]]);
+});
 test('fretboard context respects rests, subdivisions, repeat occurrences and loop limits',()=>{
   const before=JSON.stringify(beats);
   assert.deepEqual(fretboardContext(beats,beats[0],'beat'),[]);
@@ -22,6 +35,18 @@ test('fretboard context respects rests, subdivisions, repeat occurrences and loo
   assert.equal(fretboardStepTick(beats,1920,1),null);
   assert.deepEqual(fretboardBeats({events:beats},0,{startTick:480,endTick:1920}).map(e=>e.startTick),[480,960]);
   assert.equal(JSON.stringify(beats),before);
+});
+
+test('step controls skip simultaneous voices and the two-tick seek tolerance without scanning a long score',()=>{
+  let reads=0;
+  const long=Array.from({length:4096},(_,i)=>({get startTick(){reads++;return Math.floor(i/2)*10;}}));
+  assert.equal(fretboardStepTick(long,10002,-1),9990);
+  assert.equal(fretboardStepTick(long,9998,1),10010);
+  assert.equal(fretboardStepTick(long,10003,-1),10000);
+  assert.equal(fretboardStepTick(long,9997,1),10000);
+  assert.ok(reads<100,'adjacent-beat lookups should use the sorted timeline');
+  assert.equal(fretboardStepTick([],0,-1),null);
+  assert.equal(fretboardStepTick([],0,1),null);
 });
 
 test('bar boundary previews one next onset across voices and repeats, respects rests/end and wraps enabled loops',()=>{

@@ -10,20 +10,22 @@ const assert=require('node:assert/strict'),path=require('node:path');
     const page=await browser.newPage({viewport:{width:800,height:600}}),errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(`http://127.0.0.1:${server.address().port}`);
-    await page.locator('#score-file-input').setInputFiles(path.join(__dirname,'fixtures/fretboard-multistring.gp'));
+    // The shorter multistring fixture can fit on one system, with its cursor
+    // already visible at the bottom. Exercise a real move between systems.
+    await page.locator('#score-file-input').setInputFiles(path.join(__dirname,'../assets/demos/gentle-picking.gp'));
     await page.waitForFunction(async()=>{
       window.resetHost=await import('./js/alphatab-host.js');
       window.resetState=(await import('./js/app-state.js')).AppState;
       return resetState.playerReady && resetState.playbackTimeline;
     });
-    await page.evaluate(()=>{const c=document.querySelector('#score-zoom');c.value='200';c.dispatchEvent(new Event('input'));c.dispatchEvent(new Event('change'));});
+    await page.evaluate(()=>{const c=document.querySelector('#score-zoom');c.value='150';c.dispatchEvent(new Event('input'));c.dispatchEvent(new Event('change'));});
     await page.waitForTimeout(800);
     for(const follow of [true,false]) {
       await page.evaluate(follow=>{const c=document.querySelector('#score-auto-scroll');c.checked=follow;c.dispatchEvent(new Event('change'));},follow);
       await page.evaluate(()=>{const api=resetHost.getAlphaTabApi();api.tickPosition=resetState.playbackTimeline.measures.at(-1).startTick;});
       await page.waitForTimeout(500);
       const before=await page.evaluate(()=>{const w=document.querySelector('#alphatab-wrapper');w.scrollTop=w.scrollHeight;return w.scrollTop;});
-      assert(before>50,'fixture must actually scroll');
+      assert(before>await page.locator('#alphatab-wrapper').evaluate(el=>el.clientHeight),'fixture must scroll more than one viewport');
       await page.locator('#stop-button').click();
       await page.waitForFunction(()=>resetState.tickPosition<3 && !resetState.isPlaying);
       await page.waitForTimeout(500);
