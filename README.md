@@ -60,7 +60,9 @@ Keep using it. Open this folder, start Live Server for `index.html`, and use `lo
 
 ## Your first practice session
 
-Choose **Try First notes** to open a short demo, or **Open score or PDF** to choose a file. You can also drag a supported score into the empty notation area. For a first listen without a grade, open **Practice**, select **Realtime**, turn on **Listen only**, then press **Listen**.
+On the **Guitar Trainer Studio** welcome screen, choose **Try a demo** to open *First notes* or **Open score or PDF** to choose a file. You can also drag a supported score into the empty notation area. **Set up MIDI guitar** opens the input settings. **Quick start** opens a short walkthrough.
+
+For a first listen without a grade, open **Practice**, select **Realtime**, turn on **Listen only**, then press **Listen**.
 
 For graded practice, follow these steps.
 
@@ -100,6 +102,10 @@ After checking the converter, review **Practice → MIDI input tolerance** below
 For other hardware/software paths, see the [MIDI input comparison appendix](#appendix-midi-input-options).
 
 ## Scores and your library
+
+**Recently opened** on the welcome screen lets you return to up to three saved scores or PDFs. It starts with your next library open or save. Files you only open from disk stay out of this list. The history stays in this browser and is separate from your library backup.
+
+When you switch scores, the current score stays open until the replacement has rendered and its player is ready. If the new file fails, you can keep practicing or continue editing your recording timing.
 
 **Scores → Open File** accepts Guitar Pro (`.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`), MusicXML (`.xml`, `.musicxml`, `.mxl`) and Standard MIDI Files (`.mid`, `.midi`). MIDI opens through a bundled MIDI-to-MusicXML converter. Select the part to grade in **Practice**. MIDI supplies pitches and rhythm. For written string and fret positions, use a companion with tablature.
 
@@ -229,6 +235,8 @@ For a separate transfer of sync settings, open **More → Media Sync → Load / 
 
 Some uncompressed MusicXML files contain separate, closely matching notation and tab guitar parts. When offered **Combine notation and tab**, you can combine them for practice or keep them separate. The original file is not changed. The app asks each time; compressed `.mxl` uses its normal import path.
 
+The first time you use the updated library, the browser builds an index so it can list your scores without reading every file. If prompted, close other Guitar Trainer tabs and reopen **Scores**. Use the updated app at that address afterward. Older builds may be unable to open the updated library.
+
 The current score appears beside the Scores heading; choose its practice track in Practice. All Scores, Unfiled and Demo Scores stay at the top; your folders follow alphabetically. Search by title or filename beside Add File(s). If an opened score is titled “Untitled” or “Untitled song”, Save to Library uses its filename instead. You can rename library entries without changing the original file.
 
 ### Included demos
@@ -256,6 +264,8 @@ Scores with clear guitar tracks and written tab are especially useful for the vi
 ## Practice modes and feedback
 
 After pausing or finishing a take, open **Practice → Practice results** to see your breakdown and the measures to review. On wider screens, click the score percentage to jump there. Repeated measures show their visit number when needed.
+
+Choose a measure or adjust a loop to try again. **Previous results** keeps the last breakdown visible while you prepare. Your next attempt starts with a fresh grade. Playing again, clearing the attempt, switching scores or changing practice modes clears the previous breakdown. On smaller screens, **Practice** also shows your mode, tempo and loop.
 
 ### Realtime
 
@@ -329,6 +339,8 @@ The maintainer's current preferred setup is Two held notes, Skipped strings only
 ### Tempo and Loop
 
 With Loop off, you can prepare the beginning and ending measures without interrupting the take. **Enable Loop** applies the range and starts a fresh attempt. Dragging on the score still enables a loop immediately.
+
+With Loop on, drag a slider to preview new measure numbers while the current loop keeps playing. Release it to apply the new range once. The arrow keys and step buttons still adjust the loop immediately.
 
 Tempo links BPM and playback percentage. Metronome volume and visual pulse help you keep time; Wait's metronome runs independently. Changing playback speed pauses practice and resets results.
 

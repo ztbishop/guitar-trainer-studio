@@ -4,7 +4,7 @@ import {applyVisibleTracks} from './alphatab-host.js';
 import {applyAppearance} from './appearance.js';
 import {initBriefErrorControls} from './brief-error-controls.js';
 import {syncPracticeMenuSummary} from './practice-menu.js';
-import {showMidiConnection,showPracticeOverview} from './practice-overview.js';
+import {clearPracticeReview,showMidiConnection,showPracticeOverview} from './practice-overview.js';
 import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 // app-bootstrap.js
 // Owns: startup wiring and module initialization order
@@ -109,7 +109,7 @@ function browsePracticeTick(tick,reason) {
   if(!Number.isFinite(tick) || !AppState.playerReady || AppState.media.editing)return false;
   // Reuse the existing new-attempt lifecycle; no grading rules change.
   waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
-  configureWaitSession();resetRealtimeSession(reason);
+  configureWaitSession({preserveReview:true});resetRealtimeSession(reason);
   const positioned=seekPausedTick(tick);
   if(positioned)fretboardBrowseTick=tick;
   renderTrainerUi();
@@ -118,7 +118,8 @@ function browsePracticeTick(tick,reason) {
 
 let toleranceProfiles;
 function savePracticePreferences(state){toleranceProfiles.save(state);}
-function configureWaitSession() {
+function configureWaitSession({preserveReview=false}={}) {
+  if(!preserveReview)clearPracticeReview();
   toleranceProfiles?.sync(AppState);
   waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.tracks.find((track,index)=>String(track.index??index)===String(AppState.practiceTrackId))?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
 }
@@ -141,7 +142,7 @@ function changePracticeLoop(loop) {
   restartSpeedTraining();
   applyPracticeLoop(projected.range);
   if(projected.range)AppState.tickPosition=projected.range.startTick;
-  clearActiveMidiNotes();syncTrainerFoundation();
+  clearActiveMidiNotes();syncTrainerFoundation({preserveReview:true});
 }
 
 function restartSpeedTraining() {
@@ -208,13 +209,13 @@ function formatPitchList(pitches) {
   return pitches.map((midi) => `${midiToNoteName(midi)} (${midi})`).join(', ');
 }
 
-function syncTrainerFoundation() {
+function syncTrainerFoundation({preserveReview=false}={}) {
   fretboardBrowseTick=null;
   buildExpectedEventsFromPracticeTrack({
     tracks: AppState.tracks,
     practiceTrackId: AppState.practiceTrackId,
   });
-  configureWaitSession();
+  configureWaitSession({preserveReview});
   updateActiveTargetsFromPlayback(AppState.tickPosition);
   renderTrainerUi();
 }
@@ -332,7 +333,7 @@ function wireFilePicker(closeMenu) {
   room.onclose=()=>room.querySelector('iframe')?.contentDocument?.dispatchEvent(new Event('pdf-practice-close'));
   document.getElementById('pdf-back-to-trainer').onclick=()=>room.querySelector('iframe')?.contentDocument?.dispatchEvent(new Event('pdf-practice-view'));
   document.getElementById('open-pdf-recording').onclick=()=>openRecordingRoom(null);
-  window.addEventListener('pdf-library-saved',()=>scoreLibrary.scoreLoaded({libraryChanged:true}));
+  window.addEventListener('pdf-library-saved',event=>scoreLibrary.scoreLoaded({libraryChanged:true,savedId:event.detail}));
 
   const choice=document.getElementById('pdf-open-choice');
   const matching=document.getElementById('pdf-matching-score');
@@ -420,6 +421,7 @@ function wireTransportButtons() {
   document.getElementById('play-pause-button')?.addEventListener('click', () => {
     if(mediaControls?.draftTransport('toggle'))return;
     const starting=AppState.mode==='wait' && !AppState.media.editing ? !waitController.active || waitController.phase==='paused' : !AppState.isPlaying && !AppState.countInActive;
+    if(starting)clearPracticeReview();
     if(starting && AppState.playerReady && AppState.ui.fullscreenOnPlay && !document.fullscreenElement) {
       document.documentElement.requestFullscreen?.().catch(error=>console.error('Could not enter fullscreen.',error));
     }
@@ -433,6 +435,7 @@ function wireTransportButtons() {
     restartSpeedTraining();
     const start=AppState.practiceLoop.range?.startTick ?? 0;
     resetRealtimeSession('stop',start);
+    clearPracticeReview();
     pdfCompanion?.clearBeatResults();
     updateActiveTargetsFromPlayback(start);
     renderTrainerUi();
@@ -454,6 +457,7 @@ function wirePracticeControls() {
     Object.assign(AppState.midi,settings);saveActiveMidiSettings();resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
   });
   attemptControls=initAttemptControls(()=>{
+    clearPracticeReview();
     clearActiveMidiNotes();
     if(AppState.mode==='wait')waitController.newAttemptHere(AppState.tickPosition);
     else newRealtimeAttemptHere();
@@ -536,6 +540,7 @@ function wirePracticeControls() {
     event.target.value = String(AppState.trainer.latencyMs);
     saveActiveMidiSettings();
     resetRealtimeSession('latency-change');
+    clearPracticeReview();
     renderTrainerUi();
   });
   const practiceTrackSelect = document.getElementById('practice-track-select');
@@ -1079,7 +1084,7 @@ async function bootstrap() {
         pendingOpen = null;
         printControls.loading(false);
         displayControls.sync();
-        scoreLibrary?.scoreLoaded();audioControls?.sync();
+        scoreLibrary?.scoreLoaded({libraryRow:pendingLibraryRow});audioControls?.sync();
         pitchControls?.sync({enabled:false,value:0});
         transportControls?.clearPulse();
         syncTrainerFoundation();
@@ -1121,7 +1126,10 @@ async function bootstrap() {
       onScoreDisplayChanged: () => {displayControls.sync();pdfCompanion.sync();},
       onPlayerReady: () => {printControls.sync();audioControls?.sync();pitchControls?.sync({enabled:true,value:AppState.pitchOffsetSemitones});renderTrainerUi();void restoreLibraryAttachments();},
       onScoreLoading: () => {pendingCompanion=null;pendingLibraryRow=null;fingeringControls.reset();pdfCompanion.reset();displayControls.sync();printControls.loading(true);lessonImport.scoreLoading();mediaControls?.scoreLoading();scoreLibrary?.sync();audioControls?.sync();pitchControls?.sync({enabled:false,value:AppState.pitchOffsetSemitones});},
-      onScoreLoadError: () => {pendingCompanion=null;pendingOpen=null;printControls.loading(true);scoreLibrary?.sync();},
+      onScoreLoadError: () => {
+        if(pendingOpen?.libraryRow)scoreLibrary?.openFailed();
+        pendingCompanion=null;pendingOpen=null;printControls.loading(true);scoreLibrary?.sync();
+      },
       onMetronomeTick: () => transportControls?.pulse(),
       onMetronomeError: () => renderTrainerUi(),
       onCountInChanged: () => renderTrainerUi(),

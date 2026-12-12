@@ -13,7 +13,8 @@ body.has-score .alphatab-wrapper { background:var(--score-paper); }
 }
 :root[data-appearance='dark'] .toolbar-popup { background:var(--panel) !important; --menu-track:#526171; --menu-track-border:#718297; --menu-input-border:#718297; }
 :root[data-appearance='dark'] :is(.app-toolbar,.panel,.popup-surface,.popup-card,.library-action-dialog,#fretboard-options) { background:var(--panel); color:var(--text); }
-:root[data-appearance='dark'] :is(.library-pane,.library-score-open,.status-pill,.debug-grid div,.midi-event-item,.midi-placeholder,.track-item,.track-placeholder,.score-empty-state) { background:var(--panel-soft); color:var(--text); box-shadow:none; }
+:root[data-appearance='dark'] :is(.library-pane,.library-score-open,.status-pill,.debug-grid div,.midi-event-item,.midi-placeholder,.track-item,.track-placeholder) { background:var(--panel-soft); color:var(--text); box-shadow:none; }
+:root[data-appearance='dark'] body:not(.has-score) .alphatab-wrapper { background:var(--bg); border-color:var(--border); box-shadow:none; }
 /* PDF measure buttons cover printed music. Keep their transparent and tinted fills. */
 :root[data-appearance='dark'] :is(button:not(.pdf-box),select,textarea,input:not([type='range']):not([type='checkbox']):not([type='radio']),.button-like,.library-row-menu,.score-fullscreen-toggle) { background:var(--control-bg); color:var(--text); border-color:var(--control-border-soft); box-shadow:none; }
 :root[data-appearance='dark'] :is(button:not(.pdf-box),.button-like):hover:not(:disabled) { background:var(--control-bg-hover); }

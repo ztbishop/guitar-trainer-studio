@@ -40,16 +40,34 @@ export function reviewMeasures(events,trainer) {
   return [...review];
 }
 
-// Both trainers publish fresh history and note states when results change.
-// Avoid rebuilding the review for unrelated MIDI and display updates.
-let previousReview;
+// Keep only the rendered review while the player chooses a new passage. Never
+// put old results back into the trainer, its diagnostics or the live score.
+let reviewContext;
+let paintedReview;
+export function clearPracticeReview() {
+  if(reviewContext) {
+    label('practice-result-title','Practice results');
+    document.getElementById('practice-previous-hint').hidden=true;
+    label('practice-result-score','');
+    label('practice-result-summary','');
+    label('practice-result-measures','');
+    document.getElementById('practice-result-history').replaceChildren();
+  }
+  reviewContext=null;
+  paintedReview=null;
+}
+
 export function showPracticeOverview(state,trainer,live) {
   const {practiceLoop:loop,expectedEvents}=state;
   const wait=state.mode==='wait';
   const speed=state.score?' '+Math.round(state.playbackSpeed*100)+'%':'';
   const range=loop.enabled?' '+(loop.startIndex+1)+'–'+(loop.endIndex+1):'';
   const listening=state.listenOnly && !state.media.editing;
-  label('practice-mode-label',wait?' · Wait':listening?' · Listen':' · Realtime');
+  const mode=wait?'Wait':listening?'Listen':'Realtime';
+  label('practice-mode-label',' · '+mode);
+  const loopStatus=loop.enabled?(state.media.editing?'paused':range.trim()):'off';
+  label('practice-context',state.score?
+    (state.media.editing?'Preview':mode)+' · Tempo'+speed+' · Loop '+loopStatus:'');
   const option=document.getElementById('listen-option'),toggle=document.getElementById('listen-only');
   const hideListen=wait || !state.score || state.media.editing;
   if(option.hidden!==hideListen)option.hidden=hideListen;
@@ -62,7 +80,10 @@ export function showPracticeOverview(state,trainer,live) {
   showMidiConnection(state);
 
   const results=document.getElementById('practice-results');
-  const started=trainer.sessionStarted && trainer.results && !state.media.editing;
+  const graded=state.score && !listening && !state.media.editing;
+  if(reviewContext && (!graded || reviewContext.score!==state.score ||
+      reviewContext.track!==state.practiceTrackId || reviewContext.mode!==state.mode))clearPracticeReview();
+  const started=graded && trainer.sessionStarted && trainer.results;
   const percent=listening?'Off':started && trainer.results.accuracy!=null ? trainer.results.accuracy+'%' : '—';
   label('toolbar-score-value',percent);
   const button=document.getElementById('toolbar-score-value');
@@ -70,18 +91,29 @@ export function showPracticeOverview(state,trainer,live) {
     ? ' · Correct / (correct + wrong attacks + unconfirmed notes)'
     : ' · Correct / (correct + missed + wrong attacks)'):'');
   if(button.title!==title){button.title=title;button.setAttribute('aria-label',title);}
-  const hide=!started || live;
+  // A paused Wait seek can briefly enter the next gate, then publish a fresh
+  // zero-count session. The previous review remains until the next Play.
+  const hasGrade=started && (trainer.results.accuracy!=null || trainer.results.retries || trainer.passHistory?.length);
+  const previous=Boolean(!live && reviewContext && !hasGrade);
+  const hide=live || (!started && !previous);
   if(results.hidden!==hide)results.hidden=hide;
   const diagnostics=document.getElementById('trainer-error-history');
-  if(diagnostics.hidden!==hide)diagnostics.hidden=hide;
-  if(!started && diagnostics.childElementCount)diagnostics.replaceChildren();
-  if(hide){previousReview=null;return;}
+  if(diagnostics.hidden!==(hide || previous))diagnostics.hidden=hide || previous;
+  if((!started || previous) && diagnostics.childElementCount)diagnostics.replaceChildren();
+  if(hide){paintedReview=null;return;}
+
+  label('practice-result-title',previous?'Previous results':'Practice results');
+  const hint=document.getElementById('practice-previous-hint');
+  if(hint.hidden!==!previous)hint.hidden=!previous;
+  if(previous){paintedReview=null;return;}
 
   label('practice-result-score',percent);
   label('practice-result-summary',trainer.summary);
-  if(previousReview && previousReview.events===expectedEvents && previousReview.history===trainer.history &&
-    previousReview.notes===trainer.noteStates && previousReview.passes===trainer.passHistory)return;
-  previousReview={events:expectedEvents,history:trainer.history,notes:trainer.noteStates,passes:trainer.passHistory};
+  // Both trainers publish fresh history and note states when results change.
+  if(paintedReview && paintedReview.events===expectedEvents && paintedReview.history===trainer.history &&
+    paintedReview.notes===trainer.noteStates && paintedReview.passes===trainer.passHistory)return;
+  paintedReview={events:expectedEvents,history:trainer.history,notes:trainer.noteStates,passes:trainer.passHistory};
+  if(hasGrade)reviewContext={score:state.score,track:state.practiceTrackId,mode:state.mode};
   const measures=reviewMeasures(expectedEvents,trainer);
   label('practice-result-measures',measures.length?'Measures to review · '+measures.join(', '):'');
   const history=document.getElementById('practice-result-history');

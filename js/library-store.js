@@ -1,5 +1,9 @@
 // Original score bytes and folder metadata only; no renderer/trainer dependency.
 export const LIBRARY_FORMAT='guitar-trainer-library';
+const DATABASE_VERSION=6; // IndexedDB schema only. Portable backup versions are independent.
+// Scores and Media Sync open the same database. Share the outstanding request
+// so both callers receive a blocked-upgrade message instead of queuing forever.
+const opening=new WeakMap();
 import {validPdfMarkers} from './pdf-markers.js';
 import {tapPassages,validEstimates} from './pdf-recording-timing.js';
 import {validateProfile,validateSource,sourceMatches} from './media-sync.js';
@@ -146,13 +150,21 @@ export class LibraryStore {
   constructor(factory=globalThis.indexedDB){this.factory=factory;this.dbPromise=null;}
   async open() {
     if(!this.factory)throw new Error('This browser cannot store a score library. Open File still works.');
-    if(!this.dbPromise)this.dbPromise=new Promise((resolve,reject)=>{
-      const request=this.factory.open('guitarTrainerLibrary',5);
+    if(this.dbPromise)return this.dbPromise;
+    if(opening.has(this.factory))return opening.get(this.factory);
+    const request=this.factory.open('guitarTrainerLibrary',DATABASE_VERSION);
+    this.dbPromise=new Promise((resolve,reject)=>{
+      let blocked=false;
       request.onupgradeneeded=event=>{
         for(const store of ['folders','scores','mediaProfiles','pdfs','recordingFiles'])if(!request.result.objectStoreNames.contains(store))request.result.createObjectStore(store,{keyPath:'id'});
         const scores=request.transaction.objectStore('scores');
         if(!scores.indexNames.contains('pdfHash'))scores.createIndex('pdfHash','pdf.hash');
         if(!scores.indexNames.contains('scoreHash'))scores.createIndex('scoreHash','hash');
+        // IndexedDB builds these from existing rows once, then updates them in
+        // the same transaction as each score write or deletion. A null folder
+        // is not an index key, so keep membership separate from the list fields.
+        if(!scores.indexNames.contains('catalog'))scores.createIndex('catalog',['title','fileName','hash']);
+        if(!scores.indexNames.contains('folder'))scores.createIndex('folder','folderId');
         if(event.oldVersion>0 && event.oldVersion<5){
           const files=request.transaction.objectStore('recordingFiles');
           scores.openCursor().onsuccess=e=>{
@@ -163,10 +175,26 @@ export class LibraryStore {
           };
         }
       };
-      request.onerror=()=>{this.dbPromise=null;reject(request.error || new Error('Could not open the score library.'));};
-      request.onblocked=()=>{this.dbPromise=null;reject(new Error('Close other Guitar Trainer tabs and retry.'));};
-      request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>{db.close();this.dbPromise=null;};resolve(db);};
+      request.onerror=()=>{
+        opening.delete(this.factory);
+        this.dbPromise=null;
+        if(request.error?.name==='VersionError')reject(new Error('This library needs a newer Guitar Trainer. Refresh the page or open the latest version.'));
+        else reject(request.error || new Error('Could not open the score library.'));
+      };
+      request.onblocked=()=>{
+        blocked=true;
+        reject(new Error('Close other Guitar Trainer tabs, then reopen Scores to finish updating your library.'));
+      };
+      request.onsuccess=()=>{
+        opening.delete(this.factory);
+        const db=request.result;
+        // A blocked request can still complete once the old tab closes.
+        if(blocked){db.close();this.dbPromise=null;return;}
+        db.onversionchange=()=>{db.close();this.dbPromise=null;};
+        resolve(db);
+      };
     });
+    opening.set(this.factory,this.dbPromise);
     return this.dbPromise;
   }
   async transaction(stores,mode,run) {
@@ -184,22 +212,25 @@ export class LibraryStore {
       for(const key of ['folders','scores'])stores[key].getAll().onsuccess=event=>{result[key]=event.target.result;done(result);};
     });
   }
-  // Keep v5 databases readable by earlier releases. The current indexes don't
-  // contain titles or folder membership, so project one row at a time and
-  // release its bytes, recording references and markings before the next row.
-  listCatalog() {
-    return this.transaction(['folders','scores'],'readonly',({folders,scores},done)=>{
-      const catalog={folders:[],scores:[]};
-      done(catalog);
+  async listCatalog() {
+    // Key cursors never materialize score bytes, file handles or PDF markings.
+    // Join only after both cursors finish in the same consistent snapshot.
+    const membership=new Map(),catalog={folders:[],scores:[]};
+    await this.transaction(['folders','scores'],'readonly',({folders,scores})=>{
       folders.getAll().onsuccess=event=>{catalog.folders=event.target.result;};
-      scores.openCursor().onsuccess=event=>{
-        const cursor=event.target.result;
-        if(!cursor)return;
-        const {id,title,fileName,folderId,hash}=cursor.value;
-        catalog.scores.push({id,title,fileName,folderId,hash});
-        cursor.continue();
+      const readKeys=(index,visit)=>{
+        scores.index(index).openKeyCursor().onsuccess=event=>{
+          const cursor=event.target.result;
+          if(!cursor)return;
+          visit(cursor.primaryKey,cursor.key);
+          cursor.continue();
+        };
       };
+      readKeys('catalog',(id,[title,fileName,hash])=>catalog.scores.push({id,title,fileName,hash}));
+      readKeys('folder',(id,folderId)=>membership.set(id,folderId));
     });
+    for(const score of catalog.scores)score.folderId=membership.get(score.id) ?? null;
+    return catalog;
   }
   getScore(id) {
     return this.transaction(['scores'],'readonly',({scores},done)=>{

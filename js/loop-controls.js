@@ -10,6 +10,7 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
   const notice=get('loop-enabled-notice');
   let noticeTimer=null;
   let selectionMessage='';
+  let sliderDrag=null;
   const ready=()=>Boolean(AppState.playerReady && !AppState.media.editing && !AppState.media.returning && AppState.playbackTimeline?.measures.length);
   let lastTimeline;
   const trainingForm=get('speed-training-form'),trainingFields=['start','target','step','every'];
@@ -51,14 +52,15 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
   }
   function apply(next) {
     if(!ready())return;
+    sliderDrag=null;
     hideNotice();
     next.range=next.enabled ? resolvePracticeRange(AppState.playbackTimeline,next.startIndex,next.endIndex) : null;
     selectionMessage='';
     const result=onLoopChange(next);
     if(typeof result==='string')selectionMessage=result;
-    sync();return !selectionMessage;
+    sync(true);return !selectionMessage;
   }
-  function change(which,value) {
+  function change(which,value,preview=false) {
     if(!ready())return;
     const number=Number(value),max=AppState.playbackTimeline.measures.length;
     if(String(value).trim()==='' || !Number.isInteger(number) || number<1 || number>max) {
@@ -68,6 +70,10 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     selectionMessage='';
     const next={...AppState.practiceLoop,[which]:number-1};
     if(next.startIndex>next.endIndex)next[which==='startIndex'?'endIndex':'startIndex']=number-1;
+    if(preview) {
+      sliderDrag.preview=next;
+      sync();return;
+    }
     // With Loop off these are just proposed endpoints. Applying a range pauses
     // playback and starts a new attempt, so wait for Enable Loop or a score drag.
     if(!next.enabled) {
@@ -94,7 +100,29 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     get(`${prefix}-down`)?.addEventListener('click',()=>step(-1));
     get(`${prefix}-up`)?.addEventListener('click',()=>step(1));
     const slider=get(`${prefix}-slider`);
-    slider?.addEventListener('input',()=>change(which,slider.value));
+    if(!slider)continue;
+    // Native range controls own pointer capture, including touch drags. Keep
+    // the playing range untouched while its proposed endpoints are displayed.
+    slider.addEventListener('pointerdown',event=>{
+      if(event.button!==0 || !event.isPrimary || !ready() || !AppState.practiceLoop.enabled)return;
+      sliderDrag={slider,pointerId:event.pointerId,loop:AppState.practiceLoop,timeline:AppState.playbackTimeline};
+    });
+    slider.addEventListener('input',()=>change(which,slider.value,sliderDrag?.slider===slider));
+    function finish(event,commit=false) {
+      if(sliderDrag?.slider!==slider || (event.pointerId!=null && event.pointerId!==sliderDrag.pointerId))return;
+      const drag=sliderDrag;
+      sliderDrag=null;
+      if(commit && drag.preview && ready() && drag.loop===AppState.practiceLoop && drag.timeline===AppState.playbackTimeline)
+        change(which,slider.value);
+      else sync(true);
+    }
+    slider.addEventListener('pointerup',event=>finish(event,true));
+    for(const type of ['pointercancel','lostpointercapture','blur'])slider.addEventListener(type,finish);
+    // Keyboard input applies immediately. Assistive tools may send only
+    // change, while a native pointer release also sends it after pointerup.
+    slider.addEventListener('change',()=>{
+      if(!sliderDrag && Number(slider.value)!==AppState.practiceLoop[which]+1)change(which,slider.value);
+    });
   }
   enabled?.addEventListener('change',()=>apply({...AppState.practiceLoop,enabled:enabled.checked}));
   countIn?.addEventListener('change',()=>{
@@ -108,6 +136,11 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
       if(timeline?.measures.length && !AppState.practiceLoop.enabled)AppState.practiceLoop.endIndex=timeline.measures.length-1;
     }
     const available=ready(),loop=AppState.practiceLoop,max=timeline?.measures.length||1;
+    if(sliderDrag && (!available || !loop.enabled || sliderDrag.timeline!==timeline || sliderDrag.loop!==loop)) {
+      sliderDrag=null;
+      force=true;
+    }
+    const shown=sliderDrag?.preview??loop;
     if(trainingForm) {
       const run=loop.speedTraining;
       const usable=canTrainSpeed(AppState);
@@ -134,10 +167,10 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     get('btn-more')?.classList?.toggle('has-enabled-loop',loop.enabled);
     get('btn-more')?.setAttribute?.('aria-description',loop.enabled?'Loop enabled':'');
     if(!available || !loop.enabled)hideNotice();
-    for(const [control,value] of [[start,loop.startIndex+1],[end,loop.endIndex+1],[get('loop-start-slider'),loop.startIndex+1],[get('loop-end-slider'),loop.endIndex+1]]) {
+    for(const [control,value] of [[start,shown.startIndex+1],[end,shown.endIndex+1],[get('loop-start-slider'),shown.startIndex+1],[get('loop-end-slider'),shown.endIndex+1]]) {
       if(!control)continue;
       control.max=String(max);control.disabled=!available;
-      if(force || document.activeElement!==control)control.value=String(value);
+      if((force || document.activeElement!==control) && control.value!==String(value))control.value=String(value);
     }
     for(const prefix of ['loop-start','loop-end'])for(const direction of ['down','up']) {
       const control=get(`${prefix}-${direction}`);if(control)control.disabled=!available;
@@ -148,7 +181,7 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     const repeated=timeline?.measures.some(measure=>measure.occurrence>1);
     const status=get('loop-controls-status');
     const message=AppState.media.editing ? 'Loops are paused while editing sync. Choose Finish editing in Media Sync to restore your loop.' : AppState.media.returning ? 'Restoring the player…' : !available ? 'Load a score to choose a section.' : selectionMessage || loop.notice || (repeated
-      ? `${measureOccurrenceLabel(timeline.measures[loop.startIndex])} through ${measureOccurrenceLabel(timeline.measures[loop.endIndex])}. Numbers follow playback order, including repeats.` : '');
+      ? `${measureOccurrenceLabel(timeline.measures[shown.startIndex])} through ${measureOccurrenceLabel(timeline.measures[shown.endIndex])}. Numbers follow playback order, including repeats.` : '');
     if(status.textContent!==message)status.textContent=message;
   }
   return {sync,selectByDrag};

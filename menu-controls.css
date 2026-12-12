@@ -511,6 +511,13 @@
 #static-menu #toolbar-score-value {
   min-width: 4.4em; padding-inline: 7px; font-variant-numeric: tabular-nums; color: var(--text);
 }
+#practice-context { display: none; }
+@media (max-width: 1170px) {
+  #practice-context:not(:empty) {
+    display: block; margin: 5px 0 0; color: var(--muted-strong);
+    font-size: .9rem; line-height: 1.4; font-variant-numeric: tabular-nums;
+  }
+}
 #practice-results {
   grid-column: 1/-1; padding: 10px 14px; border-radius: 8px;
   background: var(--panel-soft); border: 1px solid var(--section-rule);
@@ -520,8 +527,10 @@
 #practice-results p, #practice-result-history { font-size: .9rem; margin: 8px 0 0; line-height: 1.5; }
 #practice-result-history { max-height: 10rem; overflow: auto; padding-left: 20px; }
 #practice-results :empty, #start-demo-status:empty { display: none; }
-.score-start-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.score-start-actions button { pointer-events: auto; min-height: 44px; border-radius: 8px; }
+.score-start-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 9px 0 4px; }
+.score-start-actions button { min-height: 46px; border-radius: 8px; }
+.score-start-actions:not(.score-start-tools) button { min-width: 10.5rem; }
+.score-start-tools button { min-height: 40px; padding: 6px 11px; font-size: .9rem; }
 #start-open, #media-replace [value="save"] {
   color: white; background: #195e91; border-color: #195e91;
 }
@@ -551,17 +560,31 @@
   #static-menu button { padding-inline: 7px; }
   #static-menu .toolbar-group, #static-menu .toolbar-center { gap: 5px; }
 }
+@media (max-height: 850px), (max-width: 480px) {
+  .score-empty-state { gap: 7px; padding-block: 14px; }
+  .score-empty-title span { margin-bottom: 8px; }
+  .score-start-actions { margin: 5px 0 2px; }
+  #start-recent { margin-top: 3px; }
+  #start-recent-list button { min-height: 40px; }
+  #start-recent-list { gap: 4px; }
+}
 @media (max-width: 480px) {
   #static-menu .toolbar-center { justify-content: space-evenly; }
   #static-menu .toolbar-center button { font-size: 13px; padding-inline: 6px; }
-  .score-empty-state { padding: 14px; gap: 8px; }
-  .score-empty-icon { display:none; }
+  .score-empty-state { padding: 38px 12px 16px; }
+  .score-empty-title span { font-size: .72rem; letter-spacing: .12em; }
+  .score-empty-intro { font-size: .92rem; }
+  .score-empty-copy, .score-empty-detail { font-size: .83rem; }
+  /* When all three shortcuts are present, keep the actions within reach. */
+  .score-empty-state:has(#start-recent-list button:nth-child(3)) { gap: 5px; padding-bottom: 10px; }
+  .score-empty-state:has(#start-recent-list button:nth-child(3)) .score-empty-intro { display: none; }
+  .score-start-actions { gap: 8px; }
+  .score-start-actions:not(.score-start-tools) button { min-width: 0; }
   .score-start-actions button { padding: 6px 10px; font-size: .85rem; }
 }
 @media (max-width: 365px) {
   #static-menu #btn-practice[data-wait] #practice-mode-label { display:none; }
 }
 @media (max-height: 600px) {
-  .score-empty-icon { display:none; }
-  .score-empty-state { padding: 10px; gap: 5px; }
+  .score-empty-state { gap: 5px; }
 }

@@ -142,9 +142,14 @@ The local draft editor can now activate confirmed passages through **Use reviewe
 - [x] Protect timing when replacing a score or recording, flag stale PDF backups and preserve a take while preparing a disabled loop.
 - [x] Add starter actions, MIDI status, ungraded listening, practice review, keyboard focus handling and transparent printed measures in Dark mode.
 - [x] Defer library reads, reduce repeated playback calculations and speed up backup conversion.
+- [x] Preserve the current session if a replacement score fails while preparing notation or playback.
+- [x] Preview active loop slider drags until release and prevent a recursive seek when switching a later loop to recording.
+- [x] Keep the previous breakdown while preparing a retry and show mode, tempo and loop in the compact Practice panel.
+- [x] Read the library list through index keys and verify the upgrade with synthetic large files, rollback, backup and restore.
+- [x] Add the Guitar Trainer Studio welcome title, demo, recent library shortcuts, MIDI setup and Quick start.
 - [ ] Check a real Fishman Connect in Poly and Hex. Listen, switch to graded playback and try a paused loop on a familiar song.
 - [ ] Check the smaller toolbar, sync confirmation and PDF controls on a physical touch device.
-- [ ] Measure first library opening and full restore with a large real collection before considering a storage migration.
+- [ ] Check the one-time index build, first menu opening and full restore with a large real collection.
 
 ## Practice and recording changes in v1.1.0
 

@@ -1,5 +1,19 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Welcome screen and practice audit follow-up, 2026-12-12
+
+The owner requested a Guitar Trainer Studio title and a welcome screen similar to the supplied Piano Trainer Studio screenshot. The screen now offers Open score or PDF, Try a demo, up to three recent library items, Set up MIDI guitar and Quick start. The guide puts the first five steps ahead of PDF details. Keyboard users can open the two panels and return with Escape. The history begins with new library opens and saves and includes standalone PDFs. Only saved IDs and labels are kept locally. No Piano Trainer files changed.
+
+Replacement scores render in a second native player while the original remains live. The host waits up to 60 seconds for layout, MIDI and playback readiness, then checks the timeline and asks about unsaved alignment. A canceled, failed or superseded load discards the candidate. A successful load promotes its rendered element. This uses extra memory during the handoff. See [alphaTab upgrade checks](ALPHATAB-UPGRADES.md#replacement-score-loading).
+
+Enabled loop sliders preview both endpoints until release. This avoids repeated practice resets. A separate recording regression exposed a recursive seek when the external player initially reported tick zero for a loop beginning late in the score. Correction now waits for the recording player. Practice keeps a previous breakdown visible while a retry is prepared and summarizes mode, speed and loop on smaller screens. Grading, MIDI interpretation and saved display defaults are unchanged.
+
+The library now uses IndexedDB schema 6 and two key cursors for the catalog. The browser builds the indexes once. Older builds requesting version 5 cannot open the updated database at the same origin. The backup format is unchanged. In an isolated Chrome comparison of 64 synthetic scores, half filed, a warm-up and five alternating reads gave median catalog times of 47.8 ms versus 4.9 ms for 16 MiB and 207.9 ms versus 9.0 ms for 64 MiB. The row metadata matched. These measurements exclude the upgrade, rendering the menu and opening scores.
+
+**Automated checks.** Node 24 passed 1,061 tests with nine skips and zero failures. Syntax and whitespace checks passed. Isolated Chrome checks covered phone and desktop layouts, keyboard shortcuts, drag and drop, saved history, restricted storage, blocked upgrade and retry, rollback, backup and restore. Practice checks covered an interrupted render, an injected failure after native layout, preserving unsaved timing and a paused grade, cancel, save and playback after replacement. Other checks covered Realtime and Wait review, simulated MIDI and touch, loop previews and repeated passages, switching recordings, PDFs and attachments, lesson import, track sounds, quick pauses and long-score audio delivery.
+
+**Pending local checks.** Test the Fishman Connect in Poly and Hex, listen through an actual recording switch, drag the sliders on a physical touchscreen and measure upgrade and restore with a backed-up real collection. No owner acceptance or version change is implied.
+
 ## Experimental practice score from PDF, 2026-12-12
 
 Piano Trainer's handoff at 79aad91 and creation work at c86cd29, 59ec47a and 113494a informed the launcher, preview and scan reuse flow. Guitar keeps PDF + recording and trusted score attachment. A PDF never starts recognition on its own. Use the desktop launcher with Audiveris installed, confirm a movement, part and sounding octave, then check playback before grading. The separate unmodified MXL download remains available for external correction. No release or alphaTab bundle change.

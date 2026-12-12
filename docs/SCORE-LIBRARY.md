@@ -4,6 +4,9 @@ Implemented 2026-10-13. Keep using VS Code Live Server; no build or helper is re
 
 ## Scores
 
+- **Recently opened** uses `gts.recentLibraryScores.v1` for up to three saved IDs, titles and folder labels. No file bytes, handles, local paths or unsaved filenames are stored in this history. There is no startup catalog query. Choosing a shortcut fetches the saved row and uses the normal attachment and PDF flows. A refreshed catalog reconciles moved, renamed and deleted entries. History is local to the browser and excluded from backups.
+- **IndexedDB schema 6** builds `catalog` on `[title, fileName, hash]` and `folder` on `folderId`. Unfiled scores have no folder index key. List reads join the two sets of keys by primary key in one transaction. The browser builds the indexes once over existing rows, then maintains them on edits, including imports and deletes. Portable backup formats are unchanged. If an older tab blocks the upgrade, close it and reopen Scores. Builds that explicitly request schema 5 cannot reopen schema 6 at the same origin.
+
 - **Try a demo score** (2026-10-24) opens one of three bundled original CC0 exercises through the same native host path as Open File. This does not start playback or add it to the browser library; choose Save to Library explicitly. Files/sources/provenance are in assets/demos. There is no first-run library import. The adjacent guide link opens README.html in a separate tab. See DEVELOPMENT.md for optional Windows/Mac ZIP launchers; each website/launcher/Live Server origin still has its own library.
 
 - **Open File**, **Save to Library**, **Backup Library**, and **Import Library (Merge)** are grouped at the top of Scores. Open File loads Guitar Pro (`.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`) or MusicXML (`.xml`, `.musicxml`, `.mxl`) through native alphaTab; opening does not automatically save it.

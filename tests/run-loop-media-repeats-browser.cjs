@@ -23,8 +23,9 @@ function wav() {
     },{id,value,event});
     const load=async(bytes,name)=>{
       await page.locator('#score-file-input').setInputFiles({name,mimeType:'application/octet-stream',buffer:Buffer.from(bytes)});
-      await page.waitForFunction(()=>s.playerReady && s.expectedEvents.length && h.getAlphaTabApi().boundsLookup);
-      await page.waitForTimeout(600); // Native practice-track regeneration/layout.
+      // The previous player stays ready while a replacement is being prepared.
+      await page.waitForFunction(name=>s.currentScoreFile?.fileName===name && s.playerReady &&
+        s.expectedEvents.length && h.getAlphaTabApi().boundsLookup?.isFinished,name);
     };
     const media=async()=>{
       await page.locator('#media-file').setInputFiles({name:'repeat-clock.wav',mimeType:'audio/wav',buffer:wav()});

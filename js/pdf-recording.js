@@ -85,8 +85,10 @@ const editor=initPdfCompanion(display,()=>{},null,{
   current,selectedMeasure:()=>Number(selected.value)||null,loop:()=>loop,boxesChanged:setBoxes,autoFind:()=>el('auto-find').checked,
   opened(hash,name,boxes,file) {
     media.pause();pdfFile=file;pdfHash=hash;
-    if(file!==restoredPdf){restoredPair=null;savedHandle=null;savedScoreId=null;el('reopen-media').hidden=true;}el('pdf-attach').textContent=name;
+    if(file!==restoredPdf){restoredPair=null;savedHandle=null;savedScoreId=null;el('reopen-media').hidden=true;}
+    el('pdf-attach').textContent=name;
     setBoxes(boxes);restore();
+    if(savedScoreId)window.parent.dispatchEvent(new CustomEvent('pdf-library-opened',{detail:savedScoreId}));
   },
   seek(number) {
     selected.value=String(number);
@@ -130,7 +132,7 @@ el('save-pair').onclick=async()=>{
       pdf===pdfFile && recording===localRecording &&
       window.confirm('This PDF is saved with “'+previous+'”. Replace that recording and its saved timing with “'+recording.name+'”? Future backups will include only the new pairing.'));
     if(!id)return;
-    window.parent.dispatchEvent(new Event('pdf-library-saved'));
+    window.parent.dispatchEvent(new CustomEvent('pdf-library-saved',{detail:id}));
     if(pdf!==pdfFile || recording!==localRecording)return;
     savedScoreId=id;
     savedHandle=handle;

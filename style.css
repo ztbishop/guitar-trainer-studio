@@ -818,7 +818,20 @@ body.fretboard-visible .app-main {
 }
 
 
-#alphatab-container {
+/* Keep a replacement measurable while its renderer runs, out of the layout
+   and entirely separate from the active player's scroll area. */
+.score-load-stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+#alphatab-container, .score-load-stage > div {
   position: relative;
   display: block;
   width: 100%;
@@ -839,27 +852,14 @@ body.fretboard-visible .app-main {
   position: absolute;
   inset: 0;
   display: grid;
+  grid-template-columns: minmax(0, 34rem);
   place-content: safe center;
   gap: 10px;
-  padding: 24px;
+  padding: 32px 16px;
   text-align: center;
-  color: var(--muted);
+  color: var(--text);
   z-index: 2;
-  pointer-events: none;
-}
-
-.score-empty-icon {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.64);
-  border: 1px solid rgba(255,255,255,0.72);
-  box-shadow: var(--shadow-soft);
-  font-size: 1.8rem;
-  color: rgba(79, 163, 255, 0.9);
+  overflow: auto;
 }
 
 .alphatab-wrapper.score-drop-active {
@@ -868,9 +868,22 @@ body.fretboard-visible .app-main {
 }
 
 .score-empty-title {
-  font-size: 1.2rem;
-  font-weight: 800;
+  margin: 0;
+  font-size: clamp(1.65rem, 4vw, 2.15rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
   color: var(--text);
+}
+
+.score-empty-title span {
+  display: block;
+  color: var(--focus-ring);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  margin-bottom: 13px;
 }
 
 .score-empty-state p {
@@ -878,17 +891,56 @@ body.fretboard-visible .app-main {
   max-width: 64ch;
   justify-self: center;
   line-height: 1.5;
-  text-wrap: pretty;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-.score-empty-detail {
+.score-empty-copy, .score-empty-detail {
   font-size: 0.9rem;
 }
 
 .score-empty-detail a {
-  pointer-events: auto;
-  color: var(--text);
+  color: var(--focus-ring);
   text-underline-offset: 0.15em;
+}
+
+#start-recent {
+  margin: 10px auto 0;
+  width: min(100%, 26rem);
+  text-align: left;
+}
+
+#start-recent-title {
+  margin: 0 0 7px;
+  font-size: .92rem;
+}
+
+#start-recent-list {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 6px;
+}
+
+#start-recent-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+#start-recent-list span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#start-recent-list span:last-child {
+  flex: 0 0 auto;
+  max-width: 36%;
+  font-size: .82rem;
+  font-weight: 400;
 }
 
 body.has-score .score-empty-state {

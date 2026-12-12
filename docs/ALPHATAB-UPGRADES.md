@@ -20,9 +20,11 @@ Guitar Trainer Studio v1.1.0 ships the qualified alphaTab 1.9.0 bundles. Use the
 
 ## Replacement score loading
 
-In `js/alphatab-host.js`, verify that `importer.ScoreLoader.loadScoreFromBytes(bytes, alphaTabApi.settings)` still returns a Score with tracks and master bars and that the public player accepts it via `load(score)`. The host parses a replacement before releasing the existing score. First loads keep the native byte path. Paired MusicXML may already supply a parsed Score. Check MIDI conversion and the generation guard across the asynchronous replacement prompt.
+In `js/alphatab-host.js`, verify that `importer.ScoreLoader.loadScoreFromBytes(bytes, alphaTabApi.settings)` still returns a Score with tracks and master bars. First loads keep the native byte path. Paired MusicXML may already supply a parsed Score. Check MIDI conversion and the generation guard across the asynchronous replacement prompt.
 
-Run `tests/run-practice-workflow-browser.cjs` for malformed MIDI and Guitar Pro, canceled replacement, a saved alignment and successful replacement. Run the guide demos, PDF companion, lesson import and paired MusicXML checks with applicable fixtures. This adapter change needs no vendor patch.
+For replacements, verify that a second API can `load(score, trackIndexes)` in a measurable hidden container. Check that `postRenderFinished` follows layout, the generated `midiLoad` file matches `tickCache`, and `midiLoaded` and `playerReady` both arrive. When promoting the rendered element, the host relies on immediate replay of `scoreLoaded`, `midiLoaded` and `playerReady` on listener registration. It explicitly retains the generated MIDI because `midiLoad` does not replay. Verify that unsubscribing, moving the container and destroying the retired API leave the new player, cursor and pointer handling operational. Discarded players must never deliver application events.
+
+Run `tests/run-practice-workflow-browser.cjs` for malformed input, a superseded render, injected post-render failure, cancel, saved timing and successful replacement. Run guide demos, PDF companion, lesson import and paired MusicXML checks with applicable fixtures. Also run `tests/run-loop-media-repeats-browser.cjs` and `tests/run-loop-slider-browser.cjs`. During a switch to external audio, native seek events can report tick zero before the output handler is ready. The host skips out-of-range loop correction during that interval to avoid recursive seeks. Verify a later loop with both scroll settings, then repeats and jumps. No vendor patch changed.
 
 ## Qualifying 1.9 and later releases
 

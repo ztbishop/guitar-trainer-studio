@@ -62,6 +62,67 @@ test('drag activation notifies once, enabled range changes stay silent, and loop
 
 const measures=[1,2,1,3].map((measureNumber,i)=>({measureNumber,startTick:i*3840,endTick:(i+1)*3840}));
 const timeline={measures,tempoMap:[{tick:0,bpm:120},{tick:7680,bpm:200}]};
+test('enabled slider drags preview both endpoints and apply only the final change',()=>{
+  const previous=globalThis.document, saved={playerReady:AppState.playerReady,playbackTimeline:AppState.playbackTimeline,practiceLoop:AppState.practiceLoop};
+  const elements=new Map(),applied=[];
+  const get=id=>{
+    if(!elements.has(id))elements.set(id,{handlers:{},addEventListener(type,fn){this.handlers[type]=fn;}});
+    return elements.get(id);
+  };
+  const slider=get('loop-start-slider'),pointer={pointerId:16,button:0,isPrimary:true};
+  const drag=value=>{slider.value=String(value);slider.handlers.input();};
+  globalThis.document={getElementById:get,activeElement:slider};
+  try {
+    const visits=measures.map((m,i)=>({...m,occurrence:i===2?2:1,playbackMeasureIndex:i}));
+    AppState.playerReady=true;AppState.playbackTimeline={measures:visits};
+    AppState.practiceLoop={enabled:true,countIn:true,startIndex:0,endIndex:1,range:{startTick:0,endTick:7680}};
+    let reject=false;
+    const controls=initLoopControls(next=>{
+      applied.push(next);
+      if(reject)return 'This section is omitted from the recording.';
+      AppState.practiceLoop=next;
+    });
+    controls.sync(true);
+    const original=structuredClone(AppState.practiceLoop);
+    slider.handlers.pointerdown(pointer);
+    drag(2);drag(4);drag(3);controls.sync();
+    assert.equal(applied.length,0);
+    assert.deepEqual(AppState.practiceLoop,original);
+    assert.equal(get('practice-loop-start').value,'3');
+    assert.equal(get('practice-loop-end').value,'3');
+    assert.match(get('loop-controls-status').textContent,/occurrence 2/);
+    slider.handlers.pointerup(pointer);slider.handlers.change();slider.handlers.lostpointercapture(pointer);
+    assert.equal(applied.length,1);
+    assert.deepEqual(applied[0].range,{startTick:7680,endTick:11520});
+    assert.equal(applied[0].countIn,true);
+    slider.handlers.pointerdown(pointer);drag(1);drag(3);slider.handlers.pointerup(pointer);
+    assert.equal(applied.length,1,'returning to the original endpoint leaves playback alone');
+    for(const reason of ['pointercancel','lostpointercapture','blur']){
+      slider.handlers.pointerdown(pointer);drag(4);slider.handlers[reason](pointer);
+      slider.handlers.pointerup(pointer);
+      assert.equal(applied.length,1,reason);
+      assert.equal(slider.value,'3');
+      assert.equal(get('practice-loop-end').value,'3');
+    }
+    slider.handlers.pointerdown(pointer);drag(2);
+    controls.selectByDrag({startIndex:1,endIndex:3});
+    slider.handlers.pointerup(pointer);
+    assert.equal(applied.length,2,'a score drag replaces any outstanding slider preview');
+    assert.deepEqual(applied[1].range,{startTick:3840,endTick:15360});
+    slider.value='3';slider.handlers.change();
+    assert.equal(applied.length,3,'change-only assistive input applies immediately');
+    slider.handlers.pointerdown(pointer);drag(1);
+    AppState.playbackTimeline={measures};controls.sync();
+    slider.handlers.pointerup(pointer);
+    assert.equal(applied.length,3,'a new timeline invalidates an old gesture');
+    reject=true;
+    slider.handlers.pointerdown(pointer);drag(4);slider.handlers.pointerup(pointer);slider.handlers.change();
+    assert.equal(applied.length,4,'the release must not retry a rejected range');
+    assert.equal(slider.value,'3');
+    assert.match(get('loop-controls-status').textContent,/omitted/);
+  } finally {globalThis.document=previous;Object.assign(AppState,saved);}
+});
+
 test('native beat selection expands to complete measures without losing repeat occurrences',()=>{
   assert.deepEqual(wholeMeasureSelection(timeline,{startTick:8000,endTick:9000}),{startIndex:2,endIndex:2,range:{startTick:7680,endTick:11520}});
   assert.equal(wholeMeasureSelection(timeline,{startTick:-1,endTick:0}),null);

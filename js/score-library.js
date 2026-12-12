@@ -3,6 +3,21 @@ import {AppState} from './app-state.js';
 import {LibraryStore,pdfTimingChanged} from './library-store.js';
 import {DEMO_SCORES} from './demo-scores.js';
 
+const RECENT_KEY='gts.recentLibraryScores.v1';
+function readRecent() {
+  const result=[];
+  try {
+    const saved=JSON.parse(localStorage.getItem(RECENT_KEY));
+    if(Array.isArray(saved))for(const item of saved){
+      if(![item?.id,item?.title,item?.folder].every(s=>typeof s==='string' && s.trim() && s.length<=240))continue;
+      const {id,title,folder}=item;
+      if(!result.some(row=>row.id===id))result.push({id,title,folder});
+      if(result.length===3)break;
+    }
+  } catch { /* Recents are optional when storage is restricted. */ }
+  return result;
+}
+
 export function libraryTitle(title,fileName) {
   const trimmed=String(title||'').trim();
   return !trimmed || /^untitled(?: song)?$/i.test(trimmed) ? fileName.replace(/\.[^.]+$/,'') : trimmed;
@@ -33,6 +48,47 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   const managing={folders:false,scores:false},selected={folders:new Set(),scores:new Set()};
   const actions=['library-save','library-import','library-backup','library-restore','library-new-folder'];
   const message=text=>{status.textContent=text;};
+  const recentList=get('start-recent-list'),startStatus=get('start-demo-status');
+  let recent=readRecent(),openingRecent=false;
+
+  // Only library IDs and display labels go into the welcome screen. Reopening
+  // always resolves the current record, including its current attachments.
+  function renderRecent() {
+    recentList.replaceChildren();
+    get('start-recent').hidden=!recent.length;
+    for(const {id,title,folder} of recent){
+      const button=document.createElement('button');
+      button.type='button';button.disabled=busy;
+      button.title=title+' · '+folder;
+      const name=document.createElement('span'),location=document.createElement('span');
+      name.textContent=title;location.textContent=folder;
+      button.append(name,location);
+      button.addEventListener('click',()=>openSaved(id,true));
+      recentList.append(button);
+    }
+  }
+  function updateRecent(next){
+    const text=JSON.stringify(next);
+    if(text===JSON.stringify(recent))return;
+    recent=next;
+    try {localStorage.setItem(RECENT_KEY,text);} catch { /* Keep the current session usable. */ }
+    renderRecent();
+  }
+  function recentEntry(id){
+    if(!catalogReady)return;
+    const score=snapshot.scores.find(row=>row.id===id);
+    return score && {id,title:score.title,folder:folderName(score.folderId)};
+  }
+  function remember(id){
+    const item=recentEntry(id) ?? recent.find(row=>row.id===id);
+    if(item)updateRecent([item,...recent.filter(row=>row.id!==id)].slice(0,3));
+  }
+  window.addEventListener('storage',event=>{
+    if(event.key!==RECENT_KEY && event.key!==null)return;
+    recent=readRecent();renderRecent();
+    catalogReady=false;
+  });
+  window.addEventListener('pdf-library-opened',event=>remember(event.detail));
 
   function sync() {
     for(const key of actions)get(key).disabled=busy;
@@ -41,6 +97,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     get('library-import').disabled=busy || activeFolderId==='__demos__';
     for(const button of folderList.querySelectorAll('button'))button.disabled=busy;
     for(const button of list.querySelectorAll('button'))button.disabled=busy;
+    for(const button of recentList.children)button.disabled=busy;
     for(const input of [...folderList.querySelectorAll('input'),...list.querySelectorAll('input')])input.disabled=busy;
     for(const kind of ['folders','scores']) {
       const button=get(`library-manage-${kind}`);
@@ -115,6 +172,20 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       throw new Error('This score is no longer in the library.');
     }
     return score;
+  }
+  function openSaved(id,fromStart=false){
+    const output=fromStart?startStatus:status;
+    return run(async()=>{
+      openingRecent=fromStart;
+      if(fromStart)output.textContent='Opening score…';
+      const row=await readScore(id);
+      const accepted=await loadFile(new File([row.bytes],row.fileName),row);
+      if(accepted===false)throw new Error('This score could not be opened.');
+      if(!fromStart || !accepted || row.pdfRecording){
+        output.textContent='';
+        openingRecent=false;
+      }
+    },output);
   }
   function updateLoadedBadge() {
     list.querySelector('.library-loaded-badge')?.remove();
@@ -217,12 +288,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
         const fileName=document.createElement('span');fileName.className='library-score-filename';fileName.textContent=score.fileName;
         open.append(fileName);
       }
-      open.addEventListener('click',()=>run(async()=>{
-        const row=await readScore(score.id);
-        const accepted=await loadFile(new File([row.bytes],row.fileName),row);
-        if(accepted===false)throw new Error('This score could not be opened.');
-        message('');
-      }));
+      open.addEventListener('click',()=>openSaved(score.id));
       const menu=document.createElement('button');menu.type='button';menu.className='library-row-menu';
       menu.textContent='⋯';menu.setAttribute('aria-label',`Actions for ${score.title}`);
       menu.addEventListener('click',async()=>{
@@ -267,6 +333,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     const catalog=await store.listCatalog();
     if(request!==refreshNumber)return;
     snapshot=catalog;catalogReady=true;
+    updateRecent(recent.map(item=>recentEntry(item.id)).filter(Boolean));
     for(const kind of ['folders','scores']) {
       const existing=new Set(snapshot[kind].map(item=>item.id));
       for(const id of selected[kind])if(!existing.has(id))selected[kind].delete(id);
@@ -275,11 +342,14 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     renderFolders();renderList();
   }
 
-  async function run(action) {
+  async function run(action,output=status) {
     if(busy)return;
     busy=true;sync();
     try {await action();}
-    catch(error){message(error.message || 'The library action failed.');}
+    catch(error){
+      if(output===startStatus)openingRecent=false;
+      output.textContent=error.message || 'The library action failed.';
+    }
     finally {busy=false;sync();}
   }
 
@@ -295,6 +365,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     const result=await store.save({...file,title:libraryTitle(AppState.score?.title,file.fileName),folderId:folderId||null},attachments);
     await attachments.saved?.();
     await refresh();
+    remember(result.score.id);
     if(attachments.unreviewed)message('Score and recording saved. Review the draft timing or export it to keep your draft.');
     else if(attachments.profileId)message('Score, recording and sync timing saved to the library.');
     else if(Object.hasOwn(attachments,'fingering'))message(attachments.fingering?'Score and attachments saved to the library.':'Score saved without a fingering attachment.');
@@ -333,22 +404,37 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   // Open File and the demos work without reading any saved scores. Wait for
   // the first actual menu opening, including keyboard and toolbar shortcuts.
   const panel=get('scores-panel');
-  let catalogLoading=false;
+  let catalogLoading=false,catalogError='';
   function loadCatalog(){
     if(catalogReady || catalogLoading || panel.getAttribute('aria-hidden')!=='false')return;
     catalogLoading=true;
-    refresh().catch(error=>{
-      message(error.message || 'Could not refresh the library.');
+    refresh().then(()=>{
+      if(catalogError && status.textContent===catalogError)message('');
+      catalogError='';
+    }).catch(error=>{
+      catalogError=error.message || 'Could not refresh the library.';
+      message(catalogError);
       const empty=list.querySelector('.library-empty-state');
       if(empty)empty.textContent='Saved scores unavailable. You can still use Open File or Demo Scores.';
     }).finally(()=>{catalogLoading=false;});
   }
-  renderFolders();renderList();
+  renderRecent();renderFolders();renderList();
   new MutationObserver(loadCatalog).observe(panel,{attributes:true,attributeFilter:['aria-hidden']});
   loadCatalog();
-  return {sync,scoreLoaded({libraryChanged=false}={}){
-    if(libraryChanged){catalogReady=false;loadCatalog();}
-    else {updateLoadedBadge();message('');}
+  return {sync,openFailed(){
+    const output=openingRecent?startStatus:status;
+    output.textContent='This score could not be opened. Try another score or file.';
+    openingRecent=false;
+  },scoreLoaded({libraryChanged=false,libraryRow,savedId}={}){
+    if(libraryChanged){
+      catalogReady=false;
+      if(savedId)refresh().then(()=>remember(savedId)).catch(error=>message(error.message));
+      else loadCatalog();
+    } else {
+      if(libraryRow?.id && libraryRow.hash===AppState.currentScoreFile?.hash)remember(libraryRow.id);
+      if(openingRecent){startStatus.textContent='';openingRecent=false;}
+      updateLoadedBadge();message('');
+    }
     sync();
   }};
 }

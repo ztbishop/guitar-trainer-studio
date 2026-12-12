@@ -50,14 +50,14 @@ function createBookScrollHandler() {
   return {forceScrollTo:beat=>reveal(beat,true),onBeatCursorUpdating:beat=>reveal(beat)};
 }
 
-function applyScoreLayout(tracks) {
+function applyScoreLayout(tracks,api=alphaTabApi,container=notationContainer,state=AppState) {
   const {LayoutMode,ScrollMode}=window.alphaTab;
-  const {display,player}=alphaTabApi.settings;
-  const single=AppState.ui.scoreLayout==='single';
-  const fileBreaks=usesFileLineBreaks(AppState,tracks);
+  const {display,player}=api.settings;
+  const single=state.ui.scoreLayout==='single';
+  const fileBreaks=usesFileLineBreaks(state,tracks);
   const layout=single ? LayoutMode.Horizontal : fileBreaks ? LayoutMode.Parchment : LayoutMode.Page;
   const engraving=display.resources.engravingSettings;
-  const spacing=AppState.ui.noteSpacing;
+  const spacing=state.ui.noteSpacing;
   const compact=spacing==='compact';
   display.spacingRatio=compact ? 1.2 : Math.SQRT2;
   engraving.beatContentPadding=engraving.oneStaffSpace*(compact ? 0.2 : 0.5);
@@ -67,25 +67,25 @@ function applyScoreLayout(tracks) {
   display.stretchForce=stretchForce;
   display.layoutMode=layout;
   display.systemsLayoutMode=fileBreaks ? window.alphaTab.SystemsLayoutMode.UseModelLayout : window.alphaTab.SystemsLayoutMode.Automatic;
-  if(fileBreaks && AppState.ui.autoScroll)alphaTabApi.customScrollHandler??=createBookScrollHandler();
-  else alphaTabApi.customScrollHandler=undefined;
-  notationContainer?.classList.toggle('book-layout',Boolean(fileBreaks));
-  notationContainer?.classList.toggle('single-line-layout',single);
-  player.scrollMode=AppState.ui.autoScroll ? (single ? ScrollMode.OffScreen : ScrollMode.Continuous) : ScrollMode.Off;
+  if(fileBreaks && state.ui.autoScroll)api.customScrollHandler??=createBookScrollHandler();
+  else api.customScrollHandler=undefined;
+  container?.classList.toggle('book-layout',Boolean(fileBreaks));
+  container?.classList.toggle('single-line-layout',single);
+  player.scrollMode=state.ui.autoScroll ? (single ? ScrollMode.OffScreen : ScrollMode.Continuous) : ScrollMode.Off;
   return changed;
 }
 
-function applyNotationDisplay() {
+function applyNotationDisplay(api=alphaTabApi,state=AppState) {
   let colorsChanged=false;
-  for(const [key,value] of Object.entries(scoreColors(AppState.ui.appearance))) {
+  for(const [key,value] of Object.entries(scoreColors(state.ui.appearance))) {
     const color=window.alphaTab.model.Color.fromJson(value);
-    if(alphaTabApi.settings.display.resources[key].rgba!==color.rgba)colorsChanged=true;
-    alphaTabApi.settings.display.resources[key]=color;
+    if(api.settings.display.resources[key].rgba!==color.rgba)colorsChanged=true;
+    api.settings.display.resources[key]=color;
   }
-  const changed=scoreDisplayProjection.apply(AppState.score,AppState.ui.scoreDisplay);
-  const mode={automatic:window.alphaTab.TabRhythmMode.Automatic,show:window.alphaTab.TabRhythmMode.ShowWithBars,hide:window.alphaTab.TabRhythmMode.Hidden}[AppState.ui.tabRhythm]??window.alphaTab.TabRhythmMode.Automatic;
-  const rhythmChanged=alphaTabApi.settings.notation.rhythmMode!==mode;
-  alphaTabApi.settings.notation.rhythmMode=mode;
+  const changed=scoreDisplayProjection.apply(state.score,state.ui.scoreDisplay);
+  const mode={automatic:window.alphaTab.TabRhythmMode.Automatic,show:window.alphaTab.TabRhythmMode.ShowWithBars,hide:window.alphaTab.TabRhythmMode.Hidden}[state.ui.tabRhythm]??window.alphaTab.TabRhythmMode.Automatic;
+  const rhythmChanged=api.settings.notation.rhythmMode!==mode;
+  api.settings.notation.rhythmMode=mode;
   return changed || rhythmChanged || colorsChanged;
 }
 
@@ -579,9 +579,9 @@ function sameTrackChordDiagramSettings(left,right) {
   return true;
 }
 
-function rememberScoreChordDiagramDefaults(score) {
+function chordDiagramDefaultsFor(score) {
   const stylesheet=score?.stylesheet;
-  scoreChordDiagramDefaults=stylesheet ? {
+  return stylesheet ? {
     onTop:stylesheet.globalDisplayChordDiagramsOnTop,
     inScore:stylesheet.globalDisplayChordDiagramsInScore,
     perTrack:copyTrackChordDiagramSettings(stylesheet.perTrackChordDiagramsOnTop),
@@ -599,13 +599,13 @@ function hasChordDiagramData(score) {
   return false;
 }
 
-function applyChordDiagramPlacement() {
-  const stylesheet=AppState.score?.stylesheet;
-  if(!stylesheet || !scoreChordDiagramDefaults)return false;
-  const placement=effectiveChordDiagramPlacement(AppState);
-  let onTop=scoreChordDiagramDefaults.onTop;
-  let inScore=scoreChordDiagramDefaults.inScore;
-  let perTrack=copyTrackChordDiagramSettings(scoreChordDiagramDefaults.perTrack);
+function applyChordDiagramPlacement(state=AppState,defaults=scoreChordDiagramDefaults) {
+  const stylesheet=state.score?.stylesheet;
+  if(!stylesheet || !defaults)return false;
+  const placement=effectiveChordDiagramPlacement(state);
+  let onTop=defaults.onTop;
+  let inScore=defaults.inScore;
+  let perTrack=copyTrackChordDiagramSettings(defaults.perTrack);
   if(placement==='above-chord') {onTop=false;inScore=true;}
   else if(placement==='top-of-score') {onTop=true;inScore=false;perTrack=null;}
   else if(placement==='off') {onTop=false;inScore=false;}
@@ -1191,7 +1191,16 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     }
   }
 
-  alphaTabApi = new alphaTabGlobal.AlphaTabApi(containerEl, {
+  alphaTabApi=createPlayer(containerEl,wrapperEl);
+  notationContainer=containerEl;
+  bindPlayer(wrapperEl);
+  setStatus('Choose a local score file to begin');
+  return alphaTabApi;
+}
+
+function createPlayer(containerEl,wrapperEl) {
+  const alphaTabGlobal=detectAlphaTabGlobal();
+  return new alphaTabGlobal.AlphaTabApi(containerEl, {
     core: {
       engine: 'svg',
       includeNoteBounds: true,
@@ -1216,11 +1225,24 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
       scrollMode: AppState.ui.autoScroll ? alphaTabGlobal.ScrollMode?.Continuous : alphaTabGlobal.ScrollMode?.Off,
     },
   });
+}
 
-  notationContainer=containerEl;
+function playbackTimelineFor(api,score,midiFile) {
+  const {midi}=detectAlphaTabGlobal();
+  return buildPlaybackTimeline(api.tickCache,{
+    score,midiFile,midiTypes:midi.MidiEventType,
+    tempo:score?.tempo || 120,ticksPerQuarter:new midi.MidiFile().division,
+  });
+}
+
+function bindPlayer(wrapperEl,prepared=null) {
+  const alphaTabGlobal=detectAlphaTabGlobal(),api=alphaTabApi;
+  let scoreDragging=false,scoreMouseDown=null;
+  // Ignore late notifications from an engine that was just retired.
+  const listen=(event,handler)=>event?.on(value=>{if(api===alphaTabApi)handler(value);});
   const metronomeType = alphaTabGlobal.midi.MidiEventType.AlphaTabMetronome;
   alphaTabApi.midiEventsPlayedFilter = [...new Set([...(alphaTabApi.midiEventsPlayedFilter || []), metronomeType])];
-  alphaTabApi.midiEventsPlayed?.on(event => {
+  listen(api.midiEventsPlayed,event => {
     if (AppState.media.preview || !AppState.isPlaying || AppState.mode === 'wait' || !AppState.playerReady || !AppState.metronome.enabled) return;
     for (const midi of event.events || []) {
       if (midi.type !== metronomeType) continue;
@@ -1240,12 +1262,12 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
       realtimePulseTimers.add(timer);
     }
   });
-  alphaTabApi.renderStarted?.on(()=>{clearNotationDrawing();loopOverlay?.replaceChildren();});
-  alphaTabApi.postRenderFinished?.on(()=>{clearNotationDrawing();drawNotationFeedback();drawLoopShading();});
-  alphaTabApi.scoreLoaded.on((score) => {
+  listen(api.renderStarted,()=>{clearNotationDrawing();loopOverlay?.replaceChildren();});
+  listen(api.postRenderFinished,()=>{clearNotationDrawing();drawNotationFeedback();drawLoopShading();});
+  function scoreLoaded(score) {
     cancelRealtimePulses();
     const loadedScore = score || alphaTabApi.score || null;
-    rememberScoreChordDiagramDefaults(loadedScore);
+    scoreChordDiagramDefaults=prepared?.chords ?? chordDiagramDefaultsFor(loadedScore);
     AppState.playbackTimeline = null;
     AppState.score = loadedScore;
     AppState.scoreHasChordDiagrams=loadedScore ? hasChordDiagramData(loadedScore) : null;
@@ -1271,7 +1293,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     setDefaultTrackState();
     rememberTrackNames(AppState.tracks);
     restoreTrackVisibility(AppState);
-    if(applyScoreLayout(getRenderedTracks()))alphaTabApi.updateSettings();
+    if(applyScoreLayout(getRenderedTracks()) || prepared)alphaTabApi.updateSettings();
     syncPracticeTrackSelect();
     syncViewModeSelect();
     renderTrackList();
@@ -1283,35 +1305,36 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     updatePlayPauseLabel();
     if (wrapperEl) {
       requestAnimationFrame(() => {
+        if(api!==alphaTabApi)return;
         wrapperEl.scrollTop = 0;
         wrapperEl.scrollLeft = 0;
       });
     }
     hostCallbacks.onScoreLoaded?.(loadedScore);
-  });
+  }
+  listen(api.scoreLoaded,scoreLoaded);
 
   // midiLoad supplies the generated file for this exact traversal before player acknowledgement.
   const generatedMidi=new WeakMap();
-  alphaTabApi.midiLoad.on(file=>{
+  function midiLoad(file) {
     mixerReload=null;
     mixerMidi=file;
     mixerEvents=null;
     applyMixerPrograms();
     if(alphaTabApi.tickCache)generatedMidi.set(alphaTabApi.tickCache,file);
-  });
-  alphaTabApi.midiLoaded.on(() => {
+  }
+  listen(api.midiLoad,midiLoad);
+  // scoreLoaded, midiLoaded and playerReady replay their current values on
+  // registration. midiLoad does not, so keep the exact generated MIDI file.
+  if(prepared)midiLoad(prepared.midiFile);
+  listen(api.midiLoaded,() => {
     if(mixerReload){mixerReload.loaded=true;return;}
     if(AppState.media.preview)return;
-    AppState.playbackTimeline = buildPlaybackTimeline(alphaTabApi.tickCache, {
-      score:AppState.score,
-      midiFile:generatedMidi.get(alphaTabApi.tickCache),midiTypes:alphaTabGlobal.midi.MidiEventType,
-      tempo: AppState.score?.tempo || 120,
-      ticksPerQuarter: new alphaTabGlobal.midi.MidiFile().division,
-    });
+    AppState.playbackTimeline=prepared?.timeline ?? playbackTimelineFor(api,AppState.score,generatedMidi.get(api.tickCache));
     hostCallbacks.onPlaybackTimelineChanged?.(AppState.playbackTimeline);
   });
 
-  alphaTabApi.playerReady.on(() => {
+  listen(api.playerReady,() => {
     if(mixerReload) {
       applyTrackPlaybackStateInternal();
       applyPlaybackPitchOffset(AppState.pitchOffsetSemitones);
@@ -1323,7 +1346,13 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     alphaTabApi.playbackSpeed=AppState.playbackSpeed;
     setTransportEnabled(true);
     updatePracticeControlsEnabled(AppState.tracks.length > 0);
-    applyTrackState();
+    if(prepared) {
+      prepared=null;
+      applyTrackPlaybackStateInternal();
+      hostCallbacks.onScoreDisplayChanged?.();
+      drawNotationFeedback();
+      drawLoopShading();
+    } else applyTrackState();
     if(AppState.media.editing){if(editingCountIn===null)editingCountIn=alphaTabApi.countInVolume;alphaTabApi.countInVolume=0;alphaTabApi.isLooping=false;alphaTabApi.playbackRange=null;}
     setStatus('Player ready');
     if(AppState.media.preview) {
@@ -1341,7 +1370,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     hostCallbacks.onPlayerReady?.();
   });
 
-  alphaTabApi.playerFinished.on(() => {
+  listen(api.playerFinished,() => {
     hostCallbacks.onPlayerFinished?.();
     // Native continuous loops do not insert count-ins. With this option on,
     // let native playback finish, then pre-roll before starting the next pass.
@@ -1350,7 +1379,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     }
   });
 
-  alphaTabApi.playerStateChanged.on((event) => {
+  listen(api.playerStateChanged,(event) => {
     if(mixerReload)return;
     const state = event?.state ?? event;
     const normalizedState = typeof state === 'number' ? state : String(state).toLowerCase();
@@ -1363,7 +1392,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     hostCallbacks.onPlayerStateChanged?.(state);
   });
 
-  alphaTabApi.playerPositionChanged.on((event) => {
+  listen(api.playerPositionChanged,(event) => {
     if(mixerReload) {
       if(mixerReload.loaded && Math.abs(event.currentTime-mixerReload.time)<0.01)mixerReload=null;
       return;
@@ -1383,6 +1412,9 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     }
     const range=AppState.media.editing?null:AppState.practiceLoop.range;
     if(event?.isSeek && range && !scoreDragging && (event.currentTick<range.startTick || event.currentTick>=range.endTick)) {
+      // External playback reports tick zero until its recording handler is attached.
+      // Seeking during that transition would synchronously report zero again.
+      if(AppState.media.preview && !AppState.playerReady)return;
       alphaTabApi.tickPosition=range.startTick;return;
     }
     const explicitSeekAck=explicitPlanSeek && !explicitPlanSeek.acknowledged && performance.now()<=explicitPlanSeek.expires && event.isSeek && Math.abs(event.currentTick-explicitPlanSeek.tick)<=4;
@@ -1429,13 +1461,12 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
 
   // A score click/drag is an intentional seek, even when paused and no native
   // Pause snap was emitted. Do not let an unused pause acknowledgement mask it.
-  let scoreDragging=false,scoreMouseDown=null;
-  alphaTabApi.beatMouseDown?.on(beat => {
+  listen(api.beatMouseDown,beat => {
     hostCallbacks.onPracticeSeek?.();
     mediaPausePosition=null;explicitPlanSeek=null;pauseSeekPending=false;if(AppState.mode!=='wait')cancelCountIn();scoreMouseDown=beat.id;
   });
-  alphaTabApi.beatMouseMove?.on(beat => {if(scoreMouseDown!==null && scoreMouseDown!==beat.id)scoreDragging=true;});
-  alphaTabApi.beatMouseUp?.on(beat => {
+  listen(api.beatMouseMove,beat => {if(scoreMouseDown!==null && scoreMouseDown!==beat.id)scoreDragging=true;});
+  listen(api.beatMouseUp,beat => {
     const clicked=scoreMouseDown!==null && !scoreDragging;
     const selected=scoreDragging ? wholeMeasureSelection(AppState.playbackTimeline,alphaTabApi.playbackRange) : null;
     scoreMouseDown=null;scoreDragging=false;
@@ -1456,7 +1487,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     }
   });
 
-  alphaTabApi.error.on((error) => {
+  listen(api.error,(error) => {
     mixerReload=null;
     pendingScoreFile=null;
     hostCallbacks.onScoreLoadError?.(error);
@@ -1464,8 +1495,6 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     setStatus(error?.message || 'alphaTab error');
   });
 
-  setStatus('Choose a local score file to begin');
-  return alphaTabApi;
 }
 
 // Exercise the same native MusicXML reader and performed repeat order before
@@ -1505,15 +1534,100 @@ export function readFingeringScore(bytes) {
   }))};
 }
 
+// Keep the original renderer, player and practice controllers live until the
+// replacement has a real layout AND a playable MIDI timeline. Moving the ready
+// element into the score pane avoids a second load and a second failure window.
+let cancelPreparation=null;
+async function prepareReplacement(score,source,generation,beforeReplace) {
+  const wrapper=document.getElementById('alphatab-wrapper');
+  const stage=document.createElement('div'),container=document.createElement('div');
+  stage.inert=true;
+  stage.className='score-load-stage';
+  stage.style.width=(wrapper.clientWidth || wrapper.parentElement.clientWidth || window.innerWidth)+'px';
+  stage.append(container);
+  document.body.append(stage);
+  let api,timeout,failed=null,abandoned=false;
+  const unsubscribe=[];
+  const release=()=>{
+    clearTimeout(timeout);
+    for(const off of unsubscribe.splice(0))off();
+    stage.remove();
+    if(api && api!==alphaTabApi){api.destroy();api=null;}
+  };
+  let cancel;
+  try {
+    api=createPlayer(container,wrapper);
+    const tracks=score.tracks;
+    const state={score,tracks,currentScoreFile:source,practiceTrackId:getTrackId(tracks[0],0),
+      viewMode:AppState.viewMode,scoreHasChordDiagrams:hasChordDiagramData(score),
+      ui:{...AppState.ui,autoScroll:false}};
+    rememberTrackNames(tracks);
+    restoreTrackVisibility(state);
+    const selected=selectedScoreTracks(state);
+    const chords=chordDiagramDefaultsFor(score);
+    applyChordDiagramPlacement(state,chords);
+    applyNotationDisplay(api,state);
+    applyScoreLayout(selected,api,container,state);
+    api.updateSettings();
+    let midiFile,rendered=false,loaded=false,ready=false;
+    await new Promise((resolve,reject)=>{
+      const check=()=>{if(rendered && loaded && ready && midiFile)resolve();};
+      const fail=error=>{
+        failed=error instanceof Error?error:new Error(error?.message || 'The score could not be prepared.');
+        reject(failed);
+      };
+      cancel=()=>{abandoned=true;resolve();release();};
+      cancelPreparation=cancel;
+      unsubscribe.push(
+        api.error.on(fail),
+        api.midiLoad.on(file=>{midiFile=file;check();}),
+        api.midiLoaded.on(()=>{loaded=true;check();}),
+        api.postRenderFinished.on(()=>{rendered=api.score===score;check();}),
+        api.playerReady.on(()=>{ready=true;check();})
+      );
+      timeout=setTimeout(()=>fail(new Error('The new score took too long to render or start its player.')),60000);
+      if(!api.load(score,selected.map(track=>track.index)))fail(new Error('The new score could not be rendered.'));
+    });
+    clearTimeout(timeout);
+    if(abandoned || generation!==scoreLoadGeneration)return false;
+    if(failed)throw failed;
+    const timeline=playbackTimelineFor(api,score,midiFile);
+    if(!timeline?.measures.length)throw new Error('The new score has no playable measures.');
+    if(beforeReplace && !await beforeReplace())return false;
+    if(abandoned || generation!==scoreLoadGeneration)return false;
+    if(failed)throw failed;
+
+    const previous=alphaTabApi;
+    beginScoreReplacement(source);
+    container.id='alphatab-container';
+    notationContainer.replaceWith(container);
+    notationContainer=container;
+    alphaTabApi=api;
+    previous.destroy();
+    bindPlayer(wrapper,{chords,midiFile,timeline});
+    return true;
+  } catch(error) {
+    if(abandoned || generation!==scoreLoadGeneration)return false;
+    if(api===alphaTabApi)throw error;
+    throw new Error((error.message || 'Could not open this score.')+' Your previous score is still open.',{cause:error});
+  } finally {
+    if(cancelPreparation===cancel)cancelPreparation=null;
+    release();
+  }
+}
+
 function beginScoreReplacement(file) {
   cursorRevealTick=null;cursorRevealGeneration++;
+  waitMetronome?.stop();waitMetronome=null;
   if(AppState.media.preview) {
-    endMediaPlayback();
+    // This player is about to be destroyed. Do not restart its synthesizer.
+    mediaHandler?.pause();
+    mediaPausePosition=null;explicitPlanSeek=null;
     // A new score supersedes restoration of the previous practice position.
     AppState.media.preview=false;AppState.media.returning=false;AppState.media.points=null;AppState.media.clock=null;AppState.media.timingPlan=null;mediaSnapshot=null;mediaHandler=null;mediaRestoreTick=null;mediaTimingPlan=null;mediaPlanTransitionTick=null;
   }
   AppState.currentScoreFile=null;
-  pendingScoreFile=null;
+  pendingScoreFile=file;
   pauseSeekPending = false;
   cancelCountIn();
   releaseWaitTransport();
@@ -1528,7 +1642,7 @@ function beginScoreReplacement(file) {
   AppState.playerReady = false;
   hostCallbacks.onScoreLoading?.();
   hostCallbacks.onPlaybackTimelineChanged?.(null);
-  setLoadedFileName(file.name);
+  setLoadedFileName(file.fileName);
   setScoreLoadedUiState(false);
   setScoreTitle('Loading…');
   setStatus('Loading score…');
@@ -1543,6 +1657,7 @@ export async function loadScoreFile(file, beforeReplace) {
   if (!alphaTabApi) throw new Error('alphaTab is not ready yet. Fix the alphaTab asset path first.');
   if (!file) return false;
   const generation=++scoreLoadGeneration;
+  cancelPreparation?.();
   cancelNotationTabChoice();
   const buffer = await readFileAsArrayBuffer(file);
   if(generation!==scoreLoadGeneration)return false;
@@ -1614,10 +1729,11 @@ export async function loadScoreFile(file, beforeReplace) {
   }
   if(AppState.currentScoreFile && (!input?.tracks?.length || !input.masterBars?.length))
     throw new Error('This file has no playable score. Your current score is still open.');
+  const source={fileName:file.name,bytes,hash};
+  if(AppState.currentScoreFile)return prepareReplacement(input,source,generation,beforeReplace);
   if(beforeReplace && !await beforeReplace())return false;
   if(generation!==scoreLoadGeneration)return false;
-  beginScoreReplacement(file);
-  pendingScoreFile={fileName:file.name,bytes,hash};
+  beginScoreReplacement(source);
   const accepted=alphaTabApi.load(input);
   if(!accepted)pendingScoreFile=null;
   return accepted;

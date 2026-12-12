@@ -11,6 +11,23 @@ function recording() {
   data.write('data',36);data.writeUInt32LE(data.length-44,40);return data;
 }
 
+async function checkWelcome(page) {
+  assert.equal(await page.textContent('.score-empty-title span'),'Guitar Trainer Studio');
+  assert.match(await page.textContent('.score-empty-title'),/Start practicing/);
+  assert(!await page.isVisible('#start-recent'));
+  for(const [width,height] of [[320,568],[812,375],[1366,768]]) {
+    await page.setViewportSize({width,height});
+    assert(await page.locator('#score-empty-state').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    for(const [trigger,target] of [['start-guide','quick-start'],['start-midi','midi-input-select']]) {
+      await page.locator('#'+trigger).press('Enter');
+      await page.waitForFunction(id=>document.activeElement.id===id,target);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),trigger);
+    }
+    assert(!await page.evaluate(()=>s.score || s.isPlaying));
+  }
+}
+
 async function checkListening(page) {
   const escape=()=>page.keyboard.press('Escape');
   const input=page.waitForEvent('filechooser');
@@ -45,6 +62,35 @@ async function checkListening(page) {
   await page.click('#toolbar-score-value');
   await page.waitForSelector('#practice-results[open]');
   assert.match(await page.textContent('#practice-result-measures'),/Measures to review/);
+  await page.evaluate(async()=>{
+    const host=await import('/js/alphatab-host.js');
+    window.original={api:host.getAlphaTabApi(),file:s.currentScoreFile,results:s.trainer.results,
+      tick:s.tickPosition,timeline:s.playbackTimeline};
+    // Hold a real replacement at its final render callback, then supersede it.
+    const Native=window.alphaTab.AlphaTabApi;
+    window.alphaTab.AlphaTabApi=class extends Native {
+      constructor(...args){
+        super(...args);
+        window.alphaTab.AlphaTabApi=Native;
+        this.postRenderFinished.trigger=()=>{window.waitingForRender=true;};
+      }
+      destroy(){window.disposed=true;super.destroy();}
+    };
+  });
+  const picker=page.locator('#score-file-input');
+  await picker.setInputFiles(require('node:path').resolve(__dirname,'../assets/demos/easy-chords.gp'));
+  await page.waitForFunction(()=>window.waitingForRender);
+  const alert=page.waitForEvent('dialog');
+  const loading=picker.setInputFiles({name:'invalid.mid',mimeType:'audio/midi',buffer:Buffer.from('broken')});
+  await (await alert).dismiss();
+  await loading;
+  assert(await page.evaluate(async()=>{
+    const host=await import('/js/alphatab-host.js');
+    return window.disposed && !document.querySelector('.score-load-stage') &&
+      original.api===host.getAlphaTabApi() && original.file===s.currentScoreFile &&
+      original.results===s.trainer.results && s.trainer.results.missed>0 &&
+      original.tick===s.tickPosition && original.timeline===s.playbackTimeline;
+  }));
   await page.check('#listen-only');
   await page.check('input[name=practice-mode][value=wait]');
   assert(await page.evaluate(()=>!s.listenOnly && s.mode==='wait'));
@@ -82,14 +128,41 @@ async function checkReplacement(page) {
   }
   await page.getByRole('button',{name:'Demo Scores',exact:true}).click();
   const next=page.locator('[data-demo-score=chords]');
+  await page.evaluate(()=>{
+    const Native=window.alphaTab.AlphaTabApi;
+    window.alphaTab.AlphaTabApi=class extends Native {
+      constructor(...args){
+        super(...args);
+        window.alphaTab.AlphaTabApi=Native;
+        this.postRenderFinished.on(()=>{
+          window.renderedTitle=this.score?.title;
+          this.error.trigger(new Error('Injected late render failure'));
+        });
+      }
+      destroy(){window.failedPlayerDisposed=true;super.destroy();}
+    };
+  });
+  await next.click();
+  await page.waitForFunction(()=>document.querySelector('#demo-score-status').textContent.includes('Injected late render failure'));
+  assert(await intact());
+  assert(!await page.isVisible('#media-replace'));
+  assert(await page.evaluate(async()=>{
+    const host=await import('/js/alphatab-host.js');
+    return window.renderedTitle==='Easy chords' && window.failedPlayerDisposed &&
+      original.api===host.getAlphaTabApi() && original.file===s.currentScoreFile &&
+      !document.querySelector('.score-load-stage') && !document.querySelector('#media-undo').disabled;
+  }));
   await next.click();
   await page.waitForSelector('#media-replace[open]');
   assert(await page.evaluate(()=>document.activeElement.value==='cancel'));
   await page.keyboard.press('Escape');
+  await page.waitForSelector('.score-load-stage',{state:'detached'});
   assert(await intact());
   await next.click();
   await page.click('#media-replace [value="save"]');
   await page.waitForFunction(()=>s.playerReady && s.score?.title==='Easy chords');
+  assert.equal(await page.locator('#alphatab-container').count(),1);
+  assert.equal(await page.locator('.score-load-stage').count(),0);
   assert(await page.evaluate(()=>!s.listenOnly && !s.media.preview));
   assert(!await page.isVisible('#media-unsaved'));
   const saved=await page.evaluate(async()=>{
@@ -97,6 +170,17 @@ async function checkReplacement(page) {
     return (await new LibraryStore().listProfiles()).map(p=>p.points[0].millisecondOffset);
   });
   assert.deepEqual(saved,[1038]);
+  await page.keyboard.press('Escape');
+  await page.click('#play-pause-button');
+  await page.waitForFunction(()=>s.isPlaying && s.tickPosition>300 && s.timePositionMs>0);
+  await page.click('#play-pause-button');
+  await page.waitForFunction(()=>!s.isPlaying);
+  assert(await page.evaluate(async()=>{
+    const host=await import('/js/alphatab-host.js');
+    const api=host.getAlphaTabApi();
+    return api!==original.api && api.score===s.score && api.boundsLookup &&
+      s.currentScoreFile.fileName==='easy-chords.gp' && s.expectedEvents.length>0;
+  }));
 }
 
 (async()=>{
@@ -117,10 +201,11 @@ async function checkReplacement(page) {
     await page.goto('http://127.0.0.1:'+server.address().port);
     await page.waitForSelector('#fretboard-content svg');
     await page.evaluate(async()=>{window.s=(await import('/js/app-state.js')).AppState;});
+    await checkWelcome(page);
     await checkListening(page);
     await checkReplacement(page);
     assert.deepEqual(errors,[]);
-    console.log('PASS starter actions, MIDI status, listening, results, rejected files, cancel and saving sync before switching scores');
+    console.log('PASS welcome shortcuts, MIDI status, listening, results, superseded load, failed render, cancel and saving sync before switching scores');
   } finally {
     await browser?.close();
     server.closeAllConnections();

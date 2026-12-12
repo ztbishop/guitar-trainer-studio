@@ -10,6 +10,8 @@ const PANEL_BY_BUTTON = {
   'btn-looper': 'looper-popup',
   'btn-more': 'more-popup',
   'btn-options': 'options-overlay',
+  'start-midi': 'options-overlay',
+  'start-guide': 'help-popup',
 };
 
 const TOOLBAR_BREAKPOINTS = {
@@ -142,7 +144,13 @@ export function initToolbar({ onIntent } = {}) {
       backdrop.classList.remove('hidden');
     }
 
-    if (showResults) {
+    if (sourceButtonId === 'start-guide' || sourceButtonId === 'start-midi') {
+      nextPanel.scrollTop = 0;
+      const target = sourceButtonId === 'start-guide' ? document.getElementById('quick-start')
+        : nextPanel.querySelector('#midi-input-select:enabled') || nextPanel.querySelector('h2');
+      if (target.tagName === 'H2') target.tabIndex = -1;
+      target.focus({preventScroll: true});
+    } else if (showResults) {
       results.scrollIntoView({block: 'nearest'});
       if (keyboard) results.querySelector('summary')?.focus();
     } else if (keyboard) {
