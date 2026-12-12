@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Advancing after Use suggestion, 2026-12-12
+
+The PDF review now handles **Use suggestion** like a click on the print. Auto-advance moves only after a successful gap fill. Automatic previews remain independent. Test with `node tests/run-pdf-positions-browser.cjs --suggestions`. The Chrome test failed before the change and passed afterward with same-measure and cross-measure gaps, auto-advance off, the final gap and saved coordinates. The Node suite passed 1,048 tests with nine skips.
+
 ## Saving partial PDF reviews and seeing ledger notes, 2026-12-12
 
 The original editor allowed a misplaced click to cross a neighboring attack and auto-advance. Save later returned to the first attack in that measure with a warning below the crop, leaving the dialog open. Gaps alone saved successfully. Guitar now checks clicks and slider moves before changing the draft, leaves the selection and previous placement intact on a conflict, and keeps the warning beside Save. Reanalysis drops automatic positions that would cross retained marks. Review adds vertical room around short staff crops without changing horizontal click coordinates or stored boxes.

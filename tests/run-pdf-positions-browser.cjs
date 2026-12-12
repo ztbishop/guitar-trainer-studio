@@ -22,6 +22,43 @@ const {createAppServer}=require('../local-web-server.cjs');
     await page.goto(url);
     const el=s=>page.locator(s), click=s=>el(s).click();
     const field=name=>el('#pdf-highlight-review [data-field="'+name+'"]');
+    // Run with --suggestions to exercise the real editor without private scores.
+    if (score==='--suggestions') {
+      await el('#pdf-highlight-review').waitFor({state:'attached'});
+      await page.evaluate(async()=>{
+        const {highlightReview}=await import('/js/pdf-highlight-review.js');
+        const row=number=>({
+          number,box:{page:1,x:.1,y:.2,w:.4,h:.1},labels:new Map(),
+          referenceNotes:new Map([[0,[]],[1,[]],[2,[]]]),
+          points:[{t:0,x:null,candidates:[.2]},{t:1,x:.5},{t:2,x:null,candidates:[.8]}]
+        });
+        const pdf={getPage:()=>({getViewport:({scale})=>({width:800*scale,height:1100*scale}),
+          render:()=>({promise:Promise.resolve(),cancel(){}})})};
+        highlightReview(document.querySelector('#pdf-highlight-review'))([row(1),row(2)],pdf,String,
+          rows=>{window.accepted=rows.map(r=>r.points.map(p=>p.x));},1);
+      });
+      const selection=async()=>[await field('bar').inputValue(),await field('attack').inputValue()];
+      await field('auto-suggest').check();
+      await field('auto-next-missing').check();
+      await field('accept').click();
+      assert.deepEqual(await selection(),['1','2']);
+      assert(await field('accept').isVisible());
+      await field('accept').click();
+      assert.deepEqual(await selection(),['2','0']);
+      await field('auto-next-missing').uncheck();
+      await field('accept').click();
+      assert.deepEqual(await selection(),['2','0']);
+      await field('missing').click();
+      await field('auto-next-missing').check();
+      await field('accept').click();
+      assert.deepEqual(await selection(),['2','2']);
+      assert(await field('missing').isDisabled());
+      await field('save').click();
+      assert.deepEqual(await page.evaluate(()=>window.accepted),[[.2,.5,.8],[.2,.5,.8]]);
+      assert.deepEqual(errors,[]);
+      console.log('Passed suggestion acceptance, next gap, measure change, opt-out and last gap.');
+      return;
+    }
     const tools=async()=>{
       if(await el('#scores-panel').isHidden()) await click('#btn-scores');
       if(await el('#score-pdf-tools').isHidden()) await click('[popovertarget=score-pdf-tools]');
