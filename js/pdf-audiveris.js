@@ -95,7 +95,7 @@ export function suggestedPositions(points, index) {
   return (point.candidates || []).filter(x => x > left && x < right);
 }
 
-function notationLayout(doc) {
+export function notationLayout(doc) {
   const parts = doc.querySelectorAll('score-partwise > part');
   // Audiveris can export a notation + TAB system as two parts, with the lower
   // part explicitly identified as TAB or transcribed as rests.
@@ -130,13 +130,46 @@ function notationLayout(doc) {
   return {bars,hasTab:!!(lowerLayout || tabStaff),tabStaff,singleStaff};
 }
 
-export async function importPositions(xml, {boxes, score, first, firstPage, pages, sourceFor, readTabSystems}) {
+// An omitted first measure can take the entire system or page break with it.
+// Recover only its printed row, never its music. Require a numbering gap at
+// the right margin, overflowing widths and matching rows in the original PDF.
+async function missingRowStarts(bars,pw,firstPage,readSystems) {
+  const starts=new Map();
+  let page=firstPage, row=0, x, right;
+  for (const [i,bar] of bars.entries()) {
+    const print=bar.querySelector('print');
+    if (i && print?.getAttribute('new-page')==='yes') {page++;row=0;}
+    const width=Number(bar.getAttribute('width'));
+    if (print?.querySelector('system-layout')) {
+      row++;
+      x=value(print,'system-margins > left-margin');
+      right=pw-value(print,'system-margins > right-margin');
+    } else if (i && x+width>pw && Math.abs(x-right)<pw*.005 &&
+        Number(bar.getAttribute('number'))>Number(bars[i-1].getAttribute('number'))+1) {
+      const systems=await readSystems(page);
+      if (!systems.length || row>systems.length) break;
+      const newPage=row===systems.length;
+      if (newPage) {page++;row=0;}
+      row++;
+      let end=i+1, span=width;
+      while (end<bars.length && !bars[end].querySelector('print > system-layout'))
+        span+=Number(bars[end++].getAttribute('width'));
+      x=right-span;
+      starts.set(i,{newPage,x});
+    }
+    x+=width;
+  }
+  return starts;
+}
+
+export async function importPositions(xml, {boxes, score, first, firstPage, pages, sourceFor, readTabSystems, scanLayout}) {
   const doc = new DOMParser().parseFromString(xml,'application/xml');
   if (doc.querySelector('parsererror')) throw Error('The MXL does not contain readable MusicXML.');
-  const {bars,hasTab,tabStaff,singleStaff} = notationLayout(doc);
+  const {bars,hasTab:paired,tabStaff,singleStaff} = notationLayout(doc);
+  const hasTab=paired || scanLayout==='paired';
   if (bars.length === score.length) {
     first = 1;
-    firstPage = boxes[1]?.page ?? 1;
+    firstPage = boxes[1]?.page ?? (scanLayout ? firstPage : 1);
   }
   if (first+bars.length-1 > score.length) throw Error('Audiveris found '+bars.length+' measures. The open score has '+(score.length-first+1)+' measures available from the selected start. Check the starting measure and movement.');
   const layout = doc.querySelector('defaults > page-layout');
@@ -146,18 +179,27 @@ export async function importPositions(xml, {boxes, score, first, firstPage, page
   let sounding=0, octaveUp=0, skipped=0;
   let page = firstPage, left, top, bottom, divisions = 1;
   const systemCounts = new Map();
+  const systems=new Map();
+  const readSystems=n=>{
+    if (!systems.has(n)) systems.set(n,readTabSystems(n));
+    return systems.get(n);
+  };
+  const recovered=scanLayout==='paired' ? await missingRowStarts(bars,pw,firstPage,readSystems) : new Map();
   if (hasTab) {
     let printedPage=firstPage;
     for (const [i,bar] of bars.entries()) {
-      if (i && bar.querySelector('print[new-page="yes"]')) printedPage++;
-      if (bar.querySelector('print > system-layout')) systemCounts.set(printedPage,(systemCounts.get(printedPage) || 0)+1);
+      if (i && (bar.querySelector('print[new-page="yes"]') || recovered.get(i)?.newPage)) printedPage++;
+      if (recovered.has(i) || bar.querySelector('print > system-layout')) systemCounts.set(printedPage,(systemCounts.get(printedPage) || 0)+1);
     }
   }
   let systemIndex = -1, tabSystems;
   for (const [i,bar] of bars.entries()) {
     const number = first+i, print = bar.querySelector('print');
-    if (i && print?.getAttribute('new-page')==='yes') { page++; systemIndex=-1; tabSystems=undefined; }
-    if (print?.querySelector('system-layout')) {
+    if (i && (print?.getAttribute('new-page')==='yes' || recovered.get(i)?.newPage)) { page++; systemIndex=-1; tabSystems=undefined; }
+    if (recovered.has(i)) {
+      systemIndex++;
+      left=recovered.get(i).x;
+    } else if (print?.querySelector('system-layout')) {
       systemIndex++;
       left = value(print,'system-margins > left-margin');
       const firstY = value(print,'top-system-distance');
@@ -167,8 +209,9 @@ export async function importPositions(xml, {boxes, score, first, firstPage, page
     const width = Number(bar.getAttribute('width'));
     if (!(width>0)) throw Error('This export is missing a printed measure width.');
     let box = boxes[number], clickBox;
-    if (hasTab) tabSystems ??= await readTabSystems(page);
+    if (hasTab) tabSystems ??= await readSystems(page);
     if (!box) {
+      if (scanLayout==='manual') throw Error('This scan contains several parts. Mark measure boxes around your part before reusing the scan.');
       const aspect = pages[page-1];
       let y = Math.max(0,(top-16)/ph), end = Math.min(1,(bottom+17)/ph);
       if (hasTab) {

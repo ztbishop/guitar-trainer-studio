@@ -10,6 +10,7 @@ import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 // Do NOT: let this grow into a giant logic file
 
 import { pdfWrittenPart, initAlphaTab, loadScoreFile as loadNativeScoreFile, play, stop, applyPlaybackTrackState, acquireWaitTransport, holdWaitAtTick, pauseWaitTransport, releaseWaitTransport, finishWaitTransport, setPlaybackSpeed, setMetronomeVolume, applyPracticeLoop, startCountIn } from './alphatab-host.js';
+import {desktopSetup} from './pdf-desktop-analysis.js';
 import { initScoreDrop } from './score-drop.js';
 import {canTrainSpeed,finishSpeedTrainingPass} from './speed-trainer.js';
 import { AppState } from './app-state.js';
@@ -283,8 +284,8 @@ function wireScoreStageUi() {
 // alphaTab accepts the bytes before its scoreLoaded event finishes opening them.
 let pendingOpen = null;
 let pendingCompanion=null;
-async function loadScoreFile(file, companion=null) {
-  const request = {companion};
+async function loadScoreFile(file, companion=null, creation=null) {
+  const request = {companion,creation};
   pendingOpen = request;
   let accepted = false;
   try {
@@ -328,14 +329,46 @@ function wireFilePicker(closeMenu,libraryStore) {
   const matching=document.getElementById('pdf-matching-score');
   const scoreChoice=choice.querySelector('[value="score"]');
   const attachChoice=choice.querySelector('[value="attach"]');
+  const create=choice.querySelector('[value="create"]'), hint=document.getElementById('pdf-create-hint');
+  const pdfInput=document.getElementById('pdf-create-file');
+  function createPractice(pdf,isolateTab=true) {
+    const previous=AppState.currentScoreFile;
+    pdfCompanion.create(pdf,async(file,options)=>{
+      if (previous!==AppState.currentScoreFile || pendingOpen) throw Error('Score changed. Choose the PDF again.');
+      if (!await loadScoreFile(file,pdf,options)) throw Error('Could not load the recognized score.');
+    },isolateTab);
+  }
+  document.getElementById('pdf-create-score').onclick=()=>{closeMenu();pdfInput.click();};
+  pdfInput.onchange=()=>{
+    const pdf=pdfInput.files[0];
+    pdfInput.value='';
+    if (pdf) createPractice(pdf);
+  };
   function offerPdf(pdf) {
     closeMenu();
     const score=AppState.currentScoreFile;
     attachChoice.hidden=!score || !AppState.playerReady || !AppState.playbackTimeline || AppState.media.editing;
     document.getElementById('pdf-open-name').textContent=pdf.name;
+    const check=new AbortController();
+    create.disabled=true;
+    const isolate=document.getElementById('pdf-isolate-tab');
+    isolate.parentElement.hidden=true;
+    isolate.checked=true;
+    hint.textContent='Checking the local Audiveris launcher…';
+    desktopSetup(check.signal).then(setup=>{
+      if (check.signal.aborted) return;
+      create.disabled=!setup?.installed;
+      isolate.parentElement.hidden=create.disabled;
+      hint.textContent=create.disabled
+        ? 'Requires the included desktop launcher and Audiveris. You can still pair a digital score or play along with a recording.'
+        : 'Experimental · Recognize standard notation with Audiveris. Review pitches and repeats before grading.'+
+          (score?' Opening the result replaces your current score.':'');
+    });
     choice.returnValue='cancel';
     choice.onclose=()=>{
+      check.abort();
       choice.onclose=scoreChoice.onclick=null;
+      if (choice.returnValue==='create' && !create.disabled) createPractice(pdf,isolate.checked);
       if (choice.returnValue==='recording') void openRecordingRoom(pdf);
       if (choice.returnValue==='attach' && !attachChoice.hidden && score===AppState.currentScoreFile)
         void pdfCompanion.open(pdf);
@@ -976,7 +1009,13 @@ async function bootstrap() {
     if (pendingCompanion && AppState.playerReady && AppState.playbackTimeline && score) {
       const pending=pendingCompanion;
       pendingCompanion=null;
-      if (pending.revision===pdfCompanion.revision) await pdfCompanion.open(pending.pdf);
+      if (pending.revision!==pdfCompanion.revision) return;
+      const opened=await pdfCompanion.open(pending.pdf);
+      if (!opened || !pending.creation || score!==AppState.currentScoreFile) return;
+      const revision=pdfCompanion.revision;
+      const tabResult=await fingeringControls.matchPrintedTab(pending.creation.tuning);
+      if (revision===pdfCompanion.revision && score===AppState.currentScoreFile)
+        await pdfCompanion.reviewScan(tabResult);
       return;
     }
     if(!row || score?.hash!==row.hash || !AppState.playbackTimeline || !AppState.playerReady)return;
@@ -1024,7 +1063,7 @@ async function bootstrap() {
   try {
     await initAlphaTab(document.getElementById('alphatab-container'), {
       onScoreLoaded: () => {
-        if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,revision:pdfCompanion.revision};
+        if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,revision:pdfCompanion.revision};
         pendingOpen = null;
         printControls.loading(false);
         displayControls.sync();

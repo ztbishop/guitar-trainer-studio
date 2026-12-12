@@ -1,4 +1,5 @@
 // Adapted for Guitar Trainer from Piano Trainer Studio 79aad91 (AGPL-3.0), 2026-12-12.
+import {preparePracticeScore} from './pdf-practice-score.js';
 const endpoint = '/desktop/audiveris';
 const headers = {'X-Guitar-Trainer':'audiveris'};
 
@@ -17,7 +18,42 @@ async function oversizedPageDpi(pdfDocument, signal) {
   return dpi<defaultDpi ? Math.max(1,dpi) : null;
 }
 
-async function desktopSetup(signal) {
+// PDF-first conversion has no open companion yet. Use the same oversized-page
+// calculation as highlight analysis. Only the temporary scan may omit TAB.
+async function prepareScan(file, pdfDocument, signal, isolateTab, progress) {
+  if (pdfDocument) return {dpi:await oversizedPageDpi(pdfDocument,signal),pages:pdfDocument.numPages};
+  const lib=await import('../assets/vendor/pdfjs/build/pdf.min.mjs');
+  lib.GlobalWorkerOptions.workerSrc=new URL('../assets/vendor/pdfjs/build/pdf.worker.min.mjs',import.meta.url).href;
+  const bytes=await file.arrayBuffer();
+  signal.throwIfAborted();
+  const task=lib.getDocument({data:new Uint8Array(bytes),isEvalSupported:false});
+  const stop=()=>task.destroy();
+  signal.addEventListener('abort',stop,{once:true});
+  try {
+    const loaded=await task.promise;
+    const dpi=await oversizedPageDpi(loaded,signal);
+    let notation=null;
+    if (isolateTab && typeof CompressionStream==='function') {
+      progress.textContent='Checking for standard notation above six-line TAB…';
+      try {
+        const {notationPdf}=await import('./pdf-notation-scan.js');
+        notation=await notationPdf(loaded,dpi || 300,signal,(n,total)=>{
+          progress.textContent='Preparing notation without TAB · Page '+n+' of '+total;
+        });
+      } catch {
+        // The original is still usable on browsers with limited canvas memory.
+        signal.throwIfAborted();
+      }
+    }
+    return {dpi,pages:loaded.numPages,notation};
+  }
+  finally {
+    signal.removeEventListener('abort',stop);
+    if (!signal.aborted) await task.destroy();
+  }
+}
+
+export async function desktopSetup(signal) {
   if (!['127.0.0.1','localhost'].includes(location.hostname)) return null;
   try {
     const response = await fetch(endpoint, {headers,signal});
@@ -86,27 +122,30 @@ export function desktopAnalysis(dialog) {
     controller = null;
     stopMonitoring?.();
     stopMonitoring = null;
-    use.onclick = null;
+    use.onclick = select.onchange = field('part').onchange=field('start-page').onchange=field('octave').onchange = null;
+    field('practice').hidden=true;
 
     clearDownload();
     if (dialog.open) dialog.close();
   }
   field('cancel').onclick = cancel;
   dialog.oncancel = cancel;
-  async function start(pdf, open, pdfDocument) {
+  async function start(pdf, open, pdfDocument, creation=null) {
     cancel();
     const request = new AbortController();
     controller = request;
     use.hidden = select.parentElement.hidden = help.hidden = true;
     use.disabled = select.disabled = false;
     dismiss.textContent = 'Cancel';
-    dialog.querySelector('h2').textContent = 'Analyze this PDF with Audiveris';
+    dialog.querySelector('h2').textContent = creation ? 'Create practice score from PDF' : 'Analyze this PDF with Audiveris';
+    field('replace').hidden=!creation?.replacing;
     use.textContent = 'Review movement';
     progress.textContent = 'Checking the desktop launcher…';
     dialog.showModal();
     try {
       const setup = pdf && await desktopSetup(request.signal);
       if (request.signal.aborted) return;
+      if (creation && !setup?.installed) throw Error('Use the included desktop launcher with Audiveris installed to create a practice score. You can also open Guitar Pro, MusicXML or MIDI and attach this PDF, or choose PDF + recording.');
       if (!setup) {
         const manual = 'Import Audiveris highlights…';
         throw Error('Open Guitar Trainer with the local launcher on your computer. If it is already running, close and restart the launcher, then refresh this tab. To use a separate Audiveris MXL, choose '+manual+'.');
@@ -114,7 +153,7 @@ export function desktopAnalysis(dialog) {
       if (!setup.installed) throw Error(setup.error || 'Install the Audiveris desktop app on this computer, then try again.');
       if (pdf.size>100*1024*1024) throw Error('Choose a PDF up to 100 MB, or import an MXL exported in Audiveris.');
       progress.textContent = 'Checking the printed page size…';
-      const dpi = await oversizedPageDpi(pdfDocument,request.signal);
+      const {dpi,pages,notation} = await prepareScan(pdf,pdfDocument,request.signal,creation?.isolateTab,progress);
       if (request.signal.aborted) return;
       if (dpi && !setup.pageResolution) throw Error('These oversized pages need the updated desktop launcher. Close and restart the Guitar Trainer launcher, then refresh this tab and try again.');
       const scanHeaders = dpi ? {'X-Guitar-Trainer-PDF-DPI':String(dpi)} : {};
@@ -125,7 +164,7 @@ export function desktopAnalysis(dialog) {
       let result;
       try {
         const response = await fetch(endpoint, {method:'POST', headers:{...headers,...scanHeaders,'Content-Type':'application/pdf',
-          'X-Guitar-Trainer-Job':job}, body:pdf, signal:request.signal});
+          'X-Guitar-Trainer-Job':job}, body:notation || pdf, signal:request.signal});
         result = await response.json();
         if (!response.ok || !result.movements?.length) throw Error(result.error || 'The desktop launcher returned no movement.');
       } finally {
@@ -135,6 +174,10 @@ export function desktopAnalysis(dialog) {
       async function openMovement(index) {
         clearDownload();
         use.disabled = select.disabled = true;
+        if (creation) {
+          use.hidden=field('practice').hidden=true;
+          use.onclick=field('part').onchange=field('start-page').onchange=field('octave').onchange=null;
+        }
         try {
           const bytes = Uint8Array.from(atob(result.movements[index].data), c => c.charCodeAt(0));
           const suffix = result.movements.length > 1 ? ' - Movement '+(index+1) : '';
@@ -145,16 +188,32 @@ export function desktopAnalysis(dialog) {
           exportUrl = URL.createObjectURL(file);
           download.href = exportUrl;
           download.download = name;
+          if (creation) {
+            dismiss.textContent='Cancel';
+            progress.textContent='Checking the recognized music…';
+            download.hidden=false;
+            await preparePracticeScore(dialog,pdf,file,request.signal,open,pages,!!notation);
+            return;
+          }
           await open(file, request.signal);
           if (!request.signal.aborted) cancel();
         } catch (error) {
           if (request.signal.aborted) return;
-          progress.textContent = 'Audiveris finished, but Guitar Trainer could not open the highlight review. '+error.message;
+          progress.textContent = (creation ? 'Could not prepare a practice score. ' : 'Audiveris finished, but Guitar Trainer could not open the highlight review. ')+error.message;
           download.hidden = !exportUrl;
           dismiss.textContent = 'Close';
-        } finally { if (controller===request) use.disabled = select.disabled = false; }
+        } finally { if (controller===request) {
+          select.disabled=false;
+          if (!creation) use.disabled=false;
+        } }
       }
       if (result.movements.length === 1) return openMovement(0);
+      if (creation) {
+        select.replaceChildren(...result.movements.map((m,i)=>new Option((i+1)+' · '+m.name,i)));
+        select.parentElement.hidden=false;
+        select.onchange=()=>openMovement(select.selectedIndex);
+        return openMovement(0);
+      }
       select.replaceChildren(...result.movements.map((m,i) => new Option((i+1)+' · '+m.name,i)));
       progress.textContent = 'Audiveris found several movements. Choose the one that matches your open score.';
       use.hidden = select.parentElement.hidden = false;

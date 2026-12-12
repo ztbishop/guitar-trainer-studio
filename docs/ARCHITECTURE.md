@@ -1,5 +1,13 @@
 # Guitar Trainer Studio architecture
 
+## Creating a practice score from a PDF
+
+The open dialog keeps recording, pairing and local transcription separate. Creation uses the same launcher, progress, cancellation and oversized-page DPI check as highlight analysis. Only this route may use `js/pdf-notation-scan.js`. It requires consistent five-line and six-line pairs on every page, masks TAB and joining barlines in a temporary grayscale PDF at the scan resolution, and falls back to the original when unsure. The original supplies the fingerprint, display, click geometry and fret numbers.
+
+`js/pdf-practice-score.js` extracts a chosen movement and isolates one pitched notation part. It applies the selected MusicXML octave and asks the host for a separate playback preview before loading anything. Confirmation goes through the normal native score loader. Once ready, the pending attachment opens the PDF, optionally runs the existing TAB matcher and opens the cursor review. Track selection, pitch grading and repeat visits come from the generated score. A TAB match is a display aid.
+
+A versioned XML comment records the original PDF hash, layout type and movement page. The selected part carries its own print coordinates through Library and backup. Scan reuse requires the same PDF bytes. Separate instrumental parts require manual boxes. For paired pages the importer can recover a missing row break at a numbering gap when widths overflow the right margin and the original system counts agree. This affects placement only. No measures or notes are synthesized.
+
 ## Printed note positions
 
 The companion toolbar in `js/pdf-editor-layout.js` opens `js/pdf-positions.js`. Manual imports and launcher exports share the bounded MXL reader, layout matcher and draft editor. The optional local launcher routes same-origin requests to `desktop-audiveris.cjs` for one temporary recognition job at a time. Hosted and Live Server sessions can import manually. The recording room has no recognition or graded cursor.

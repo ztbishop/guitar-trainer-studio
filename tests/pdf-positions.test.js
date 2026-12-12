@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {buildPdfIndex,pointAt} from '../js/pdf-attack-index.js';
 import {restoreReviewedPositions,suggestedPositions} from '../js/pdf-audiveris.js';
+import {matchingScan,quarterTempo} from '../js/pdf-practice-score.js';
 import {validPdfMarkers} from '../js/pdf-markers.js';
 import {extractMusicXmlFromMxl} from '../js/pdf-mxl.js';
 import {LibraryStore,validateBackup,fingerprint} from '../js/library-store.js';
@@ -108,6 +109,25 @@ test('mixed v5 backup restores score PDF, MusicXML TAB, markers, repeat visits a
   await assert.rejects(validateBackup(broken),/practice markers/);
   backup.scores[0].fingering={fileName:'guitar.gp',part:0};
   await assert.rejects(validateBackup(backup),/fingering score reference/);
+});
+
+test('repair only an unambiguous misread zero in an Audiveris quarter tempo',()=>{
+  assert.equal(quarterTempo('1o4',1),104);
+  assert.equal(quarterTempo('9O',9),90);
+  assert.equal(quarterTempo('1o4',12),null);
+  assert.equal(quarterTempo('1',1),null);
+  assert.equal(quarterTempo('1o',1),null);
+  assert.equal(quarterTempo('1o4-108',1),null);
+});
+
+test('practice scan reuse requires the original PDF and survives a renamed file',()=>{
+  const hash='a'.repeat(64);
+  const bytes=new TextEncoder().encode('<!--GTS-Audiveris-v1 '+hash+' paired 3--><score-partwise/>');
+  const file={bytes,fileName:'Renamed.musicxml'};
+  assert.deepEqual(matchingScan(file,hash),{layout:'paired',page:3});
+  assert.equal(matchingScan(file,'b'.repeat(64)),null);
+  assert.equal(matchingScan({...file,bytes:new Uint8Array()},hash),null);
+  assert.equal(matchingScan({...file,fileName:'original.mxl'},hash),null);
 });
 
 test('a malformed MXL is rejected before scoring or loading a new file',async()=>{

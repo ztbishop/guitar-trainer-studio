@@ -25,9 +25,12 @@
       <form method="dialog">
         <button value="recording" type="submit">PDF + recording</button>
         <p>Play along with audio or video. Tap measure starts, adjust timing and loop passages without grading.</p>
+        <button value="create" type="submit" disabled>Create practice score</button>
+        <p id="pdf-create-hint">Checking the local Audiveris launcher…</p>
+        <label id="pdf-isolate-tab-label" hidden><input id="pdf-isolate-tab" type="checkbox" checked> Ignore paired TAB during recognition</label>
         <button value="attach" type="submit" hidden>Attach to current score</button>
         <button value="score" type="submit">Open matching digital score…</button>
-        <p>For Wait and grading, use Guitar Pro, MusicXML or MIDI. The PDF will open alongside your score. You can then use Audiveris to locate printed notes.</p>
+        <p>For reliable grading, use a matching Guitar Pro, MusicXML or MIDI file. The PDF will open alongside your score. You can then use Audiveris to locate printed notes.</p>
         <a href="README.html#if-you-only-have-a-pdf" target="_blank" rel="noopener">I only have a PDF</a>
         <button value="cancel" type="submit" autofocus>Cancel</button>
       </form>
@@ -123,6 +126,8 @@
               <label id="pdf-pass-label" hidden>Score visit <select id="pdf-pass"></select></label>
             </div>
             <button id="pdf-attach" type="button" disabled>Attach PDF…</button>
+            <button id="pdf-create-score" type="button">Create practice score from PDF…</button>
+            <input id="pdf-create-file" type="file" accept=".pdf,application/pdf" hidden>
             <button id="open-pdf-recording" type="button">PDF + recording…</button>
             <button type="button" id="pdf-resume-positions" hidden>Edit saved note positions…</button>
             <fieldset id="pdf-marker-controls" hidden>

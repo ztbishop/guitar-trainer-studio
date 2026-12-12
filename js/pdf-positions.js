@@ -5,6 +5,7 @@ import {importPositions} from './pdf-audiveris.js';
 import {buildPdfIndex, compatibleAnchor, pointAt} from './pdf-attack-index.js';
 import {validPdfMarkers} from './pdf-markers.js';
 import {highlightReview} from './pdf-highlight-review.js';
+import {matchingScan} from './pdf-practice-score.js';
 import {desktopAnalysis} from './pdf-desktop-analysis.js';
 import {printedMeasure} from './printed-measure.js';
 import {midiToNoteName} from './note-utils.js';
@@ -17,6 +18,7 @@ export function initPdfPositions(state, reader, context) {
   const review=highlightReview(dialog), desktop=desktopAnalysis(analysis);
   const picker=el('position-file'), showNotes=el('show-notes'), showBoxes=el('show-boxes');
   const clearNotes=el('clear-notes'), clearBoxes=el('clear-boxes'), resume=el('resume-positions');
+  let scan=null, tabResult='';
   let saved, track, timeline, mapping, index, revision=0, blocked=false, usable={};
   const part=()=>saved.tracks[track];
   const hasAny=()=>Object.keys(saved.tracks).length>0;
@@ -42,6 +44,7 @@ export function initPdfPositions(state, reader, context) {
     resume.hidden=!canEdit || state.media.editing;
     el('edit-positions').hidden=!canEdit || blocked;
     el('import-positions').hidden=el('analyze').hidden=blocked;
+    el('reuse').hidden=blocked || !scan;
     el('forget').disabled=!hasAny() && clearBoxes.disabled && !mapping;
   }
   function refresh() {
@@ -63,7 +66,9 @@ export function initPdfPositions(state, reader, context) {
     }
     controls();
   }
-  function reset(markers) {
+  function reset(markers,hash) {
+    scan=matchingScan(state.currentScoreFile,hash);
+    tabResult='';
     desktop.cancel();
     if (dialog.open) dialog.close();
     selection=null;
@@ -102,9 +107,12 @@ export function initPdfPositions(state, reader, context) {
         row.labels.set(a.key,[...a.pitches].map(midiToNoteName).join(' '));
       }
     }
+    const recognized=dialog.querySelector('[data-field="recognized"]');
+    recognized.hidden=!scan;
+    recognized.textContent='Audiveris practice score. Check pitches, timing and repeats against the print. Moving a line only changes the cursor.'+(tabResult?' '+tabResult:'');
     const title='Track '+(Number(track)+1)+(source.name?' · '+source.name:'');
     dialog.querySelector('[data-field="track"]').textContent=title+
-      (skipped?' · '+skipped+' measures left out. Check Map repeats and endings.':'');
+      (skipped?' · '+skipped+(skipped===1?' measure':' measures')+' left out. Check Map repeats and endings.':'');
     review(rows,pdf,n=>printedMeasure(state.score,n),draft=>{
       if (version!==revision || track!==state.practiceTrackId || timeline!==state.playbackTimeline) {
         throw Error('The score, track or markings changed. Reopen the review.');
@@ -135,8 +143,8 @@ export function initPdfPositions(state, reader, context) {
           throw Error('The PDF, track or markings changed. Import the highlights again.');
       };
       check();
-      if (file.size>32*1024*1024) throw Error('Choose an Audiveris MXL up to 32 MB.');
-      const xml=await extractMusicXmlFromMxl(file);
+      if (file && file.size>32*1024*1024) throw Error('Choose an Audiveris MXL up to 32 MB.');
+      const xml=file ? await extractMusicXmlFromMxl(file) : new TextDecoder().decode(state.currentScoreFile.bytes);
       check();
       const {score,sourceFor}=getIndex();
       const frames={...boxes};
@@ -147,7 +155,7 @@ export function initPdfPositions(state, reader, context) {
         pages.push(viewport.width/viewport.height);
         check();
       }
-      const {rows,skipped}=await importPositions(xml,{score,sourceFor,boxes:frames,first:number,firstPage:page,pages,
+      const {rows,skipped}=await importPositions(xml,{score,sourceFor,boxes:frames,first:file ? number : 1,firstPage:file ? page : scan.page,pages,scanLayout:file ? null : scan.layout,
         readTabSystems:async n=>{
           check();
           if (!pages[n-1]) return [];
@@ -173,6 +181,16 @@ export function initPdfPositions(state, reader, context) {
     const {file,pdf}=context.current();
     desktop.start(file,beginImport(),pdf);
   };
+  async function reuse(result) {
+    if (!scan) return;
+    if (result!==undefined) tabResult=result;
+    const version=revision;
+    try { await beginImport()(null); }
+    catch (error) {
+      if (version===revision) context.message('Practice score is open. '+error.message+' '+tabResult);
+    }
+  }
+  el('reuse').onclick=()=>reuse();
   resume.onclick=el('edit-positions').onclick=editSaved;
   showNotes.onchange=()=>{part().enabled=showNotes.checked; context.commit();};
   showBoxes.onchange=()=>{saved.showBoxes=showBoxes.checked; context.commit();};
@@ -187,7 +205,11 @@ export function initPdfPositions(state, reader, context) {
     context.commit();
   };
   reset();
-  return {sync,refresh,reset,cursor,hasAny,anchors:()=>usable,
+  return {sync,refresh,reset,cursor,hasAny,anchors:()=>usable,reuse,
+    create(pdf,open,isolateTab){
+      context.pause();
+      desktop.start(pdf,open,null,{replacing:!!state.currentScoreFile,isolateTab});
+    },
     block(value){blocked=value;controls();},
     data:()=>hasAny() || !saved.showBoxes ? structuredClone(saved) : undefined};
 }

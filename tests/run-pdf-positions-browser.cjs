@@ -112,7 +112,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     await click('#pdf-analyze');
     await click('#pdf-analysis [data-field=use]');
     await el('#pdf-analysis [data-field=download]').waitFor();
-    await el('#pdf-analysis select').selectOption('1');
+    await el('#pdf-analysis [data-field=movements]').selectOption('1');
     await click('#pdf-analysis [data-field=use]');
     await field('save').waitFor();
     await page.setViewportSize({width:390,height:844});

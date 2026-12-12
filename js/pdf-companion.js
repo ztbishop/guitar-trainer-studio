@@ -644,12 +644,13 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
         if(Array.isArray(savedMapping) && savedMapping.length===visits.length &&
           savedMapping.every(n=>n===null || Number.isSafeInteger(n) && n>=1 && n<=limit))visitMapping=savedMapping;
       }
-      positions?.reset(savedMarkers);
+      positions?.reset(savedMarkers,hash);
       mode = 'pdf'; updateAttachStatus(''); closeMenu();
       setEditing(!Object.keys(boxes).length && !positions?.hasAny()); sync();
       onDocumentChange?.({document:loaded,hash,fileName:selected.name});
       if(recording && Object.keys(boxes).length)message(Object.keys(boxes).length+' measure boxes across '+loaded.numPages+' pages. Choose Mark measures to review them.');
       if(missedPages.length)message('Check pages '+missedPages.join(', ')+'. No boxes found there. Use Mark measures to check numbering and draw any missing boxes.');
+      return true;
     } catch (error) {
       await task?.destroy();
       if (version === generation) updateAttachStatus('Could not open this PDF. ' + error.message);
@@ -765,7 +766,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       if(!window.confirm('Forget all '+count+' measure boxes, all tracks’ note positions and custom repeat mappings for this pair?\n\n'+state.currentScoreFile.fileName+'\n'+attachedFile.name))return;
       closeMenu();
       boxes={};visitMapping=null;loopRange=undefined;repeatControls.reset();
-      positions.reset();
+      positions.reset(null,attachedHash);
       populate();
       if (mode === 'notation') mode = 'pdf';
       setEditing(true);
@@ -791,6 +792,11 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(!view.hidden && !editing && state.ui.autoScroll)
       reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping),scrollSpace?.value);
   }
-  return {sync,reset,open,revealAtTick,clearBeatResults:()=>beatGuide?.clear(),get revision(){return generation;},
+  return {sync,reset,open,revealAtTick,create:positions?.create,
+    async reviewScan(tabResult){
+      if (!pdf || !positions) return;
+      if (!editing) setEditing(true);
+      await positions.reuse(tabResult);
+    },clearBeatResults:()=>beatGuide?.clear(),get revision(){return generation;},
     attachment:()=>attachedHash?{file:attachedFile,hash:attachedHash,boxes:structuredClone(boxes),mapping:visitMapping?.slice(),markers:positions?.data()}:null};
 }

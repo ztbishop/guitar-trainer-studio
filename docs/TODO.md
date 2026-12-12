@@ -8,7 +8,8 @@
 - [x] Follow Auto-advance on click when accepting a suggested note position.
 - [x] Keep the PDF review usable with high and low notes, reject crossed marks immediately and save partial reviews.
 - [ ] Verify a mixed notation/TAB page with the Fishman in Wait and Realtime, across an ending, a gap and a track change. Check Mac launcher discovery separately.
-- [ ] Defer **Create practice score from PDF** until generated practice material can be checked for guitar octave, voices, timing, track choice, endings and repeat order. TAB matching cannot recover missing pitches or rhythm.
+- [x] Add experimental **Create practice score from PDF** through the desktop launcher. Preview one part, sounding octave and repeat visits before opening. Reuse its layout and optionally match printed TAB on the original PDF.
+- [ ] Compare more editions against trusted arrangements, including a pickup, multiple voices and alternate endings. Check pitch, rhythm and repeat order independently of cursor and TAB coverage. Leave automatic repair of missing music out of scope.
 
 - [x] Prototype MIDI fretboard positions from attached digital guitar TAB. Test Arirang, a second digital edition, and image-only TAB.
 - [x] Audit the 214 missing Arirang attacks. Recover 195 through text extraction and phrase matching and identify the 19 printed unisons.

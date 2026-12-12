@@ -138,6 +138,12 @@ export function initFingeringControls(state, repaint) {
   remove.onclick=()=>{reset();edited=true;repaint();};
   part.onchange=()=>{if(parsed){source={...source,part:Number(part.value)};edited=true;update();repaint();}};
   return {sync,reset,setPdf,get revision(){return revision;},
+    async matchPrintedTab(choice) {
+      if (!attachedPdf || !Object.hasOwn(pdfTabTunings,choice)) return '';
+      tuning.value=choice;
+      await selectPdf();
+      return match?.matched ? 'TAB matched '+match.matched+' of '+match.total+' attacks.' : status.textContent;
+    },
     attachment:()=>source || edited ? {fingering:source,fingeringHandle:handle} : {},
     async restore(saved) {
       if (!saved.fingering) return;

@@ -1,5 +1,24 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Experimental practice score from PDF, 2026-12-12
+
+Piano Trainer's handoff at 79aad91 and creation work at c86cd29, 59ec47a and 113494a informed the launcher, preview and scan reuse flow. Guitar keeps PDF + recording and trusted score attachment. A PDF never starts recognition on its own. Use the desktop launcher with Audiveris installed, confirm a movement, part and sounding octave, then check playback before grading. The separate unmodified MXL download remains available for external correction. No release or alphaTab bundle change.
+
+Real Windows Audiveris trials with two local editions of Arirang Fantasy and a trusted Guitar Pro arrangement. Files are private and excluded from the repository. These counts describe one piece, not an accuracy benchmark.
+
+| Input | Written bars | Performed visits | Attacks |
+| --- | ---: | ---: | ---: |
+| Trusted GPX | 145 | 180 | 1694 |
+| Six pages of notation at automatic 160 DPI | 142 | 177 | 1375 |
+| Eight paired pages, original scan | 145 | 162 | 808 |
+| Eight paired pages, notation isolated | 142 | 169 | 1188 |
+
+The paired edition improved from 21 to 869 Drop D fretboard matches against each scan's own attacks. Just whitening TAB merged measures. Trimming the connecting barlines in the temporary copy restored the first page's 23 measures. Two omitted measures also lost printed breaks. The importer recovered the row positions using widths and original staff counts. It did not insert the missing music. The preview flags numbering gaps, unusually long measures, missing meter and suspicious tempos. A plain quarter marking read as 1o4 was exported as 1 BPM, stalling count-in. Recover the zero only when the numeric prefix agrees with an implausible playback speed, and disclose the change.
+
+The first chord sounded D2 + A3 after the guitar octave choice. At the same playback visit index and offset, exact pitch sets matched 997 trusted attacks on the six-page edition and 292 on the isolated paired edition. This strict comparison loses alignment after missed bars and repeats. A well-aligned cursor is insufficient evidence for grading. Prefer a trusted arrangement when available.
+
+Node passed 1,050 tests with nine skips. Chrome exercised live six-page launcher recognition, then replayed actual exports through `tests/run-pdf-create-browser.cjs` for confirmation, cancellation, octave, movement recovery, original PDF hash, TAB, backup, offline reopen, scan reuse, simulated MIDI Wait and Realtime. A synthetic three-part example verified choosing the second notation part alone and rejecting TAB-only input. Also checked the existing paired cursor and suggestion flows, score drops, companion restore and standalone recording room. Physical Fishman, Mac launcher and further repertoire remain to verify.
+
 ## Advancing after Use suggestion, 2026-12-12
 
 The PDF review now handles **Use suggestion** like a click on the print. Auto-advance moves only after a successful gap fill. Automatic previews remain independent. Test with `node tests/run-pdf-positions-browser.cjs --suggestions`. The Chrome test failed before the change and passed afterward with same-measure and cross-measure gaps, auto-advance off, the final gap and saved coordinates. The Node suite passed 1,048 tests with nine skips.

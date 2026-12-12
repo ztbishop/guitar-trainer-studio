@@ -12,7 +12,7 @@ import {fingerprint} from './library-store.js';
 import {TRACK_VIEW_MODES,selectedScoreTracks,validTrackIds,restoreTrackVisibility,saveTrackVisibility,rememberTrackNames} from './track-visibility.js';
 import {scoreColors} from './appearance.js';
 import { AppState } from './app-state.js';
-import { buildPlaybackTimeline, tickToTimeMs, timeMsToTick } from './score-playback.js';
+import { buildPlaybackTimeline, getPracticeEvents, tickToTimeMs, timeMsToTick } from './score-playback.js';
 import { audibleDelayMs, createMetronomeClock } from './metronome-clock.js';
 import { wrongFretGeometry } from './tab-feedback.js';
 import { notationFeedbackGeometry, accidentalPath } from './notation-feedback.js';
@@ -1466,6 +1466,24 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
 
   setStatus('Choose a local score file to begin');
   return alphaTabApi;
+}
+
+// Exercise the same native MusicXML reader and performed repeat order before
+// replacing the open score. Keep the temporary score out of the live player.
+export function previewPracticeScore(bytes) {
+  const at=detectAlphaTabGlobal(), settings=new at.Settings();
+  const score=at.importer.ScoreLoader.loadScoreFromBytes(bytes,settings);
+  if (score.tracks.length!==1 || !score.masterBars.length) throw Error('Choose a single playable notation part.');
+  const file=new at.midi.MidiFile();
+  const generator=new at.midi.MidiFileGenerator(score,settings,new at.midi.AlphaSynthMidiFileHandler(file));
+  generator.generate();
+  const timeline=buildPlaybackTimeline(generator.tickLookup,{score,midiFile:file,midiTypes:at.midi.MidiEventType,
+    tempo:score.tempo || 120,ticksPerQuarter:file.division});
+  const events=getPracticeEvents(timeline,score.tracks[0].index).filter(e=>e.pitches.length);
+  if (!events.length) throw Error('No playable pitches were recognized in this part.');
+  const visited=new Set(timeline.measures.map(v=>v.measureNumber));
+  return {bars:score.masterBars.length,visits:timeline.measures.length,skipped:score.masterBars.length-visited.size,
+    attacks:events.length,first:events[0].pitchNames};
 }
 
 // Parse the secondary score without giving it to the active player or renderer.

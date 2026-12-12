@@ -101,7 +101,7 @@ For other hardware/software paths, see the [MIDI input comparison appendix](#app
 
 ### If you only have a PDF
 
-For **Wait mode or pitch grading**, use a digital score that tells the trainer which notes to expect and when. First check whether the publisher offers the same arrangement as Guitar Pro, MusicXML or MIDI. If the PDF is your only copy, choose a converter that reads the kind of notation on the page.
+For **Wait mode or pitch grading**, use a digital score that tells the trainer which notes to expect and when. First check whether the publisher offers the same arrangement as Guitar Pro, MusicXML or MIDI. If the PDF is your only copy and has standard notation, you can try **Create practice score** in the [desktop launcher](#optional-desktop-pdf-analysis). For other conversion options, choose one that reads the kind of notation on the page.
 
 - For **guitar TAB with standard notation above it**, try TabOtter first. It reads strings and frets from the TAB and rhythm from the notation staff. Review any measures it flags for fitted rhythm, then download the Guitar Pro (`.gp5`) file. [TabOtter PDF to Guitar Pro](https://tabotter.com/pdf-to-guitar-pro/)
 - For **standard notation exported from notation software**, try Pianomi for a MusicXML export. It is designed for piano scores. If you use it for guitar, check the sounding octave against a known note. [Pianomi PDF to MusicXML](https://pianomi.app/tools/pdf-to-musicxml/)
@@ -129,7 +129,7 @@ If the TAB shows the same pitch on two strings and the MIDI has one note at that
 
 ### Practice with a printed PDF
 
-Open a PDF with **Scores → Open File** or drop it on the empty score. Choose **PDF + recording** for ungraded play-along, **Open matching digital score…** to pick a Guitar Pro, MusicXML or MIDI file and attach the PDF, or **Attach to current score** when a score is ready. Opening a PDF never starts recognition automatically.
+Open a PDF with **Scores → Open File** or drop it on the empty score. Choose **PDF + recording** for ungraded play-along, **Open matching digital score…** to pick a Guitar Pro, MusicXML or MIDI file and attach the PDF, or **Attach to current score** when a score is ready. Choose **Create practice score** for experimental local recognition. Opening a PDF never starts recognition automatically.
 
 1. Choose **PDF + recording**. The trainer finds the printed measure boxes across its pages. Use **Mark measures** to check the result. To mark just an excerpt in a new PDF, open **Scores → PDF → PDF + recording…**, clear **Find measure boxes on open** before choosing the file, then use **Find in selected area**. You can also draw individual boxes by hand.
 2. Choose **Open audio or video…** and play the recording. Click **Tap measure start** on a downbeat. The measure selector advances after each tap. To skip from measure 1 to measure 5, choose 5 and tap when you hear it. The trainer estimates measures 2–4 between those taps.
@@ -187,7 +187,19 @@ In **Review PDF highlights**, compare the selected chord with the print. Click i
 
 **Practice markers** lets you show or clear **Measure box and beat line** and **Audiveris note positions** independently. Boxes are shared, while positions belong to the selected practice track. The cursor skips gaps and incompatible repeat visits. On combined systems the cursor follows standard notation above the TAB. To see fret numbers on the fretboard, use **Use attached TAB PDF** separately.
 
-Recognition here only positions the cursor. It cannot create a playable score from a PDF. Your digital file still determines the expected notes, timing and repeats.
+These highlight tools leave the open score's notes, timing and repeats alone.
+
+### Create practice score from PDF (experimental)
+
+Use this when you have a PDF with **standard notation** and no matching digital score. Install Audiveris and use the desktop launcher as described above. The website and Live Server still support pairing a digital score and PDF, or playing along with a recording.
+
+1. Open the PDF and choose **Create practice score**, or use **Scores → PDF → Create practice score from PDF…**. On clearly paired pages the trainer hides six-line TAB in a temporary copy for recognition. The original PDF stays intact. To scan the whole page instead, open the PDF through **Open File** and clear **Ignore paired TAB during recognition**.
+2. Choose the movement and its starting PDF page if prompted. Pick the notation part you play. Check the first sounding notes. Guitar normally sounds one octave below written treble notation. Choose **As recognized** if the scan already has the correct octave.
+3. Check written measures, playback visits including repeats, and timing warnings. Use **Save Audiveris MXL** to keep the original export for corrections. Cancel leaves your current score in place.
+4. For digital six-line TAB with readable fret numbers, optionally choose **Standard tuning** or **Drop D** under **Match printed TAB**. This adds matching string and fret positions to the fretboard. TAB alone cannot supply the practice score or repair missed notes, rhythms or repeats.
+5. Choose **Open practice score** to load the selected part and attach the original print. Review and save the cursor positions. If needed, mark the measures around your part and choose **Use existing Audiveris scan**. **Save to Library** keeps the generated score with its PDF for later use without another scan.
+
+Compare playback against the print before relying on Wait or grading, especially with multiple voices, sustained bass and alternate endings. A cursor line can match the scan even when the music is wrong. For errors in the music, correct the export in a score editor and open the corrected digital file.
 
 ### Managing saved scores
 

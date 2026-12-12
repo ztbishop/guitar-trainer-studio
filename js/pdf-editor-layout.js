@@ -6,6 +6,7 @@ export function mountPdfEditor(view, companion=false) {
             <button id="pdf-map" type="button" aria-pressed="false">Mark measures</button>
             <span id="pdf-edit" hidden><label><span id="pdf-number-label">Measure</span> <select id="pdf-measure"></select></label>
               ${companion ? `<button id="pdf-import-positions" type="button">Import Audiveris highlights…</button>
+              <button id="pdf-reuse" type="button" hidden>Use existing Audiveris scan</button>
               <button id="pdf-analyze" type="button">Analyze this PDF with Audiveris</button>
               <input id="pdf-position-file" type="file" accept=".mxl" hidden>
               <button id="pdf-edit-positions" type="button" hidden>Review saved highlights</button>` : ''}
@@ -41,6 +42,24 @@ export function mountPdfEditor(view, companion=false) {
             <progress data-field="pages" aria-label="Pages processed by Audiveris" hidden></progress>
             <span data-field="elapsed" hidden></span>
             <label hidden>Movement <select data-field="movements"></select></label>
+            <fieldset data-field="practice" hidden>
+              <legend>Experimental guitar transcription</legend>
+              <label hidden>First PDF page of this movement <input type="number" data-field="start-page" min="1" required></label>
+              <label>Practice part <select data-field="part"></select></label>
+              <label>Sounding pitch <select data-field="octave">
+                <option value="lower">Guitar · one octave lower</option>
+                <option value="original">As recognized</option>
+              </select></label>
+              <label>Match printed TAB <select data-field="tuning">
+                <option value="off">Off</option>
+                <option value="standard">Standard tuning</option>
+                <option value="drop-d">Drop D</option>
+              </select></label>
+              <small>Fretboard matching uses six-line TAB in the original digital PDF.</small>
+              <p data-field="summary" role="status"></p>
+              <p data-field="timing-warning" hidden></p>
+              <strong data-field="replace" hidden>Opening this score replaces your current session.</strong>
+            </fieldset>
             <button type="button" data-field="use" hidden>Review movement</button>
             <a data-field="setup" href="README.html#optional-desktop-pdf-analysis" target="_blank" rel="noopener" hidden>Desktop setup instructions</a>
             <a data-field="download" hidden>Save Audiveris MXL</a>
@@ -52,6 +71,7 @@ export function mountPdfEditor(view, companion=false) {
                 <h2 id="pdf-highlight-heading" tabindex="-1" autofocus>Review PDF highlights</h2>
                 <span data-field="track"></span>
               </div>
+              <p data-field="recognized" hidden></p>
               <p data-field="skipped" hidden></p>
               <p>Click the printed note or chord to set the cursor. Blue lines mark other attacks.</p>
               <div class="pdf-review-selection">
