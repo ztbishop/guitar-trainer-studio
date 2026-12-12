@@ -9,6 +9,22 @@
 .fretboard-panel .panel-content { padding-right:34px; }
 #fretboard-container { max-height:none; }
 .fretboard-panel { padding-top:12px; padding-bottom:4px; }
+/* Keep live input rings visible when a track has tuning but no written frets.
+   Where there is no neck to draw, the offer replaces the generic tuning hint. */
+.fretboard-panel:has(> .track-keyboard-offer:not([hidden])) {
+  display:flex; flex-direction:column; justify-content:center;
+}
+.fretboard-panel:has(> .track-keyboard-offer:not([hidden])) #fretboard-content:not(:has(svg)) { display:none; }
+.track-keyboard-offer:not([hidden]) {
+  display:flex; flex:none; flex-wrap:wrap; align-items:center; justify-content:center;
+  gap:6px 12px; margin:4px 42px; text-align:center; text-wrap:balance;
+  font-size:.9rem; line-height:1.35; color:var(--text);
+}
+.track-keyboard-offer button { min-height:36px; padding:6px 11px; border-radius:8px; }
+@media (max-width:700px) {
+  .track-keyboard-offer:not([hidden]) { margin:2px 40px; font-size:.84rem; }
+  .track-keyboard-offer button { min-height:40px; }
+}
 .panel-resizer { position:absolute; top:0; left:0; right:0; height:12px; cursor:row-resize; touch-action:none; }
 .panel-resizer::after { content:""; position:absolute; top:4px; height:4px; left:35%; right:35%; border-radius:8px; background:#94a3b8; }
 .panel-resizer:focus-visible { outline:2px solid #2563eb; outline-offset:-2px; }

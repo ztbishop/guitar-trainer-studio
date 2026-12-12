@@ -12,8 +12,15 @@ const path=require('node:path');
     await page.goto(`${base}/index.html`);
     await page.locator('#fretboard-content svg').waitFor();
     assert(await page.locator('#fretboard-next').isDisabled(),JSON.stringify(await page.evaluate(async()=>{const {AppState:s}=await import('./js/app-state.js');return {tick:s.tickPosition,loop:s.practiceLoop,current:s.trainer.currentEvent?.startTick};})));
-    await page.locator('#score-file-input').setInputFiles(path.join(__dirname,'fixtures/fretboard-multistring.gp'));
-    await page.waitForFunction(async()=>{const {AppState:s}=await import('./js/app-state.js');return s.playerReady && s.expectedEvents.length;});
+    async function loadFixture(){
+      await page.evaluate(async()=>{
+        window.testState=(await import('./js/app-state.js')).AppState;
+        window.geometry=(await import('./js/fretboard-geometry.js')).fretboardGeometry;
+      });
+      await page.locator('#score-file-input').setInputFiles(path.join(__dirname,'fixtures/fretboard-multistring.gp'));
+      await page.waitForFunction(()=>testState.playerReady && testState.expectedEvents.length>0);
+    }
+    await loadFixture();
     const state=()=>page.evaluate(async()=>{const {AppState:s}=await import('./js/app-state.js');return {tick:s.tickPosition,playing:s.isPlaying,countIn:s.countInActive,wait:s.waitTrainer?.active,phase:s.waitTrainer?.phase,events:s.expectedEvents.map(e=>e.startTick),view:s.ui.fretboardView,labels:s.ui.fretboardLabels};});
     await page.locator('#fretboard-settings').click();
     await page.locator('#fretboard-view').selectOption('next');
@@ -35,11 +42,11 @@ const path=require('node:path');
     await page.locator('#fretboard-settings').focus();await page.keyboard.press('Escape');
     assert(!await page.locator('#fretboard-options').isVisible());
     await page.locator('#fretboard-next').click();
-    await page.waitForFunction(async()=>{const {AppState:s}=await import('./js/app-state.js');return Math.abs(s.tickPosition-s.expectedEvents[1].startTick)<3;});
+    await page.waitForFunction(()=>Math.abs(testState.tickPosition-testState.expectedEvents[1].startTick)<3);
     assert.equal((await state()).playing,false);assert.equal((await state()).countIn,false);
     assert(await page.locator('.fretboard-marker-context[data-state=past]').count()>0);
     await page.locator('#fretboard-previous').click();
-    await page.waitForFunction(async()=>{const {AppState:s}=await import('./js/app-state.js');return s.tickPosition<3;});
+    await page.waitForFunction(()=>testState.tickPosition<3);
     await page.reload();await page.locator('#fretboard-content svg').waitFor();
     assert.equal((await state()).view,'bar');assert.equal((await state()).labels,'frets');
     await page.locator('#fretboard-settings').click();
@@ -47,8 +54,7 @@ const path=require('node:path');
     await page.keyboard.press('Escape');
     await page.evaluate(()=>{const control=document.querySelector('#show-fretboard');control.checked=false;control.dispatchEvent(new Event('change'));control.checked=true;control.dispatchEvent(new Event('change'));});
     assert(await page.evaluate(()=>JSON.parse(localStorage.getItem('gts.displayPreferences')).ui.leftHanded),'hiding the neck retains orientation');
-    await page.locator('#score-file-input').setInputFiles(path.join(__dirname,'fixtures/fretboard-multistring.gp'));
-    await page.waitForFunction(async()=>{const {AppState:s}=await import('./js/app-state.js');return s.playerReady && s.expectedEvents.length;});
+    await loadFixture();
     // Exercise both running modes: arrows must leave the destination ungraded and paused.
     for(const mode of ['wait','realtime']) {
       await page.evaluate(mode=>{const control=document.querySelector(`input[name=practice-mode][value="${mode}"]`);control.checked=true;control.dispatchEvent(new Event('change'));},mode);
@@ -89,12 +95,14 @@ const path=require('node:path');
     let neckHeight=null;
     for(const width of [1440,800,390]) {
       await page.setViewportSize({width,height:900});
-      await page.waitForFunction(async()=>{
-        const {fretboardGeometry}=await import('./js/fretboard-geometry.js');
+      // Two narrow layouts may share the same SVG width. Wait for the
+      // resize observer and the following paint before reading the scroll.
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      await page.waitForFunction(()=>{
         const svg=document.querySelector('#fretboard-content svg'),content=document.querySelector('#fretboard-content');
         const maxFret=Math.max(...[...svg.querySelectorAll('.fretboard-fret')].map(el=>Number(el.dataset.fret)));
         const padding=getComputedStyle(content),available=content.clientWidth-parseFloat(padding.paddingLeft)-parseFloat(padding.paddingRight);
-        return svg.getBoundingClientRect().width===fretboardGeometry(maxFret,6,available).width &&
+        return svg.getBoundingClientRect().width===window.geometry(maxFret,6,available).width &&
           Number(svg.getAttribute('width'))===svg.getBoundingClientRect().width;
       });
       const dimensions=await page.evaluate(()=>{

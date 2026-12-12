@@ -1,5 +1,11 @@
 # Practice fretboard
 
+## Temporary keyboard for pitch-only tracks, 2026-12-12
+
+The fretboard offers **Show keyboard instead** when the selected part contains pitched attacks and lacks any usable written positions. The offer sits in the empty panel or below the existing neck if its tuning still supports live rings. Startup, rests, percussion, muted-only attacks, partial TAB and matching companion fingerings do not cause a prompt. The button changes only the current track display and moves focus to the gear. The gear identifies the temporary choice. Selecting Fretboard there, changing the practice track or loading a score ends it. A saved Keyboard choice remains independent.
+
+The gear offers **Make default** while the temporary view is active. This explicitly saves Keyboard using the existing instrument preference. The keyboard uses the same MIDI pitches as the practice targets. This change adds no octave shift. See `tests/fretboard.test.js` and `tests/run-keyboard-offer-browser.cjs` for eligibility, attachments, navigation, playback and preference checks.
+
 ## Stable initial width — 2026-10-29
 
 The eight-times-height width cap now uses at least the neck's normal string-layout height. A transient small content height during loading therefore cannot squeeze fret spacing. Actual vertical fitting and saved panel height remain unchanged. Resize-triggered SVG updates run on the next animation frame after workspace sizing. This refines the earlier wide-screen cap without removing it.

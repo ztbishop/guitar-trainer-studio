@@ -1,10 +1,26 @@
-// Local fretboard controls. Preferences only; navigation is injected by bootstrap.
+// Instrument view and display preferences. Navigation is injected by bootstrap.
 import {AppState} from './app-state.js';
 import {saveDisplayPreferences,FRETBOARD_VIEWS,FRETBOARD_LABELS,INSTRUMENT_VIEWS} from './display-preferences.js';
 export function initFretboardControls(onChange,onStep) {
   const get=id=>document.getElementById(id);
   const popup=get('fretboard-options');
   const gear=get('fretboard-settings');
+  const offer=get('track-keyboard-offer');
+  const trackNote=get('track-keyboard-note');
+  let currentTrack,canOffer=false,temporaryKeyboard=false;
+  function setTrack(track,needsKeyboard) {
+    if(track!==currentTrack)temporaryKeyboard=false;
+    currentTrack=track;
+    canOffer=needsKeyboard;
+  }
+  get('show-track-keyboard').addEventListener('click',()=>{
+    if(offer.hidden)return;
+    // Never write this choice to AppState.ui. Other display settings may
+    // be saved while the player is looking at this track.
+    temporaryKeyboard=true;
+    onChange();
+    gear.focus({preventScroll:true});
+  });
   function close(){popup.hidePopover?.();popup.hidden=true;gear.setAttribute('aria-expanded','false');}
   function position() {
     const anchor=gear.getBoundingClientRect();
@@ -24,8 +40,26 @@ export function initFretboardControls(onChange,onStep) {
     if(!popup.hidden && !get('fretboard-tools').contains(event.target))close();
   },true);
   get('fretboard-tools').addEventListener('keydown',event=>{if(event.key==='Escape')dismiss();});
-  for(const [id,key,values] of [['instrument-view','instrumentView',INSTRUMENT_VIEWS],['fretboard-view','fretboardView',FRETBOARD_VIEWS],['fretboard-labels','fretboardLabels',FRETBOARD_LABELS]]) {
-    get(id).addEventListener('change',event=>{if(values.includes(event.target.value)){AppState.ui[key]=event.target.value;saveDisplayPreferences(AppState);onChange();}});
+  function saveInstrument(view) {
+    if(!INSTRUMENT_VIEWS.includes(view))return;
+    temporaryKeyboard=false;
+    AppState.ui.instrumentView=view;
+    saveDisplayPreferences(AppState);
+    onChange();
+  }
+  get('instrument-view').addEventListener('change',event=>saveInstrument(event.target.value));
+  // A select sends no change event when Keyboard is already displayed.
+  get('keep-keyboard').addEventListener('click',()=>{
+    saveInstrument('keyboard');
+    get('instrument-view').focus({preventScroll:true});
+  });
+  for(const [id,key,values] of [['fretboard-view','fretboardView',FRETBOARD_VIEWS],['fretboard-labels','fretboardLabels',FRETBOARD_LABELS]]) {
+    get(id).addEventListener('change',event=>{
+      if(!values.includes(event.target.value))return;
+      AppState.ui[key]=event.target.value;
+      saveDisplayPreferences(AppState);
+      onChange();
+    });
   }
   get('fretboard-left').addEventListener('change',event=>{
     AppState.ui.leftHanded=event.target.checked;
@@ -43,11 +77,16 @@ export function initFretboardControls(onChange,onStep) {
   get('fretboard-previous').addEventListener('click',()=>onStep(-1));
   get('fretboard-next').addEventListener('click',()=>onStep(1));
   let displayedInstrument;
-  return {sync({previous=false,next=false}={}) {
-    if(displayedInstrument!==AppState.ui.instrumentView) {
-      displayedInstrument=AppState.ui.instrumentView;
+  return {setTrack,sync({previous=false,next=false,hasPositions=false}={}) {
+    const view=temporaryKeyboard?'keyboard':AppState.ui.instrumentView;
+    const hideOffer=view!=='fretboard' || !canOffer || hasPositions;
+    const hideNote=!temporaryKeyboard;
+    if(offer.hidden!==hideOffer)offer.hidden=hideOffer;
+    if(displayedInstrument!==view || trackNote.hidden!==hideNote) {
+      displayedInstrument=view;
       const keyboard=displayedInstrument==='keyboard';
       get('instrument-view').value=displayedInstrument;
+      trackNote.hidden=hideNote;
       get('fretboard-content').hidden=keyboard;
       get('keyboard-content').hidden=!keyboard;
       get('fretboard-only-options').hidden=keyboard;
@@ -63,5 +102,6 @@ export function initFretboardControls(onChange,onStep) {
     get('fretboard-previous').disabled=!previous;
     get('fretboard-next').disabled=!next;
     if(!AppState.ui.showFretboard)close();
+    return view;
   }};
 }

@@ -224,11 +224,14 @@ document.getElementById('ui-run').addEventListener('click',async()=>{
       const launcher=doc.querySelector(`[data-launch-panel="${id}"]`) || get({'scores-panel':'btn-scores','practice-popup':'btn-practice','tempo-popup':'btn-tempo','looper-popup':'btn-looper','options-overlay':'btn-options'}[id]);
       launcher.click();const panel=get(id),rect=panel.getBoundingClientRect();
       check(!panel.classList.contains('hidden') && rect.left>=-1 && rect.right<=view.innerWidth+1,`${id} opens within viewport width`);
-      doc.dispatchEvent(new view.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));check(panel.classList.contains('hidden'),`${id} closes with Escape`);
+      doc.activeElement.dispatchEvent(new view.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));check(panel.classList.contains('hidden'),`${id} closes with Escape`);
     }
     check(doc.documentElement.scrollWidth<=view.innerWidth,'App has no document horizontal overflow');
     get('media-reset-layout').click();
     await choose(get('score-file-input'),'./.media-fixtures/media-embedded.gp','media-embedded.gp');
+    await until(()=>get('media-replace').open,'Confirm replacement of the edited fixture');
+    check(state.currentScoreFile.fileName==='media-demo.musicxml' && get('media-point-list').children.length===3,'Pending replacement preserves the edited fixture');
+    get('media-replace').querySelector('[value="discard"]').click();
     await until(()=>!get('play-pause-button').disabled && get('media-measure').options.length===2);
     check(get('media-player-panel').hidden && get('media-listen').disabled && get('media-point-list').children.length===0,'Changing scores unloads the old recording and alignment');
     await until(()=>!get('media-load-embedded').disabled && get('media-status').textContent.includes('Score ready'));

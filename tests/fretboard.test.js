@@ -1,7 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {buildFretboardModel,fretboardDisplayEvent,buildNotationMarks,noteStatesFromRecords} from '../js/practice-visuals.js';
+import {buildFretboardModel,fretboardDisplayEvent,buildNotationMarks,needsKeyboardOffer,noteStatesFromRecords} from '../js/practice-visuals.js';
+
+test('keyboard offer checks all pitched attacks on the selected track, including tuned parts without frets',()=>{
+  const track={staves:[{tuning:[]},{tuning:[64,59,55,50,45,40]}]};
+  const note={midi:64,attack:true,string:null,fret:null};
+  const event={trackId:'0',staffIndex:0,notes:[note]};
+  const withFrets={...event,staffIndex:1,notes:[{...note,string:1,fret:0}]};
+  const offer=(...events)=>needsKeyboardOffer(track,{events},0);
+  assert.equal(offer(event),true);
+  assert.equal(offer({...event,staffIndex:1}),true);
+  assert.equal(offer(event,{...withFrets,trackId:'1'}),true);
+  assert.equal(offer(event,withFrets),false,'one mapped attack anywhere on this part keeps the fretboard');
+  assert.equal(offer({...withFrets,staffIndex:0}),true,'a fret without a tuning cannot be displayed');
+  assert.equal(offer({...event,staffIndex:1,notes:[{...note,string:6,fret:37}]}),true);
+  assert.equal(offer({...event,staffIndex:1,notes:[{...note,string:6,fret:36}]}),false);
+});
+
+test('no keyboard offer during startup, on empty tracks or for non-pitched or unsupported practice events',()=>{
+  const track={staves:[{tuning:[]},{isPercussion:true,tuning:[]}]};
+  const note={attack:true,midi:60};
+  const event={trackId:'3',staffIndex:0,notes:[note]};
+  const events=[{...event,staffIndex:1},{...event,isRest:true},{...event,trackId:'4'},
+    {...event,notes:[{...note,isDead:true},{...note,attack:false},{...note,midi:128}]}];
+  assert.equal(needsKeyboardOffer(null,null,null),false);
+  assert.equal(needsKeyboardOffer(track,null,'3'),false);
+  assert.equal(needsKeyboardOffer(track,{events:[]},'3'),false);
+  assert.equal(needsKeyboardOffer(track,{events},'3'),false);
+  assert.equal(needsKeyboardOffer(track,{events:[event],similePracticeIssues:[{trackId:'3'}]},'3'),false);
+});
 
 test('idle fretboard previews next attack without changing session state; paused targets win',()=>{
   const events=[{id:'first',startTick:480,notes:[]},{id:'next',startTick:960,notes:[]}];

@@ -356,7 +356,11 @@ The menus keep controls compact; this guide provides the detailed explanations. 
 
 ### Display and the fretboard
 
-Open the **gear on the instrument panel → Instrument → Keyboard** for pitch feedback with any playable score, including MIDI with a companion PDF. All 88 keys from A0 to C8 fit across the panel. The keyboard shows the selected track’s current pitches with blue outlines, correct pitches with green checks, and wrong attacks with red crosses. Purple dots show held input without a grade. Note names appear on marked keys or together along the bottom on narrow screens. Use **Instrument → Fretboard** to switch back. One view is visible at a time, and the browser remembers your choice. To reopen the panel, use **Display → Show fretboard or keyboard**.
+When a track has playable pitches but no usable fretboard positions, choose **Show keyboard instead** in the instrument panel. This switches the display for the current track only. Playback and grading continue. Changing tracks or loading another score brings back your saved view. If an attached Guitar Pro part or TAB PDF supplies matching positions, the fretboard can show those instead.
+
+To make the keyboard your usual view, open the **gear on the instrument panel** and choose **Instrument → Keyboard**. If the temporary keyboard is already visible, choose **Make default**. Use **Instrument → Fretboard** to switch back. The browser remembers the choice you make in this menu. To reopen the panel, use **Display → Show fretboard or keyboard**.
+
+All 88 keys from A0 to C8 fit across the panel. The keyboard shows the selected track’s practice pitches with blue outlines, correct pitches with green checks, and wrong attacks with red crosses. Purple dots show held input without a grade. Note names appear on marked keys or together along the bottom on narrow screens.
 
 Choose **Display → Appearance** for **Light** (the default white page), **Soft Light** (a very light gray page) or **Dark** (soft-white notation on charcoal). Your choice returns across visits and score loads. After updating the app, reload the browser to load the latest appearance styles; the local launcher can keep running. Practice feedback keeps the same meanings in each appearance. Printing and Save as PDF use black notation on white regardless of your screen choice.
 

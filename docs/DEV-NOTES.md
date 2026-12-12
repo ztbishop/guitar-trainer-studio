@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Temporary keyboard for tracks without fret positions, 2026-12-12
+
+The owner approved a quiet, optional in-panel keyboard offer. A full-track check looks for pitched attacks and usable fret positions as practice targets are built. Matching PDF or Guitar Pro positions suppress the suggestion. The existing neck and live rings remain available on tuned tracks. No popup opens and no view change occurs on load.
+
+**Show keyboard instead** applies to the selected track object only. Other display saves leave the original preference intact. The gear reports **This track only** and offers **Make default** because reselecting an already displayed Keyboard in a menu sends no change event. The popup is slightly wider to fit the instrument name on phones. Switching views keeps playback, targets and grading intact.
+
+The keyboard continues to show practice pitches without an octave offset. In local checks a standard guitar low E in Guitar Pro had written pitch E3 and practice pitch E2. Generated piano and guitar MIDI files retained identical pitches on import. The existing playback pitch control is independent.
+
+Node passed 1,063 tests with nine skips and zero failures. Isolated Chrome checks used generated MusicXML and MIDI, a matching Guitar Pro companion and a bundled demo. They covered keyboard and pointer activation, 320 and 390 pixel layouts, attachment removal, navigation, Realtime playback, synthetic Wait feedback, track changes, a new score and saved preferences. The existing fretboard tests now wait for the loaded score and resized layout before measuring. The media fixture sends Escape from the focused element and confirms replacement of its own edited test recording. Desktop and phone layouts passed 100 and 99 checks respectively and 56 fretboard geometry cases each. Physical MIDI and touch acceptance remain open.
+
 ## Welcome screen and practice audit follow-up, 2026-12-12
 
 The owner requested a Guitar Trainer Studio title and a welcome screen similar to the supplied Piano Trainer Studio screenshot. The screen now offers Open score or PDF, Try a demo, up to three recent library items, Set up MIDI guitar and Quick start. The guide puts the first five steps ahead of PDF details. Keyboard users can open the two panels and return with Escape. The history begins with new library opens and saves and includes standalone PDFs. Only saved IDs and labels are kept locally. No Piano Trainer files changed.

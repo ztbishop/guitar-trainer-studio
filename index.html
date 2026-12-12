@@ -851,6 +851,10 @@
               <label>Instrument <select id="instrument-view"><option value="fretboard">Fretboard</option><option value="keyboard">Keyboard</option></select></label>
               <button id="fretboard-options-close" class="panel-close" type="button" aria-label="Close instrument settings" title="Close instrument settings">×</button>
             </div>
+            <div id="track-keyboard-note" hidden>
+              <span>This track only</span>
+              <button id="keep-keyboard" type="button" aria-label="Make keyboard the default instrument view">Make default</button>
+            </div>
             <div id="fretboard-only-options">
             <label>Show <select id="fretboard-view"><option value="beat">Beat</option><option value="next">Beat + Next Beat</option><option value="bar" selected>Beat + Bar</option></select></label>
             <label>Labels <select id="fretboard-labels"><option value="notes">Note names</option><option value="frets">Fret numbers</option><option value="fingers">Finger numbers</option><option value="none">None</option></select></label>
@@ -859,7 +863,7 @@
             </div>
             <button id="fretboard-help" type="button" aria-expanded="false" aria-controls="fretboard-local-help">Help</button>
             <div id="fretboard-local-help" hidden>
-              <p id="keyboard-help" hidden>Blue outlines mark the current pitches. A green check marks a correct pitch, a red cross marks a wrong attack, and a purple dot shows other held input.</p>
+              <p id="keyboard-help" hidden>The keys show the pitches used for practice. Blue outlines mark the current pitches. A green check marks a correct pitch, a red cross marks a wrong attack, and a purple dot shows other held input.</p>
               <div id="fretboard-only-help">
               <p>Beat + Bar previews the next beat when the current measure runs out of future beats, including loop returns. Show alternate positions adds faint dashed blue guides for the current target's exact pitches elsewhere on the neck. These are possible positions, not detected fingering or octave substitutions; alternate finger labels stay blank.</p>
               <p>Blue: current target. Gold outline: upcoming. Faint outline: earlier in this bar. Green: required pitch accepted, including alternate positions. Red: existing error feedback. Missed notes stay blue on the fretboard; their history remains on the score. Finger labels use score data only (T = thumb); missing fingers stay blank. Arrows pause and start a fresh attempt at the chosen beat.</p>
@@ -872,6 +876,10 @@
           </div>
         </div>
         <div id="fretboard-content" class="panel-content"></div>
+        <div id="track-keyboard-offer" class="track-keyboard-offer" hidden>
+          <span id="track-keyboard-reason">This track has no fretboard positions.</span>
+          <button id="show-track-keyboard" type="button" aria-describedby="track-keyboard-reason" title="Show the keyboard for this track only">Show keyboard instead</button>
+        </div>
         <div id="keyboard-content" class="panel-content" hidden><div id="practice-keyboard" role="img" aria-label="Practice keyboard"></div></div>
       </section>
     </main>

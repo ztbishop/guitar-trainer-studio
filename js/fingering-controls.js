@@ -138,6 +138,7 @@ export function initFingeringControls(state, repaint) {
   remove.onclick=()=>{reset();edited=true;repaint();};
   part.onchange=()=>{if(parsed){source={...source,part:Number(part.value)};edited=true;update();repaint();}};
   return {sync,reset,setPdf,get revision(){return revision;},
+    get hasPositions(){return Boolean(match?.matched);},
     async matchPrintedTab(choice) {
       if (!attachedPdf || !Object.hasOwn(pdfTabTunings,choice)) return '';
       tuning.value=choice;

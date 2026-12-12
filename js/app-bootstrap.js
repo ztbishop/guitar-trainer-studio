@@ -25,7 +25,7 @@ import {initFingeringControls} from './fingering-controls.js';
 import {FretboardHeldNotes} from './fretboard-held-notes.js';
 import {fretboardBeats,fretboardStepTick,fretboardContext} from './fretboard-context.js';
 import {seekPausedTick} from './alphatab-host.js';
-import { buildNotationMarks, buildFretboardModel, buildWrongPitchMarks, fretboardDisplayEvent, scoreFeedbackWindow } from './practice-visuals.js';
+import { buildNotationMarks, buildFretboardModel, buildWrongPitchMarks, fretboardDisplayEvent, needsKeyboardOffer, scoreFeedbackWindow } from './practice-visuals.js';
 import { buildWrongFretMarks, buildTabErrorTargets } from './tab-feedback.js';
 import { buildPolyMistakeMarks, buildPolyWrongFretMarks } from './poly-feedback.js';
 import { setNotationFeedback } from './alphatab-host.js';
@@ -198,8 +198,9 @@ function persistMidiDebugPreference() {
   }
 }
 
-function getTrackId(track, index) {
-  return String(track?.index ?? index);
+function selectedPracticeTrack() {
+  const id=String(AppState.practiceTrackId);
+  return AppState.tracks.find((track,index)=>String(track?.index ?? index)===id);
 }
 
 function formatPitchList(pitches) {
@@ -211,6 +212,8 @@ function formatPitchList(pitches) {
 
 function syncTrainerFoundation({preserveReview=false}={}) {
   fretboardBrowseTick=null;
+  const track=selectedPracticeTrack();
+  fretboardControls?.setTrack(track,needsKeyboardOffer(track,AppState.playbackTimeline,AppState.practiceTrackId));
   buildExpectedEventsFromPracticeTrack({
     tracks: AppState.tracks,
     practiceTrackId: AppState.practiceTrackId,
@@ -752,15 +755,19 @@ function renderMidiUi() {
 
 function renderPracticeFretboard(trainer) {
   if(!AppState.ui.showFretboard)return;
-  const track=AppState.tracks.find((item,index)=>getTrackId(item,index)===String(AppState.practiceTrackId));
   const beats=fretboardBeatList();
   const browsing=fretboardBrowseTick!==null && Math.abs(fretboardBrowseTick-AppState.tickPosition)<=3 && !AppState.isPlaying;
   const browseBeats=browsing?beats.filter(event=>Math.abs(event.startTick-fretboardBrowseTick)<=1):[];
   const browseEvent=browseBeats.length?{...browseBeats[0],notes:browseBeats.flatMap(event=>event.notes)}:null;
   const fretboardEvent=AppState.media.editing?null:browseEvent??fretboardDisplayEvent({trainer,events:AppState.expectedEvents,tick:AppState.tickPosition,editing:AppState.media.editing});
   const origin=browsing?fretboardBrowseTick:fretboardEvent?.startTick??AppState.tickPosition;
-  fretboardControls?.sync({previous:AppState.playerReady && !AppState.media.editing && fretboardStepTick(beats,origin,-1)!==null,next:AppState.playerReady && !AppState.media.editing && fretboardStepTick(beats,origin,1)!==null});
-  if(AppState.ui.instrumentView==='keyboard') {
+  const canStep=AppState.playerReady && !AppState.media.editing;
+  const view=fretboardControls?.sync({
+    previous:canStep && fretboardStepTick(beats,origin,-1)!==null,
+    next:canStep && fretboardStepTick(beats,origin,1)!==null,
+    hasPositions:fingeringControls?.hasPositions
+  });
+  if(view==='keyboard') {
     const states=trainer.noteStates??{};
     const held=Array.from(AppState.midi.activeNotes.values(),note=>{
       const pitch=fretboardHeldNotes.creditedPitch(note,states);
@@ -770,7 +777,7 @@ function renderPracticeFretboard(trainer) {
     return;
   }
   const contextEvents=fretboardContext(beats,fretboardEvent,AppState.ui.fretboardView,{loop:AppState.practiceLoop.enabled});
-  const instrument=fingeringControls?.projection(fretboardEvent,contextEvents) ?? {track,currentEvent:fretboardEvent,contextEvents};
+  const instrument=fingeringControls?.projection(fretboardEvent,contextEvents) ?? {track:selectedPracticeTrack(),currentEvent:fretboardEvent,contextEvents};
   renderFretboard(buildFretboardModel({...instrument,noScore:!AppState.score,labelMode:AppState.ui.fretboardLabels,showAlternatePositions:AppState.ui.showAlternatePositions,noteStates:!browsing && trainer.currentEvent?trainer.noteStates:{},
     activeNotes:fretboardHeldNotes.visible([...AppState.midi.activeNotes.values()],trainer).map(n=>{
       const projected=AppState.mode==='wait' && AppState.inputMode==='hex-6ch'?waitController.pitchState.interpret(n):n;
@@ -843,7 +850,7 @@ function renderTrainerUi() {
   if(AppState.inputMode==='single-channel')marks.push(...buildPolyMistakeMarks({events,currentEvent:trainer.currentEvent,
     history,liveWrongNotes:trainer.liveWrongNotes,noteStates:trainer.noteStates,mode:AppState.mode,enabled:AppState.ui.inferPolyMistakes}));
   if(AppState.ui.showTabMistakes) {
-    const track=AppState.tracks.find((item,index)=>getTrackId(item,index)===String(AppState.practiceTrackId));
+    const track=selectedPracticeTrack();
     marks.push(...buildWrongFretMarks({track,events,currentEvent:trainer.currentEvent,history,
       liveWrongNotes:trainer.liveWrongNotes,inputMode:AppState.inputMode,mode:AppState.mode}));
     if(AppState.inputMode==='single-channel')marks.push(...buildPolyWrongFretMarks({track,events,

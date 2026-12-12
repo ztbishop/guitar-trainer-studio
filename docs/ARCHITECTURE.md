@@ -116,6 +116,8 @@ Save to Library commits the score, its selected recording reference, and both av
 
 The instrument panel uses the shared display preference `instrumentView`. Its keyboard projects the selected practice event, per-note credit, held input and live wrong pitches independently of string positions and PDF geometry. The same MIDI router and Wait/Realtime graders drive both views.
 
+`needsKeyboardOffer` checks the selected part across the full playback timeline when practice targets are rebuilt. It uses the same tuning, string and fret limits as the neck renderer. Missing positions at an individual beat or within a loop never trigger a new suggestion. Matched fingering from a companion score or TAB PDF suppresses the offer. `fretboard-controls.js` keeps a temporary keyboard choice scoped to the selected track object. The effective view drives both the gear and rendering. Only explicit menu choices update the stored instrument preference.
+
 White keys share the keyboard width equally and black keys straddle their white-key divisions. The narrow layout groups active pitch labels under the keys.
 
 When two neighboring estimates shift by nearly the same amount, the PDF reviewer checks up to four surrounding bars of bass attacks. Strong repetition at both half-bar and full-bar intervals near the tapped tempo supports keeping even spacing. This check runs on candidate pairs during audio review. The listener can still audition every audio estimate.

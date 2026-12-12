@@ -89,16 +89,47 @@ export function fretboardDisplayEvent({trainer,events=[],tick=0,editing=false}) 
   return events[practiceTargetIndex(events,tick)] ?? null;
 }
 
+function usableTuning(staff) {
+  const tuning=staff?.tuning;
+  return !staff?.isPercussion && Array.isArray(tuning) && tuning.length>0 &&
+    tuning.every(p=>Number.isInteger(p) && p>=0 && p<=127);
+}
+
+function hasPosition(note,stringCount) {
+  return !note.isDead && Number.isInteger(note.string) && note.string>=1 && note.string<=stringCount &&
+    Number.isInteger(note.fret) && note.fret>=0 && note.fret<=36;
+}
+
+// Check the whole part on selection. A rest, a loop or a single missing
+// position must not make the suggestion appear and disappear during playback.
+export function needsKeyboardOffer(track,timeline,trackId) {
+  const id=String(trackId);
+  if(!track || !timeline || timeline.similePracticeIssues?.some(issue=>issue.trackId===id))return false;
+  const counts=track.staves.map(staff=>usableTuning(staff)?staff.tuning.length:0);
+  let pitched=false;
+  for(const event of timeline.events) {
+    if(event.trackId!==id || event.isRest)continue;
+    const staff=track.staves[event.staffIndex];
+    if(!staff || staff.isPercussion)continue;
+    for(const note of event.notes) {
+      if(!note.attack || note.isDead || !Number.isInteger(note.midi) || note.midi<0 || note.midi>127)continue;
+      if(hasPosition(note,counts[event.staffIndex]))return false;
+      pitched=true;
+    }
+  }
+  return pitched;
+}
+
 export function buildFretboardModel({track,currentEvent,contextEvents=[],labelMode='notes',showAlternatePositions=false,noteStates={},activeNotes=[],liveWrongNotes=[],inputMode='single-channel',leftHanded=false,lastFeedback=null,noScore=false}) {
   // Startup display only; never substitute guitar tuning for an unsupported loaded track.
   const staff=track?.staves?.[currentEvent?.staffIndex??0] ??
     (noScore && !track ? {tuning:[64,59,55,50,45,40],capo:0,transpositionPitch:0} : null);
   const tuning=staff?.tuning;
-  if(staff?.isPercussion || !Array.isArray(tuning)||!tuning.length || !tuning.every(p=>Number.isInteger(p)&&p>=0&&p<=127))return {supported:false,message:'Select a tablature track with usable string tuning to show its fretboard.'};
+  if(!usableTuning(staff))return {supported:false,message:'Select a tablature track with usable string tuning to show its fretboard.'};
   const stringCount=tuning.length;
   const stringMapped=inputMode==='hex-6ch' && stringCount===6;
   const openPitches=tuning.map(pitch=>pitch+(staff.capo||0)-(staff.transpositionPitch||0));
-  const targets=(currentEvent?.notes||[]).filter(n=>!n.isDead&&Number.isInteger(n.string)&&n.string>=1&&n.string<=stringCount&&Number.isInteger(n.fret)&&n.fret>=0&&n.fret<=36)
+  const targets=(currentEvent?.notes||[]).filter(n=>hasPosition(n,stringCount))
     // Miss history belongs on the score; an unplayed neck target stays blue.
     .map(note=>({string:note.string,fret:note.fret,midi:note.midi,finger:note.leftHandFinger,state:noteStates[note.id]==='missed'?'expected':noteStates[note.id]||'expected'}))
     .filter((marker,index,all)=>all.findIndex(other=>other.string===marker.string && other.fret===marker.fret)===index);
@@ -109,8 +140,7 @@ export function buildFretboardModel({track,currentEvent,contextEvents=[],labelMo
     if(event.staffIndex!==currentEvent?.staffIndex)continue;
     for(const note of event.notes) {
       const key=`${note.string}:${note.fret}`;
-      if(note.isDead || !Number.isInteger(note.string) || note.string<1 || note.string>stringCount ||
-        !Number.isInteger(note.fret) || note.fret<0 || note.fret>36 || occupied.has(key))continue;
+      if(!hasPosition(note,stringCount) || occupied.has(key))continue;
       occupied.add(key);context.push({string:note.string,fret:note.fret,midi:note.midi,finger:note.leftHandFinger,state:event.previewState});
     }
   }

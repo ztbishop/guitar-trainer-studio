@@ -147,6 +147,7 @@ The local draft editor can now activate confirmed passages through **Use reviewe
 - [x] Keep the previous breakdown while preparing a retry and show mode, tempo and loop in the compact Practice panel.
 - [x] Read the library list through index keys and verify the upgrade with synthetic large files, rollback, backup and restore.
 - [x] Add the Guitar Trainer Studio welcome title, demo, recent library shortcuts, MIDI setup and Quick start.
+- [x] Offer a temporary keyboard on pitched tracks without usable fretboard positions. Keep the selected instrument preference, timing and grading intact.
 - [ ] Check a real Fishman Connect in Poly and Hex. Listen, switch to graded playback and try a paused loop on a familiar song.
 - [ ] Check the smaller toolbar, sync confirmation and PDF controls on a physical touch device.
 - [ ] Check the one-time index build, first menu opening and full restore with a large real collection.
