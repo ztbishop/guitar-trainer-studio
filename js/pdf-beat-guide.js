@@ -150,6 +150,7 @@ export function createPdfBeatGuide(state, reader, liveColor) {
     results = visible;
     reader.updateBeatGuide(results, !review && playing && segment && number != null ?
       {number, ...segment, color: feedback && attack ? liveColor(attack) || 'active' : 'active'} : null, follow);
+    return event;
   }
 
   return {sync, clear(numbers) {

@@ -19,6 +19,20 @@
     <script src="./assets/vendor/alphatab/alphaTab.js"></script>
   </head>
   <body>
+    <dialog id="pdf-open-choice" aria-labelledby="pdf-open-title">
+      <h2 id="pdf-open-title">Open PDF</h2>
+      <p id="pdf-open-name"></p>
+      <form method="dialog">
+        <button value="recording" type="submit">PDF + recording</button>
+        <p>Play along with audio or video. Tap measure starts, adjust timing and loop passages without grading.</p>
+        <button value="attach" type="submit" hidden>Attach to current score</button>
+        <button value="score" type="submit">Open matching digital score…</button>
+        <p>For Wait and grading, use Guitar Pro, MusicXML or MIDI. The PDF will open alongside your score. You can then use Audiveris to locate printed notes.</p>
+        <a href="README.html#if-you-only-have-a-pdf" target="_blank" rel="noopener">I only have a PDF</a>
+        <button value="cancel" type="submit" autofocus>Cancel</button>
+      </form>
+    </dialog>
+    <input hidden type="file" id="pdf-matching-score" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi">
     <dialog id="pdf-recording-room" aria-label="PDF and recording practice">
       <form method="dialog"><button id="pdf-back-to-trainer" type="button" autofocus>Back to trainer</button> <button>Close PDF practice</button></form>
     </dialog>
@@ -110,6 +124,14 @@
             </div>
             <button id="pdf-attach" type="button" disabled>Attach PDF…</button>
             <button id="open-pdf-recording" type="button">PDF + recording…</button>
+            <button type="button" id="pdf-resume-positions" hidden>Edit saved note positions…</button>
+            <fieldset id="pdf-marker-controls" hidden>
+              <legend>Practice markers</legend>
+              <label><input id="pdf-show-boxes" type="checkbox"> Measure box and beat line</label>
+              <button id="pdf-clear-boxes" type="button">Clear boxes…</button>
+              <label><input id="pdf-show-notes" type="checkbox"> Audiveris note positions</label>
+              <button id="pdf-clear-notes" type="button">Clear positions…</button>
+            </fieldset>
             <button id="pdf-forget" type="button" hidden disabled>Forget markings…</button>
             <button id="score-print" type="button" disabled>Print / Save PDF…</button>
           </div>

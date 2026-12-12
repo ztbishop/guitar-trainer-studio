@@ -6,7 +6,23 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
   let pages = [], width = 0, observer, active, cue, range, scrollFrame = 0;
   const targets = new Map();
   const paintedMarks = new Map();
-  let activeMark, activeSegment;
+  let activeMark, activeSegment, cursor, lastPoint, lastBox;
+  function updateCursor(box, point, follow) {
+    if (point===lastPoint && box===lastBox) return;
+    lastPoint=point;
+    lastBox=box;
+    cursor?.remove();
+    const page=point && pages[box.page-1];
+    if (!page) return;
+    if (!cursor) {
+      cursor=document.createElement('span');
+      cursor.className='pdf-note-cursor';
+      cursor.setAttribute('aria-hidden','true');
+    }
+    Object.assign(cursor.style,{left:100*(box.x+box.w*point.x)+'%',top:100*box.y+'%',height:100*box.h+'%'});
+    page.layer.append(cursor);
+    if (follow && width>scroll.clientWidth) revealHorizontal(cursor.getBoundingClientRect(),scroll.getBoundingClientRect());
+  }
 
   function setBeatInset(el, box, p) {
     const inset = p.beatGlyphs ? beatInset(box,p.beatGlyphs) : rasterBeatInset(box,p.rasterAnchors ?? []);
@@ -33,6 +49,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     }
   }
   function clear() {
+    updateCursor();
     observer?.disconnect();
     cancelAnimationFrame(scrollFrame);
     pages.forEach(release);
@@ -89,7 +106,8 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     pages.filter(p => p.near).forEach(draw);
     return true;
   }
-  function populate(boxes, makeBox, label) {
+  function populate(boxes, makeBox, label, anchors={}) {
+    updateCursor();
     pages.forEach(p => {
       p.layer.replaceChildren();
       p.beatBoxes.clear();
@@ -113,12 +131,21 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
         setBeatInset(el, box, p);
       }
     }
+    for (const [key,{box}] of Object.entries(anchors)) {
+      if (targets.has(Number(key)) || !pages[box.page-1]) continue;
+      const frame=makeBox(box,false);
+      frame.className='pdf-note-frame';
+      pages[box.page-1].layer.append(frame);
+      targets.set(Number(key),frame);
+    }
     pages.filter(p=>p.near).forEach(scanBeatGlyphs);
   }
   function revealHorizontal(rect, frame, number) {
     const visible = scroll.clientWidth;
     if (!visible || width <= visible) return;
-    if (rect.width > visible && activeMark && activeSegment?.number === number)
+    if (rect.width > visible && cursor?.isConnected && active===number)
+      rect=cursor.getBoundingClientRect();
+    else if (rect.width > visible && activeMark && activeSegment?.number === number)
       rect = activeMark.getBoundingClientRect();
     if (rect.left < frame.left || rect.right > frame.left + visible)
       scroll.scrollLeft += rect.left - frame.left - Math.min(8, Math.max(0,visible - rect.width));
@@ -202,8 +229,8 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     const box = targets.get(segment?.number);
     activeMark = box ? paintBeat(box, segment, true) : null;
     activeSegment = segment;
-    if (follow && activeMark && width > scroll.clientWidth && box.offsetWidth > scroll.clientWidth)
+    if (follow && !cursor?.isConnected && activeMark && width > scroll.clientWidth && box.offsetWidth > scroll.clientWidth)
       revealHorizontal(box.getBoundingClientRect(), scroll.getBoundingClientRect(), segment.number);
   }
-  return {clear, load, resize, populate, update, revealMeasure, jump, placeEditor, updateBeatGuide};
+  return {clear, load, resize, populate, updateCursor, update, revealMeasure, jump, placeEditor, updateBeatGuide};
 }

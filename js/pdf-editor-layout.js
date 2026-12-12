@@ -1,9 +1,14 @@
+// Adapted for Guitar Trainer from Piano Trainer Studio 79aad91 (AGPL-3.0), 2026-12-12.
 export function mountPdfEditor(view, companion=false) {
   view.innerHTML = `
           <div class="pdf-tools" id="pdf-toolbar">
             <label>Page <select id="pdf-page"></select></label>
             <button id="pdf-map" type="button" aria-pressed="false">Mark measures</button>
             <span id="pdf-edit" hidden><label><span id="pdf-number-label">Measure</span> <select id="pdf-measure"></select></label>
+              ${companion ? `<button id="pdf-import-positions" type="button">Import Audiveris highlights…</button>
+              <button id="pdf-analyze" type="button">Analyze this PDF with Audiveris</button>
+              <input id="pdf-position-file" type="file" accept=".mxl" hidden>
+              <button id="pdf-edit-positions" type="button" hidden>Review saved highlights</button>` : ''}
               <button id="pdf-remove" type="button">Remove box</button>
               <button id="pdf-find" type="button">Find boxes in score</button>
               <button id="pdf-find-page" type="button">Find on this page</button>
@@ -29,6 +34,53 @@ export function mountPdfEditor(view, companion=false) {
               <button id="pdf-unmap" type="button">Leave unmapped</button>
             </details>
           </div>
+          ${companion ? `
+          <dialog id="pdf-analysis" aria-labelledby="pdf-analysis-heading">
+            <h2 id="pdf-analysis-heading">Analyze this PDF with Audiveris</h2>
+            <p data-field="progress" role="status"></p>
+            <progress data-field="pages" aria-label="Pages processed by Audiveris" hidden></progress>
+            <span data-field="elapsed" hidden></span>
+            <label hidden>Movement <select data-field="movements"></select></label>
+            <button type="button" data-field="use" hidden>Review movement</button>
+            <a data-field="setup" href="README.html#optional-desktop-pdf-analysis" target="_blank" rel="noopener" hidden>Desktop setup instructions</a>
+            <a data-field="download" hidden>Save Audiveris MXL</a>
+            <button type="button" data-field="cancel">Cancel</button>
+          </dialog>
+          <dialog id="pdf-highlight-review" aria-labelledby="pdf-highlight-heading">
+            <h2 id="pdf-highlight-heading" tabindex="-1" autofocus>Review PDF highlights</h2>
+            <p data-field="track"></p>
+            <p data-field="skipped" hidden></p>
+            <p>Find the selected note or chord in the PDF, then click its printed position. Blue lines mark other attacks. Moving a line only changes the PDF cursor.</p>
+            <div class="pdf-review-selection">
+              <div class="pdf-review-measures">
+                <label>Measure <select data-field="bar"></select></label>
+                <button type="button" data-field="previous-bar" aria-label="Previous measure" title="Previous measure (←)">← Previous</button>
+                <button type="button" data-field="next-bar" aria-label="Next measure" title="Next measure (→)">Next →</button>
+              </div>
+              <div class="pdf-review-attack">
+                <label>Attack <select data-field="attack"></select></label>
+                <button type="button" data-field="missing">Next missing</button>
+              </div>
+              <div class="pdf-review-gaps">
+                <label title="After you click to place a missing note, select the next missing position."><input type="checkbox" data-field="auto-next-missing"> Auto-advance on click</label>
+                <label><input type="checkbox" data-field="auto-suggest"> Show suggestions automatically</label>
+              </div>
+              <figure class="pdf-review-reference">
+                <figcaption title="Guitar treble clef with sounding pitch names">Guitar part</figcaption>
+                <div data-field="reference-staff"></div>
+              </figure>
+            </div>
+            <button type="button" data-field="picture" aria-label="Place selected attack on this measure"><canvas></canvas><span data-field="markers"></span></button>
+            <button type="button" data-field="suggest" hidden>Suggest a position</button>
+            <button type="button" data-field="accept" hidden>Use suggestion</button>
+            <label>Selected position <input data-field="slider" type="range" min="0" max="1" step=".001"></label>
+            <button type="button" data-field="clear">Clear spot</button>
+            <p data-field="status" role="status"></p>
+            <label><input type="checkbox" data-field="enabled"> Use these highlights during practice</label>
+            <button type="button" data-field="save">Save highlights</button>
+            <button type="button" data-field="cancel">Cancel</button>
+          </dialog>
+          ` : ''}
           <p id="pdf-status" role="status" hidden></p>
           <div id="pdf-scroll" tabindex="0" aria-label="PDF page">
             <div id="pdf-pages"></div>

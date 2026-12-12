@@ -9,7 +9,7 @@ import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 // Owns: startup wiring and module initialization order
 // Do NOT: let this grow into a giant logic file
 
-import { initAlphaTab, loadScoreFile as loadNativeScoreFile, play, stop, applyPlaybackTrackState, acquireWaitTransport, holdWaitAtTick, pauseWaitTransport, releaseWaitTransport, finishWaitTransport, setPlaybackSpeed, setMetronomeVolume, applyPracticeLoop, startCountIn } from './alphatab-host.js';
+import { pdfWrittenPart, initAlphaTab, loadScoreFile as loadNativeScoreFile, play, stop, applyPlaybackTrackState, acquireWaitTransport, holdWaitAtTick, pauseWaitTransport, releaseWaitTransport, finishWaitTransport, setPlaybackSpeed, setMetronomeVolume, applyPracticeLoop, startCountIn } from './alphatab-host.js';
 import { initScoreDrop } from './score-drop.js';
 import {canTrainSpeed,finishSpeedTrainingPass} from './speed-trainer.js';
 import { AppState } from './app-state.js';
@@ -282,8 +282,9 @@ function wireScoreStageUi() {
 
 // alphaTab accepts the bytes before its scoreLoaded event finishes opening them.
 let pendingOpen = null;
-async function loadScoreFile(file) {
-  const request = {};
+let pendingCompanion=null;
+async function loadScoreFile(file, companion=null) {
+  const request = {companion};
   pendingOpen = request;
   let accepted = false;
   try {
@@ -323,10 +324,40 @@ function wireFilePicker(closeMenu,libraryStore) {
   document.getElementById('open-pdf-recording').onclick=()=>openRecordingRoom(null);
   window.addEventListener('pdf-library-saved',()=>scoreLibrary.scoreLoaded());
 
-  async function openFile(file) {
+  const choice=document.getElementById('pdf-open-choice');
+  const matching=document.getElementById('pdf-matching-score');
+  const scoreChoice=choice.querySelector('[value="score"]');
+  const attachChoice=choice.querySelector('[value="attach"]');
+  function offerPdf(pdf) {
+    closeMenu();
+    const score=AppState.currentScoreFile;
+    attachChoice.hidden=!score || !AppState.playerReady || !AppState.playbackTimeline || AppState.media.editing;
+    document.getElementById('pdf-open-name').textContent=pdf.name;
+    choice.returnValue='cancel';
+    choice.onclose=()=>{
+      choice.onclose=scoreChoice.onclick=null;
+      if (choice.returnValue==='recording') void openRecordingRoom(pdf);
+      if (choice.returnValue==='attach' && !attachChoice.hidden && score===AppState.currentScoreFile)
+        void pdfCompanion.open(pdf);
+    };
+    // Open the picker synchronously within the button gesture.
+    scoreChoice.onclick=()=>{
+      matching.value='';
+      matching.oncancel=()=>{matching.onchange=matching.oncancel=null;};
+      matching.onchange=()=>{
+        const scoreFile=matching.files[0];
+        matching.onchange=matching.oncancel=null;
+        matching.value='';
+        if (scoreFile) void openFile(scoreFile,pdf);
+      };
+      matching.click();
+    };
+    choice.showModal();
+  }
+  async function openFile(file,companion=null) {
     try {
-      if(/\.pdf$/i.test(file.name) || file.type==='application/pdf')await openRecordingRoom(file);
-      else await loadScoreFile(file);
+      if(/\.pdf$/i.test(file.name) || file.type==='application/pdf')offerPdf(file);
+      else await loadScoreFile(file,companion);
     } catch (error) {
       console.error('Could not load score file.', error);
       alert(error?.message || 'Could not load that score file. Check the browser console for details.');
@@ -921,10 +952,17 @@ async function bootstrap() {
   const libraryStore=new LibraryStore();
   fingeringControls=initFingeringControls(AppState,renderTrainerUi);
   pdfCompanion=initPdfCompanion(AppState,toolbar.closeAllPopups,tick=>browsePracticeTick(tick,'pdf-seek'),null,
-    (scoreHash,pdfHash,boxes,mapping)=>libraryStore.updatePdfBoxes(scoreHash,pdfHash,boxes,mapping),
+    (...args)=>libraryStore.updatePdfBoxes(...args),
     event=>AppState.mode==='wait'
       ? waitController.session.heldFeedbackColor(waitController.session.records[waitController.index])
-      : realtimeHeldFeedback(event.id),fingeringControls.setPdf);
+      : realtimeHeldFeedback(event.id),fingeringControls.setPdf, {
+        pause() {
+          if (AppState.isPlaying || AppState.countInActive || (waitController.active && waitController.phase!=='paused'))
+            document.getElementById('play-pause-button').click();
+        },
+        written:pdfWrittenPart,
+        project:event=>fingeringControls.projection(event,[])?.currentEvent ?? event
+      });
   let pendingLibraryRow=null;
   const openRecordingRoom=wireFilePicker(toolbar.closeAllPopups,libraryStore);
   scoreLibrary=initScoreLibrary((file,row)=>{
@@ -935,6 +973,12 @@ async function bootstrap() {
   },libraryStore,async()=>({pdf:pdfCompanion.attachment(),...fingeringControls.attachment(),...await mediaControls?.libraryAttachment()}));
   async function restoreLibraryAttachments(){
     const row=pendingLibraryRow,score=AppState.currentScoreFile;
+    if (pendingCompanion && AppState.playerReady && AppState.playbackTimeline && score) {
+      const pending=pendingCompanion;
+      pendingCompanion=null;
+      if (pending.revision===pdfCompanion.revision) await pdfCompanion.open(pending.pdf);
+      return;
+    }
     if(!row || score?.hash!==row.hash || !AppState.playbackTimeline || !AppState.playerReady)return;
     pendingLibraryRow=null;
     const revision=pdfCompanion.revision,mediaRevision=mediaControls.recordingRevision;
@@ -944,7 +988,7 @@ async function bootstrap() {
       if(!saved || score!==AppState.currentScoreFile)return;
       if(fingeringRevision===fingeringControls.revision)void fingeringControls.restore(saved);
       if(saved.pdf && revision===pdfCompanion.revision){
-        if(saved.pdf.blob)await pdfCompanion.open(new File([saved.pdf.blob],saved.pdf.fileName,{type:'application/pdf'}),saved.pdf.boxes,saved.pdf.mapping);
+        if(saved.pdf.blob)await pdfCompanion.open(new File([saved.pdf.blob],saved.pdf.fileName,{type:'application/pdf'}),saved.pdf.boxes,saved.pdf.mapping,saved.pdf.markers);
         else document.getElementById('library-status').textContent='The saved PDF is missing. Attach the original PDF again.';
       }
       if(saved.recording && score===AppState.currentScoreFile && mediaRevision===mediaControls.recordingRevision)
@@ -980,6 +1024,7 @@ async function bootstrap() {
   try {
     await initAlphaTab(document.getElementById('alphatab-container'), {
       onScoreLoaded: () => {
+        if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,revision:pdfCompanion.revision};
         pendingOpen = null;
         printControls.loading(false);
         displayControls.sync();
@@ -1024,8 +1069,8 @@ async function bootstrap() {
       },
       onScoreDisplayChanged: () => {displayControls.sync();pdfCompanion.sync();},
       onPlayerReady: () => {printControls.sync();audioControls?.sync();pitchControls?.sync({enabled:true,value:AppState.pitchOffsetSemitones});renderTrainerUi();void restoreLibraryAttachments();},
-      onScoreLoading: () => {pendingLibraryRow=null;fingeringControls.reset();pdfCompanion.reset();displayControls.sync();printControls.loading(true);lessonImport.scoreLoading();mediaControls?.scoreLoading();scoreLibrary?.sync();audioControls?.sync();pitchControls?.sync({enabled:false,value:AppState.pitchOffsetSemitones});},
-      onScoreLoadError: () => {pendingOpen=null;printControls.loading(true);scoreLibrary?.sync();},
+      onScoreLoading: () => {pendingCompanion=null;pendingLibraryRow=null;fingeringControls.reset();pdfCompanion.reset();displayControls.sync();printControls.loading(true);lessonImport.scoreLoading();mediaControls?.scoreLoading();scoreLibrary?.sync();audioControls?.sync();pitchControls?.sync({enabled:false,value:AppState.pitchOffsetSemitones});},
+      onScoreLoadError: () => {pendingCompanion=null;pendingOpen=null;printControls.loading(true);scoreLibrary?.sync();},
       onMetronomeTick: () => transportControls?.pulse(),
       onMetronomeError: () => renderTrainerUi(),
       onCountInChanged: () => renderTrainerUi(),

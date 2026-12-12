@@ -23,7 +23,11 @@ function within(root, target) {
 }
 
 function createAppServer(root = ROOT) {
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
+    if (req.url === '/desktop/audiveris') {
+      const {address,port} = server.address();
+      return require('./desktop-audiveris.cjs').handleAudiveris(req,res,address,port);
+    }
     const send = (status, body, type = 'text/plain; charset=utf-8') => {
       res.writeHead(status, {'Content-Type':type, 'X-Content-Type-Options':'nosniff', 'Cache-Control':'no-cache'});
       res.end(req.method === 'HEAD' ? undefined : body);
@@ -46,6 +50,7 @@ function createAppServer(root = ROOT) {
       send(200, data, TYPES[path.extname(target).toLowerCase()] || 'application/octet-stream');
     } catch { send(404, 'Not found.'); }
   });
+  return server;
 }
 
 function openBrowser(url) {

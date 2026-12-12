@@ -1,8 +1,16 @@
 # Guitar Trainer Studio architecture
 
+## Printed note positions
+
+The companion toolbar in `js/pdf-editor-layout.js` opens `js/pdf-positions.js`. Manual imports and launcher exports share the bounded MXL reader, layout matcher and draft editor. The optional local launcher routes same-origin requests to `desktop-audiveris.cjs` for one temporary recognition job at a time. Hosted and Live Server sessions can import manually. The recording room has no recognition or graded cursor.
+
+`pdfWrittenPart` supplies plain written beats for the selected track. `js/pdf-attack-index.js` groups simultaneous attacks, retains actual playback ticks for every visit and checks mapped printed bars against the written onset and pitch signature. A consistent octave difference may inform layout matching only. Conflicting visits, stale signatures, missing points and unmapped visits suppress the cursor. This path never edits pitch, repeat order, the Wait session or playback.
+
+`js/pdf-audiveris.js` uses upper notation geometry where detectable above six-line TAB. Measure boxes can still span both staves. Each accepted position retains its own frame and normalized coordinate. `js/pdf-highlight-review.js` edits a draft, with a guitar reference staff and optional string/fret labels. The page reader projects the current attack independently of the beat guide's visibility. The attachment stores per-track anchors and visibility plus shared box visibility. Local recall and library backups validate these through `js/pdf-markers.js`. Version 5 can carry companion PDFs alongside standalone recording rows.
+
 In the desktop Scores menu, CSS gives each visible top action an equal-width column. The folder and score lists share the space available below the menu controls and scroll independently. Phones retain a stacked library layout.
 
-The main document handles external file drops in `js/score-drop.js`. A single file matching the library's digital-score extensions can open from the empty notation pane. The bootstrap shares the picker’s open path and tracks an in-flight load through alphaTab’s score-loaded or error callback. PDF and recording drops show directions to their existing controls.
+The main document handles external file drops in `js/score-drop.js`. A single file matching the library's digital-score extensions can open from the empty notation pane. The bootstrap shares the picker’s open path and tracks an in-flight load through alphaTab’s score-loaded or error callback. Dropping a PDF on an empty stage opens the same choice as the file picker. A requested pairing waits for the digital player to be ready. Recording drops show directions to the existing controls.
 
 The alphaTab host handles digital score following for Wait. After a target seek reaches the native player and its cursor layout completes, the host compares the rendered measure with the notation pane's visible area. With Auto-scroll enabled, it delegates a clipped measure to the active layout's scroll handler. A new seek supersedes queued work. Wait grading and the companion PDF follow their own target updates.
 
@@ -60,11 +68,11 @@ The Scores dropdowns use native popovers. `js/toolbar-ui.js` positions each open
 
 Auto-sync can apply ready timing while Media Sync remains open. The editor retains its grading pause until the user chooses Finish editing.
 
-## Optional fingering score for MIDI
+## Optional fingering for MIDI and MusicXML
 
-The attached-PDF option uses the existing PDF.js document and six-line staff detector. When a text item contains multiple fret numbers, `js/pdf-tab-fingering.js` separates them only if the bands of ink beside the string confirm each token’s location and digit count. An unreadable run interrupts matching. The controls cache the printed columns for the open document and rematch when the MIDI practice part or tuning changes.
+MIDI and MusicXML (including MXL) support PDF fingering. The Guitar Pro companion remains MIDI-only. The attached-PDF option uses the existing PDF.js document and six-line staff detector. When a text item contains multiple fret numbers, `js/pdf-tab-fingering.js` separates them only if the bands of ink beside the string confirm each token’s location and digit count. An unreadable run interrupts matching. The controls cache the printed columns for the open document and rematch when the practice part or tuning changes.
 
-The reader compares ordered phrases of 8–32 attacks with at least three distinct pitch combinations. A uniquely matched phrase at a system’s edge can locate the contiguous attacks on an adjacent repetitive system on the same page. All pitches and candidate fingerings must agree. When the print doubles a single MIDI note, each written position carries that note’s feedback ID in the fretboard projection. If the MIDI has multiple notes of the same pitch, their counts must match the printed positions for individual assignment. Practice sessions use the original MIDI events. The library stores the PDF fingerprint and tuning alongside the attachment. Reopening derives the positions again.
+The reader compares ordered phrases of 8–32 attacks with at least three distinct pitch combinations. A uniquely matched phrase at a system’s edge can locate the contiguous attacks on an adjacent repetitive system on the same page. All pitches and candidate fingerings must agree. When the print doubles a single MIDI note, each written position carries that note’s feedback ID in the fretboard projection. If the MIDI has multiple notes of the same pitch, their counts must match the printed positions for individual assignment. Practice sessions use the original digital score events. The library stores the PDF fingerprint and tuning alongside the attachment. Reopening derives the positions again.
 
 The host reads the secondary Guitar Pro score with a separate MIDI generator and playback lookup. Fingering controls match full, repeat-expanded practice events by ordered chords, then match sufficiently distinctive runs across displaced barlines. The cached projection uses primary note IDs and the guitar part’s tuning and capo for fretboard display. Loops and browsing reuse the same full-score match. The MIDI player, grading and keyboard use the primary events. Library rows retain the companion filename, part and available file handle. Backup carries the filename and part for reconnection.
 

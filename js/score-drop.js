@@ -31,6 +31,7 @@ export function initScoreDrop(openFile, canOpen) {
     }
     const file = files[0];
     if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+      if (inPane(event.target) && canOpen()) {showHint('');return void openFile(file);}
       return showHint('For a standalone PDF, use Scores → Open File. For a companion PDF, open a score and choose Scores → PDF → Attach PDF.');
     }
     if (!SCORE_EXTENSIONS.test(file.name)) {

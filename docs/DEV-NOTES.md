@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Printed guitar cursor and TAB matching, 2026-12-12
+
+Adapted [Piano Trainer’s Audiveris handoff](https://github.com/ztbishop/piano-trainer-studio/blob/79aad91be247e1da42851655e5c187aefc619d7d/docs/AUDIVERIS_GUITAR_HANDOFF.md) at 79aad91. Relevant Piano history includes b65139d and 8d79ceb for importing and local recognition, f475ae8 and e8e307b for mixed systems and the cursor, 7228058 and 7996f5f for independent controls and reopening, a8978ab, 377a0fc and 81750c for review navigation, pitches and suggestions. Adapted 59ec47a to preserve Guitar's recording room. Left c86cd29 practice conversion out. Guitar's digital TAB extraction and unisons (2e184aa, f32296c, 7e31753) now also project onto MusicXML. It reads embedded fret numbers and checks matching pitches separately from Audiveris. No change to the Audiveris executable.
+
+Automated evidence on Windows with Chrome and Audiveris 5.11, using a private matching Arirang Fantasy set. Run `node tests/run-pdf-positions-browser.cjs score.xml score.pdf page-one.mxl` with the trusted XML, eight-page PDF and layout export of page one. The first 23 measures placed 153 of 181 attacks with 28 gaps. A separate GPX run against the same page placed 151 within four PDF points of their printed notehead centers and two farther away. Review is essential. Whole-score digital TAB matched 1,693 of 1,694 XML attacks and 1,695 of 1,695 MIDI attacks. These counts measure different features.
+
+Also checked a two-track MXL with identical part names, real local analysis, manual import, offline edits, cancel, movement recovery, synthetic Wait/Realtime input, independent marker settings, PDF + recording, drop handling, saved library and backup restore. The Node run passed 1,047 tests with nine skips. Physical MIDI and Mac launcher checks are pending. No private songs or generated exports are included.
+
 ## Written unisons on the PDF fretboard, 2026-12-09
 
 The owner requested every printed string when the TAB doubles a single MIDI pitch. The current target and previews now show each written position. They share the original note ID for feedback. Conflicting printed shapes still leave the attack blank. Wait and Realtime continue to grade the original MIDI events.

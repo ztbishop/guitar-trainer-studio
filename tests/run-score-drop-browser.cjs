@@ -44,8 +44,12 @@ const {createAppServer} = require('../local-web-server.cjs');
       assert.equal(await page.locator('#score-empty-state').isVisible(), false);
     }
     await openEmpty();
+    await drop([pdf]);
+    await page.locator('#pdf-open-choice').waitFor();
+    assert.equal(await page.locator('#pdf-open-choice [value=attach]').isVisible(),false);
+    await page.locator('#pdf-open-choice [value=cancel]').click();
     for (const [files, expected] of [
-      [[pdf], 'standalone PDF'], [[audio], 'recording'], [[unknown], 'Guitar Pro'],
+      [[audio], 'recording'], [[unknown], 'Guitar Pro'],
       [[midi, gp], 'one score file']
     ]) {
       await drop(files);

@@ -894,6 +894,26 @@ function getTrackById(trackId) {
   return AppState.tracks.find((track, index) => getTrackId(track, index) === String(trackId)) || null;
 }
 
+// Read-only notation metadata for companion PDF matching, requested only for the
+// selected part. Never feed printed pitch or display time back to the trainer.
+export function pdfWrittenPart(trackId) {
+  const track=getTrackById(trackId);
+  if (!track) return null;
+  const bars=AppState.score.masterBars.map(()=>[]);
+  const beats=new Map();
+  for (const staff of track.staves) for (const bar of staff.bars) {
+    for (const voice of bar.voices) for (const beat of voice.beats) {
+      const info={offset:beat.displayStart, duration:beat.displayDuration, grace:!!beat.graceType,
+        notes:beat.notes.filter(n=>!n.isDead && !n.isTieDestination && Number.isFinite(n.realValue)).map(n=>({
+          midi:n.realValue, string:n.string>0 && n.string<=staff.tuning.length ? staff.tuning.length+1-n.string : null, fret:n.fret
+        }))};
+      beats.set(String(beat.id),info);
+      bars[bar.index].push(info);
+    }
+  }
+  return {name:track.name,beats,bars};
+}
+
 function normalizeLabel(value) {
   return String(value ?? '').trim();
 }

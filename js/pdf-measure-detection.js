@@ -194,3 +194,16 @@ export async function detectPdfScore(pdf,isCurrent,onProgress,areas=null) {
   }
   return isCurrent()?{pages,empty}:null;
 }
+
+// Adapted for Guitar Trainer from Piano Trainer Studio 79aad91 (AGPL-3.0), 2026-12-12.
+export function notationAboveTab(pixels,width,height) {
+  const staves=detectStaves(pixels,width,height), systems=[];
+  for (let i=0;i<staves.length;i+=2) {
+    const upper=staves[i], lower=staves[i+1];
+    if (upper.lines!==5 || lower?.lines!==6 ||
+        Math.abs(upper.left-lower.left)>width*.05 || Math.abs(upper.right-lower.right)>width*.05) return [];
+    systems.push({bottom:Math.min(1,(lower.bottom+2*lower.gap)/height), y:Math.max(0,(upper.top-3*upper.gap)/height),
+      end:Math.min(1,(upper.bottom+5*upper.gap)/height,(lower.top-lower.gap)/height)});
+  }
+  return systems;
+}

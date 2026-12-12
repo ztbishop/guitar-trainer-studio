@@ -1,5 +1,6 @@
 // Original score bytes and folder metadata only; no renderer/trainer dependency.
 export const LIBRARY_FORMAT='guitar-trainer-library';
+import {validPdfMarkers} from './pdf-markers.js';
 import {tapPassages,validEstimates} from './pdf-recording-timing.js';
 import {validateProfile,validateSource,sourceMatches} from './media-sync.js';
 export const SCORE_EXTENSIONS=/\.(gp|gp3|gp4|gp5|gpx|xml|musicxml|mxl|mid|midi)$/i;
@@ -41,7 +42,7 @@ export async function validateBackup(data) {
     folderIds.add(folder.id);return {id:folder.id,name:name(folder.name)};
   });
   const pdfs=new Map();
-  if(data.version===4){
+  if(data.version===4 || (data.version===5 && data.pdfs!==undefined)){
     if(!Array.isArray(data.pdfs))throw new Error('Missing PDF attachments.');
     for(const item of data.pdfs){
       const bytes=decodeBytes(item.data);
@@ -58,7 +59,7 @@ export async function validateBackup(data) {
     const saved={id:score.id,title:name(score.title),fileName:String(score.fileName),folderId:score.folderId || null,bytes,hash:await fingerprint(bytes)};
     if(score.fingering){
       const {fileName,part}=score.fingering;
-      if(!/\.midi?$/i.test(score.fileName))throw new Error('Invalid fingering score reference.');
+      if(!/\.midi?$/i.test(score.fileName) && !(score.fingering.kind==='pdf' && /\.(xml|musicxml|mxl)$/i.test(score.fileName)))throw new Error('Invalid fingering score reference.');
       if(score.fingering.kind==='pdf'){
         const {hash,tuning}=score.fingering;
         if(!score.pdf || hash!==score.pdf.hash || !['standard','drop-d'].includes(tuning))throw new Error('Invalid fingering PDF reference.');
@@ -75,6 +76,10 @@ export async function validateBackup(data) {
       if(!pdfs.has(hash) || !name(fileName) || !boxes || typeof boxes!=='object' || Array.isArray(boxes))throw new Error('Invalid score PDF attachment.');
       validateBoxes(boxes);
       saved.pdf={hash,fileName,boxes};
+      if (score.pdf.markers!==undefined) {
+        if (!validPdfMarkers(score.pdf.markers)) throw Error('Invalid PDF practice markers.');
+        saved.pdf.markers=score.pdf.markers;
+      }
       if(score.pdf.mapping!==undefined){
         const mapping=score.pdf.mapping;
         if(!Array.isArray(mapping) || !mapping.length || !mapping.every(n=>n===null || Number.isSafeInteger(n) && n>0))throw new Error('Invalid PDF repeat mapping.');
@@ -192,6 +197,7 @@ export class LibraryStore {
             stores.pdfs.put({id:hash,blob:file});
             score.pdf={hash,fileName:file.name,boxes};
             if(mapping)score.pdf.mapping=mapping;
+            if(attachments.pdf.markers)score.pdf.markers=attachments.pdf.markers;
             if(score.fingering?.kind==='pdf' && score.fingering.hash!==hash){
               delete score.fingering;delete score.fingeringHandle;
             }
@@ -276,12 +282,13 @@ export class LibraryStore {
       };
     });
   }
-  updatePdfBoxes(scoreHash,pdfHash,boxes,mapping){
+  updatePdfBoxes(scoreHash,pdfHash,boxes,mapping,markers){
     return this.transaction(['scores'],'readwrite',({scores})=>{
       scores.index('scoreHash').get(scoreHash).onsuccess=event=>{
         const score=event.target.result;
         if(score?.pdf?.hash===pdfHash){
           score.pdf.boxes=boxes;
+          if(markers)score.pdf.markers=markers;else delete score.pdf.markers;
           if(mapping)score.pdf.mapping=mapping;else delete score.pdf.mapping;
           scores.put(score);
         }

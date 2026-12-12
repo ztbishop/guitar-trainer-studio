@@ -10,6 +10,7 @@ import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
 import {saveDisplayPreferences} from './display-preferences.js';
+import {initPdfPositions} from './pdf-positions.js';
 import {createPdfBeatGuide} from './pdf-beat-guide.js';
 
 function playbackVisitAt(measures, tick) {
@@ -44,7 +45,7 @@ export function expectedPdfNotes(event, states, waiting) {
 }
 
 const assets = new URL('../assets/vendor/pdfjs/', import.meta.url);
-export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibraryBoxes=null, liveBeatColor=()=>null,onDocumentChange=null) {
+export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibraryBoxes=null, liveBeatColor=()=>null,onDocumentChange=null, positionTools=null) {
   const byId = id => document.getElementById('pdf-' + id);
   mountPdfEditor(byId('view'), !recording);
   const view = byId('view'), sheet = byId('sheet'), scroll = byId('scroll'), overlay = byId('boxes');
@@ -85,6 +86,24 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     } else {page=number;pageSelect.value=String(number);}
   },message,!recording);
   const beatGuide = recording ? null : createPdfBeatGuide(state, reader, liveBeatColor);
+  const positions = recording ? null : initPdfPositions(state,reader,{
+    ...positionTools, message, populate,
+    current:()=>({pdf,boxes,editing,page,generation,file:attachedFile,mapping:visitMapping,
+      number:editing ? Number(measure.value) || 1 : current ?? 1}),
+    pause(){closeMenu();positionTools.pause();},
+    clearBoxes(){boxes={};},
+    commit(finish=false){
+      saveBoxes();
+      if (finish && editing) setEditing(false);
+      else if (!editing) populate();
+      else paintBoxes();
+      current=undefined;
+      sync();
+    }
+  });
+  function populate() {
+    reader.populate(boxes,boxElement,n=>printedMeasure(state.score,n),positions?.anchors());
+  }
   function extendNumbers(last) {
     while(measure.length<last) {
       const number=String(measure.length+1);
@@ -105,10 +124,11 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     attachStatus.hidden = !text;
   }
   function saveBoxes() {
-    if(forget)forget.disabled=!visitMapping && !Object.keys(boxes).length;
+    positions?.refresh();
+    const markers=positions?.data();
     if(attachedHash && saveLibraryBoxes){
       const version=generation;
-      saveLibraryBoxes(state.currentScoreFile.hash,attachedHash,structuredClone(boxes),visitMapping?.slice()).catch(()=>{
+      saveLibraryBoxes(state.currentScoreFile.hash,attachedHash,structuredClone(boxes),visitMapping?.slice(),markers).catch(()=>{
         if(version===generation)message('Could not update the PDF markings in your library. Try Save to Library again.');
       });
     }
@@ -116,7 +136,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       extendNumbers(Math.max(0,...Object.keys(boxes).map(Number))+1);
       recording.boxesChanged(boxes);
     }
-    try { if (!key) throw Error(); localStorage.setItem(key, JSON.stringify(visitMapping?{boxes,mapping:visitMapping}:boxes)); }
+    try { if (!key) throw Error(); localStorage.setItem(key, JSON.stringify(visitMapping || markers ? {boxes,mapping:visitMapping,markers}:boxes)); }
     catch { message('Boxes are available for this session. This browser could not save them.'); }
   }
   function boxElement(box, active, interactive=false) {
@@ -215,6 +235,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     scroll.focus({preventScroll:true});
   };
   function reviewControls() {
+    positions?.block(!!proposals || selectingArea || !!selectedAreas || find.disabled);
     byId('review').hidden=!proposals;
     find.hidden=findPage.hidden=!!proposals || selectingArea || !!selectedAreas;
     findArea.hidden=!!proposals || !!selectedAreas;
@@ -320,6 +341,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   async function scan(wholeScore,area=null){
     const version=++scanVersion;
     const active=()=>version===scanVersion;
+    positions?.block(true);
     find.disabled=findPage.disabled=findArea.disabled=true;message('Finding measure boxes…');
     selectAreas.disabled=!selectedAreas;
     scanAreas.disabled=undoArea.disabled=true;
@@ -361,7 +383,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     } catch(error) {if(active())message('Could not detect boxes. You can scan an individual page or draw its boxes. '+error.message);}
     finally {if(active()){
       find.disabled=findPage.disabled=findArea.disabled=selectAreas.disabled=false;
-      if(selectedAreas)reviewControls();
+      reviewControls();
     }}
   }
   find.onclick=()=>scan(true);
@@ -489,7 +511,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       reader.placeEditor(page,sheet);
     } else {
       overlay.replaceChildren();
-      reader.populate(boxes,boxElement,n=>printedMeasure(state.score,n));
+      populate();
     }
     sheet.classList.toggle('mapping', editing);
     message(editing ? 'Find boxes in the score, drag a blue divider between measures, or choose a measure and redraw its box.' : '');
@@ -507,6 +529,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       }
       renderPage();return;
     }
+    positions.sync();
     const canAttach = Boolean(state.currentScoreFile && state.playbackTimeline?.measures.length);
     if (attach.disabled === canAttach) attach.disabled = !canAttach;
     display(pdf && !state.media.editing ? mode : null);
@@ -532,7 +555,9 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     }
     const playing = !outside && !state.media.editing && !state.countInActive &&
       (waiting ? trainer?.active && ['waiting','seeking','settling'].includes(trainer.phase) : state.isPlaying && !trainer?.sessionCompleted);
-    beatGuide.sync(trainer, visit, tick, visitMapping, loopMeasures, playing, shown && !editing && state.ui.autoScroll);
+    const follow=shown && !editing && state.ui.autoScroll;
+    const beat=beatGuide.sync(trainer, visit, tick, visitMapping, loopMeasures, playing, follow);
+    positions.cursor(visit,number,shown && !editing && !state.countInActive ? beat : null,follow);
     if (!shown) {current = undefined;return;}
     if(noteVisit && (tick<noteVisit.startTick || tick>=noteVisit.endTick || state.isPlaying || changedRange))clearVisitSelection();
     if (current !== number || changedRange) {
@@ -549,11 +574,12 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     reader.clear();
     documentTask?.destroy(); documentTask = null;
     pdf = null; key = null; boxes = {}; mode = 'pdf'; current = null;loopRange=null;loopMeasures=null;
+    positions?.reset();
     onDocumentChange?.(null);
     file.value = '';
     setEditing(false); updateAttachStatus(''); sync(null);
   }
-  async function open(selected,savedBoxes=null,savedMapping=null) {
+  async function open(selected,savedBoxes=null,savedMapping=null,savedMarkers=null) {
     const score = state.currentScoreFile, version = ++generation;
     if(pdf){endReview();paintBoxes();}
     let task;
@@ -574,7 +600,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       let mapping={};
       try {mapping=JSON.parse(localStorage.getItem(storageKey)) || {};} catch { /* Session-only. */ }
       if(savedBoxes)mapping=savedBoxes;
-      else if(!recording && mapping.boxes){savedMapping=mapping.mapping;mapping=mapping.boxes;}
+      else if(!recording && mapping.boxes){savedMapping=mapping.mapping;savedMarkers=mapping.markers;mapping=mapping.boxes;}
       const missedPages=[];
       if(recording?.autoFind() && !Object.keys(mapping).length) {
         const {detectPdfPage}=await import('./pdf-measure-detection.js');
@@ -618,9 +644,9 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
         if(Array.isArray(savedMapping) && savedMapping.length===visits.length &&
           savedMapping.every(n=>n===null || Number.isSafeInteger(n) && n>=1 && n<=limit))visitMapping=savedMapping;
       }
-      if(forget)forget.disabled=!visitMapping && !Object.keys(boxes).length;
+      positions?.reset(savedMarkers);
       mode = 'pdf'; updateAttachStatus(''); closeMenu();
-      setEditing(!Object.keys(boxes).length); sync();
+      setEditing(!Object.keys(boxes).length && !positions?.hasAny()); sync();
       onDocumentChange?.({document:loaded,hash,fileName:selected.name});
       if(recording && Object.keys(boxes).length)message(Object.keys(boxes).length+' measure boxes across '+loaded.numPages+' pages. Choose Mark measures to review them.');
       if(missedPages.length)message('Check pages '+missedPages.join(', ')+'. No boxes found there. Use Mark measures to check numbering and draw any missing boxes.');
@@ -736,10 +762,11 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     forget.onclick=()=>{
       if(!pdf || forget.disabled)return;
       const count=Object.keys(boxes).length;
-      if(!window.confirm('Forget all '+count+' measure boxes and custom repeat mappings for this pair?\n\n'+state.currentScoreFile.fileName+'\n'+attachedFile.name))return;
+      if(!window.confirm('Forget all '+count+' measure boxes, all tracks’ note positions and custom repeat mappings for this pair?\n\n'+state.currentScoreFile.fileName+'\n'+attachedFile.name))return;
       closeMenu();
       boxes={};visitMapping=null;loopRange=undefined;repeatControls.reset();
-      reader.populate(boxes,boxElement,n=>printedMeasure(state.score,n));
+      positions.reset();
+      populate();
       if (mode === 'notation') mode = 'pdf';
       setEditing(true);
       measure.selectedIndex=0;
@@ -765,5 +792,5 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping),scrollSpace?.value);
   }
   return {sync,reset,open,revealAtTick,clearBeatResults:()=>beatGuide?.clear(),get revision(){return generation;},
-    attachment:()=>attachedHash?{file:attachedFile,hash:attachedHash,boxes:structuredClone(boxes),mapping:visitMapping?.slice()}:null};
+    attachment:()=>attachedHash?{file:attachedFile,hash:attachedHash,boxes:structuredClone(boxes),mapping:visitMapping?.slice(),markers:positions?.data()}:null};
 }

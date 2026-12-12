@@ -10,13 +10,16 @@ export function initFingeringControls(state, repaint) {
   const button=el('tools-button'), attach=el('attach'), input=el('file'), part=el('part');
   const label=el('part-label'), status=el('status'), remove=el('remove');
   let source=null, handle=null, parsed=null, match=null, track=null, edited=false, revision=0;
-  let lastTimeline, lastPart, lastFile;
+  let lastTimeline, lastPart, lastFile, xml=false;
   const usePdf=el('use-pdf'), tuning=el('tuning');
   let attachedPdf=null, systems=null, reading=false;
 
   function update(pdfMatch=null) {
     lastTimeline=state.playbackTimeline; lastPart=state.practiceTrackId; lastFile=state.currentScoreFile;
-    button.hidden=!/\.midi?$/i.test(lastFile?.fileName || '');
+    const midi=/\.midi?$/i.test(lastFile?.fileName || '');
+    xml=/\.(xml|musicxml|mxl)$/i.test(lastFile?.fileName || '');
+    button.hidden=!midi && !xml;
+    attach.hidden=!midi;
     const pdfSelected=source?.kind==='pdf';
     attach.textContent=parsed?'Replace Guitar Pro file…':source && !pdfSelected?'Reconnect Guitar Pro file…':'Attach Guitar Pro file…';
     usePdf.disabled=!attachedPdf || reading;
@@ -32,10 +35,11 @@ export function initFingeringControls(state, repaint) {
     } else if (track && lastTimeline && lastPart!=null) {
       match=matchFingeringScore(getPracticeEvents(lastTimeline,lastPart),getPracticeEvents(parsed.timeline,track.index),track);
     }
-    status.textContent=match ? (pdfSelected?attachedPdf.fileName:source.fileName)+' · Written positions for '+match.matched+' of '+match.total+' MIDI attacks.'
+    status.textContent=match ? (pdfSelected?attachedPdf.fileName:source.fileName)+' · Written positions for '+match.matched+' of '+match.total+(midi?' MIDI attacks.':' score attacks.')
       : pdfSelected ? 'Attach the saved TAB PDF to restore its positions.'
       : source ? source.fileName+' · Select the file to restore its fretboard positions.'
       : attachedPdf ? 'Choose the tuning printed in the TAB, then select Use attached TAB PDF.'
+      : xml ? 'Attach a digital TAB PDF through Scores → PDF. Select the matching guitar track in Practice.'
       : 'Choose a Guitar Pro part or attach a digital TAB PDF through Scores → PDF.';
   }
   function sync() {
@@ -57,12 +61,14 @@ export function initFingeringControls(state, repaint) {
       if (!current()) return;
       systems=found;
       if (!systems?.some(system=>system.some(Boolean))) {
-        status.textContent='No readable fret numbers found on six-line TAB. '+(parsed?'Your Guitar Pro part is still active.':'For a scan, use a Guitar Pro part.');
+        status.textContent='No readable fret numbers found on six-line TAB. '+(parsed?'Your Guitar Pro part is still active.':'Image-only TAB is unsupported. The original score stays active.');
         return;
       }
       const nextMatch=matchPdfTab(getPracticeEvents(state.playbackTimeline,state.practiceTrackId),systems,pdfTabTunings[tuning.value]);
-      if (parsed && !nextMatch.matched) {
-        status.textContent='No matching MIDI attacks. Check the TAB tuning and MIDI part. Your Guitar Pro part is still active.';
+      if ((parsed || xml) && !nextMatch.matched) {
+        if (source?.kind==='pdf') tuning.value=source.tuning;
+        status.textContent=parsed?'No matching MIDI attacks. Check the TAB tuning and MIDI part. Your Guitar Pro part is still active.':
+          'No matching attacks. Check the practice track, sounding octave and TAB tuning. The previous fingering is unchanged.';
         return;
       }
       source={kind:'pdf',hash:attachedPdf.hash,tuning:tuning.value};
@@ -150,7 +156,7 @@ export function initFingeringControls(state, repaint) {
       } catch { if (token===revision) update(); }
     },
     projection(event,context) {
-      return match ? {track,currentEvent:projectFingeringEvent(event,match.byNote),
+      return match && (match.matched || !xml) ? {track,currentEvent:projectFingeringEvent(event,match.byNote),
         contextEvents:context.map(e=>projectFingeringEvent(e,match.byNote))} : null;
     }
   };

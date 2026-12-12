@@ -64,7 +64,7 @@ Keep using it. Open this folder, start Live Server for `index.html`, and use `lo
 2. Open **Settings** and select the correct MIDI input. Match **Poly** or **Hex** to your device output:
    - **Poly / single channel:** notes share a MIDI channel; the app knows pitch but cannot reliably identify the played string.
    - **Hex / six channels:** each string sends on a different channel. Set the lowest-string base channel and channel order to match your device.
-3. Drop one Guitar Pro, MusicXML or MIDI file into the empty notation area, or open **Scores** and choose **Open File** or the **First notes** demo.
+3. Drop one PDF, Guitar Pro, MusicXML or MIDI file into the empty notation area, or open **Scores** and choose **Open File** or the **First notes** demo.
 4. Open **Practice**, select the guitar track you want to practice, and choose **Wait** to learn at your own pace or **Realtime** to practice timing.
 5. Press **Play**. By default, you hear a one-bar count-in with synth playback or a synced recording. Uncheck **Practice → Count-in → On Play or Resume** to start immediately. In Wait, play the expected note or chord to move forward. In Realtime, follow the score at the set tempo.
 6. Use **Pause** for a break; ordinary Pause/Resume preserves your results. You can also pause during count-in or while playback is starting. **Reset** returns to the start and brings the cursor into view when auto-scroll is enabled, without needing Play. **Clear practice results** starts fresh at the current position.
@@ -109,7 +109,7 @@ For **Wait mode or pitch grading**, use a digital score that tells the trainer w
 
 Open the GP5 or MusicXML directly with **Scores → Open File**. A separate MIDI file is optional. Compare playback with the print, especially where a bass note sustains under faster notes or a repeat changes the playing order. To read the original page during practice, choose **Scores → PDF → Attach PDF…**.
 
-For **ungraded play-along with a recording**, open the PDF directly and sync its measures to your audio or video. [Practice with a printed PDF](#practice-with-a-printed-pdf)
+For **ungraded play-along with a recording**, open the PDF, choose **PDF + recording** and sync its measures to your audio or video. [Practice with a printed PDF](#practice-with-a-printed-pdf)
 
 ### Use Guitar Pro fingering with MIDI
 
@@ -117,21 +117,21 @@ Open the MIDI, then choose **Scores → Fingering score → Attach Guitar Pro fi
 
 Choose **Save to Library** to remember the companion file reference and part with this MIDI. If the browser needs the file again, use **Reconnect Guitar Pro file…**. To undo the pairing, choose **Remove fingering score** and save again.
 
-### Use an attached TAB PDF for MIDI fretboard positions (prototype)
+### Use an attached TAB PDF for MIDI or MusicXML fretboard positions (prototype)
 
-1. Open the MIDI and select the guitar part in **Practice**. Choose **Scores → PDF → Attach PDF…** and open the matching digital TAB. You can skip marking measure boxes for this feature.
-2. Open **Scores → Fingering score**, select the printed **TAB PDF tuning** (Standard or Drop D), and click **Use attached TAB PDF**. Check the count of matched MIDI attacks.
-3. Practice in **Fretboard** view. Each matched chord shows the printed strings and frets. MIDI supplies the timing and grades. **Save to Library** remembers the choice and tuning with the attached PDF.
+1. Open the MIDI or MusicXML (including MXL) and select the guitar part in **Practice**. Choose **Scores → PDF → Attach PDF…** and open the matching digital TAB. You can skip marking measure boxes for this feature.
+2. Open **Scores → Fingering score**, select the printed **TAB PDF tuning** (Standard or Drop D), and click **Use attached TAB PDF**. Check the count of matched notes and chords. If very few match, check the part, tuning and sounding octave.
+3. Practice in **Fretboard** view. Each matched chord shows the printed strings and frets. The digital score supplies the timing and grades. **Save to Library** remembers the choice and tuning with the attached PDF.
 
-The prototype reads embedded fret numbers on six-line guitar TAB. It checks complete chords in sequence and leaves uncertain attacks blank. Image-only scans, capo arrangements and other tunings are outside this prototype. You can select **Attach Guitar Pro file…** for those scores or when you want greater coverage.
+The prototype reads embedded fret numbers on six-line guitar TAB. It checks complete chords in sequence and leaves uncertain attacks blank. Image-only scans, capo arrangements and other tunings are outside this prototype. With MIDI you can also select **Attach Guitar Pro file…** for those scores or when you want greater coverage.
 
 If the TAB shows the same pitch on two strings and the MIDI has one note at that pitch, the fretboard shows both written positions. Playing the pitch once gives credit for that MIDI note and lights both targets. Wait still requires the other pitches in the chord.
 
 ### Practice with a printed PDF
 
-**Scores → Open File** also accepts `.pdf` for realtime play-along with just a local recording.
+Open a PDF with **Scores → Open File** or drop it on the empty score. Choose **PDF + recording** for ungraded play-along, **Open matching digital score…** to pick a Guitar Pro, MusicXML or MIDI file and attach the PDF, or **Attach to current score** when a score is ready. Opening a PDF never starts recognition automatically.
 
-1. Open the PDF. The trainer finds the printed measure boxes across its pages. Use **Mark measures** to check the result. To mark just an excerpt in a new PDF, open **Scores → PDF → PDF + recording…**, clear **Find measure boxes on open** before choosing the file, then use **Find in selected area**. You can also draw individual boxes by hand.
+1. Choose **PDF + recording**. The trainer finds the printed measure boxes across its pages. Use **Mark measures** to check the result. To mark just an excerpt in a new PDF, open **Scores → PDF → PDF + recording…**, clear **Find measure boxes on open** before choosing the file, then use **Find in selected area**. You can also draw individual boxes by hand.
 2. Choose **Open audio or video…** and play the recording. Click **Tap measure start** on a downbeat. The measure selector advances after each tap. To skip from measure 1 to measure 5, choose 5 and tap when you hear it. The trainer estimates measures 2–4 between those taps.
 3. Add a tap at a previously estimated measure wherever a hold or tempo change causes drift. To correct a saved tap, choose it under **Adjust taps and mark breaks**, then enter seconds or use the playhead. Before an explanation, select the last played measure and **Mark end of selected measure**. Tap the next downbeat after the break.
 4. Click a timed box to seek. Select the first and last measures and choose **Loop section**. The loop needs a later downbeat or a marked end. For a repeated passage, seek near the desired take first. **Tempo** adjusts playback from 25% to 200%.
@@ -148,7 +148,7 @@ Choose **Save to Library** to reopen the PDF and timing from Scores. When your b
 
 You can also reopen the same two files to restore the taps and any reviewed passage timing. The browser saves box positions and timing. PDF practice and the optional audio comparison run in the hosted app using your local files. For Wait mode and pitch grading, use the playable-score workflow below.
 
-Use a PDF with a MIDI when the print is your reference for reading the music. If it contains digital guitar TAB, you can also select it under **Fingering score** for fretboard positions. Guitar Pro and MusicXML scores can have a companion PDF for reading the publisher’s layout.
+Use a PDF with any playable score for the original page layout. With MIDI or MusicXML, a digital TAB PDF can also supply fretboard positions under **Fingering score**.
 
 1. Open the playable score, then choose **Scores → PDF → Attach PDF…**. For a lesson with a downloadable PDF, select the saved PDF from your device.
 2. Choose **Find boxes in score** to preview the whole PDF. Scroll or jump to any page. If a box needs work, choose **Correct this page**, make your edits, then choose **Review whole score**. Later pages renumber automatically unless you set their **First measure** explicitly. **Use score boxes** saves all pages in one click. **Cancel** discards the draft. Existing markings are kept unless you edit them. **Find on this page** can replace the markings on one page.
@@ -172,9 +172,24 @@ During playback, a blue strip above the box marks the current beat or chord. Wit
 
 Choose **Scores → Save to Library** with the companion PDF attached. If you already saved the MIDI or other playable score before attaching the PDF, choose **Save to Library** again. This updates the existing library entry with the PDF and its current measure boxes. Do the same whenever you replace the PDF with a different edition.
 
-Once the PDF is saved with the score, **measure box edits and repeat mappings save automatically**. They travel with a library backup. For a session opened directly from files, reattaching the same pair recalls its local markings and repeat mapping.
+Once the PDF is saved with the score, **measure boxes, saved note positions and repeat mappings save automatically**. They travel with a library backup. For a session opened directly from files, reattaching the same pair recalls its local markings and repeat mapping.
 
-To start over, choose **Scores → PDF → Forget markings…** and confirm the two filenames. This clears the measure boxes for that score and PDF, including their saved library mapping. The PDF stays attached and opens on page 1 ready to draw or scan again.
+To start over, choose **Scores → PDF → Forget markings…** and confirm the two filenames. This clears measure boxes, saved positions for every track and repeat mappings for that score and PDF. The PDF stays attached and opens on page 1 ready to draw or scan again.
+
+### Optional desktop PDF analysis
+
+For a vertical cursor on the printed notes, open a **matching digital score and PDF** and choose the guitar track in **Practice**. Check measure numbering and repeats first. Under **Scores → PDF → Mark measures**, choose either option below.
+
+- **Analyze this PDF with Audiveris** runs on your computer. Install [Audiveris](https://github.com/Audiveris/audiveris) separately and restart Guitar Trainer with its included launcher. The launcher processes the whole PDF (up to 100 MB), even if you marked an excerpt. You can follow progress, cancel or choose a movement if prompted. If automatic setup fails, set the GTS_AUDIVERIS environment variable to the executable path before starting the launcher.
+- **Import Audiveris highlights…** also works on the website and Live Server. Open the same PDF in Audiveris, transcribe and export the book as compressed MusicXML (.mxl) with page layout. Import that export (up to 32 MB) here. An ordinary score export may lack the printed coordinates.
+
+In **Review PDF highlights**, compare the selected chord with the print. Click its position to move the vertical line. Use **Next missing** for gaps. **Auto-advance on click** moves on after placing a missing position. **Show suggestions automatically** previews possible locations. Both start off. Check the alignment even where a line is already present. **Save highlights** accepts the draft. Cancel discards it. Return with **Scores → PDF → Edit saved note positions…** without running recognition again.
+
+**Practice markers** lets you show or clear **Measure box and beat line** and **Audiveris note positions** independently. Boxes are shared, while positions belong to the selected practice track. The cursor skips gaps and incompatible repeat visits. On combined systems the cursor follows standard notation above the TAB. To see fret numbers on the fretboard, use **Use attached TAB PDF** separately.
+
+Recognition here only positions the cursor. It cannot create a playable score from a PDF. Your digital file still determines the expected notes, timing and repeats.
+
+### Managing saved scores
 
 - **Open File** opens a score for this session. It does not save it automatically.
 - To replace an open score, choose **Open File**. For a standalone PDF, choose **Open File** and select the PDF. To attach one to your digital score, use **Scores → PDF → Attach PDF**.
@@ -186,7 +201,7 @@ To start over, choose **Scores → PDF → Forget markings…** and confirm the 
 - Click a saved score to open it. Its three-dot menu offers Rename, Move, **Download original file**, and Delete. Download keeps the original filename and format (such as `.gp5` or MusicXML); it does not convert the score or include sync profiles.
 - A folder’s three-dot menu offers **Export folder**: a JSON backup of that folder, its saved scores and their related saved sync profiles. Restore it with **Import Library (Merge)**. Recordings and app preferences are not included. Use folders and search to organize your collection.
 - **Manage** lets you select multiple scores or folders. Deleting a folder also deletes its saved scores after confirmation. Original files on your computer are unaffected.
-- **Backup Library** downloads saved scores, folders, companion PDFs with their measure boxes, recording references and saved sync profiles. Each distinct PDF appears once. Local recording bytes and file permissions stay on your device. After importing on another device, reconnect the original recording. **Import Library (Merge)** keeps existing attachments and adds missing ones to matching scores. Identical sync profiles are skipped and different sync versions are retained.
+- **Backup Library** downloads saved scores, folders, companion PDFs with measure boxes and saved note positions, recording references and saved sync profiles. Each distinct PDF appears once. Local recording bytes and file permissions stay on your device. After importing on another device, reconnect the original recording. **Import Library (Merge)** keeps existing attachments and adds missing ones to matching scores. Identical sync profiles are skipped and different sync versions are retained.
 
 For a separate transfer of sync settings, open **Media & Sync → Profile name & saved profiles → Transfer sync profiles only**. Export profiles includes all saved profiles, without scores or recordings. You do not need a separate profile export when using Backup Library.
 

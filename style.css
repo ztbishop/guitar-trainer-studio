@@ -1414,3 +1414,83 @@ body.has-score .pdf-practice-hint { display:none; }
 #pdf-recording-room iframe { width:100%; flex:1; min-height:0; border:0; }
 #pdf-boxes .pdf-barline { position: absolute; pointer-events: auto; touch-action: none; cursor: ew-resize; transform: translate(-50%,-50%); width: 18px; height: 24px; min-width: 0; min-height: 0; padding: 0; border: 1px solid white; border-radius: 5px; background: #2563a8; color: white; box-shadow: none; line-height: 1; }
 #pdf-boxes .pdf-barline::after { content: '↔'; }
+
+/* PDF review adapted from Piano Trainer Studio 79aad91 (AGPL-3.0). */
+#pdf-highlight-review { width: min(46rem, 92vw); max-height: 90vh; box-sizing: border-box; padding: 1.1rem; overflow: auto; border: 1px solid #87929c; border-radius: .6rem; }
+#pdf-highlight-review::backdrop { background: rgb(20 29 42 / 45%); }
+#pdf-highlight-review h2 { margin-top: 0; }
+#pdf-highlight-review label { display: inline-flex; align-items: center; gap: .3rem; margin: .2rem .4rem .2rem 0; }
+#pdf-highlight-review .pdf-review-selection {
+    display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem;
+    grid-template-areas: "measure reference" "attack reference" "gaps reference";
+    align-items: center; gap: .3rem .8rem;
+}
+.pdf-review-measures, .pdf-review-attack, .pdf-review-gaps { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; }
+.pdf-review-measures { grid-area: measure; }
+.pdf-review-attack { grid-area: attack; min-width: 0; }
+.pdf-review-gaps { grid-area: gaps; }
+#pdf-highlight-review .pdf-review-selection label { min-width: 0; max-width: 100%; }
+#pdf-highlight-review .pdf-review-selection select { min-width: 0; }
+.pdf-review-reference {
+    grid-area: reference; align-self: center; margin: 0; padding: .4rem .5rem;
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: .4rem;
+    text-align: center;
+}
+.pdf-review-reference figcaption { font-size: .83em; font-weight: 600; margin-bottom: .25rem; }
+@media (max-width: 580px) {
+    #pdf-highlight-review .pdf-review-selection {
+        grid-template-columns: minmax(0, 1fr) 8.5rem;
+        grid-template-areas: "measure measure" "attack reference" "gaps gaps";
+    }
+    #pdf-highlight-review .pdf-review-attack label { flex-wrap: wrap; }
+}
+#pdf-highlight-review button:not([data-field="picture"]), #pdf-highlight-review select { border: 1px solid #abb4bd; border-radius: .35rem; padding: .4rem .6rem; }
+#pdf-highlight-review [data-field="save"] { color: white; background: #185d97; }
+#pdf-highlight-review [data-field="picture"] { display: block; position: relative; width: min(100%, calc(38dvh * var(--crop-ratio, 2))); margin: .8rem auto; padding: 0; border: 0; cursor: crosshair; }
+#pdf-highlight-review canvas { width: 100%; display: block; }
+#pdf-highlight-review i { position: absolute; top: 0; bottom: 0; border-left: 2px solid #1762a7; opacity: .55; pointer-events: none; }
+#pdf-highlight-review i.selected { border-color: #b03d0e; border-width: 3px; opacity: 1; }
+#pdf-highlight-review i.suggestion { border-left: 3px dashed #8b309e; opacity: 1; }
+#pdf-analysis { max-width: min(32rem, 90vw); box-sizing: border-box; }
+#pdf-analysis [role="status"] { white-space: pre-line; overflow-wrap: anywhere; }
+
+#pdf-marker-controls:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.3rem; padding:.4rem; margin:0; min-width:0; border:1px solid var(--menu-input-border); border-radius:.45rem; }
+#pdf-marker-controls label { display:flex; align-items:center; gap:.35rem; }
+#pdf-pages.hide-measure-boxes button.pdf-box { border-color:transparent; background:transparent; }
+#pdf-pages.hide-measure-boxes .pdf-beat-mark, .pdf-note-frame .pdf-beat-mark { display:none; }
+#pdf-pages.hide-measure-boxes button.pdf-box:hover:not(:focus-visible) { outline:none; }
+.pdf-note-frame { position:absolute; pointer-events:none; }
+.pdf-note-cursor {
+  position:absolute; z-index:3; pointer-events:none; width:clamp(6px, .75vw, 12px); transform:translateX(-50%);
+  background:linear-gradient(90deg, transparent, #339fe8 23% 77%, transparent);
+  opacity:.4; border-radius:2px;
+}
+#pdf-analysis, #pdf-highlight-review, #pdf-open-choice {
+  color:var(--text); background:var(--panel-strong); border:1px solid var(--border); border-radius:.65rem;
+  max-height:90dvh; padding:1rem; overflow:auto;
+}
+#pdf-analysis::backdrop, #pdf-open-choice::backdrop { background:rgb(20 29 42 / 45%); }
+#pdf-analysis h2, #pdf-highlight-review h2, #pdf-open-choice h2 { font-size:1.2rem; margin:0; }
+#pdf-highlight-review p, #pdf-analysis p, #pdf-open-choice p { margin:.55rem 0; line-height:1.4; }
+#pdf-highlight-review [data-field="reference-staff"] svg { display:block; width:100%; height:auto; }
+#pdf-highlight-review [data-field="reference-staff"] { font-size:.82rem; line-height:1.45; overflow-wrap:anywhere; }
+#pdf-highlight-review [data-field="track"] { font-weight:600; overflow-wrap:anywhere; }
+#pdf-highlight-review [data-field="picture"] { background:white; border-radius:0; min-height:0; min-width:0; box-shadow:none; }
+#pdf-analysis progress { max-width:100%; }
+#pdf-analysis select { max-width:100%; }
+#pdf-analysis a { color:inherit; display:inline-block; margin:.5rem; text-decoration:underline; }
+#pdf-highlight-review [hidden], #pdf-analysis [hidden], #pdf-view [hidden] { display:none; }
+#pdf-toolbar { max-height:45%; overflow:auto; }
+
+#pdf-open-choice { width:min(30rem,92vw); box-sizing:border-box; }
+#pdf-open-name { overflow-wrap:anywhere; font-weight:600; }
+#pdf-open-choice form { display:grid; grid-template-columns:1fr auto; gap:.35rem; align-items:center; }
+#pdf-open-choice form > :is(p,button:not([value="cancel"])) { grid-column:1/-1; }
+#pdf-open-choice a { color:inherit; }
+#pdf-open-choice, #pdf-analysis, #pdf-highlight-review, #score-pdf-tools { background:var(--score-paper,#fff); }
+#pdf-highlight-review select { padding-right:2rem; max-width:100%; }
+#pdf-highlight-review h2:focus { outline:none; }
+#pdf-highlight-review button:not([data-field="picture"]), #pdf-highlight-review select, #pdf-marker-controls button { min-height:2rem; font-size:.9rem; }
+#pdf-highlight-review [data-field="picture"] { overflow:hidden; }
+#pdf-highlight-review [data-field="slider"] { min-width:0; max-width:35vw; }
+#pdf-open-choice [hidden] { display:none; }
