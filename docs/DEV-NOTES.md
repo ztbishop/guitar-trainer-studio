@@ -2,6 +2,10 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 ## PDF measure scanning, 2026-12-13
 
+**Show issue** compares whole-score box counts with the written MusicXML layout and refreshes after corrections. In disposable Chrome profiles at 1440 and 390 pixels, the old detector from `689a0f4` reproduced 91 boxes and the new guide located the first extra divider inside measure 20 on page 2, row 1. Joining the pair moved the marker to the next excess divider. With the current detector, joining 31 and 32 on page 3 marked the missing barline before 32. Splitting restored all 72 boxes and cleared the hint. Checked correction after resizing, cancellation and the Audiveris setup menu. No transcription was requested.
+
+Run `node --test tests/pdf-scan-hints.test.js` for the first mismatch, printed labels, neighboring strokes and layout fallbacks. `tests/run-pdf-companion-browser.cjs` covers the missing divider, jump and repair on generated MusicXML and PDF files.
+
 The original six-page *Clair de Lune* scan produced 91 boxes. With the original detector, Chrome showed the new warning at desktop and phone widths identifying page 5 and the last written measure (72). This is where numbering overflowed. The false boundaries were on pages 2–4. The editor now also identifies duplicate assignments, keeps an occupied excerpt disabled after scanning and leaves corrections available while saving is blocked.
 
 The revised detector rejects aligned stems, keeps a trailing key change with the preceding double bar and recognizes opening repeat dots on a five-line staff or a pair. The repeat check was adapted from Piano Trainer Studio under the same license. In Chrome the updated scan matched the MXL on all 29 rows, with **17, 13, 10, 10, 11, 11** measures per page. The 43 internal dividers were within 2.5 pixels of the written width predictions on a 1440-pixel raster. Accepted at phone width, reopened the files and sought measures 18, 36, 42, 72 and 1. The music stays local.

@@ -66,6 +66,31 @@ function twoBarMidi() {
       await page.locator('#pdf-file').setInputFiles(attachment);
       await page.waitForFunction(() => !document.querySelector('#pdf-view').hidden && document.querySelector('.pdf-reading-page canvas'));
     };
+    // This score expects a second measure on page two. The generated PDF has
+    // only one box there, so the first missing barline is halfway across.
+    const note='<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note>';
+    const xml='<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list>'+
+      '<part id="P1"><measure number="1" width="200"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>'+note+'</measure>'+
+      '<measure number="2" width="100"><print new-page="yes"/>'+note+'</measure>'+
+      '<measure number="3" width="100">'+note+'</measure></part></score-partwise>';
+    await page.locator('#score-file-input').setInputFiles({name:'layout.musicxml',mimeType:'application/xml',buffer:Buffer.from(xml)});
+    await page.waitForFunction(()=>practiceState.playerReady && !document.querySelector('#pdf-attach').disabled);
+    await page.locator('#pdf-file').setInputFiles(pdf);
+    await page.locator('#pdf-find').click();
+    await page.locator('#pdf-use-score').waitFor();
+    assert.match(await page.locator('#pdf-status').innerText(),/Page 2, row 1 .*missing divider before measure 3/);
+    assert.ok(await page.locator('#pdf-use-score').isEnabled());
+    await page.locator('#pdf-show-issue').click();
+    assert.equal(await page.locator('#pdf-page').inputValue(),'2');
+    await page.locator('#pdf-correct-page').click();
+    const marker=page.locator('.pdf-scan-issue');
+    assert.equal(await marker.getAttribute('data-kind'),'missing');
+    await page.locator('#pdf-action').selectOption('split');
+    const spot=await marker.boundingBox();
+    await page.mouse.click(spot.x+spot.width/2,spot.y+spot.height/2);
+    assert.equal(await marker.count(),0);
+    assert.ok(await page.locator('#pdf-show-issue').isHidden());
+    await page.locator('#pdf-cancel').click();
     await loadPair(midi.name,excerptPdf);
     const areaButton=page.locator('#pdf-find-area'),useArea=page.getByRole('button',{name:'Use area boxes'});
     const draft=page.locator('#pdf-boxes .pdf-box');

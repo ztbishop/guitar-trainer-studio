@@ -1,5 +1,7 @@
 import {fingerprint} from './library-store.js';
 import {printedMeasure} from './printed-measure.js';
+import {extractMusicXmlFromMxl} from './pdf-mxl.js';
+import {parseScanLayout, findScanHint, markScanIssue, revealScanIssue} from './pdf-scan-hints.js';
 import {midiToNoteName} from './note-utils.js';
 import {outsideRecordingScore} from './media-score-range.js';
 import {practiceTimingPlan} from './media-practice.js';
@@ -13,6 +15,18 @@ import {saveDisplayPreferences} from './display-preferences.js';
 import {initPdfPositions} from './pdf-positions.js';
 import {createPdfBeatGuide} from './pdf-beat-guide.js';
 import {guitarBeatRows} from './pdf-beat-mapping.js';
+
+// Only the original score can describe its printed layout. An absent or
+// unreadable layout must never prevent an ordinary PDF scan.
+async function scoreScanLayout(file,writtenCount) {
+  if(!file?.bytes?.byteLength || file.bytes.byteLength>32*1024*1024 ||
+      !/\.(xml|musicxml|mxl)$/i.test(file.fileName)) return null;
+  try {
+    const xml=/\.mxl$/i.test(file.fileName) ? await extractMusicXmlFromMxl(file.bytes)
+      : new TextDecoder().decode(file.bytes);
+    return parseScanLayout(xml,writtenCount);
+  } catch { return null; }
+}
 
 function playbackVisitAt(measures, tick) {
   let low = 0, high = measures?.length ?? 0;
@@ -79,7 +93,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   let selectedAreas=null;
   const selectAreas=byId('select-areas'),scanAreas=byId('scan-areas'),undoArea=byId('undo-area');
   let scoreReview=null;
-  const pagesRoot=byId('pages');
+  const pagesRoot=byId('pages'), showIssue=byId('show-issue');
   const reader=readingPages(scroll,pagesRoot,jumpToMeasure,number=>{
     if(number===page || view.hidden)return;
     if(editing){
@@ -193,7 +207,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
           else {boxes[left.number]=a;boxes[number]=b;saveBoxes();}
           // Refresh the limits of the handles on either side of this pair.
           const refocus=document.activeElement===handle;
-          paintBoxes();
+          if(scoreReview?.layout)describeReview();
+          else paintBoxes();
           if(refocus)overlay.querySelector('[data-boundary="'+i+'"]')?.focus({preventScroll:true});
         });
         if(handle){handle.dataset.boundary=i;overlay.append(handle);}
@@ -271,6 +286,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   function endReview() {
     scanVersion++; proposals=null;scoreReview=null;selectingArea=false;scanArea=null;selectedAreas=null;
     find.disabled=findPage.disabled=findArea.disabled=false;replace.checked=false;
+    showIssue.hidden=true;
+    markScanIssue(pagesRoot,null);
     pagesRoot.querySelectorAll('.pdf-review-boxes, .pdf-selected-area').forEach(el=>el.remove());
     reviewControls();
   }
@@ -294,12 +311,20 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       const {error}=planScoreBoxes(boxes,scoreReview,measure.length,label);
       useScore.disabled=!!error;
       byId('use').disabled=false;
+      const {layout,pages,firsts}=scoreReview;
+      // Compare the geometry the player sees, including protected hand edits.
+      const hint=layout && findScanHint(layout,pages.map((group,i)=>
+        group.map((box,j)=>suggestedBox(box,firsts[i]+j))),label);
+      scoreReview.hint=hint;
+      showIssue.hidden=!hint;
       const summary=all.length+' boxes '+(scoreReview.batch?'in the selected areas. ':'across '+pdf.numPages+' pages. ')+scoreReview.notice;
+      const warning=[hint?.message,error].filter(Boolean).join(' ');
       drawScoreReview();
+      markScanIssue(pagesRoot,hint);
       if(!scoreReview.correcting){
-        message(summary+(error || 'Scroll to review. Choose Correct this page to edit, or '+useScore.textContent+' to save.'));
+        message(summary+(warning || 'Scroll to review. Choose Correct this page to edit, or '+useScore.textContent+' to save.'));
       } else {
-        message(summary+proposals.length+' boxes on this page. '+(error?error+' ':'')+instructions[action.value]);
+        message(hint ? warning : summary+proposals.length+' boxes on this page. '+(error?error+' ':'')+instructions[action.value]);
       }
     } else {
       // An additive page scan skips saved marks. Replacements and excerpts must protect them.
@@ -345,8 +370,11 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       if(!active())return;
       if(wholeScore){
         const batch=!!selectedAreas;
-        const result=await detectPdfScore(pdf,active,(n,total)=>
-          message((batch?'Finding measures in area ':'Finding boxes on page ')+n+' of '+total+'…'),selectedAreas);
+        const [result,layout]=await Promise.all([
+          detectPdfScore(pdf,active,(n,total)=>
+            message((batch?'Finding measures in area ':'Finding boxes on page ')+n+' of '+total+'…'),selectedAreas),
+          batch || recording ? null : scoreScanLayout(state.currentScoreFile,measure.length)
+        ]);
         if(!result || !active())return;
         const {pages,empty}=result;
         const notice=empty.length?(batch?'No boxes found in selected areas ':'No boxes found on pages ')+empty.join(', ')+'. ':'';
@@ -359,7 +387,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
         goPage(remaining[0][0].page);
         selectedAreas=null;
         pagesRoot.querySelectorAll('.pdf-selected-area').forEach(el=>el.remove());
-        scoreReview={pages,notice,batch,start,starts:[],correcting:false,edited:new WeakSet()};proposals=pages[page-1];
+        scoreReview={pages,layout,notice,batch,start,starts:[],correcting:false,edited:new WeakSet()};proposals=pages[page-1];
         byId('replace-label').hidden=true;replace.checked=false;action.value='draw';describeReview();
         return;
       }
@@ -413,8 +441,14 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     sheet.parentElement.append(outline);
     reviewControls();message(batchPrompt);
   }
+  showIssue.onclick=()=>{
+    if(!scoreReview?.hint)return;
+    goPage(scoreReview.hint.page,false);
+    revealScanIssue(pagesRoot,scroll);
+  };
   byId('correct-page').onclick=()=>{
     scoreReview.correcting=true;reader.placeEditor(page,sheet);action.value='draw';describeReview();
+    if(scoreReview.hint?.page===page)revealScanIssue(pagesRoot,scroll);
     action.focus({preventScroll:true});
   };
   byId('cancel').onclick=()=>{endReview();message('Unaccepted suggestions discarded.');paintBoxes();};

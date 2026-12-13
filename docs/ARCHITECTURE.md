@@ -166,6 +166,8 @@ Opening a MIDI invokes `js/midi-score-import.js` on demand. The standalone webms
 
 Both PDF workflows load `pdf-measure-detection.js` on demand. Discovery rasterizes one page at a time at a bounded resolution independent of display zoom. The detector compares strokes on notation and TAB. On two five-line staves, it prefers barlines spanning the gap and checks separated strokes for note stems. Two distinct connecting bars can identify a pair without its left brace. Detection uses no digital measure count.
 
+`pdf-scan-hints.js` compares the whole-score draft with page breaks, system breaks and widths from one complete part in the original MusicXML. The companion reads MXL through the existing bounded extractor. The first row with a count mismatch gets an advisory marker at the likely divider when the other boundaries align. The temporary marker ignores pointer events. Page scans, excerpts and PDF + recording bypass this comparison.
+
 `pdf-box-review.js` validates the whole draft for both preview and save. It checks each page against saved boxes, earlier proposals and the written score length. The message uses the printed label, while the mapping keeps one-based written positions. PDF + recording extends the available numbers as needed. Page corrections renumber later unpinned pages. Single-page replacement checks assignments on other pages.
 
 The shared barline control pins the pair's outside edges and clamps each inside width in page coordinates. Clicking a saved box uses the trainer's paused seek on an eligible playback visit. The note selector uses actual practice attacks. Loop shading uses the union of written measures visited by the enabled range.
