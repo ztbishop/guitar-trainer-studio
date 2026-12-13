@@ -78,6 +78,10 @@ Auto-sync can apply ready timing while Media Sync remains open. The editor retai
 
 ## Practice controls and score replacement
 
+`js/practice-overview.js` projects the current mode and grade into the status button beside Settings. The existing tempo controller supplies speed and effective BPM. Loop shows its own range, with a compact indicator in status when the toolbar collapses. The results panel shows live totals and only builds measure and note details for paused or completed attempts. A previous review keeps its original totals and passage context across seeks. `js/toolbar-ui.js` handles the separate results panel and opens the existing Practice history from its History button.
+
+The workspace fills the available width. Its 4px row gap separates the score from the instrument. `js/workspace-panels.js` reads the CSS gap when fitting panels around the minimum score height. Instrument padding, resize handles and the split pane divider are independent of this gap.
+
 `js/score-loops.js` stores the enabled flag, playback indices and traversal length under the existing original file hash. Loading a score arms a single restore when the native player is ready. An enabled range uses the normal range and recording projection path. A disabled selection restores only the fields. Accepted edits update browser storage. Count-in, speed training and grades stay outside the saved loop. The standalone PDF player keys its selection by both file identities and rechecks the timed passage before enabling a saved take. Neither path starts playback.
 
 Retry uses the current loop entrance or the first musical position, clears the attempt and held input, then shares Play and its count-in. `js/practice-history.js` reads published totals at completion and records the previous Wait pass when a loop rolls over. Realtime publishes before any Speed Trainer increase and requests a UI refresh after late errors settle. The list retains up to 50 completed attempts with graded input. It excludes MIDI messages, score contents, listening and incomplete takes. These summaries and loops are local to the browser origin and separate from library data.

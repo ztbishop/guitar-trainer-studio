@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Practice status and results, 2026-12-12
+
+Practice opens setup. Tempo opens the speed and BPM controls. The new button beside Settings shows mode and accuracy above speed and BPM, including during pauses and loops. The Loop button carries its measure range. When Loop moves into More, a small arrow beside the mode indicates an active loop. The results panel offers a breakdown, Retry and access to the same saved history as Practice. A paused Wait seek can briefly publish empty totals. The previous review now retains both the numbers and the passage they describe.
+
+Removing the outer workspace padding and using a 4px gap gave the demo a 1430 × 472 score pane at a 1430 × 724 viewport. The fretboard stayed 188px high. Existing pane borders, split dividers and instrument padding remain in place.
+
+Node passed 1,070 tests with nine skipped. Isolated Chrome checks covered toolbar fit with a mapped PDF and active loop from 320 to 1280px, keyboard access, the welcome layout, instrument switching, live and previous results, listening, Retry, history, Speed Trainer and synced recordings. A history run timed out entering Wait. A separate run passed. Physical tablet and Fishman Connect checks are pending.
+
 ## Saved loops, practice history and responsive practice controls, 2026-12-12
 
 The owner requested the Piano practice improvements and matching pane corners. Guitar now restores one range and the Loop switch per original score. The saved position counts passes through repeats. Renamed copies keep the same selection. Unrelated scores start with their own settings. Changing synth or recording sources does not reapply a saved selection. Standalone PDF and recording pairs keep their own bounds and enable only an exact match for the timed passage. Restoring either type leaves playback paused. Loop Count-in and Speed Trainer still reset on load.

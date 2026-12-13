@@ -62,16 +62,18 @@ export function showPracticeOverview(state,trainer,live,tempoSummary) {
   const wait=state.mode==='wait';
   const range=loop.enabled?' '+(loop.startIndex+1)+'–'+(loop.endIndex+1):'';
   const listening=state.listenOnly && !state.media.editing;
-  const mode=wait?'Wait':listening?'Listen':'Realtime';
-  label('practice-mode-label',' · '+mode);
+  const mode=state.media.editing?'Preview':wait?'Wait':listening?'Listen':'Realtime';
+  label('practice-mode-label',mode);
   const loopStatus=loop.enabled?(state.media.editing?'paused':range.trim()):'off';
   label('practice-context',state.score?
-    (state.media.editing?'Preview':mode)+(tempoSummary?' · Tempo '+tempoSummary:'')+' · Loop '+loopStatus:'');
+    mode+(tempoSummary?' · Tempo '+tempoSummary:'')+' · Loop '+loopStatus:'');
   const option=document.getElementById('listen-option'),toggle=document.getElementById('listen-only');
   const hideListen=wait || !state.score || state.media.editing;
   if(option.hidden!==hideListen)option.hidden=hideListen;
   if(toggle.checked!==state.listenOnly)toggle.checked=state.listenOnly;
-  document.getElementById('btn-practice').toggleAttribute('data-wait',wait);
+  const indicator=document.getElementById('status-loop');
+  const showLoop=loop.enabled && !state.media.editing;
+  if(indicator.hidden===showLoop)indicator.hidden=!showLoop;
   label('loop-label',range);
   label('more-loop-label',range);
   showMidiConnection(state);
@@ -83,8 +85,13 @@ export function showPracticeOverview(state,trainer,live,tempoSummary) {
   const started=graded && trainer.sessionStarted && trainer.results;
   const percent=listening?'Off':started && trainer.results.accuracy!=null ? trainer.results.accuracy+'%' : '—';
   label('toolbar-score-value',percent);
-  const button=document.getElementById('toolbar-score-value');
-  const title='Practice results · '+percent+(started?(wait
+  // The host seeds this field with a placeholder tooltip when a score loads.
+  // Let the entire button use the current grading description instead.
+  const scoreValue=document.getElementById('toolbar-score-value');
+  if(scoreValue.hasAttribute('title'))scoreValue.removeAttribute('title');
+  const button=document.getElementById('practice-status');
+  if(button.hidden!==!state.score)button.hidden=!state.score;
+  const title=['Practice results',mode,percent,tempoSummary,loop.enabled && 'Loop '+loopStatus].filter(Boolean).join(' · ')+(started?(wait
     ? ' · Correct / (correct + wrong attacks + unconfirmed notes)'
     : ' · Correct / (correct + missed + wrong attacks)'):'');
   if(button.title!==title){button.title=title;button.setAttribute('aria-label',title);}
@@ -95,24 +102,34 @@ export function showPracticeOverview(state,trainer,live,tempoSummary) {
   const hide=live || (!started && !previous);
   if(results.hidden!==hide)results.hidden=hide;
   const retry=document.getElementById('practice-retry');
-  if(retry.hidden!==(hide || previous))retry.hidden=hide || previous;
+  if(retry.hidden!==previous)retry.hidden=previous;
   const diagnostics=document.getElementById('trainer-error-history');
   if(diagnostics.hidden!==(hide || previous))diagnostics.hidden=hide || previous;
   if((!started || previous) && diagnostics.childElementCount)diagnostics.replaceChildren();
-  if(hide){paintedReview=null;return;}
-
   label('practice-result-title',previous?'Previous results':'Practice results');
   const hint=document.getElementById('practice-previous-hint');
   if(hint.hidden!==!previous)hint.hidden=!previous;
-  if(previous){paintedReview=null;return;}
-
-  label('practice-result-score',percent);
+  label('result-hint',previous?'':state.media.editing?'Grading is paused during sync preview.':
+    listening?'Listen only is on. Turn it off in Practice to grade notes.':
+    live?'Pause to review measures or retry.':!hasGrade?'Accuracy appears after the first graded note.':'');
+  // Live totals may briefly change during a paused Wait seek. Keep the
+  // previous readout with its original passage and tempo in that case.
+  const totals=previous?reviewContext.totals:{
+    percent,correct:started?trainer.results.correct:0,wrong:started?trainer.results.wrong:0,
+    missed:started?trainer.results.missed:0,
+    context:['Track '+(Number(state.practiceTrackId)+1),mode,tempoSummary,showLoop && 'Loop'+range].filter(Boolean).join(' · '),
+  };
+  label('practice-result-score',totals.percent);
+  label('practice-result-context',totals.context);
+  label('result-missed-label',wait?'Unconfirmed':'Missed');
+  for(const key of ['correct','wrong','missed'])label('result-'+key,String(totals[key]));
+  if(hide || previous){paintedReview=null;return;}
   label('practice-result-summary',trainer.summary);
   // Both trainers publish fresh history and note states when results change.
   if(paintedReview && paintedReview.events===expectedEvents && paintedReview.history===trainer.history &&
     paintedReview.notes===trainer.noteStates && paintedReview.passes===trainer.passHistory)return;
   paintedReview={events:expectedEvents,history:trainer.history,notes:trainer.noteStates,passes:trainer.passHistory};
-  if(hasGrade)reviewContext={score:state.score,track:state.practiceTrackId,mode:state.mode};
+  if(hasGrade)reviewContext={score:state.score,track:state.practiceTrackId,mode:state.mode,totals};
   const measures=reviewMeasures(expectedEvents,trainer);
   label('practice-result-measures',measures.length?'Measures to review · '+measures.join(', '):'');
   const history=document.getElementById('practice-result-history');

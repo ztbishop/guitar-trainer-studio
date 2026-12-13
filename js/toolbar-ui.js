@@ -5,7 +5,7 @@
 const PANEL_BY_BUTTON = {
   'btn-scores': 'scores-panel',
   'btn-practice': 'practice-popup',
-  'toolbar-score-value': 'practice-popup',
+  'practice-status': 'results-popup',
   'btn-tempo': 'tempo-popup',
   'btn-looper': 'looper-popup',
   'btn-more': 'more-popup',
@@ -17,7 +17,6 @@ const PANEL_BY_BUTTON = {
 const TOOLBAR_BREAKPOINTS = {
   compact: 1060,
   collapseToMore: 1060,
-  condensed: 960,
   stacked: 620,
 };
 
@@ -34,7 +33,6 @@ function applyToolbarResponsiveState(toolbar) {
   const instrumentWidth = document.getElementById('btn-instrument-toggle')?.offsetWidth || 0;
   toolbar.classList.toggle('is-compact', width <= TOOLBAR_BREAKPOINTS.compact);
   toolbar.classList.toggle('is-collapse-to-more', width - instrumentWidth <= TOOLBAR_BREAKPOINTS.collapseToMore);
-  toolbar.classList.toggle('is-condensed', width <= TOOLBAR_BREAKPOINTS.condensed);
   toolbar.classList.toggle('is-stacked', width <= TOOLBAR_BREAKPOINTS.stacked);
   document.documentElement?.style?.setProperty('--toolbar-height', `${toolbar.getBoundingClientRect().height}px`);
 }
@@ -59,7 +57,6 @@ export function initToolbar({ onIntent } = {}) {
 
   let activeButtonId = null;
   let activePanelId = null;
-  const results = document.getElementById('practice-results');
   function updateTriggers() {
     for (const button of buttons) {
       const panelId = PANEL_BY_BUTTON[button.id];
@@ -131,15 +128,13 @@ export function initToolbar({ onIntent } = {}) {
     const nextPanel = document.getElementById(panelId);
     if (!nextPanel) return;
 
-    const showResults = sourceButtonId === 'toolbar-score-value' && results && !results.hidden;
-    const isSamePanel = activePanelId === panelId && (!showResults || (activeButtonId === sourceButtonId && results.open));
+    const isSamePanel = activePanelId === panelId;
     closeAllPopups();
     if (isSamePanel) return;
 
     activeButtonId = sourceButtonId;
     activePanelId = panelId;
     setPopupState(nextPanel, true);
-    if (showResults) results.open = true;
     updateTriggers();
     if (backdrop) {
       backdrop.classList.remove('hidden');
@@ -151,9 +146,9 @@ export function initToolbar({ onIntent } = {}) {
         : nextPanel.querySelector('#midi-input-select:enabled') || nextPanel.querySelector('h2');
       if (target.tagName === 'H2') target.tabIndex = -1;
       target.focus({preventScroll: true});
-    } else if (showResults) {
-      results.scrollIntoView({block: 'nearest'});
-      if (keyboard) results.querySelector('summary')?.focus();
+    } else if (panelId === 'results-popup') {
+      nextPanel.scrollTop = 0;
+      if (keyboard) document.getElementById('practice-result-title').focus({preventScroll: true});
     } else if (keyboard) {
       // Native activation fires click after Space is released. Move focus only then.
       const controls = nextPanel.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled, summary, a[href]');
@@ -162,6 +157,18 @@ export function initToolbar({ onIntent } = {}) {
       (first || nextPanel).focus();
     }
   }
+
+  document.getElementById('results-close')?.addEventListener('click', () => {
+    closeAllPopups();
+    document.getElementById('practice-status').focus({preventScroll: true});
+  });
+  document.getElementById('results-history')?.addEventListener('click', () => {
+    openPanelById('practice-popup', 'btn-practice', false);
+    const history = document.getElementById('practice-history');
+    history.open = true;
+    document.getElementById('practice-popup').scrollTop = 0;
+    history.querySelector('summary').focus({preventScroll: true});
+  });
 
   buttons.forEach((button) => {
     button.addEventListener('click', (event) => {

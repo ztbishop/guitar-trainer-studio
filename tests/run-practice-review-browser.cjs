@@ -7,8 +7,9 @@ async function checkReview(page) {
   const click=id=>page.locator('#'+id).click();
   const escape=()=>page.keyboard.press('Escape');
   const text=id=>page.locator('#'+id).textContent();
-  const review=()=>page.evaluate(()=>['score','summary','measures','history'].map(key=>
-    document.getElementById('practice-result-'+key).textContent));
+  const review=()=>page.evaluate(()=>['practice-result-score','practice-result-summary','practice-result-measures',
+    'practice-result-history','practice-result-context','result-correct','result-wrong','result-missed'].map(id=>
+    document.getElementById(id).textContent));
   const play=()=>click('play-pause-button');
   const pausedRealtime=async()=>{
     await play();
@@ -60,13 +61,19 @@ async function checkReview(page) {
   await click('btn-practice');
   await page.locator('#practice-context').waitFor();
   assert.match(await text('practice-context'),/Realtime · Tempo 100% · \d+ BPM · Loop 1–2/);
-  await page.locator('#practice-results > summary').click();
-  assert(await page.isVisible('#practice-previous-hint'));
   assert(await page.locator('#practice-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await click('practice-status');
+  assert(await page.isVisible('#practice-previous-hint'));
+  assert(await page.isVisible('#status-loop'));
+  assert.match(await text('tempo-label'),/100% · \d+ BPM/);
+  assert(await page.locator('#results-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await click('btn-practice');
   await click('new-attempt-here');
   await cleared();
   await escape();
   await page.setViewportSize({width:1366,height:850});
+  await page.locator('#status-loop').waitFor({state:'hidden'});
+  assert.match(await text('btn-looper'),/Loop 1–2 ▾/);
   await click('btn-looper');
   await page.uncheck('#practice-loop-enabled');
   await escape();

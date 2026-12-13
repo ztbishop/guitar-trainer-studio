@@ -40,7 +40,8 @@ export function initWorkspacePanels() {
     const visible=panels.filter(el=>!el.hidden && !el.classList.contains('hidden') && !(editing && el.id==='fretboard-container')).map(el=>el.id);
     const limits=minimums();
     const wanted=automaticFretboard && limits['fretboard-container']?{...preferred,'fretboard-container':limits['fretboard-container']}:preferred;
-    const fitted=fitPanelSizes(wanted,visible,main.clientHeight-20-visible.length*10-220,limits);
+    const gap=parseFloat(getComputedStyle(main).rowGap) || 0;
+    const fitted=fitPanelSizes(wanted,visible,main.clientHeight-visible.length*gap-220,limits);
     for(const panel of panels) {
       if(fitted[panel.id]!==undefined)panel.style.height=fitted[panel.id]+'px';
       const handle=panel.querySelector('[data-resize-panel]'),rule=PANELS[panel.id];

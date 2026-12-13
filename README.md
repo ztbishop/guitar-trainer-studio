@@ -265,11 +265,11 @@ Scores with clear guitar tracks and written tab are especially useful for the vi
 
 ## Practice modes and feedback
 
-After pausing or finishing a take, open **Practice → Practice results** to see your breakdown and the measures to review. On wider screens, click the score percentage to jump there. Repeated measures show their visit number when needed.
+Use **Practice** to choose a track and mode. Once a score is loaded, the status button beside **Settings** shows your mode and accuracy above the playback speed and BPM. Select it for **Practice results**. You can check live totals as you play. Pause or finish a take to see measures to review and open **Breakdown** for details. Repeated measures show their visit number when needed.
 
 Choose **Retry from start** or **Retry loop** to play again with a fresh grade and your usual count-in. To continue the same attempt, use **Play** after pausing.
 
-**Practice → Practice history** shows the last 50 completed graded attempts and loop passes with MIDI input. Each entry includes the song, track, time, mode and result. Pausing, listening and playing back without input leave history unchanged. **Clear history** removes these summaries and leaves your scores and current results intact. History and saved loops stay in this browser at the address you use and are separate from library backups.
+**History** in the results panel or **Practice → Practice history** shows the last 50 completed graded attempts and loop passes with MIDI input. Each entry includes the song, track, time, mode and result. Pausing, listening and playing back without input leave history unchanged. **Clear history** removes these summaries and leaves your scores and current results intact. History and saved loops stay in this browser at the address you use and are separate from library backups.
 
 Choose a measure or adjust a loop to try again. **Previous results** keeps the last breakdown visible while you prepare. Your next attempt starts with a fresh grade. Playing again, clearing the attempt, switching scores or changing practice modes clears the previous breakdown. On smaller screens, **Practice** also shows your mode, tempo and loop.
 
@@ -348,7 +348,9 @@ With Loop off, you can prepare the beginning and ending measures without interru
 
 With Loop on, drag a slider to preview new measure numbers while the current loop keeps playing. Release it to apply the new range once. The arrow keys and step buttons still adjust the loop immediately.
 
-**Tempo** shows the playback percentage and effective beats per minute (BPM). At 80% speed, a 120 BPM passage plays at 96 BPM. In Realtime the number follows written tempo changes. In Wait it shows the independent metronome pulse. Changing playback speed pauses practice and resets results.
+Use **Tempo** to adjust playback speed or beats per minute (BPM). At 80% speed, a 120 BPM passage plays at 96 BPM. In Realtime the number follows written tempo changes. In Wait it shows the independent metronome pulse. Changing playback speed pauses practice and resets results.
+
+The status button keeps the BPM visible while paused and while looping. **Loop** shows the active measure range. On smaller screens, a ↻ beside the mode indicates an active loop. Open **More → Loop** to check or change the range.
 
 For Realtime with a synced recording, the recording and metronome volume controls set the count-in level. You can turn the synth volume all the way down and still hear the count.
 

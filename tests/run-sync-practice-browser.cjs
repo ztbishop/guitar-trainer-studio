@@ -179,7 +179,7 @@ function recording() {
       if(!returnToSynth) {
         // Retry must restart the graded section at the recording's mapped
         // entrance, including the user's count-in and a clean attempt.
-        await page.locator('#toolbar-score-value').click();
+        await page.locator('#practice-status').click();
         await page.locator('#practice-retry').click();
         await page.waitForFunction(()=>syncState.countInActive);
         assert(await page.evaluate(()=>Math.abs(document.querySelector('#media-audio').currentTime*1000-

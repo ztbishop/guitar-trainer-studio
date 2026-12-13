@@ -59,8 +59,8 @@ async function checkListening(page) {
   await page.waitForFunction(()=>s.trainer.results?.missed>0);
   await page.click('#play-pause-button');
   await page.waitForFunction(()=>!s.isPlaying);
-  await page.click('#toolbar-score-value');
-  await page.waitForSelector('#practice-results[open]');
+  await page.click('#practice-status');
+  await page.waitForSelector('#practice-results');
   assert.match(await page.textContent('#practice-result-measures'),/Measures to review/);
   await page.evaluate(async()=>{
     const host=await import('/js/alphatab-host.js');
@@ -91,6 +91,7 @@ async function checkListening(page) {
       original.results===s.trainer.results && s.trainer.results.missed>0 &&
       original.tick===s.tickPosition && original.timeline===s.playbackTimeline;
   }));
+  await page.click('#btn-practice');
   await page.check('#listen-only');
   await page.check('input[name=practice-mode][value=wait]');
   assert(await page.evaluate(()=>!s.listenOnly && s.mode==='wait'));

@@ -24,10 +24,10 @@ async function exercise(page) {
   await escape();
   const play=()=>click('play-pause-button');
   async function retry(loop=false) {
-    await click('toolbar-score-value');
+    await click('practice-status');
     assert.equal(await page.textContent('#practice-retry'),loop?'Retry loop':'Retry from start');
     await click('practice-retry');
-    assert(!await page.isVisible('#practice-popup'));
+    assert(!await page.isVisible('#results-popup'));
     assert(await page.evaluate(()=>document.activeElement.id==='play-pause-button'));
   }
   await play();

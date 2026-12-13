@@ -53,7 +53,7 @@
     </dialog>
     <header id="static-menu" class="app-toolbar">
       <div class="toolbar-side toolbar-left">
-        <button id="btn-scores" type="button">🎼 Scores</button>
+        <button id="btn-scores" type="button"><span class="toolbar-icon" aria-hidden="true">🎼 </span>Scores</button>
         <button id="pdf-view-button" type="button" popovertarget="pdf-view-menu" hidden>View ▾</button>
         <div id="pdf-view-menu" class="score-action-list" popover role="group" aria-label="Score view">
           <button type="button" data-view="notation">Notation</button>
@@ -71,23 +71,20 @@
         <div class="toolbar-separator" aria-hidden="true"></div>
 
         <div class="toolbar-group toolbar-popup-group">
-          <button id="btn-practice" type="button"><span class="toolbar-icon" aria-hidden="true">🎸 </span>Practice<span id="practice-mode-label"></span> ▾</button>
-          <button id="btn-tempo" type="button" data-toolbar-collapse="more">♪ Tempo ▾<span id="tempo-label"></span></button>
-          <button id="btn-looper" type="button" data-toolbar-collapse="more">🔁 Loop ▾<span id="loop-label"></span></button>
+          <button id="btn-practice" type="button"><span class="toolbar-icon" aria-hidden="true">🎸 </span>Practice ▾</button>
+          <button id="btn-tempo" type="button" data-toolbar-collapse="more">♪ Tempo ▾</button>
+          <button id="btn-looper" type="button" data-toolbar-collapse="more">🔁 Loop<span id="loop-label"></span> ▾</button>
           <button id="btn-more" type="button"><span class="toolbar-icon" aria-hidden="true">⋯ </span>More ▾<span id="media-unsaved" hidden>Unsaved sync</span></button>
-        </div>
-
-        <div class="toolbar-separator toolbar-separator--score" aria-hidden="true"></div>
-
-        <div class="toolbar-group toolbar-score-group" aria-label="Current score summary">
-          <span class="toolbar-score-label">Score:</span>
-          <button type="button" id="toolbar-score-value" class="toolbar-score-value" aria-label="Practice results" title="Open practice results">—</button>
         </div>
       </div>
 
       <div class="toolbar-side toolbar-right">
         <button id="btn-instrument-toggle" type="button" aria-controls="fretboard-container" aria-expanded="true"><span id="instrument-action">Hide</span> <span id="instrument-name">fretboard</span></button>
-        <button id="btn-options" type="button"><span>⚙ Settings</span><span id="toolbar-midi">Checking MIDI</span></button>
+        <button id="practice-status" type="button" aria-label="Practice results" hidden>
+          <span><span id="status-loop" aria-hidden="true" hidden>↻ </span><span id="practice-mode-label"></span> · <strong id="toolbar-score-value">—</strong></span>
+          <span class="status-tempo"><span id="tempo-label"></span> ▾</span>
+        </button>
+        <button id="btn-options" type="button"><span>⚙ <span class="settings-text">Settings</span></span><span id="toolbar-midi">Checking MIDI</span></button>
       </div>
     </header>
 
@@ -209,6 +206,32 @@
       </div>
     </section>
 
+    <section id="results-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true" aria-labelledby="practice-result-title">
+      <h2 id="practice-result-title" tabindex="-1">Practice results</h2>
+      <p id="practice-result-context"></p>
+      <dl class="result-totals">
+        <div><dt>Accuracy</dt><dd id="practice-result-score">—</dd></div>
+        <div><dt>Correct</dt><dd id="result-correct">0</dd></div>
+        <div><dt>Wrong</dt><dd id="result-wrong">0</dd></div>
+        <div><dt id="result-missed-label">Missed</dt><dd id="result-missed">0</dd></div>
+      </dl>
+      <p id="result-hint"></p>
+      <p id="practice-previous-hint" hidden>These results are from your previous attempt. Press Play to start fresh at the selected passage.</p>
+      <div id="practice-results" hidden>
+        <p id="practice-result-measures"></p>
+        <details id="result-breakdown">
+          <summary>Breakdown</summary>
+          <p id="practice-result-summary"></p>
+          <ul id="practice-result-history" tabindex="0"></ul>
+        </details>
+      </div>
+      <div class="result-actions">
+        <button type="button" id="practice-retry" disabled>Retry from start</button>
+        <button type="button" id="results-history" aria-controls="practice-history">History</button>
+        <button type="button" id="results-close">Close</button>
+      </div>
+    </section>
+
     <section id="practice-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true">
       <div class="panel-header compact-header">
         <div>
@@ -219,14 +242,6 @@
       </div>
 
       <div class="popup-panel-grid">
-        <details id="practice-results" hidden>
-          <summary><span id="practice-result-title">Practice results</span> <span id="practice-result-score"></span></summary>
-          <p id="practice-previous-hint" class="field-help" hidden>These results are from your previous attempt. Press Play to start fresh at the selected passage.</p>
-          <p id="practice-result-summary"></p>
-          <button type="button" id="practice-retry" hidden>Retry from start</button>
-          <p id="practice-result-measures"></p>
-          <ul id="practice-result-history"></ul>
-        </details>
         <details id="practice-history">
           <summary>Practice history</summary>
           <p class="field-help">The last 50 completed attempts and loop passes with MIDI input appear here. <span id="practice-history-storage">Saved only in this browser.</span></p>
@@ -537,7 +552,7 @@
         <li>For feedback, select your MIDI input in <strong>Settings</strong>. Match Poly or Hex and its channels to your device.</li>
         <li>Choose <strong>Wait</strong> to learn the notes at your own pace or <strong>Realtime</strong> to practice timing. Press <strong>Play</strong>.</li>
         <li>Use <strong>Tempo</strong> to adjust speed and see BPM. <strong>Loop</strong> remembers your range and whether it was on for each score.</li>
-        <li>Pause to review <strong>Practice results</strong>. Choose Play to continue or Retry to start again. <strong>Practice history</strong> keeps up to 50 completed attempts with MIDI input in this browser.</li>
+        <li>Open the status button beside Settings for <strong>Practice results</strong>. Pause to review measures or retry. <strong>History</strong> keeps up to 50 completed attempts with MIDI input in this browser.</li>
       </ol>
       <p><strong>Guitar recognition requires MIDI input, not standard guitar audio.</strong> The app does not listen to your microphone/audio interface or convert audio to MIDI. Use a MIDI guitar system such as Fishman TriplePlay, or separate conversion software such as MIDI Guitar 3, then select its MIDI input in Settings. Scores and playback work without MIDI; grading and Wait progression need it.</p>
       <h3>PDFs and score layout</h3>

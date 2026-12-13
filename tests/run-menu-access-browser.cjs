@@ -54,13 +54,8 @@ async function openMappedPage(page) {
       assert.equal(await scores.getAttribute('aria-expanded'),'false');
     }
     assert.equal(filePrompts,0,'opening a menu must not activate its first control');
-    const score = page.locator('button#toolbar-score-value');
-    await score.press('Space');
-    assert(await focused('#practice-popup *'),'the score shortcut still opens Practice before a session');
-    assert(!await page.locator('#practice-results').isVisible());
-    assert.equal(await score.getAttribute('aria-expanded'),'true');
-    await escape();
-    assert(await focused('#toolbar-score-value'));
+    const score = page.locator('#practice-status');
+    assert(await score.isHidden(),'no empty score readout on the welcome screen');
     await scores.press('Enter');
     await page.locator('button[popovertarget="score-pdf-tools"]').press('Enter');
     await escape();
@@ -103,6 +98,44 @@ async function openMappedPage(page) {
     assert(await focused('#btn-more'),'resizing still returns focus to a visible trigger');
     await page.setViewportSize({width:1280,height:844});
     await openMappedPage(page);
+    assert.equal(await page.innerText('#btn-practice'),'🎸 Practice ▾');
+    assert.equal(await page.innerText('#btn-tempo'),'♪ Tempo ▾');
+    assert.equal(await page.innerText('#btn-looper'),'🔁 Loop ▾');
+    await page.click('#btn-looper');
+    await page.check('#practice-loop-enabled');
+    await escape();
+    const tempo = await page.innerText('#tempo-label');
+    assert.match(tempo,/100% · \d+ BPM/);
+    for (const [width,height] of [[320,640],[390,844],[480,320],[621,375],[667,375],
+      [768,480],[844,390],[1024,768],[1100,768],[1280,844]]) {
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(()=>{
+        const toolbar = document.getElementById('static-menu').classList;
+        return toolbar.contains('is-collapse-to-more') === (innerWidth<=1060) && toolbar.contains('is-stacked') === (innerWidth<=620);
+      });
+      assert(await score.isVisible());
+      assert.equal(await page.innerText('#tempo-label'),tempo);
+      assert.equal(await page.isVisible('#status-loop'),width<=1060);
+      if(width>1060)assert.match(await page.innerText('#btn-looper'),/Loop \d+–\d+ ▾/);
+      const fits = await page.evaluate(()=>{
+        const buttons = [...document.querySelectorAll('#static-menu button')].filter(b=>b.offsetWidth)
+          .map(b=>b.getBoundingClientRect());
+        return buttons.every(a=>a.left>=0 && a.right<=innerWidth && buttons.every(b=>
+          a===b || a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top));
+      });
+      assert(fits,'toolbar fits with PDF View and a loop at '+width+'px');
+      if(width>620)assert(await page.locator('#static-menu').evaluate(el=>el.offsetHeight<80),'single row at '+width+'px');
+    }
+    await page.click('#btn-looper');
+    await page.uncheck('#practice-loop-enabled');
+    await escape();
+    await score.press('Space');
+    assert(await focused('#practice-result-title'));
+    assert(!await page.locator('#practice-results').isVisible());
+    assert(await page.locator('#practice-retry').isDisabled());
+    assert.equal(await score.getAttribute('aria-expanded'),'true');
+    await page.click('#results-close');
+    assert(await focused('#practice-status'));
     const active = page.locator('#pdf-pages button.pdf-box.current');
     const other = page.locator('#pdf-pages button.pdf-box:not(.current)');
     const fill = button=>button.evaluate(async el=>{
@@ -123,16 +156,27 @@ async function openMappedPage(page) {
     await page.locator('#play-pause-button').click();
     await page.waitForFunction(()=>document.getElementById('toolbar-score-value').textContent.includes('%'));
     await score.click();
-    assert(await page.locator('#practice-popup').isVisible());
+    assert(await page.locator('#results-popup').isVisible());
+    assert.match(await page.innerText('#result-hint'),/Pause/);
     assert(!await page.locator('#practice-results').isVisible(),'hide the review while playing');
     await escape();
     await page.locator('#play-pause-button').click();
     await page.locator('#practice-results:not([hidden])').waitFor({state:'attached'});
     await score.press('Enter');
-    assert(await focused('#practice-results > summary'));
-    assert(await page.locator('#practice-results[open]').isVisible());
+    assert(await focused('#practice-result-title'));
+    assert.equal(await page.innerText('#tempo-label'),tempo);
+    assert(await page.locator('#practice-results').isVisible());
+    assert.equal(await page.textContent('#practice-result-score'),await page.textContent('#toolbar-score-value'));
+    assert(Number(await page.textContent('#result-missed'))>0);
+    await page.click('#result-breakdown summary');
+    assert(await page.isVisible('#practice-result-summary'));
     await escape();
-    assert(await focused('#toolbar-score-value'));
+    assert(await focused('#practice-status'));
+    await score.click();
+    await page.click('#results-history');
+    assert(await focused('#practice-history summary'));
+    assert(await page.isVisible('#practice-history[open]'));
+    assert(!await page.isVisible('#results-popup'));
     assert.deepEqual(errors,[]);
     console.log('Toolbar keyboard access, focus, mobile menus, results and Dark PDF measures passed.');
   } finally {

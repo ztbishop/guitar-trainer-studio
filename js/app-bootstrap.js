@@ -823,7 +823,7 @@ function renderTrainerUi() {
   // Input, seeks and controls still paint immediately. Cancel an older queued
   // clock paint so it cannot repeat the same full-score visual projection.
   if(trainerPaintFrame!==null){cancelAnimationFrame(trainerPaintFrame);trainerPaintFrame=null;}
-  for(const id of ['practice-popup','tempo-popup','looper-popup']) {
+  for(const id of ['practice-popup','results-popup','tempo-popup','looper-popup']) {
     const panel=document.getElementById(id);if(panel)panel.inert=Boolean(AppState.media.returning);
   }
   mediaControls?.sync();

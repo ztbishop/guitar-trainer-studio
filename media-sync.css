@@ -124,7 +124,6 @@ body.media-editor-visible.fretboard-visible .app-main { grid-template-rows:minma
 .media-profile-list { display:grid; gap:6px; max-height:220px; overflow:auto; }
 .media-profile-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid #cbd5e1; }
 .media-profile-row span { min-width:0; overflow-wrap:anywhere; }
-body.media-preview .toolbar-score-value { color:#2563eb; }
 @media(max-width:700px) {
   .score-media-workspace.has-media[data-layout="left"],.score-media-workspace.has-media[data-layout="right"] { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(200px,var(--media-share)) 12px minmax(160px,1fr); grid-template-areas:"media" "divider" "score"; }
   .score-media-workspace.has-media[data-layout="above"] { grid-template-rows:minmax(200px,var(--media-share)) 12px minmax(160px,1fr); }

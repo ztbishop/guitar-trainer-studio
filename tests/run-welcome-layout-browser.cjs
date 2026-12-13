@@ -50,6 +50,12 @@ async function checkWelcome(page, width, height, rows) {
     });
     await page.goto(origin);
     await page.waitForSelector('#fretboard-content svg');
+    const layout = await page.evaluate(()=>{
+      const score = document.querySelector('.score-stage').getBoundingClientRect();
+      const instrument = document.getElementById('fretboard-container').getBoundingClientRect();
+      return [score.left, innerWidth - score.right, instrument.top - score.bottom, innerHeight - instrument.bottom];
+    });
+    assert.deepEqual(layout,[0,0,4,0],'edge-to-edge workspace with a 4px instrument gap');
     for (const [w,h,count] of [[1418,720,3], [1280,640,1], [390,844,3], [320,568,0], [844,390,0], [1418,720,3]]) {
       await checkWelcome(page, w, h, count);
     }
