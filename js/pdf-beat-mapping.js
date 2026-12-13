@@ -9,7 +9,7 @@ export function guitarBeatRows(timeline, track, mapping) {
   if (!timeline || track==null) return rows;
   const visits=timeline.measures.map(()=>new Map());
   for (const event of timeline.events) {
-    if (event.trackId!==String(track) || event.isRest) continue;
+    if (event.trackId!==String(track) || event.isRest || event.grace) continue;
     const index=event.playbackMeasureIndex, beats=visits[index];
     if (!beats) continue;
     const {startTick,endTick}=timeline.measures[index];

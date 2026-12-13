@@ -17,7 +17,10 @@ test('nonadjacent same-group grace sustain survives classic/core/worker without 
  for(const [name,at,s]of variants()){
   const before=shape(s),t=timeline(at,s),notes=t.events.flatMap(e=>e.notes),root=notes.find(n=>n.attack&&n.string===1),dest=notes.find(n=>!n.attack);
   assert.deepEqual(shape(s),before,name);assert.equal(root.startTick,1920);assert.equal(root.endTick,2400);assert.equal(root.durationTicks,480);assert.equal(dest.attackNoteId,root.id);assert.equal(dest.endTick,2400);
-  assert.deepEqual(getPracticeEvents(t,0).map(e=>[e.startTick,e.notes.map(n=>[n.midi,n.string])]),[[1920,[[64,1]]],[1980,[[62,2]]],[2040,[[64,2]]],[2400,[[62,2]]]]);
+  assert.deepEqual(t.events.filter(e=>e.grace).map(e=>e.startTick),[1920,1980]);
+  const events=getPracticeEvents(t,0);
+  assert.deepEqual(events.map(e=>[e.startTick,e.notes.map(n=>[n.midi,n.string])]),[[2040,[[64,2]]],[2400,[[62,2]]]]);
+  assert.deepEqual(events[0].gracePitches,[64,62]);
   assert(t.ambiguousHoldRanges.length,'Practice fix must not loosen recording timing evidence');
  }
 });

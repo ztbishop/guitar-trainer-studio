@@ -9,6 +9,7 @@ import {outsideScoreRange} from './score-range-filter.js';
 import {spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset} from './hex-tracking-spikes.js';
 import {acceptsSlot,matchesRecord,attackAssignment} from './bend-matching.js';
 import {BendGestures} from './bend-gestures.js';
+import {waitOrnament} from './ornament-rules.js';
 const HEX_RELEASE_OVERLAP_MS=10;
 const LAST_TONE_BEND_MS=65;
 const SHORT_RAKE_NOTE_MS=80;
@@ -41,7 +42,7 @@ export class WaitSession {
     this.lastFeedback={type:'retry',eventId:record.eventId,complete:false};return true;
   }
   clearAttemptHits(record) {
-    record.slots.forEach(slot=>{slot.hit=false;slot.channel=null;delete slot.heldRefresh;delete slot.originAt;delete slot.attackInput;});
+    record.slots.forEach(slot=>{slot.hit=false;slot.channel=null;delete slot.trillReturn;delete slot.heldRefresh;delete slot.originAt;delete slot.attackInput;});
     this.bendGestures.forgetRecord(record);
   }
   // Only a compact, overlapping group of short, fully released attacks can be
@@ -124,6 +125,13 @@ export class WaitSession {
     if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
     return this.lastFeedback=continuation;
   }
+  ignoreOrnament(event,note) {
+    this.pitchAttacks.delete(note.channel);
+    this.spikeCandidates.delete(note.channel);
+    this.singlePrecursors.delete(note.channel);
+    if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
+    return this.lastFeedback={type:'ignored-ornament',eventId:event.id,midi:note.midi,complete:false};
+  }
   prepareAttack(index,at){return this.expire(index,at);}
   assignAttack(record,note,at,credit,correcting=false) {
     const moves=attackAssignment(record.slots,note,{allow:this.allowWrittenBendRanges,hex:this.hex,correcting});
@@ -155,6 +163,10 @@ export class WaitSession {
   grade(index,note,at,correcting=false) {
     const record=this.records[index];if(!record || record.skipped) return null;
     const event=this.events[index],key=this.hex?`${note.channel}:${note.midi}`:String(note.midi);
+    if (!correcting && !event.isPercussive && !matchesRecord(record,note,this.allowWrittenBendRanges)) {
+      const ornament=waitOrnament(this.events,this.records,index,note.midi,at);
+      if (ornament) return this.ignoreOrnament(ornament,note);
+    }
     // Hex channels describe monophonic strings. A changed pitch invalidates the
     // old held evidence even if the source omitted its release.
     if(this.hex)for(const [heldKey,value] of this.held)if(value.channel===note.channel)this.held.delete(heldKey);

@@ -1234,6 +1234,11 @@ body.has-score .alphatab-wrapper {
   background: transparent !important;
 }
 
+/* The native bar cursor already follows seeks, repeats and layout changes. */
+body:has(#highlight-current-measure:checked) .at-cursor-bar {
+  background: rgb(61 164 226 / 13%) !important;
+}
+
 .at-cursor-beat {
   /* Width is set by the alphaTab cursor container in vendor code. */
   overflow: visible;
@@ -1451,11 +1456,11 @@ body.has-score .pdf-practice-hint { display:none; }
 #pdf-sheet.mapping { cursor: crosshair; touch-action: none; user-select: none; }
 .pdf-scan-area { position:absolute; box-sizing:border-box; outline:2px dashed #176861; outline-offset:-2px; background:rgb(23 104 97 / 8%); pointer-events:none; }
 .pdf-box { position: absolute; box-sizing: border-box; border: 2px dashed #2563a8; color: #123653; font: bold .8rem sans-serif; }
-.pdf-box.current { border: 2px solid #1474bb; background: rgb(61 164 226 / 23%); }
+.pdf-box.current { border: 2px solid #1474bb; background: rgb(61 164 226 / 14%); }
 .pdf-boxes button.pdf-box { pointer-events: auto; border: 0; border-radius: 0; padding: 0; min-width: 0; min-height: 0; box-shadow: none; background: transparent; }
 .pdf-boxes button.outside-loop { background: rgb(65 71 79 / 19%); }
 .pdf-boxes button.pdf-box:not(.outside-loop) { z-index: 1; }
-.pdf-boxes button.current { z-index: 2; --pdf-box-border: 2px; border: var(--pdf-box-border) solid #1474bb; background: rgb(61 164 226 / 23%); }
+.pdf-boxes button.current { z-index: 2; --pdf-box-border: 2px; border: var(--pdf-box-border) solid #1474bb; background: rgb(61 164 226 / 14%); }
 .pdf-beat-mark { position: absolute; bottom: 100%; height: 14px; pointer-events: none; background: rgb(14 86 157 / 23%); }
 .pdf-beat-mark.live { z-index: 1; }
 .pdf-beat-mark.correct { background: rgb(16 131 63 / 23%); }

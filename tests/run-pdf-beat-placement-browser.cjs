@@ -151,7 +151,7 @@ async function fixture(page,tie=false) {
     assert(await notes.isChecked());
     assert(!await el('#pdf-show-boxes').isChecked());
     await tools();
-    assert.equal(await el('#pdf-resume-positions').innerText(),'Set up note cursor…');
+    assert.equal(await el('#pdf-resume-positions').innerText(),'Adjust note positions…');
     await el('#pdf-resume-positions').click();
     assert(await el('#pdf-clear-notes').isHidden());
     await el('#pdf-from-score').click();

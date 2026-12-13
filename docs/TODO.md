@@ -2,7 +2,8 @@
 
 ## PDF guides and dark menus, December 13, 2026
 
-- [ ] Consider optional ornaments. In Chrome with simulated MIDI, Wait required a written grace note. A trill on F4 required only its main note, but adding G4 and F4 incurred two errors in both Wait and Realtime. A future option could allow those pitches for the trill and accept the written grace near its main note without changing the next required attack. Pending a grading decision.
+- [x] Allow written grace notes and marked trill alternations without penalty. Add optional digital measure shading and lighten PDF boxes. [Checks with synthetic MIDI and Chrome](DEV-NOTES.md#optional-ornaments-and-measure-shading) include *Clair de Lune*, notation and TAB.
+- [ ] Check grace timing and trills with a physical MIDI guitar in Poly and Hex, including a following required pitch shared with the trill.
 
 - [x] Exclude explicitly hidden notes from grading, Wait stops and PDF targets. [Measure 26 checks](DEV-NOTES.md#hidden-notes-in-practice) confirmed 15 pitches across two chords in *Clair de Lune*. Physical MIDI acceptance remains pending.
 - [x] Restore confirmed MusicXML cross-voice ties for practice. [Measure 61 and full-score checks](DEV-NOTES.md#cross-voice-ties-in-practice) cover Wait, Realtime and PDF feedback. Native accompaniment may still sound a second attack.
@@ -33,7 +34,7 @@
 
 - [x] Keep Mark measures focused on boxes. Group optional Audiveris setup, import, scan reuse and saved position management under Precise note cursor.
 - [x] Automatically align the horizontal guide to strong five-line notation matches within boxes. Keep the timing guide when uncertain and exclude six-line TAB.
-- [ ] Check the automatic guide on a physical tablet during playback and verify a fresh local Audiveris run through Set up note cursor.
+- [ ] Check the automatic guide on a physical tablet during playback and verify a fresh local Audiveris run through Adjust note positions.
 
 - [x] Use a trusted score for practice. Offer PDF + recording or pairing when opening a PDF, including an empty-stage drop.
 - [x] Import Audiveris MXL positions, run optional local analysis and review or reopen saved positions by track. Keep boxes and positions independent. Restore both kinds of PDF in a mixed backup.

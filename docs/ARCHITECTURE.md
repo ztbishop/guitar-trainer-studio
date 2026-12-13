@@ -1,5 +1,13 @@
 # Guitar Trainer Studio architecture
 
+## Optional ornaments and measure shading
+
+`alphatab-host.js` reads MusicXML trill metadata with `musicxml-repair.js` and keeps it beside cross-voice links for the loaded score. Combined tracks fall back to native metadata because original part indices may change. `score-playback.js` keeps grace beats in the native timeline, attaches their pitches to the principal, and excludes those beats from graded attacks. The PDF guide and attack mapper skip the same grace beats. Native guitar bends keep their own rules.
+
+`ornament-rules.js` runs on otherwise unmatched input. Wait allows the immediately preceding trill to finish for up to its duration or one second, whichever is shorter, until the new target starts. Realtime uses the score clock, including projected media time, and allows the written neighbor during the trill. A neighbor permits one return to a struck main note. The ordinary attack matcher has priority, and ignored ornaments add no credit, held evidence or errors. Plain text supplies no neighbor pitch.
+
+`highlightCurrentMeasure` is an independent opt-in practice preference. The checkbox styles alphaTab's existing bar cursor behind the beat cursor for notation and TAB. PDF controls keep their own state. [Verification](DEV-NOTES.md#optional-ornaments-and-measure-shading)
+
 ## Printed practice targets
 
 `score-playback.js` retains hidden notes, attacks and tie chains in the playback timeline. Native visibility and the explicit null notehead identify playback-only notes. `getPracticeEvents` removes those notes before grouping chords and defining Realtime windows and Wait stops. Track display settings, missing layout bounds and PDF recognition never determine eligibility. The PDF reader omits hidden notes from printed guides and the position editor. A verified older signature that included hidden notes can supply the saved visible positions by written time. Reviewing unrelated bars preserves the original marks.

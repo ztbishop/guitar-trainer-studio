@@ -8,15 +8,15 @@ const storage = initial => {
   return {getItem: key => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value)};
 };
 
-test('first-use preferences enable all feedback, Realtime and One at a time; unavailable storage remains usable', () => {
-  const expected = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime', feedback:Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key=>[key,true])), waitChord:{mode:'collect',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterScoreRange:false,allowWrittenBendRanges:true};
+test('first-use preferences enable grading feedback with measure highlighting off, Realtime and One at a time; unavailable storage remains usable', () => {
+  const expected = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime', feedback:{highlightCurrentMeasure:false,showNotationFeedback:true,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true}, waitChord:{mode:'collect',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterScoreRange:false,allowWrittenBendRanges:true};
   for (const store of [storage(), storage('{invalid'), {getItem(){throw Error('denied');}}]) assert.deepEqual(readPracticePreferences(store),expected);
   assert.doesNotThrow(()=>savePracticePreferences({mode:'wait',ui:expected.feedback,waitChord:expected.waitChord},{setItem(){throw Error('quota');}}));
 });
 
 test('saved true/false choices, Wait and Together timing survive a fresh read without session data', () => {
   const store=storage();
-  const state={mode:'wait',ui:{showNotationFeedback:false,showTabCircles:true,showTabMistakes:false,inferPolyMistakes:true,zoomPercent:150},waitChord:{mode:'together',windowMs:275},trainer:{results:'private session'}};
+  const state={mode:'wait',ui:{highlightCurrentMeasure:true,showNotationFeedback:false,showTabCircles:true,showTabMistakes:false,inferPolyMistakes:true,zoomPercent:150},waitChord:{mode:'together',windowMs:275},trainer:{results:'private session'}};
   savePracticePreferences(state,store);
   assert.deepEqual(readPracticePreferences(store),{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:state.mode,feedback:Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key=>[key,state.ui[key]])),waitChord:state.waitChord,extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterScoreRange:false,allowWrittenBendRanges:true});
   const raw=JSON.parse(store.getItem(PRACTICE_PREFERENCES_KEY));
@@ -65,8 +65,8 @@ test('legacy Fishman choices override the new defaults field by field',()=>{
 });
 
 test('invalid stored fields fall back individually while valid choices survive', () => {
-  const loaded=readPracticePreferences(storage(JSON.stringify({mode:'follow',feedback:{showNotationFeedback:false,showTabCircles:'false',showTabMistakes:0,inferPolyMistakes:null},waitChord:{mode:'together',windowMs:1001}})));
-  assert.deepEqual(loaded,{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime',feedback:{showNotationFeedback:false,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true},waitChord:{mode:'together',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterScoreRange:false,allowWrittenBendRanges:true});
+  const loaded=readPracticePreferences(storage(JSON.stringify({mode:'follow',feedback:{highlightCurrentMeasure:'true',showNotationFeedback:false,showTabCircles:'false',showTabMistakes:0,inferPolyMistakes:null},waitChord:{mode:'together',windowMs:1001}})));
+  assert.deepEqual(loaded,{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime',feedback:{highlightCurrentMeasure:false,showNotationFeedback:false,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true},waitChord:{mode:'together',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterScoreRange:false,allowWrittenBendRanges:true});
   for(const windowMs of ['275',null,-1])assert.equal(readPracticePreferences(storage(JSON.stringify({waitChord:{mode:'bad',windowMs}}))).waitChord.windowMs,200);
 });
 

@@ -486,7 +486,7 @@ function restoreCrossVoiceTies(timeline,nativeNotes,ties) {
   }
 }
 
-export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter = 960, score = null, midiFile = null, midiTypes = null, crossVoiceTies } = {}) {
+export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter = 960, score = null, midiFile = null, midiTypes = null, crossVoiceTies, xmlTrills } = {}) {
   if (!tickCache?.masterBars?.length) return null;
   const timeline = { source: 'alphatab-playback', ticksPerQuarter, events: [], measures: [], tempoMap: [], endTick: 0 };
   const silence=nativeSilenceEvidence(tickCache,score??tickCache.masterBars[0].masterBar?.score,midiFile,midiTypes,ticksPerQuarter);
@@ -497,6 +497,9 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
   const beatOccurrences = new Map();
   const writtenCurves = new Map();
   const nativeNotes = new Map();
+  const trills=xmlTrills && new Map(xmlTrills.map(t=>[
+    [t.track,t.staff,t.bar,Math.round(t.start*ticksPerQuarter),t.pitch].join(':'),t.neighbor
+  ]));
   for (const [playbackMeasureIndex, bar] of tickCache.masterBars.entries()) {
     const measureNumber = bar.masterBar.index + 1;
     const occurrence = (occurrences.get(measureNumber) || 0) + 1;
@@ -529,10 +532,25 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
           ...(simile ? {donorSourceBeatId:String(beat.id),donorMeasureNumber:beat.voice.bar.index+1,donorBeatIndex:beat.index} : {}),
           startTick, endTick: bar.start + end, isRest: Boolean(beat.isRest), notes: [],
         };
+        // Before/on-beat graces remain audible and keep their native ties.
+        // A bend-grace (3) is part of a guitar bend, not an optional attack.
+        if (beat.graceType===1 || beat.graceType===2) event.grace=true;
+        else if (beat.graceType===0 && beat.graceGroup?.beats?.length) {
+          const group=beat.graceGroup.beats.filter(b=>b.graceType===1 || b.graceType===2);
+          const pitches=group.flatMap(b=>b.notes.filter(n=>!isPlaybackOnlyNote(n) && !n.isDead &&
+            !n.isTieDestination && Number.isFinite(n.realValue)).map(n=>n.realValue));
+          if (pitches.length) {
+            event.gracePitches=pitches;
+            event.graceStartTick=startTick-group.reduce((sum,b)=>sum+b.playbackDuration,0);
+          }
+        }
         event.notes = (beat.notes || []).filter(note => Number.isFinite(note.realValue)).map((note, index) => {
           const id=`${key}:note:${note.id ?? index}`;
           writtenCurves.set(id,{bend:note.bendPoints,whammy:beat.whammyBarPoints});
           nativeNotes.set(id,note);
+          const trill=trills && note.isTrillStart
+            ? trills.get([trackId,event.staffIndex,event.measureNumber-1,beat.displayStart,note.realValue].join(':'))
+            : note.trillValue;
           return {
             id, sourceNoteId: simile ? simile.alias+note.id : String(note.id ?? `${sourceBeatId}:${index}`),
             ...(simile ? {donorSourceNoteId:String(note.id)} : {}),
@@ -543,6 +561,8 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
             fret: Number.isFinite(note.fret) ? note.fret : null,
             leftHandFinger: Number.isInteger(note.leftHandFinger) ? note.leftHandFinger : -2,
             isDead: Boolean(note.isDead),
+            ...(Number.isInteger(trill) && trill>=0 && trill<=127 && trill!==note.realValue && !note.isPercussion
+              ? {trillMidi:trill} : {}),
             hasVibrato: Number.isFinite(note.vibrato) && note.vibrato>0 || Number.isFinite(beat.vibrato) && beat.vibrato>0,
             attack: !note.isTieDestination,
             ...(isPlaybackOnlyNote(note) ? {playbackOnly:true} : {}),
@@ -614,15 +634,20 @@ export function getPracticeEvents(timeline, trackId) {
   if (!timeline || timeline.similePracticeIssues?.some(issue=>issue.trackId===String(trackId))) return [];
   const groups = new Map();
   for (const event of timeline.events) {
-    if (event.trackId !== String(trackId)) continue;
+    if (event.trackId !== String(trackId) || event.grace) continue;
     // Keep the full sounding timeline for audio, ties and repeat timing.
-    // Only printed attacks open a grading slot or stop Wait for Me.
+    // Only visible principal attacks open a grading slot or stop Wait for Me.
     const attacks = event.notes.filter(note=>note.attack && !note.playbackOnly);
     if (!attacks.length) continue;
     let group = groups.get(event.startTick);
     if (!group) {
       group = { ...event, id:`${trackId}:attack:${event.startTick}`, notes:[], beatIds:[], endTick:event.endTick };
       groups.set(event.startTick,group);
+    }
+    if (event.gracePitches) {
+      group.gracePitches=[...new Set([...(group.gracePitches??[]),...event.gracePitches])];
+      group.graceStartTick=Math.min(group.graceStartTick??Infinity,event.graceStartTick);
+      group.graceStartTimeMs=tickToTimeMs(timeline,group.graceStartTick);
     }
     group.notes.push(...attacks); group.beatIds.push(event.sourceBeatId);
     group.endTick = Math.max(group.endTick,event.endTick);

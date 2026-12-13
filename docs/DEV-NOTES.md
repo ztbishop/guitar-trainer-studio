@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Optional ornaments and measure shading
+
+December 13, 2026. The [ornament tests](../tests/ornaments.test.js) cover Poly, Hex, native and worker round trips, timing, held pitches, simultaneous voices, projected playback and wrong notes. Run `node tests/run-ornaments-browser.cjs` with an optional path to the original *Clair de Lune* MXL. Chrome exercised synthetic MIDI on marked trills with key changes, explicit intervals, accidentals and unmarked chord tones. Feeding the loaded events through Wait and Realtime sessions with and without the measure 18 grace yielded 773 starts and 1,491 correct pitches in both cases, with no errors. These are practice targets, not a measure of PDF pixel accuracy.
+
+Chrome checked [notation and TAB](../tests/run-score-display-browser.cjs), [Wait scrolling](../tests/run-wait-scroll-browser.cjs), [menus](../tests/run-menu-access-browser.cjs) and [PDF placement](../tests/run-pdf-beat-placement-browser.cjs). The existing native bar cursor takes a borderless 13% fill on request. The independent PDF measure uses 14%, with unchanged note markers. The *Clair de Lune* pair yielded 72 boxes across six pages. Checked split view and the control at 390 and 1400 px. Physical MIDI, tablet and listening checks remain open.
+
 ## Hidden notes in practice
 
 On December 13, 2026, the original *Clair de Lune* MXL exposed 102 explicitly invisible notes through alphaTab. Ninety-six duplicated pitches at visible starts. The other six formed a hidden roll in measure 26. Keeping the full playback timeline and filtering the practice groups reduced the score from 780 to 774 starts, including the printed grace note.

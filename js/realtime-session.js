@@ -5,6 +5,7 @@ import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {WaitSession} from './wait-session.js';
 import {supportedHeldTone} from './wait-chord-gesture.js';
 import {matchesRecord,attackAssignment} from './bend-matching.js';
+import {realtimeOrnament} from './ornament-rules.js';
 
 export class RealtimeSession extends WaitSession {
   constructor(events,options={}) {
@@ -19,6 +20,7 @@ export class RealtimeSession extends WaitSession {
     this.records=this.events.map((event,index)=>({eventId:event.id,event,timeMs:event.startTimeMs,slots:attackSlots(event,this.hex,null),
       firstHitMs:null,wrong:0,wrongNotes:[],retries:0,burst:null,finalized:false,
       skipped:realtimeWindowExpired(this.window(index,speed),scoreMs)}));
+    this.ornaments=this.records.filter(r=>r.event.gracePitches || r.event.notes.some(n=>n.trillMidi!=null));
     this.recordsById=new Map(this.records.map(record=>[record.eventId,record]));
     this.orphanWrong=[];this.orphanRecord={wrong:0,wrongNotes:this.orphanWrong};this.liveWrong=new Map();this.lastFeedback=null;this.started=false;this.completed=false;
     this.anchor=null;this.finalizeIndex=0;this.lastClock=null;this.clockAt=0;this.finishRequested=false;this.pauseOffset=0;this.pausedAt=null;
@@ -34,6 +36,9 @@ export class RealtimeSession extends WaitSession {
   prepareAttack(){return false;}
   window(index,speed){
     const event=this.events[index],window=realtimeHitWindow(event,this.events[index+1],speed,this.timing);
+    // Omitting a long on-beat grace group must still permit its principal
+    // at the written onset, before the delayed native playback attack.
+    if(Number.isFinite(event.graceStartTimeMs))window.start=Math.min(window.start,event.graceStartTimeMs);
     if(Number.isFinite(event.practiceSectionStartMs))window.start=Math.max(window.start,event.practiceSectionStartMs-Math.max(0,this.latencyMs)*speed);
     if(Number.isFinite(event.practiceSectionEndMs)){window.end=Math.min(window.end,event.practiceSectionEndMs);window.exclusive=true;}
     return window;
@@ -104,6 +109,15 @@ export class RealtimeSession extends WaitSession {
     if(continuation){this.advance(correctedMs,speed,at);return continuation;}
     const record=this.selectTarget(preview,correctedMs,speed,scoreMs);
     this.inputClock={scoreMs:correctedMs,speed};
+    if (this.ornaments.length && !record?.event.isPercussive &&
+        (!record || !attackAssignment(record.slots,preview,{allow:this.allowWrittenBendRanges,hex:this.hex}))) {
+      const ornament=realtimeOrnament(this.ornaments,preview.midi,correctedMs,this.timing.earlyMs*speed);
+      if (ornament) {
+        const ignored=this.ignoreOrnament(ornament,preview);
+        this.advance(correctedMs,speed,at);
+        return ignored;
+      }
+    }
     if(!record){this.advance(correctedMs,speed,at);const wrong={type:'wrong',eventId:null,midi:note.midi,channel:note.channel,at,scoreMs:correctedMs,wrongPitch:false};if(this.ignoreBriefErrors){wrong.pending=true;this.pendingErrors.set(wrong,this.orphanRecord);this.activeBriefErrors.set(wrong,this.orphanRecord);}else this.orphanRecord.wrong++;
       this.orphanWrong.push(wrong);return this.lastFeedback={...wrong,type:wrong.pending?'pending-off-target':'wrong'};}
     const result=super.noteOn(this.records.indexOf(record),{...note,at,_scoreMs:correctedMs,_speed:speed,_bendChecked:true},at,false);

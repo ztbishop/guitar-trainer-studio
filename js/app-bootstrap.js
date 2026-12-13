@@ -233,7 +233,7 @@ function wireScoreStageUi() {
   const scoreStage = document.querySelector('.score-stage.viewer-panel');
   const fretboardContainer = document.getElementById('fretboard-container');
   const fullscreenTarget = document.documentElement;
-  for(const [id,key] of [['show-fretboard','showFretboard'],['show-notation-feedback','showNotationFeedback'],['show-tab-circles','showTabCircles'],['show-tab-mistakes','showTabMistakes'],['infer-poly-mistakes','inferPolyMistakes']]) {
+  for(const [id,key] of [['show-fretboard','showFretboard'],['highlight-current-measure','highlightCurrentMeasure'],['show-notation-feedback','showNotationFeedback'],['show-tab-circles','showTabCircles'],['show-tab-mistakes','showTabMistakes'],['infer-poly-mistakes','inferPolyMistakes']]) {
     const control=document.getElementById(id);
     if(control)control.checked=Boolean(AppState.ui[key]);
     control?.addEventListener('change',()=>{

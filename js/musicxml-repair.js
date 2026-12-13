@@ -6,12 +6,14 @@ const value=(node,name,fallback=0)=>Number(child(node,name)?.textContent ?? fall
 const tones={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 
 export function describeMusicXmlPart(part,{skipGrace=false}={}) {
-  let divisions=1,transpose=0;
+  let divisions=1,transpose=0,fifths=0;
   return children(part,'measure').flatMap((measure,bar)=>{
     let cursor=0,lastStart=0,voice='1';const notes=[];
     for(const node of measure.children) {
       if(node.localName==='attributes') {
         divisions=value(node,'divisions',divisions);
+        const key=child(node,'key');
+        if(key)fifths=value(key,'fifths');
         const trans=child(node,'transpose');
         if(trans)transpose=value(trans,'chromatic')+12*value(trans,'octave-change');
       } else if(node.localName==='backup')cursor-=value(node,'duration')/divisions;
@@ -25,13 +27,45 @@ export function describeMusicXmlPart(part,{skipGrace=false}={}) {
         voice=child(node,'voice')?.textContent || (chord?voice:'1');
         if(!chord){lastStart=start;cursor+=value(node,'duration')/divisions;}
         const pitch=child(node,'pitch');
-        if(pitch)notes.push({node,bar,start,voice,duration:value(node,'duration')/divisions,pitch:12*(value(pitch,'octave')+1)+tones[child(pitch,'step')?.textContent]+value(pitch,'alter')+transpose,
+        if(pitch)notes.push({node,bar,start,voice,fifths,duration:value(node,'duration')/divisions,pitch:12*(value(pitch,'octave')+1)+tones[child(pitch,'step')?.textContent]+value(pitch,'alter')+transpose,
           stop:[...node.querySelectorAll('tie, tied')].some(t=>t.getAttribute('type')==='stop'),
           begin:[...node.querySelectorAll('tie, tied')].some(t=>t.getAttribute('type')==='start')});
       }
     }
     return notes;
   });
+}
+
+// alphaTab defaults MusicXML trills to a whole step and applies the mark
+// to an entire chord. Keep the printed neighbor on the marked pitch only.
+function trillStep(note,mark) {
+  const offset=mark.getAttribute('trill-step');
+  if (offset) return ({half:1,whole:2,unison:0})[offset];
+  const pitch=child(note.node,'pitch'), step=child(pitch,'step')?.textContent;
+  const next='DEFGABC'['CDEFGAB'.indexOf(step)];
+  const accidental=mark.parentElement.querySelector('accidental-mark:not([placement="below"])')?.textContent.trim();
+  const order=note.fifths>0 ? 'FCGDAEB' : 'BEADGCF';
+  const alter=accidental ? ({sharp:1,flat:-1,natural:0,'double-sharp':2,'flat-flat':-2})[accidental]
+    : order.slice(0,Math.abs(note.fifths)).includes(next) ? Math.sign(note.fifths) : 0;
+  return tones[next]+(next==='C'?12:0)+alter-tones[step]-value(pitch,'alter');
+}
+
+export function readXmlTrills(root) {
+  if (root?.localName!=='score-partwise' || !root.querySelector('trill-mark')) return;
+  const trills=[];
+  for (const [track,part] of children(root,'part').entries()) {
+    if (!part.querySelector('trill-mark')) continue;
+    for (const n of describeMusicXmlPart(part,{skipGrace:true})) {
+      const mark=n.node.querySelector('ornaments > trill-mark');
+      if (!mark || n.node.getAttribute('print-object')==='no' || child(n.node,'cue') ||
+          child(n.node,'notehead')?.textContent.trim()==='none') continue;
+      const step=trillStep(n,mark);
+      if (Number.isInteger(step) && step>0) trills.push({
+        track,staff:value(n.node,'staff',1)-1,bar:n.bar,start:n.start,pitch:n.pitch,neighbor:n.pitch+step
+      });
+    }
+  }
+  return trills;
 }
 
 // Tie stops can precede their starts in document order when a backup changes

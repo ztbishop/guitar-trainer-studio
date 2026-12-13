@@ -210,7 +210,7 @@ To start over, choose **Scores → PDF → Reset all PDF markings…** and confi
 
 After marking measures, check **Scores → PDF → Precise note cursor**. The vertical line uses the same automatic matches, even with the beat line off. It skips unmatched attacks. During Realtime playback, the line moves to a verified tied notehead. If the continuation is unclear, it stays on the last visible note until the next attack or rest. You can practice immediately without running **Place notes from score…** or Audiveris. The trainer remembers your choice for this track and PDF.
 
-To adjust the cursor, choose **Set up note cursor…** (or **Edit note positions…** if you already saved marks). Saved measures keep your placements and gaps. The other marked measures still use automatic matches.
+To adjust the cursor, choose **Adjust note positions…** (or **Edit note positions…** if you already saved marks). Saved measures keep your placements and gaps. The other marked measures still use automatic matches.
 
 - Choose **Place notes from score…** for a matching single-part MusicXML or MXL. The editor uses pitch, timing, printed clefs and notehead locations. The small reference staff shows the expected notes and may look different from your PDF. Check positions labeled **estimated** before saving. These labels apply only to the current draft.
 - If the score has no usable spacing, choose **Place notes manually…**. You can also mark image-only pages by hand. Select a measure and attack, then click the note or chord in the preview. **Next missing** finds a gap.
@@ -222,7 +222,7 @@ Neither option runs Audiveris. If you have no boxes yet, Audiveris can propose b
 
 When a matching score is open, the review uses its pitches and timing to check the Audiveris transcription. It can recover skipped measure numbers when the score layout and PDF boxes agree. An export warning means the recognized music differs from the score, even when the cursor is in the right place. Repeated visits reuse the printed position. If the editions take different routes, check **Map repeats and endings**.
 
-To review Audiveris results, open a **matching digital score and PDF** and choose the guitar track in **Practice**. Check measure numbering and repeats first. Go to **Scores → PDF → Set up note cursor…**. If positions are already saved for this track, choose **Edit note positions…** instead.
+To review Audiveris results, open a **matching digital score and PDF** and choose the guitar track in **Practice**. Check measure numbering and repeats first. Go to **Scores → PDF → Adjust note positions…**. If positions are already saved for this track, choose **Edit note positions…** instead.
 
 - **Analyze PDF with Audiveris** runs on your computer. Install [Audiveris](https://github.com/Audiveris/audiveris) separately and restart Guitar Trainer with its included launcher. The launcher processes the whole PDF (up to 100 MB), even if you marked an excerpt. You can follow progress, cancel or choose a movement if prompted. If automatic setup fails, set the GTS_AUDIVERIS environment variable to the executable path before starting the launcher.
 - **Import Audiveris MXL…** also works on the website and Live Server. Open the same PDF in Audiveris, transcribe and export the book as compressed MusicXML (.mxl) with page layout. Import that export (up to 32 MB) here. An ordinary score export may lack the printed coordinates.
@@ -311,6 +311,8 @@ New History entries can reopen suggestions when the original score and practice 
 
 Choose a measure or adjust a loop to try again. **Previous results** keeps the last breakdown visible while you prepare. Your next attempt starts with a fresh grade. Playing again, clearing the attempt, switching scores or changing practice modes clears the previous breakdown. On smaller screens, **Practice** also shows your mode, tempo and loop.
 
+You may play or skip written grace notes. For a marked trill, play the main pitch once. You can alternate with its indicated neighbor without penalty during the trill. Wait allows a brief finish after advancing. If the next chord needs that pitch, it counts toward the chord. Ordinary notes, including fast passages in MIDI files, still count when the file has no ornament marking.
+
 Some scores include hidden playback notes to reproduce the sound of a rolled chord or an extra voice. Realtime and Wait ask for the printed notes in that chord. You can leave hidden notes unplayed. Changing which tracks or staves you display keeps your practice targets the same.
 
 When a MusicXML tie continues in a different voice on the same staff, both modes can recognize the continuation even when it appears earlier in the file. Play the new pitches in that chord. The built-in player may still sound the held pitch again.
@@ -349,6 +351,8 @@ Vibrato alone does not widen the initial correct pitch. Continuous MIDI pitch-be
 Turn this option off to restore the original exact-pitch matching for new attacks; the automatic continuation safeguard remains active. The choice persists across score loads and sessions; changing it pauses practice and clears results. Other MIDI tolerances and ordinary note requirements are unchanged.
 
 ### Reading the feedback
+
+Enable **Practice → Score feedback → Highlight current measure** for a light blue background behind the beat cursor in notation and TAB. It starts off and stays saved across scores. For the printed PDF, use the independent switches under **Scores → PDF**.
 
 - The light-blue score cursor shows the current beat.
 - Staff feedback uses green for correct notes and red for mistakes. In Wait and Realtime, green stays near the cursor. Red noteheads and tab mistakes stay visible through the following measure. Pause or finish the song to review the whole attempt.

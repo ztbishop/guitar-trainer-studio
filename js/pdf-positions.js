@@ -44,7 +44,7 @@ export function initPdfPositions(state, reader, context) {
     const canEdit=available && Object.keys(usable).length>0;
     showNotes.disabled=!available || (!canEdit && clearBoxes.disabled);
     showNotes.checked=!showNotes.disabled && !!part()?.enabled;
-    resume.textContent=canEdit?'Edit note positions…':'Set up note cursor…';
+    resume.textContent=canEdit?'Edit note positions…':'Adjust note positions…';
     resume.disabled=blocked;
     resume.title=blocked?'Finish reviewing measure boxes first.':'';
     el('edit-positions').hidden=!canEdit;

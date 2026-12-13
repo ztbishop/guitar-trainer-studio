@@ -67,7 +67,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     };
     const cursor=async saved=>{
       await tools();
-      assert.equal(await el('#pdf-resume-positions').textContent(),saved?'Edit note positions…':'Set up note cursor…');
+      assert.equal(await el('#pdf-resume-positions').textContent(),saved?'Edit note positions…':'Adjust note positions…');
       assert.equal(await el('#pdf-show-notes').isDisabled(),!saved);
       assert(await el('#score-pdf-tools').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
       await click('#pdf-resume-positions');

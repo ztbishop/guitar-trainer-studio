@@ -60,13 +60,18 @@ export function practiceEvents(state) {
     const projected={...event,startTimeMs:media?time(event.startTick):event.startTimeMs,
       endTimeMs:media?time(Math.min(event.endTick,sectionEnd),'end'):event.endTimeMs,
       targetEndTimeMs:Number.isFinite(endTick)?time(endTick,'end'):event.targetEndTimeMs};
+    if(Number.isFinite(event.graceStartTick))
+      projected.graceStartTimeMs=time(Math.max(event.graceStartTick,section?.startTick??0));
     if(section) {
       projected.practiceSectionStartMs=section.startMs;
       projected.practiceSectionEndMs=section.endMs;
       projected.practiceBreakBefore=previousSection!==null && previousSection!==section;
       previousSection=section;
+    }
+    if(section || event.notes.some(n=>n.trillMidi!=null)) {
       projected.notes=event.notes.map(note=>({...note,
-        startTimeMs:time(note.startTick??event.startTick),endTimeMs:time(Math.min(note.endTick??event.endTick,sectionEnd),'end')}));
+        startTimeMs:time(note.startTick??event.startTick),endTimeMs:time(Math.min(note.endTick??event.endTick,sectionEnd,
+          note.trillMidi==null?Infinity:rangeEnd??Infinity),'end')}));
     }
     return [projected];
   });

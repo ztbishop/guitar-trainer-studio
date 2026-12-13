@@ -46,6 +46,7 @@ const {createAppServer} = require('../local-web-server.cjs');
         midi.dispatchEvent(new Event('change'));
         document.querySelector('input[name="practice-mode"][value="wait"]').click();
         document.querySelector('#count-in-on-play').click();
+        document.querySelector('#highlight-current-measure').click();
         window.pane = document.querySelector('#alphatab-wrapper');
       });
       await page.evaluate(follow => {
@@ -71,6 +72,8 @@ const {createAppServer} = require('../local-web-server.cjs');
         const cursor = pane.querySelector('.at-cursor-bar').getBoundingClientRect();
         return Math.abs(cursor.top - document.querySelector('#alphatab-container').getBoundingClientRect().top - expected.y) < 2;
       }, target);
+      assert.equal(await page.evaluate(()=>getComputedStyle(pane.querySelector('.at-cursor-bar')).backgroundColor),
+        'rgba(61, 164, 226, 0.13)');
       if (follow) {
         await page.waitForFunction(() => {
           const bar = pane.querySelector('.at-cursor-bar').getBoundingClientRect();

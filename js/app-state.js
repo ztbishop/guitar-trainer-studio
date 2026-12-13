@@ -90,6 +90,7 @@ export const AppState = {
     layoutMode: 'page',
     showFretboard: true,
     instrumentView: 'fretboard',
+    highlightCurrentMeasure: false,
     showNotationFeedback: true,
     showTabCircles: true,
     showTabMistakes: true,

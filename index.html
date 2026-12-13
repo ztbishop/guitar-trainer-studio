@@ -141,7 +141,7 @@
               <label><input id="pdf-show-boxes" type="checkbox" aria-describedby="pdf-beat-help"> Measure box and beat line</label>
               <button id="pdf-clear-boxes" type="button" title="Keep note positions and repeat mappings">Clear boxes…</button>
               <label title="Follow matched notes in marked measures. Saved positions take priority."><input id="pdf-show-notes" type="checkbox" aria-describedby="pdf-beat-help"> Precise note cursor</label>
-              <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Set up note cursor…</button>
+              <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Adjust note positions…</button>
               <small id="pdf-beat-help">Both guides work automatically in marked measures. The cursor skips unmatched notes.</small>
             </fieldset>
             <button id="pdf-create-score" type="button">Create practice score from PDF…</button>
@@ -294,6 +294,7 @@
         <div class="popup-card practice-score-feedback">
           <div class="popup-card-title">Score feedback</div>
           <div class="feedback-group">
+            <label class="toggle-row" for="highlight-current-measure" title="Shade the current measure in notation and tab. PDF markers are separate."><input id="highlight-current-measure" type="checkbox" /><span>Highlight current measure</span></label>
             <label class="toggle-row" for="show-notation-feedback"><input id="show-notation-feedback" type="checkbox" checked /><span>Staff feedback</span></label>
           </div>
           <div class="feedback-group feedback-group--tabs">
@@ -302,7 +303,7 @@
             <div class="practice-poly-option"><label class="toggle-row" for="infer-poly-mistakes"><input id="infer-poly-mistakes" type="checkbox" checked aria-describedby="poly-estimate-help" /><span>Estimate incorrect frets (Poly)</span></label>
             <p id="poly-estimate-help" class="help-text">Estimated positions, not detected fingering. Turn off for simpler feedback. Requires Incorrect fret numbers.</p></div>
           </div>
-          <details class="menu-future"><summary>Feedback colors and positions</summary><p id="tab-feedback-status" class="help-text" role="status"></p><p class="help-text">Poly fret estimates are optional guidance for one unambiguous remaining written note, not detected physical positions. Enable Incorrect fret numbers to display them.</p><p class="practice-visual-legend">Staff: green marks correct notes; red marks mistakes. Tabs: green marks correct frets on the active target; red marks errors. Historical correct frets stay unmarked. The blue cursor marks the current beat. Fretboard markers use blue for targets, green for correct notes, and red for mistakes. Missed notes do not turn fretboard targets red; their history remains on the score. Pitch grading accepts correct notes on any string. Notation shows actual wrong pitches with explicit accidentals. Tab preserves original frets; detected Hex wrong frets appear beside their strings.</p></details>
+          <details class="menu-future"><summary>Feedback colors and positions</summary><p id="tab-feedback-status" class="help-text" role="status"></p><p class="help-text">Poly fret estimates are optional guidance for one unambiguous remaining written note, not detected physical positions. Enable Incorrect fret numbers to display them.</p><p class="practice-visual-legend">Staff: green marks correct notes; red marks mistakes. Tabs: green marks correct frets on the active target; red marks errors. Historical correct frets stay unmarked. The blue cursor marks the current beat. Highlight current measure adds light blue shading in notation and tab. Fretboard markers use blue for targets, green for correct notes, and red for mistakes. Missed notes do not turn fretboard targets red; their history remains on the score. Pitch grading accepts correct notes on any string. Notation shows actual wrong pitches with explicit accidentals. Tab preserves original frets; detected Hex wrong frets appear beside their strings.</p></details>
         </div>
         <details class="practice-input-filters practice-tuning">
           <summary><span id="practice-filters-title">MIDI input tolerance</span><span id="practice-tolerance-summary" class="practice-setting-summary"></span></summary>
@@ -570,7 +571,7 @@
         <li>More → Display → Score layout remembers how you read notation and tab. <strong>Fit to window</strong> (default) wraps measures to fit the screen. <strong>Book mode (use score line breaks)</strong> keeps the score’s measures grouped by line, centers short lines, and lets wide lines scroll sideways. Scores without saved line breaks use Fit to window.</li>
         <li>More → Display → Note spacing adjusts the space between notes in notation and tab. Choose Compact for tighter spacing, Normal for the original spacing (default), or Roomy for more reading space. With file line breaks, short rows are centered. Wide rows scroll sideways at measure boundaries during playback.</li>
         <li><strong>Single line</strong> shows every measure in one horizontal row. With Auto-scroll on, the cursor moves through the measure while the row stays still. The row scrolls when playback enters a measure that reaches the edge of the view or falls outside it. Turn Auto-scroll off to browse sideways yourself.</li>
-        <li>The measure box and beat line work without Audiveris. For a vertical line on printed notes or chords, choose Scores → PDF → Set up note cursor. Analyze the PDF or import an Audiveris MXL, check the positions and choose Save positions. Return through Edit note positions to make corrections.</li>
+        <li>After saving measure boxes, enable Precise note cursor under Scores → PDF to follow matched notes automatically. To review or correct the positions, choose Adjust note positions, or Edit note positions if you have saved marks. Audiveris is optional.</li>
         <li>Choose View → Side by side to practice with notation and the printed PDF together. Drag the divider to resize the panes. Use PDF zoom under the page and More → Display for notation zoom. Auto-scroll follows the current music in each pane.</li>
         <li>If your MIDI plays a passage twice and the PDF prints it once, use Scores → PDF → Map repeats and endings. Select the first and last playback visits and the first printed measure, then choose Map range. Map the following passage too if its numbering has shifted. After clicking a repeated box, use Score visit in the PDF menu to choose a pass.</li>
       </ul>

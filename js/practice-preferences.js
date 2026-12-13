@@ -1,6 +1,13 @@
 // Small browser preferences only; no session results, transport or native API calls.
 export const PRACTICE_PREFERENCES_KEY = 'gts.practicePreferences';
-export const FEEDBACK_PREFERENCE_KEYS = ['showNotationFeedback', 'showTabCircles', 'showTabMistakes', 'inferPolyMistakes'];
+const feedbackDefaults = {
+  highlightCurrentMeasure: false,
+  showNotationFeedback: true,
+  showTabCircles: true,
+  showTabMistakes: true,
+  inferPolyMistakes: true,
+};
+export const FEEDBACK_PREFERENCE_KEYS = Object.keys(feedbackDefaults);
 
 const fishmanDefaults = {extraStringTolerance:'all', heldNoteTolerance:'two', ringingBeforeRake:true,
   partialAfterRake:true, filterScoreRange:true, filterHexSpikes:true, allowWrittenBendRanges:true};
@@ -41,7 +48,7 @@ export function createToleranceProfiles(generalPreferences, storage) {
 }
 
 export function readPracticePreferences(storage) {
-  const defaults = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true, countInAfterBreak:false, mode: 'realtime', feedback: Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key => [key, true])), waitChord: {mode: 'collect', windowMs: 200}, extraStringTolerance: 'internal', heldNoteTolerance:'two', filterHexSpikes:true, filterScoreRange:false, allowWrittenBendRanges:true};
+  const defaults = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true, countInAfterBreak:false, mode: 'realtime', feedback: {...feedbackDefaults}, waitChord: {mode: 'collect', windowMs: 200}, extraStringTolerance: 'internal', heldNoteTolerance:'two', filterHexSpikes:true, filterScoreRange:false, allowWrittenBendRanges:true};
   try {
     storage ??= globalThis.window?.localStorage;
     const saved = JSON.parse(storage?.getItem(PRACTICE_PREFERENCES_KEY) ?? 'null');

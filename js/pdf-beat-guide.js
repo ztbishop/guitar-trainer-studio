@@ -10,8 +10,8 @@ export function beatSegment(event, visit) {
 
 function beatsByOnset(events) {
   const beats = new Map();
-  for (const {startTick, endTick, isRest, notes:allNotes} of events) {
-    if (!(endTick > startTick)) continue;
+  for (const {startTick, endTick, isRest, grace, notes:allNotes} of events) {
+    if (grace || !(endTick > startTick)) continue;
     // A hidden voice can be reported as a rest or a sounding beat. Neither
     // should interrupt a printed chord or turn a tie into a fresh attack.
     const notes=allNotes?.filter(note=>!note.playbackOnly);

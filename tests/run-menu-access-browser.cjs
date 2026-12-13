@@ -186,7 +186,21 @@ async function openMappedPage(page) {
     assert.equal(await fill(other),'rgba(0, 0, 0, 0)');
     await other.hover();
     assert.equal(await fill(other),'rgba(0, 0, 0, 0)');
-    assert.equal(await fill(active),'rgba(61, 164, 226, 0.23)');
+    assert.equal(await fill(active),'rgba(61, 164, 226, 0.14)');
+    assert.equal(await page.locator('#pdf-resume-positions').textContent(),'Adjust note positions…');
+    // The notation preference is independent of the printed measure box in all views.
+    await page.click('#pdf-view-button');
+    await page.click('#pdf-view-menu [data-view="split"]');
+    const bar=page.locator('#alphatab-wrapper .at-cursor-bar');
+    await bar.waitFor();
+    assert.equal(await fill(bar),'rgba(0, 0, 0, 0)');
+    await page.click('#btn-practice');
+    await page.check('#highlight-current-measure');
+    await escape();
+    assert.equal(await fill(bar),'rgba(61, 164, 226, 0.13)');
+    assert.equal(await fill(active),'rgba(61, 164, 226, 0.14)');
+    await page.click('#pdf-view-button');
+    await page.click('#pdf-view-menu [data-view="pdf"]');
     await other.evaluate(el=>el.classList.add('outside-loop'));
     assert.equal(await fill(other),'rgba(65, 71, 79, 0.19)');
 
