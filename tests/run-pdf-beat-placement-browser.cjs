@@ -59,7 +59,10 @@ async function fixture(page) {
     const mark='.pdf-box .pdf-beat-mark.live';
     await page.waitForFunction(q=>{
       const el=document.querySelector(q);
-      return el && parseFloat(el.style.left)>45 && parseFloat(el.style.left)<50;
+      if (!el) return false;
+      const box=el.parentElement.getBoundingClientRect();
+      const x=(el.getBoundingClientRect().left-box.left)/box.width;
+      return x>.45 && x<.50;
     },mark,{timeout:6000});
     const center=()=>el(mark).evaluate(m=>{
       const box=m.parentElement.getBoundingClientRect(), r=m.getBoundingClientRect();
@@ -68,9 +71,21 @@ async function fixture(page) {
     assert.ok(Math.abs(await center()-.49)<.01);
     const previous=el('.pdf-box .pdf-beat-mark.correct:not(.live)');
     assert.equal(await previous.count(),3);
-    assert.ok(parseFloat(await previous.last().evaluate(m=>m.style.left))<42);
+    assert.ok(await previous.last().evaluate(m=>{
+      const box=m.parentElement.getBoundingClientRect();
+      return (m.getBoundingClientRect().left-box.left)/box.width<.42;
+    }));
     await page.setViewportSize({width:390,height:844});
     assert.ok(Math.abs(await center()-.49)<.01);
+    const shift=await previous.first().evaluate(m=>{
+      const box=m.parentElement, active=m.getBoundingClientRect();
+      if(!box.classList.contains('current'))return null;
+      box.classList.remove('current');
+      const other=m.getBoundingClientRect();
+      box.classList.add('current');
+      return Math.abs(active.left-other.left)+Math.abs(active.right-other.right);
+    });
+    assert.ok(shift!==null && shift<.1,'The active measure border must not move a matched strip');
     assert.equal(await el('.pdf-note-cursor').count(),0);
     assert.equal(await el('#pdf-show-notes').isChecked(),false);
     assert.deepEqual(errors,[]);

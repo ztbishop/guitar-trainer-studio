@@ -1455,7 +1455,7 @@ body.has-score .pdf-practice-hint { display:none; }
 .pdf-boxes button.pdf-box { pointer-events: auto; border: 0; border-radius: 0; padding: 0; min-width: 0; min-height: 0; box-shadow: none; background: transparent; }
 .pdf-boxes button.outside-loop { background: rgb(65 71 79 / 19%); }
 .pdf-boxes button.pdf-box:not(.outside-loop) { z-index: 1; }
-.pdf-boxes button.current { z-index: 2; border: 2px solid #1474bb; background: rgb(61 164 226 / 23%); }
+.pdf-boxes button.current { z-index: 2; --pdf-box-border: 2px; border: var(--pdf-box-border) solid #1474bb; background: rgb(61 164 226 / 23%); }
 .pdf-beat-mark { position: absolute; bottom: 100%; height: 14px; pointer-events: none; background: rgb(14 86 157 / 23%); }
 .pdf-beat-mark.live { z-index: 1; }
 .pdf-beat-mark.correct { background: rgb(16 131 63 / 23%); }
@@ -1510,6 +1510,7 @@ body.has-score .pdf-practice-hint { display:none; }
 #pdf-marker-controls:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.3rem; padding:.4rem; margin:0; min-width:0; border:1px solid var(--menu-input-border); border-radius:.45rem; }
 #pdf-marker-controls label { display:flex; align-items:center; gap:.35rem; }
 #pdf-marker-controls button { white-space:normal; }
+#pdf-beat-help { grid-column:1 / -1; }
 @media (max-width:520px) {
   #pdf-marker-controls:not([hidden]) { grid-template-columns:minmax(0,1fr); }
 }
@@ -1578,6 +1579,7 @@ body.has-score .pdf-practice-hint { display:none; }
   padding-top:.45rem; margin-top:.45rem;
 }
 #pdf-highlight-review .pdf-review-actions label { margin-right:auto; }
+#pdf-highlight-review [data-field="placed"] { flex-basis: 100%; font-size: .9rem; font-weight: 600; }
 #pdf-highlight-review [data-field="warning"] {
   flex:1 0 100%; font-weight:600; font-size:.9rem; line-height:1.3;
   background:#fff1cf; color:#683608; padding:.3rem .45rem; border-radius:.25rem;

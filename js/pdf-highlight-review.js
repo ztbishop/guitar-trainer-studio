@@ -8,8 +8,10 @@ export function highlightReview(dialog) {
   const bar = get('bar'), attack = get('attack'), picture = get('picture'), markers = get('markers');
   const status = get('status'), next = get('missing');
   const warning = get('warning');
+  const placed = get('placed');
   function warn(text) {
     warning.textContent = text;
+    placed.hidden = true;
     warning.hidden = false;
     if (dialog.scrollHeight>dialog.clientHeight) warning.scrollIntoView({block:'nearest'});
   }
@@ -24,6 +26,7 @@ export function highlightReview(dialog) {
   }
   function stopRender() { renderId++; task?.cancel(); task = null; }
   function update(selected = Math.max(0,attack.selectedIndex)) {
+    placed.hidden = true;
     warning.hidden = true;
     const row = draft.rows[bar.selectedIndex];
     const points = row.points;
@@ -52,7 +55,7 @@ export function highlightReview(dialog) {
     const notice = row.needsReview ? 'Check this measure. ' : '';
     status.textContent = notice + (empty ? 'Place at least one note to save. You can fill the rest later.' : missing
       ? missing+' missing '+(missing===1?'position':'positions')+' across this review ('+missingHere+' here). You can save now. The cursor skips gaps.'
-      : 'Every attack has a position. Check the marks before saving.');
+      : 'No missing positions. Check the marks before saving.');
     next.disabled = !missing;
     const options = suggestedPositions(points, attack.selectedIndex);
     if (autoSuggest.checked && preview === null && options.length) preview = 0;
@@ -95,7 +98,7 @@ export function highlightReview(dialog) {
       if (id===renderId) picture.disabled=false;
     } catch (error) { if (id===renderId) status.textContent='Could not display this measure. '+error.message; }
   }
-  function place(x, advanceIfMissing = false) {
+  function place(x, clicked = false) {
     const row = draft.rows[bar.selectedIndex];
     const {points,number} = row;
     const index = attack.selectedIndex, point = points[index];
@@ -116,10 +119,15 @@ export function highlightReview(dialog) {
     if (filledGap) draft.missing--;
     point.x=x;
     if (row.estimated?.delete(point.t)) bar.selectedOptions[0].text=barLabel(row);
-    if (advanceIfMissing && filledGap && draft.missing) selectNextMissing();
+    if (clicked && get('auto-next-missing').checked && filledGap && draft.missing) selectNextMissing();
     else update();
+    if (clicked) {
+      placed.textContent = 'Marked measure '+draft.label(row.number)+', attack '+(index+1)+'. '+
+        (draft.missing ? draft.missing+' left.' : 'All placed.');
+      placed.hidden = false;
+    }
   }
-  const placeOnClick = x => place(x, get('auto-next-missing').checked);
+  const placeOnClick = x => place(x, true);
   picture.onclick = e => {
     if (!e.detail) return;
     const bounds = picture.getBoundingClientRect();

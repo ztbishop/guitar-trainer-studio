@@ -138,15 +138,16 @@
             </div>
             <fieldset id="pdf-marker-controls" hidden>
               <legend>Practice markers</legend>
-              <label><input id="pdf-show-boxes" type="checkbox"> Measure box and beat line</label>
-              <button id="pdf-clear-boxes" type="button">Clear boxes…</button>
+              <label><input id="pdf-show-boxes" type="checkbox" aria-describedby="pdf-beat-help"> Measure box and beat line</label>
+              <button id="pdf-clear-boxes" type="button" title="Keep note positions and repeat mappings">Clear boxes…</button>
+              <small id="pdf-beat-help">The beat line runs automatically in marked measures.</small>
               <label><input id="pdf-show-notes" type="checkbox"> Precise note cursor</label>
               <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Set up note cursor…</button>
             </fieldset>
             <button id="pdf-create-score" type="button">Create practice score from PDF…</button>
             <input id="pdf-create-file" type="file" accept=".pdf,application/pdf" hidden>
             <button id="open-pdf-recording" type="button">PDF + recording…</button>
-            <button id="pdf-forget" type="button" hidden disabled>Forget markings…</button>
+            <button id="pdf-forget" type="button" hidden disabled title="Clear boxes, note positions for all tracks and repeat mappings for this score and PDF">Reset all PDF markings…</button>
             <button id="score-print" type="button" disabled>Print / Save PDF…</button>
           </div>
           <button type="button" popovertarget="score-library-tools">Library tools <span aria-hidden="true">▾</span></button>

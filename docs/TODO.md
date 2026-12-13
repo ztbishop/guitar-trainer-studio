@@ -2,6 +2,8 @@
 
 ## PDF measure scanning, December 13, 2026
 
+- [x] Verify the automatic beat line without cursor setup. Fix the single-chord fallback, the active border offset and hidden playback events appearing as missing marks. [Browser results](DEV-NOTES.md#automatic-pdf-beat-line) cover four widths, click placement and older saves.
+
 - [x] Check cursor positions against expected pitches and timing. Recover omitted Audiveris measures when supported by the layout. [Clair de Lune results and limits](DEV-NOTES.md#pitch-and-timing-checks-for-pdf-cursors) include both setup paths.
 
 - [x] Place vertical cursor marks from the digital score or by hand without Audiveris. [Browser results and pending hardware checks](DEV-NOTES.md#vertical-cursor-without-audiveris-2026-12-13) cover estimated positions, partial saves, reopening and playback.

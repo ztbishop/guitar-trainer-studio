@@ -56,6 +56,19 @@ export function buildPdfIndex(timeline, trackId, written, mapping) {
   return {score,sourceFor,visits,name:written.name};
 }
 
+// Keep any actual mark, including one the user placed in an earlier version.
+// A failed match by itself is never evidence that an attack is unprinted.
+export function reviewPoints(points,attacks,xml) {
+  if (!xml?.playbackOnly?.length) return points;
+  const visible=points.filter((p,i)=>{
+    const attack=attacks[i];
+    if (p.x!==null || attack?.key!==p.t || !attack.pitches.size) return true;
+    return !xml.playbackOnly.some(h=>Math.abs(h.start-p.t/1e8)<.001 &&
+      [...attack.pitches].every(pitch=>h.pitches.has(pitch)));
+  });
+  return visible.length ? visible : points;
+}
+
 export function compatibleAnchor(index,number,anchor) {
   const source=index.sourceFor(number);
   return anchor && source===anchor.source && index.score[source-1]?.signature===anchor.signature;

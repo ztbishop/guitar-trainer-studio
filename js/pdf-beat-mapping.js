@@ -32,7 +32,9 @@ export function guitarBeatRows(timeline, track, mapping) {
     const number=printedBoxForVisit(visit,mapping);
     if (number==null || rows.get(number)===null) continue;
     const beats=visits[visit.playbackMeasureIndex];
-    if (!beats || beats.size<2 || beats.size>64) {
+    // XML plus a verified printed head can anchor even a single chord.
+    // The raster-only matcher still requires at least two attacks.
+    if (!beats?.size || beats.size>64) {
       rows.set(number,null);
       continue;
     }

@@ -2,7 +2,7 @@
 // Only explicitly accepted drafts can change the saved overlays.
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
 import {importPositions} from './pdf-audiveris.js';
-import {buildPdfIndex, compatibleAnchor, pointAt} from './pdf-attack-index.js';
+import {buildPdfIndex, compatibleAnchor, pointAt, reviewPoints} from './pdf-attack-index.js';
 import {validPdfMarkers} from './pdf-markers.js';
 import {highlightReview} from './pdf-highlight-review.js';
 import {offerScorePositions, scorePrint} from './pdf-score-positions.js';
@@ -99,8 +99,13 @@ export function initPdfPositions(state, reader, context) {
 
   function show(rows, start, imported=false, skipped=0, summary) {
     const source=getIndex(), version=revision, {pdf,boxes}=context.current();
+    const beats=context.layout()?.beats;
     for (const row of rows) {
       const bar=source.score[row.source-1];
+      // Review the same point objects, but preserve the full attack order for
+      // saved signatures, exact tick lookups and opening older drafts.
+      row.allPoints=row.points;
+      row.points=reviewPoints(row.allPoints,bar.attacks,beats?.[row.source-1]);
       row.skipped=bar.skipped;
       row.enabled=part()?.enabled ?? true;
       row.referenceNotes=new Map();
@@ -123,7 +128,7 @@ export function initPdfPositions(state, reader, context) {
         throw Error('The score, track or markings changed. Reopen the review.');
       }
       const anchors=part()?.anchors ?? {};
-      for (const {number,box,clickBox,source,signature,points,needsReview} of draft) {
+      for (const {number,box,clickBox,source,signature,allPoints:points,needsReview} of draft) {
         if (imported) boxes[number]??=clickBox ?? box;
         anchors[number]={box,source,signature,points,needsReview};
       }

@@ -1,5 +1,22 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Automatic PDF beat line
+
+On December 13, 2026, isolated Chrome profiles opened the six-page *Clair de Lune* PDF and matching MXL. Only **Find boxes in score → Use score boxes** was needed. No Audiveris analysis or saved positions were used. After each page scan, compare the center of the rendered strip in PDF coordinates with [the printed attack reference](#pitch-and-timing-checks-for-pdf-cursors). Count one start per note or chord within two PDF points of any participating head.
+
+| Viewport width | Before (`9ad7741`) | After |
+| --- | ---: | ---: |
+| 1440 px | 772/773 | 773/773 |
+| 720 px | 771/773 | 773/773 |
+| 600 px | 771/773 | 773/773 |
+| 390 px | 566/773 | 773/773 |
+
+The old strips covered all the heads. Measure 72 used a broad timing interval for a lone chord, and the active box border shifted centers toward the middle of the measure. Full Realtime playback at 200% and 1440 px passed 773/773 with a maximum error of 1.11 PDF points. Rests, ties, grace notes and playback-only events are outside the printed attack count.
+
+In a separate cursor review, **Next missing** originally stepped through six hidden notes of a rolled chord in measure 26. Clicking the second chord again violated ordering. Confirmed two editable chord starts, no false gaps, two real gaps cleared and filled across measures, automatic selection, confirmation and reopening. A save from the previous build with an extra manual position also survived rescan, save and reload. Physical MIDI, tablets and other editions remain separate checks.
+
+Run `node --test tests/pdf-beat-placement.test.js tests/pdf-positions.test.js`, `node tests/run-pdf-beat-placement-browser.cjs`, `node tests/run-pdf-positions-browser.cjs --suggestions` and `node tests/run-pdf-companion-browser.cjs` for checks without private files.
+
 ## Pitch and timing checks for PDF cursors
 
 Run `node --test tests/pdf-column-match.test.js` and `node tests/run-pdf-companion-browser.cjs` for chord order, repeated pitches, omissions, changed clefs, accidentals, unseen playback events and projection across a brace.

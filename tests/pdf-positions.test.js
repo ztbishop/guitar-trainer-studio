@@ -1,12 +1,25 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {buildPdfIndex,pointAt} from '../js/pdf-attack-index.js';
+import {buildPdfIndex,pointAt,reviewPoints} from '../js/pdf-attack-index.js';
 import {restoreReviewedPositions,suggestedPositions} from '../js/pdf-audiveris.js';
 import {matchingScan,quarterTempo} from '../js/pdf-practice-score.js';
 import {validPdfMarkers} from '../js/pdf-markers.js';
 import {extractMusicXmlFromMxl} from '../js/pdf-mxl.js';
 import {LibraryStore,validateBackup,fingerprint} from '../js/library-store.js';
+
+test('review omits only unmarked playback-only attacks with corroborated timing and pitch',()=>{
+  const points=[0,25000000,50000000,75000000].map(t=>({t,x:null}));
+  const attacks=points.map(p=>({key:p.t,pitches:new Set([60])}));
+  const xml={playbackOnly:[{start:.2503,pitches:new Set([60])},
+    {start:.5,pitches:new Set([61])},{start:.75,pitches:new Set([60])}]};
+  points[3].x=.9;
+  assert.equal(reviewPoints(points,attacks,null),points);
+  const visible=reviewPoints(points,attacks,xml);
+  assert.deepEqual(visible,[points[0],points[2],points[3]]);
+  visible[1].x=.6;
+  assert.deepEqual(points.map(p=>p.x),[null,null,.6,.9]);
+});
 
 const box={page:1,x:.2,y:.3,w:.4,h:.12};
 const anchor={source:1,signature:'0=38,57|50000000=54',needsReview:true,box,

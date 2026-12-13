@@ -259,8 +259,11 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     const placement=placements.get(box);
     const adjusted=placement && adjustedBeatStrip(placement.inset,placement.strips.get(segment.start));
     if (adjusted) {
-      mark.style.left=adjusted.start*100+'%';
-      mark.style.width=(adjusted.end-adjusted.start)*100+'%';
+      // The current measure's border reduces the CSS containing block.
+      // Noteheads use the full box, including when a graded mark loses focus.
+      const left=adjusted.start, span=adjusted.end-left;
+      mark.style.left='calc('+100*left+'% + var(--pdf-box-border, 0px) * '+(2*left-1)+')';
+      mark.style.width='calc('+100*span+'% + var(--pdf-box-border, 0px) * '+(2*span)+')';
       return;
     }
     mark.style.left = 'calc(' + (100 * segment.start) + '% + var(--pdf-beat-inset, 0%) * ' + (1 - segment.start) + ')';

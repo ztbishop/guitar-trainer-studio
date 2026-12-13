@@ -63,6 +63,19 @@ test('leave blank, ambiguous, conflicting and sparse measures on the original gu
   assert.equal(locateBeatStrips(p,box,notes),null);
 });
 
+test('an isolated chord needs independent print evidence before the automatic guide moves',()=>{
+  const timeline={measures:[{playbackMeasureIndex:0,measureNumber:1,startTick:0,endTick:100}],
+    events:[{trackId:'1',playbackMeasureIndex:0,startTick:0,endTick:100,notes:[{attack:true,midi:64}]}]};
+  const attacks=guitarBeatRows(timeline,1,null).get(1);
+  assert.equal(attacks.length,1);
+  const p=page(), bar={width:360,pageWidth:400,
+    points:[{start:0,x:80,notes:[{x:80,staff:0,pitch:30,bottom:30,midi:64}]}]};
+  assert.equal(printedBeatPositions(p,box,attacks,[],bar),null);
+  const glyphs=[{text:'\uE0A4',x:100/400,y:108/300}];
+  const strip=printedBeatPositions(p,box,attacks,glyphs,bar).get(0);
+  assert.ok(Math.abs(20+(strip.start+strip.end)*180-100)<.01);
+});
+
 test('group chords on the selected track and share only compatible repeat visits',()=>{
   const measures=[0,1].map(i=>({playbackMeasureIndex:i,measureNumber:i+1,startTick:i*100,endTick:i*100+100}));
   const timeline={measures,events:measures.flatMap((v,i)=>[
