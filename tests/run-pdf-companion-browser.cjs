@@ -24,6 +24,9 @@ function twoBarMidi() {
     const chord='<svg width="90" height="104" style="display:block"><text x="12" y="15">A7</text><path d="M12 24h42v42H12z M26 24v42 M40 24v42 M12 38h42 M12 52h42" fill="none" stroke="black"/></svg>';
     await page.setContent('<div>'+staff+'</div><div style="break-before:page;padding-top:180px">'+chord+staff+'</div>');
     const pdf = {name:'exercise.pdf', mimeType:'application/pdf', buffer:await page.pdf()};
+    const extraStaff=staff.replace('M570 20v32','M150 20v32 M290 20v32 M570 20v32');
+    await page.setContent('<div>'+staff+'</div><div style="break-before:page;padding-top:180px">'+extraStaff+'</div>');
+    const extraPdf={...pdf,name:'extra.pdf',buffer:await page.pdf()};
     const system=(x,y,w)=>'<path fill="none" stroke="black" d="'+
       Array.from({length:5},(_,i)=>'M'+x+' '+(y+i*6)+'h'+w).join(' ')+
       ' M'+x+' '+y+'v24 M'+(x+w)+' '+y+'v24"/>';
@@ -91,6 +94,39 @@ function twoBarMidi() {
     assert.equal(await marker.count(),0);
     assert.ok(await page.locator('#pdf-show-issue').isHidden());
     await page.locator('#pdf-cancel').click();
+    // With a real midpoint for comparison, the surplus stroke at 25%
+    // can be joined. Compare, edit the original, cancel and scan afresh.
+    await page.locator('#pdf-file').setInputFiles(extraPdf);
+    await page.waitForFunction(()=>document.querySelector('#pdf-page').value==='1');
+    const compare=page.locator('#pdf-toggle-corrections'), change=page.locator('#pdf-show-change');
+    const preview=page.locator('.pdf-review-boxes .pdf-box');
+    await page.locator('#pdf-find').click();
+    await page.locator('#pdf-use-score').waitFor();
+    assert.ok(await change.isVisible(),await page.locator('#pdf-status').innerText());
+    assert.equal(await preview.count(),3);
+    await change.click();
+    assert.match(await page.locator('#pdf-status').innerText(),/removed divider inside measure 2/);
+    await compare.click();
+    assert.equal(await preview.count(),4);
+    assert.ok(await page.locator('#pdf-use-score').isDisabled());
+    assert.match(await page.locator('#pdf-status').innerText(),/Page 2 has boxes past the last written measure \(3\)/);
+    await page.locator('#pdf-show-issue').click();
+    await page.locator('#pdf-correct-page').click();
+    await page.locator('#pdf-action').selectOption('join');
+    const firstBox=await page.locator('#pdf-boxes .pdf-box').first().boundingBox();
+    await page.mouse.click(firstBox.x+firstBox.width/2,firstBox.y+firstBox.height/2);
+    await page.locator('#pdf-use').click();
+    assert.equal(await preview.count(),3);
+    assert.ok(await compare.isHidden());
+    await page.locator('#pdf-cancel').click();
+    assert.equal(await page.locator('#pdf-pages button[data-measure]').count(),0);
+    await page.locator('#pdf-find').click();
+    await change.waitFor();
+    await compare.click();
+    await compare.click();
+    await page.locator('#pdf-use-score').click();
+    assert.equal(await page.locator('#pdf-pages button[data-measure]').count(),3);
+    assert.equal(await page.locator('.pdf-scan-change').count(),0);
     await loadPair(midi.name,excerptPdf);
     const areaButton=page.locator('#pdf-find-area'),useArea=page.getByRole('button',{name:'Use area boxes'});
     const draft=page.locator('#pdf-boxes .pdf-box');

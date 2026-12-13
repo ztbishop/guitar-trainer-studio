@@ -1429,6 +1429,13 @@ body.has-score .pdf-practice-hint { display:none; }
 #pdf-sheet { position:absolute; inset:0; }
 #pdf-pages.marking .pdf-boxes { display:none; }
 .pdf-review-boxes { position:absolute; inset:0; pointer-events:none; }
+.pdf-scan-change {
+    position: absolute; z-index: 2; pointer-events: none; width: .75rem;
+    transform: translateX(-50%); background: rgb(13 148 136 / 20%);
+    border-block: 3px solid #047857; box-sizing: border-box;
+}
+.pdf-scan-change[data-kind="missing"] { border-block-style: double; border-block-width: 5px; }
+.pdf-scan-change.selected { outline: 2px solid #047857; box-shadow: 0 0 0 3px white; }
 .pdf-scan-issue {
     box-sizing:border-box; position:absolute; z-index:3; pointer-events:none;
     border:2px solid #c2410c; background:rgb(251 146 60 / 24%); box-shadow:0 0 0 1px white;

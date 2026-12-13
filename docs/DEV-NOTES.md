@@ -2,6 +2,10 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 ## PDF measure scanning, 2026-12-13
 
+In isolated Chrome profiles at 1440 and 390 pixels, replaying the earlier *Clair de Lune* scan produced 19 proposed joins. All 72 resulting rectangles matched the current detector. Removing the divider before measure 32 from a test scan produced a split within 2.2 pixels of the printed line at a 1440-pixel page width. Checked navigation through all 19 changes, comparing drafts, manual editing, cancellation, acceptance and reopening. The current detector already finds all 72 boxes for this PDF, so it offers no corrections on a normal scan.
+
+`tests/run-pdf-companion-browser.cjs` checks a PDF with a surplus divider at a quarter of the row and a real one at the midpoint. It compares the corrected and raw previews, checks the overflow warning, edits the raw draft and verifies cancellation and acceptance separately. `tests/pdf-scan-hints.test.js` covers protected pages, uncertain matches, retained PDF coordinates and multiple corrections per row.
+
 **Show issue** compares whole-score box counts with the written MusicXML layout and refreshes after corrections. In disposable Chrome profiles at 1440 and 390 pixels, the old detector from `689a0f4` reproduced 91 boxes and the new guide located the first extra divider inside measure 20 on page 2, row 1. Joining the pair moved the marker to the next excess divider. With the current detector, joining 31 and 32 on page 3 marked the missing barline before 32. Splitting restored all 72 boxes and cleared the hint. Checked correction after resizing, cancellation and the Audiveris setup menu. No transcription was requested.
 
 Run `node --test tests/pdf-scan-hints.test.js` for the first mismatch, printed labels, neighboring strokes and layout fallbacks. `tests/run-pdf-companion-browser.cjs` covers the missing divider, jump and repair on generated MusicXML and PDF files.

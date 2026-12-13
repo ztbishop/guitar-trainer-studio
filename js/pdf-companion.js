@@ -2,6 +2,7 @@ import {fingerprint} from './library-store.js';
 import {printedMeasure} from './printed-measure.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
 import {parseScanLayout, findScanHint, markScanIssue, revealScanIssue} from './pdf-scan-hints.js';
+import {prepareScanReview, scanReviewControls} from './pdf-scan-review.js';
 import {midiToNoteName} from './note-utils.js';
 import {outsideRecordingScore} from './media-score-range.js';
 import {practiceTimingPlan} from './media-practice.js';
@@ -94,6 +95,10 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   const selectAreas=byId('select-areas'),scanAreas=byId('scan-areas'),undoArea=byId('undo-area');
   let scoreReview=null;
   const pagesRoot=byId('pages'), showIssue=byId('show-issue');
+  const renderCorrections=scanReviewControls({byId,pagesRoot,scroll,goPage,refresh(){
+    proposals=scoreReview.pages[page-1];
+    describeReview();
+  }});
   const reader=readingPages(scroll,pagesRoot,jumpToMeasure,number=>{
     if(number===page || view.hidden)return;
     if(editing){
@@ -287,6 +292,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     scanVersion++; proposals=null;scoreReview=null;selectingArea=false;scanArea=null;selectedAreas=null;
     find.disabled=findPage.disabled=findArea.disabled=false;replace.checked=false;
     showIssue.hidden=true;
+    renderCorrections(null);
     markScanIssue(pagesRoot,null);
     pagesRoot.querySelectorAll('.pdf-review-boxes, .pdf-selected-area').forEach(el=>el.remove());
     reviewControls();
@@ -321,8 +327,9 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       const warning=[hint?.message,error].filter(Boolean).join(' ');
       drawScoreReview();
       markScanIssue(pagesRoot,hint);
+      const changes=renderCorrections(scoreReview,!scoreReview.correcting,label);
       if(!scoreReview.correcting){
-        message(summary+(warning || 'Scroll to review. Choose Correct this page to edit, or '+useScore.textContent+' to save.'));
+        message(summary+changes+(warning || 'Scroll to review. Choose Correct this page to edit, or '+useScore.textContent+' to save.'));
       } else {
         message(hint ? warning : summary+proposals.length+' boxes on this page. '+(error?error+' ':'')+instructions[action.value]);
       }
@@ -387,7 +394,9 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
         goPage(remaining[0][0].page);
         selectedAreas=null;
         pagesRoot.querySelectorAll('.pdf-selected-area').forEach(el=>el.remove());
-        scoreReview={pages,layout,notice,batch,start,starts:[],correcting:false,edited:new WeakSet()};proposals=pages[page-1];
+        scoreReview={pages,layout,notice,batch,start,starts:[],correcting:false,edited:new WeakSet()};
+        if(layout)prepareScanReview(scoreReview,layout,boxes);
+        proposals=scoreReview.pages[page-1];
         byId('replace-label').hidden=true;replace.checked=false;action.value='draw';describeReview();
         return;
       }
