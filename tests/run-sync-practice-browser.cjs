@@ -177,6 +177,16 @@ function recording() {
       assert.equal(await page.locator('#media-point-list').textContent(),points,'alignment retained');
       await grade();
       if(!returnToSynth) {
+        // Retry must restart the graded section at the recording's mapped
+        // entrance, including the user's count-in and a clean attempt.
+        await page.locator('#toolbar-score-value').click();
+        await page.locator('#practice-retry').click();
+        await page.waitForFunction(()=>syncState.countInActive);
+        assert(await page.evaluate(()=>Math.abs(document.querySelector('#media-audio').currentTime*1000-
+          syncState.media.points[0].millisecondOffset)<20 && !syncState.trainer.results.correct));
+        await page.waitForFunction(()=>syncState.isPlaying && !syncState.countInActive && !document.querySelector('#media-audio').paused);
+        await page.locator('#play-pause-button').click();
+        await page.waitForFunction(()=>!syncState.isPlaying);
         await change('practice-loop-enabled',false);
         // The player's seek slider shares the waveform/triangle seekRecording path.
         await page.evaluate(()=>{const slider=document.querySelector('#media-seek');slider.value='2';slider.dispatchEvent(new Event('input'));});

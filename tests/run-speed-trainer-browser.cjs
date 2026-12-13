@@ -30,6 +30,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     await page.locator('#training-target').fill('68');
     await page.locator('#training-action').click();
     assert.equal(await page.evaluate(()=>s.playbackSpeed),0.6);
+    assert.equal(await page.textContent('#tempo-label'),'60% · 108 BPM');
     await page.evaluate(()=>{
       window.finishes=[];window.clicks=[];
       host.getAlphaTabApi().playerFinished.on(()=>finishes.push(s.playbackSpeed));
@@ -43,8 +44,11 @@ const {createAppServer}=require('../local-web-server.cjs');
     await page.locator('#play-pause-button').click();
     await page.waitForFunction(()=>finishes.length>=6);
     assert.deepEqual(await page.evaluate(()=>finishes.slice(0,6)),[0.6,0.65,0.65,0.68,0.68,0.68]);
+    assert.equal(await page.textContent('#tempo-label'),'68% · 122 BPM');
+    assert.equal(await page.textContent('#more-tempo-label'),'68% · 122 BPM');
     await page.locator('#stop-button').click();
     assert.equal(await page.evaluate(()=>s.playbackSpeed),0.6);
+    assert.equal(await page.textContent('#tempo-label'),'60% · 108 BPM');
     // Start halfway through a pass via the paused browsing transport.
     await page.evaluate(()=>{
       finishes.length=0;

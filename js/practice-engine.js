@@ -168,12 +168,18 @@ export function advanceRealtimeClock(at = performance.now()) {
   publishRealtimeMatch(refreshHistory);
 }
 
-export function finishRealtimeSession({expectRewind=true}={}) {
+export function finishRealtimeSession({expectRewind=true,onSettled}={}) {
   if(AppState.media.editing || AppState.listenOnly || !AppState.isPlaying)return;
   realtime?.finish();
   if(realtime?.pendingErrors.size){
     const session=realtime,at=session.clockAt;
-    finishTimer=setTimeout(()=>{if(realtime!==session)return;session.flushPendingErrors(at+session.minErrorMs);session.advance(Infinity);publishRealtimeMatch();},session.minErrorMs);
+    finishTimer=setTimeout(()=>{
+      if(realtime!==session)return;
+      session.flushPendingErrors(at+session.minErrorMs);
+      session.advance(Infinity);
+      publishRealtimeMatch();
+      onSettled?.();
+    },session.minErrorMs);
   }
   finishedAwaitingRewind=expectRewind && Boolean(realtime?.finishRequested) && !AppState.practiceLoop.enabled;
   publishRealtimeMatch();

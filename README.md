@@ -103,7 +103,7 @@ For other hardware/software paths, see the [MIDI input comparison appendix](#app
 
 ## Scores and your library
 
-**Recently opened** on the welcome screen lets you return to up to three saved scores or PDFs. It starts with your next library open or save. Files you only open from disk stay out of this list. The history stays in this browser and is separate from your library backup.
+**Recently opened** remembers up to three library scores or PDFs in this browser. The welcome screen shows the newest ones that fit above your instrument. The full library is always available in **Scores**. Opening a file from disk only adds a shortcut if you save it to the library.
 
 When you switch scores, the current score stays open until the replacement has rendered and its player is ready. If the new file fails, you can keep practicing or continue editing your recording timing.
 
@@ -147,6 +147,8 @@ Open a PDF with **Scores → Open File** or drop it on the empty score. Choose *
 2. Choose **Open audio or video…** and play the recording. Click **Tap measure start** on a downbeat. The measure selector advances after each tap. To skip from measure 1 to measure 5, choose 5 and tap when you hear it. The trainer estimates measures 2–4 between those taps.
 3. Add a tap at a previously estimated measure wherever a hold or tempo change causes drift. To correct a saved tap, choose it under **Adjust taps and mark breaks**, then enter seconds or use the playhead. Before an explanation, select the last played measure and **Mark end of selected measure**. Tap the next downbeat after the break.
 4. Click a timed box to seek. Select the first and last measures and choose **Loop section**. The loop needs a later downbeat or a marked end. For a repeated passage, seek near the desired take first. **Tempo** adjusts playback from 25% to 200%.
+
+Reopening the same PDF and recording restores your selection. If the loop was active and the timing still matches, the recording waits at that passage until you press Play.
 
 Under **Shift or clear taps**, select a range and enter **1** if the taps were assigned one measure too early, or **-1** if they were one measure too late. The recording times stay in place. Use **Clear all taps** to start over for this pair. The PDF measure boxes stay in place.
 
@@ -265,6 +267,10 @@ Scores with clear guitar tracks and written tab are especially useful for the vi
 
 After pausing or finishing a take, open **Practice → Practice results** to see your breakdown and the measures to review. On wider screens, click the score percentage to jump there. Repeated measures show their visit number when needed.
 
+Choose **Retry from start** or **Retry loop** to play again with a fresh grade and your usual count-in. To continue the same attempt, use **Play** after pausing.
+
+**Practice → Practice history** shows the last 50 completed graded attempts and loop passes with MIDI input. Each entry includes the song, track, time, mode and result. Pausing, listening and playing back without input leave history unchanged. **Clear history** removes these summaries and leaves your scores and current results intact. History and saved loops stay in this browser at the address you use and are separate from library backups.
+
 Choose a measure or adjust a loop to try again. **Previous results** keeps the last breakdown visible while you prepare. Your next attempt starts with a fresh grade. Playing again, clearing the attempt, switching scores or changing practice modes clears the previous breakdown. On smaller screens, **Practice** also shows your mode, tempo and loop.
 
 ### Realtime
@@ -342,13 +348,15 @@ With Loop off, you can prepare the beginning and ending measures without interru
 
 With Loop on, drag a slider to preview new measure numbers while the current loop keeps playing. Release it to apply the new range once. The arrow keys and step buttons still adjust the loop immediately.
 
-Tempo links BPM and playback percentage. Metronome volume and visual pulse help you keep time; Wait's metronome runs independently. Changing playback speed pauses practice and resets results.
+**Tempo** shows the playback percentage and effective beats per minute (BPM). At 80% speed, a 120 BPM passage plays at 96 BPM. In Realtime the number follows written tempo changes. In Wait it shows the independent metronome pulse. Changing playback speed pauses practice and resets results.
 
 For Realtime with a synced recording, the recording and metronome volume controls set the count-in level. You can turn the synth volume all the way down and still hear the count.
 
 Enable **Practice → Count-in → When Realtime music starts after a recording break** to hear a bar before the first notes after a mapped intro or gap. The recording pauses on the downbeat and continues after the clicks. Starting directly on that downbeat with **On Play or Resume** enabled gives one count. The break option starts off. Both choices are remembered.
 
-Loop selects the section to repeat. Native score dragging selects whole measures; sliders allow precise repeat-occurrence choices. Changing the enabled range moves the cursor to its start and brings it into view while paused, without pressing Play. This one-time reveal also works with playback auto-scroll off; it does not change that setting. The **Practice → Count-in** choice controls Play and Resume. **Loop Count-in** independently adds one bar at each repeat. Loop enablement and Loop Count-in reset when a score loads; they are not saved preferences.
+**Loop** remembers the last range and whether you left it on for each score. The measure numbers follow playback order, so you can return to the second pass through a repeat. Renaming a file or opening an identical copy keeps the selection. A different score gets its own loop.
+
+Reopening an enabled loop brings its start into view and waits for Play, even with Auto-scroll off. Turn Loop off to play the whole song and keep the range for later. **Practice → Count-in** controls Play and Resume. **Loop Count-in** adds one bar at each repeat and resets when a score loads, as does Speed Trainer.
 
 **Loop → Speed Trainer** gradually increases the tempo of a Realtime synth loop. Enable Loop, open Speed Trainer, set your speeds, choose **Enable speed training**, then press **Play**. The defaults play two full loops at 60%, two at 65%, and so on up to 100%. Playback continues at the target. **Loop Count-in** uses the upcoming pass’s tempo. Pause keeps your progress. Reset or changing the loop restarts training at the starting speed. End speed training to keep practicing at the current speed. Choosing a new tempo, switching modes or recordings, opening Media Sync, or disabling the loop ends training. In Wait, set the click speed in **Tempo**.
 
@@ -359,6 +367,8 @@ The menus keep controls compact; this guide provides the detailed explanations. 
 When a track has playable pitches but no usable fretboard positions, choose **Show keyboard instead** in the instrument panel. This switches the display for the current track only. Playback and grading continue. Changing tracks or loading another score brings back your saved view. If an attached Guitar Pro part or TAB PDF supplies matching positions, the fretboard can show those instead.
 
 To make the keyboard your usual view, open the **gear on the instrument panel** and choose **Instrument → Keyboard**. If the temporary keyboard is already visible, choose **Make default**. Use **Instrument → Fretboard** to switch back. The browser remembers the choice you make in this menu. To reopen the panel, use **Display → Show fretboard or keyboard**.
+
+On short landscape screens and landscape touch devices, the toolbar also lets you **Hide** or **Show** the fretboard or keyboard. Hiding it gives the score more room. Showing it again keeps your instrument settings.
 
 All 88 keys from A0 to C8 fit across the panel. The keyboard shows the selected track’s practice pitches with blue outlines, correct pitches with green checks, and wrong attacks with red crosses. Purple dots show held input without a grade. Note names appear on marked keys or together along the bottom on narrow screens.
 

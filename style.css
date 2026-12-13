@@ -787,12 +787,20 @@ body.fretboard-visible .app-main {
   padding: 0;
   display: flex;
   flex-direction: column;
-  background: rgba(244, 247, 250, 0.58);
   isolation: isolate;
+  border-radius: 12px;
+  border-color: var(--border);
+  background: var(--bg);
+}
+
+/* Keep both original border boxes so the score and instrument stay aligned.
+   Draw a single frame or two individual frames in side-by-side view. */
+#media-workspace .score-stage:not(.pdf-split) .alphatab-wrapper,
+#media-workspace .score-stage.viewer-panel.pdf-split {
+  border-color: transparent;
 }
 
 .score-stage.viewer-panel:fullscreen {
-  background: var(--bg);
   padding: 10px;
 }
 
@@ -812,9 +820,8 @@ body.fretboard-visible .app-main {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y;
   background: var(--score-stage-empty-bg);
-  border-radius: 24px;
-  border: 1px solid rgba(255,255,255,0.58);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+  border-radius: 12px;
+  border: 1px solid var(--border);
 }
 
 
@@ -846,6 +853,12 @@ body.fretboard-visible .app-main {
   display: block;
   width: 100% !important;
   max-width: 100%;
+}
+
+/* Size the welcome screen against the room left above the instrument.
+   Keep containment off the live score while alphaTab lays out the music. */
+body:not(.has-score) .alphatab-wrapper {
+  container: welcome / size;
 }
 
 .score-empty-state {
@@ -1007,6 +1020,8 @@ body.has-score .alphatab-wrapper {
 .fretboard-panel {
   min-height: 0;
   padding: 8px 10px;
+  border-radius: 7px;
+  border-color: var(--border);
 }
 
 #fretboard-container {
@@ -1423,6 +1438,19 @@ body.has-score .pdf-practice-hint { display:none; }
   display: flex;
   flex-direction: column;
   background: var(--bg, #edf1f4);
+  border-radius: 12px;
+  overflow: clip;
+}
+/* The reader already uses the full pane for page scaling and pointer
+   coordinates. Paint inside it without consuming any of that space. */
+.pdf-split #pdf-view::after, .pdf-recording #pdf-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid var(--border);
+  border-radius: inherit;
 }
 .pdf-tools:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .45rem 3rem .45rem .6rem; }
 .score-stage.pdf-split {

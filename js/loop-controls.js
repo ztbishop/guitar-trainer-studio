@@ -2,6 +2,7 @@
 import {AppState} from './app-state.js';
 import {resolvePracticeRange,measureOccurrenceLabel} from './practice-range.js';
 import {canTrainSpeed,createSpeedTraining} from './speed-trainer.js';
+import {readScoreLoop,saveScoreLoop} from './score-loops.js';
 
 export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
   const get=id=>document.getElementById(id);
@@ -41,14 +42,33 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     if(!ready())return;
     const wasEnabled=AppState.practiceLoop.enabled;
     if(!apply({...AppState.practiceLoop,...selection,enabled:true}))return;
-    if(wasEnabled || !notice)return;
+    if(!wasEnabled)showNotice('Loop enabled: measures');
+  }
+  function showNotice(label) {
+    if(!notice)return;
     hideNotice();
-    notice.textContent=`Loop enabled: measures ${AppState.practiceLoop.startIndex+1}–${AppState.practiceLoop.endIndex+1}`;
+    notice.textContent=`${label} ${AppState.practiceLoop.startIndex+1}–${AppState.practiceLoop.endIndex+1}`;
     notice.classList.add('is-visible');
     noticeTimer=setTimeout(()=>{
       notice.classList.remove('is-visible');
       noticeTimer=setTimeout(()=>{notice.textContent='';noticeTimer=null;},200);
     },3000);
+  }
+  function remember() {
+    saveScoreLoop(AppState.currentScoreFile?.hash,AppState.playbackTimeline,AppState.practiceLoop);
+  }
+  function restore() {
+    if(!ready())return;
+    const saved=readScoreLoop(AppState.currentScoreFile?.hash,AppState.playbackTimeline);
+    if(!saved)return;
+    if(!saved.enabled) {
+      Object.assign(AppState.practiceLoop,saved);
+    } else {
+      const result=onLoopChange({...AppState.practiceLoop,...saved},{restoring:true});
+      if(typeof result==='string')selectionMessage=result;
+      else showNotice('Loop restored · Measures');
+    }
+    sync(true);
   }
   function apply(next) {
     if(!ready())return;
@@ -58,6 +78,7 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     selectionMessage='';
     const result=onLoopChange(next);
     if(typeof result==='string')selectionMessage=result;
+    else remember();
     sync(true);return !selectionMessage;
   }
   function change(which,value,preview=false) {
@@ -79,6 +100,7 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     if(!next.enabled) {
       AppState.practiceLoop.startIndex=next.startIndex;
       AppState.practiceLoop.endIndex=next.endIndex;
+      remember();
       sync(true);
     } else if(next.startIndex!==AppState.practiceLoop.startIndex || next.endIndex!==AppState.practiceLoop.endIndex)apply(next);
     else sync(true);
@@ -101,10 +123,10 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     get(`${prefix}-up`)?.addEventListener('click',()=>step(1));
     const slider=get(`${prefix}-slider`);
     if(!slider)continue;
-    // Native range controls own pointer capture, including touch drags. Keep
-    // the playing range untouched while its proposed endpoints are displayed.
+    // Preview pointer drags even with Loop off. This avoids writing every
+    // intermediate measure to browser storage and lets cancellation roll back.
     slider.addEventListener('pointerdown',event=>{
-      if(event.button!==0 || !event.isPrimary || !ready() || !AppState.practiceLoop.enabled)return;
+      if(event.button!==0 || !event.isPrimary || !ready())return;
       sliderDrag={slider,pointerId:event.pointerId,loop:AppState.practiceLoop,timeline:AppState.playbackTimeline};
     });
     slider.addEventListener('input',()=>change(which,slider.value,sliderDrag?.slider===slider));
@@ -136,7 +158,7 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
       if(timeline?.measures.length && !AppState.practiceLoop.enabled)AppState.practiceLoop.endIndex=timeline.measures.length-1;
     }
     const available=ready(),loop=AppState.practiceLoop,max=timeline?.measures.length||1;
-    if(sliderDrag && (!available || !loop.enabled || sliderDrag.timeline!==timeline || sliderDrag.loop!==loop)) {
+    if(sliderDrag && (!available || sliderDrag.timeline!==timeline || sliderDrag.loop!==loop)) {
       sliderDrag=null;
       force=true;
     }
@@ -184,5 +206,5 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
       ? `${measureOccurrenceLabel(timeline.measures[shown.startIndex])} through ${measureOccurrenceLabel(timeline.measures[shown.endIndex])}. Numbers follow playback order, including repeats.` : '');
     if(status.textContent!==message)status.textContent=message;
   }
-  return {sync,selectByDrag};
+  return {sync,selectByDrag,restore};
 }

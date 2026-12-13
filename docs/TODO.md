@@ -148,6 +148,10 @@ The local draft editor can now activate confirmed passages through **Use reviewe
 - [x] Read the library list through index keys and verify the upgrade with synthetic large files, rollback, backup and restore.
 - [x] Add the Guitar Trainer Studio welcome title, demo, recent library shortcuts, MIDI setup and Quick start.
 - [x] Offer a temporary keyboard on pitched tracks without usable fretboard positions. Keep the selected instrument preference, timing and grading intact.
+- [x] Restore per-score loops and validated standalone PDF recording loops while paused. Keep the range when Loop is off.
+- [x] Fit up to three recent entries in the available welcome area. Match Piano's 12px score and PDF corners, 7px instrument corners and single 1px borders.
+- [x] Show effective BPM, provide a landscape instrument shortcut and add Retry and a local 50-entry practice history.
+- [ ] Try saved loops and Retry on a familiar repeated passage with physical MIDI. Check landscape Show and Hide, pane edges and PDF taps on a real tablet.
 - [ ] Check a real Fishman Connect in Poly and Hex. Listen, switch to graded playback and try a paused loop on a familiar song.
 - [ ] Check the smaller toolbar, sync confirmation and PDF controls on a physical touch device.
 - [ ] Check the one-time index build, first menu opening and full restore with a large real collection.

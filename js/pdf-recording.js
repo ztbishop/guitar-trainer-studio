@@ -16,12 +16,41 @@ let recordingHandle=null, savedHandle=null, savedScoreId=null, saving=false;
 let localRecording=null, pdfFile=null, currentBoxes={}, restoredPair=null, restoredPdf=null, acceptedTiming={};
 const library=new LibraryStore();
 const audioReview=initAudioReview({recording:()=>localRecording,media,
-  listen(t){stopLoop();media.currentTime=t;tick();media.play().catch(e=>status(e.message));},
-  changed(accepted){acceptedTiming=accepted;spans=measureIntervals(anchors,accepted);stopLoop();updateReady();tick();}
+  listen(t){stopLoop(true);media.currentTime=t;tick();media.play().catch(e=>status(e.message));},
+  changed(accepted){acceptedTiming=accepted;spans=measureIntervals(anchors,accepted);stopLoop(true);updateReady();tick();}
 });
 
-function stopLoop() {
+function saveLoop() {
+  if(!key() || !first.value || !last.value)return;
+  try {
+    localStorage.setItem(key()+'.loop.v1',JSON.stringify({
+      first:Number(first.value),last:Number(last.value),start:loop?.start,end:loop?.end
+    }));
+  } catch { /* Practice still works with restricted storage. */ }
+}
+function stopLoop(remember=false) {
+  if(loop && remember)status('Loop off.');
   loop=null;el('loop').setAttribute('aria-pressed','false');el('loop').textContent='Loop section';
+  if(remember)saveLoop();
+}
+function selectLoop(range) {
+  loop=range;
+  el('loop').setAttribute('aria-pressed','true');el('loop').textContent='Stop looping';
+  media.currentTime=loop.start;tick();
+}
+function restoreLoop() {
+  if(!key() || !Number.isFinite(media.duration))return;
+  let saved;
+  try {saved=JSON.parse(localStorage.getItem(key()+'.loop.v1'));} catch {return;}
+  if(!measures.includes(saved?.first) || !measures.includes(saved.last) || saved.last<saved.first)return;
+  first.value=String(saved.first);last.value=String(saved.last);
+  if(!Number.isFinite(saved.start) || !Number.isFinite(saved.end) || saved.end>media.duration)return;
+  // A printed measure can have several takes. Never enable a different take
+  // or reuse stale timing after the anchors have been edited.
+  const range=recordingLoop(spans,saved.first,saved.last,(saved.start+saved.end)/2);
+  if(!range || range.start!==saved.start || range.end!==saved.end)return;
+  selectLoop(range);
+  status('Loop restored · Measures '+saved.first+'–'+saved.last);
 }
 function refreshAnchorFields() {
   const anchor=anchors[saved.selectedIndex];
@@ -56,10 +85,12 @@ function restore() {
       Number.isInteger(a.measure) && a.measure>0 && a.measure<=Math.max(0,...measures)).sort((a,b)=>a.time-b.time || Number(Boolean(b.end))-Number(Boolean(a.end)));
   } catch { /* This browser may restrict local storage. */ }
   refreshTiming();tick();
+  first.selectedIndex=0;last.selectedIndex=Math.min(1,measures.length-1);
   if(key())status(anchors.length?anchors.length+' saved taps restored.':'Play the recording and tap the first measure you recognize.');
+  restoreLoop();
 }
 function persist(message,chosen) {
-  refreshTiming(chosen);tick();
+  refreshTiming(chosen);saveLoop();tick();
   try {localStorage.setItem(key(),JSON.stringify(anchors));status(message);}
   catch {status(message+' This browser could only keep the edit for this session.');}
 }
@@ -95,7 +126,7 @@ const editor=initPdfCompanion(display,()=>{},null,{
     const starts=[...spans.filter(s=>s.measure===number).map(s=>s.start),...anchors.filter(a=>!a.end && a.measure===number).map(a=>a.time)];
     if(!starts.length){tick();status('Measure '+number+' selected. Tap its start when you hear it.');return;}
     const closest=starts.reduce((best,t)=>Math.abs(t-media.currentTime)<Math.abs(best-media.currentTime)?t:best);
-    if(loop && (closest<loop.start || closest>=loop.end))stopLoop();
+    if(loop && (closest<loop.start || closest>=loop.end))stopLoop(true);
     media.currentTime=closest;tick();
   }
 });
@@ -162,7 +193,7 @@ media.onseeked=media.ontimeupdate=tick;
 media.onended=()=>{if(loop){media.currentTime=loop.start;media.play().catch(e=>status(e.message));}};
 media.onloadedmetadata=()=>{
   media.classList.toggle('audio-only',media.videoWidth===0);
-  media.playbackRate=Number(speed.value);updateReady();
+  media.playbackRate=Number(speed.value);updateReady();restoreLoop();
 };
 media.onerror=()=>{stopLoop();el('timing').disabled=el('loop-controls').disabled=true;status('This browser could not play the recording. Choose another audio or video file.');};
 for(const rate of [.25,.5,.6,.7,.75,.8,.9,1,1.1,1.25,1.5,1.75,2])speed.add(new Option(Math.round(rate*100)+'%',String(rate)));
@@ -270,12 +301,17 @@ el('clear-taps').onclick=()=>{
   selected.selectedIndex=0;
   persist('All taps cleared. Your measure boxes are still in place.');
 };
-first.onchange=last.onchange=()=>{stopLoop();tick();};
+first.onchange=last.onchange=()=>{stopLoop(true);tick();};
 el('loop').onclick=async()=>{
-  if(loop){stopLoop();tick();return;}
-  loop=recordingLoop(spans,Number(first.value),Number(last.value),media.currentTime);
-  if(!loop){status('Choose measures in one timed passage. Tap a later downbeat or mark the final measure’s end to give the loop an endpoint.');return;}
-  el('loop').setAttribute('aria-pressed','true');el('loop').textContent='Stop looping';
-  media.currentTime=loop.start;tick();
-  try {await media.play();}catch(e){stopLoop();tick();status(e.message);}
+  if(loop){stopLoop(true);tick();return;}
+  const range=recordingLoop(spans,Number(first.value),Number(last.value),media.currentTime);
+  if(!range){status('Choose measures in one timed passage. Tap a later downbeat or mark the final measure’s end to give the loop an endpoint.');return;}
+  selectLoop(range);
+  try {
+    await media.play();
+    if(loop===range)saveLoop();
+  } catch(e) {
+    if(loop!==range)return;
+    stopLoop(true);tick();status(e.message);
+  }
 };

@@ -136,7 +136,15 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
     assert.equal(await player.evaluate(v=>v.paused),false);
     await room.locator('#edit-sync').click();
     assert.equal(await room.locator('#anchors option').count(),3);
+    await page.getByRole('button',{name:'Return to trainer'}).click();await open();
+    assert.equal(await room.locator('#loop').getAttribute('aria-pressed'),'true');
+    assert.equal(await room.locator('#loop-first').inputValue(),'2');
+    assert.equal(await room.locator('#loop-last').inputValue(),'2');
+    assert(await player.evaluate(v=>v.paused && Math.abs(v.currentTime-4.8)<.02));
     await room.locator('#loop').click();
+    await page.getByRole('button',{name:'Return to trainer'}).click();await open();
+    assert.equal(await room.locator('#loop').getAttribute('aria-pressed'),'false');
+    assert.equal(await room.locator('#loop-first').inputValue(),'2');
     await seek(8.5);
     await player.evaluate(v=>v.play());
     await room.locator('#tap-measure').selectOption('3');await room.locator('#tap').click();

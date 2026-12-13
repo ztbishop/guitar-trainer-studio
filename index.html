@@ -72,8 +72,8 @@
 
         <div class="toolbar-group toolbar-popup-group">
           <button id="btn-practice" type="button"><span class="toolbar-icon" aria-hidden="true">🎸 </span>Practice<span id="practice-mode-label"></span> ▾</button>
-          <button id="btn-tempo" type="button" data-toolbar-collapse="more">♪ Tempo<span id="tempo-label"></span> ▾</button>
-          <button id="btn-looper" type="button" data-toolbar-collapse="more">🔁 Loop<span id="loop-label"></span> ▾</button>
+          <button id="btn-tempo" type="button" data-toolbar-collapse="more">♪ Tempo ▾<span id="tempo-label"></span></button>
+          <button id="btn-looper" type="button" data-toolbar-collapse="more">🔁 Loop ▾<span id="loop-label"></span></button>
           <button id="btn-more" type="button"><span class="toolbar-icon" aria-hidden="true">⋯ </span>More ▾<span id="media-unsaved" hidden>Unsaved sync</span></button>
         </div>
 
@@ -86,6 +86,7 @@
       </div>
 
       <div class="toolbar-side toolbar-right">
+        <button id="btn-instrument-toggle" type="button" aria-controls="fretboard-container" aria-expanded="true"><span id="instrument-action">Hide</span> <span id="instrument-name">fretboard</span></button>
         <button id="btn-options" type="button"><span>⚙ Settings</span><span id="toolbar-midi">Checking MIDI</span></button>
       </div>
     </header>
@@ -222,8 +223,16 @@
           <summary><span id="practice-result-title">Practice results</span> <span id="practice-result-score"></span></summary>
           <p id="practice-previous-hint" class="field-help" hidden>These results are from your previous attempt. Press Play to start fresh at the selected passage.</p>
           <p id="practice-result-summary"></p>
+          <button type="button" id="practice-retry" hidden>Retry from start</button>
           <p id="practice-result-measures"></p>
           <ul id="practice-result-history"></ul>
+        </details>
+        <details id="practice-history">
+          <summary>Practice history</summary>
+          <p class="field-help">The last 50 completed attempts and loop passes with MIDI input appear here. <span id="practice-history-storage">Saved only in this browser.</span></p>
+          <p id="practice-history-empty">No completed attempts yet.</p>
+          <ol id="practice-history-list" aria-label="Most recent attempts first" tabindex="0"></ol>
+          <button id="practice-history-clear" type="button" hidden>Clear history</button>
         </details>
         <div class="popup-card practice-setup">
           <div class="form-grid form-grid--practice">
@@ -527,7 +536,8 @@
         <li>In <strong>Practice</strong>, pick a guitar track. You can listen without a MIDI guitar using Realtime → Listen only.</li>
         <li>For feedback, select your MIDI input in <strong>Settings</strong>. Match Poly or Hex and its channels to your device.</li>
         <li>Choose <strong>Wait</strong> to learn the notes at your own pace or <strong>Realtime</strong> to practice timing. Press <strong>Play</strong>.</li>
-        <li>Use <strong>Tempo</strong> to slow down and <strong>Loop</strong> to repeat a section. Pause preserves results.</li>
+        <li>Use <strong>Tempo</strong> to adjust speed and see BPM. <strong>Loop</strong> remembers your range and whether it was on for each score.</li>
+        <li>Pause to review <strong>Practice results</strong>. Choose Play to continue or Retry to start again. <strong>Practice history</strong> keeps up to 50 completed attempts with MIDI input in this browser.</li>
       </ol>
       <p><strong>Guitar recognition requires MIDI input, not standard guitar audio.</strong> The app does not listen to your microphone/audio interface or convert audio to MIDI. Use a MIDI guitar system such as Fishman TriplePlay, or separate conversion software such as MIDI Guitar 3, then select its MIDI input in Settings. Scores and playback work without MIDI; grading and Wait progression need it.</p>
       <h3>PDFs and score layout</h3>

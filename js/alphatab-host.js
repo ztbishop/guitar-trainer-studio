@@ -222,6 +222,9 @@ export function revealMediaScoreTarget(point) {
   if(!AppState.media.editing || !notationContainer)return false;
   // A target choice supersedes delayed reveals from an earlier waveform seek.
   cursorRevealTick=null;cursorRevealGeneration++;
+  return revealScoreTarget(point);
+}
+function revealScoreTarget(point) {
   const bounds=alphaTabApi?.boundsLookup?.findMasterBarByIndex(point.barIndex)?.visualBounds;
   const wrapper=document.getElementById('alphatab-wrapper');
   if(!bounds || !wrapper)return false;
@@ -255,7 +258,7 @@ function revealScoreCursor(reason='seek') {
   // Native cursor bounds update after the seek notification reaches the UI.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(token!==cursorRevealGeneration || !AppState.score || AppState.media.returning)return;
-    if(reason!=='seek' && !AppState.ui.autoScroll)return;
+    if(reason!=='seek' && reason!=='restore-loop' && !AppState.ui.autoScroll)return;
     if(reason==='wait') {
       const pane=document.getElementById('alphatab-wrapper');
       if(!savedWaitTransport || !pane || pane.inert)return;
@@ -265,6 +268,15 @@ function revealScoreCursor(reason='seek') {
       const left=area.left+pane.clientLeft,top=area.top+pane.clientTop;
       if(bar.top>=top && bar.bottom<=top+pane.clientHeight &&
          bar.left>=left && bar.right<=left+pane.clientWidth)return;
+    }
+    // During score replacement the worker can acknowledge the saved loop
+    // before the beat cursor has left measure one. Use the performed visit's
+    // printed bounds for that reveal instead of scrolling to the old cursor.
+    const loop=AppState.practiceLoop;
+    if(reason==='restore-loop' && loop.range && !AppState.isPlaying && !AppState.media.editing &&
+        Math.abs(AppState.tickPosition-loop.range.startTick)<=3) {
+      const visit=AppState.playbackTimeline?.measures[loop.startIndex];
+      if(visit && revealScoreTarget({barIndex:visit.measureNumber-1}))return;
     }
     if(AppState.ui.autoScroll){alphaTabApi.scrollToCursor();return;}
     // ScrollMode.Off has no native scroll handler. Reveal only inside the score
@@ -1959,7 +1971,7 @@ export function setMetronomeVolume(volume, options = {}) {
   return true;
 }
 
-export function applyPracticeLoop(range,{retainMediaPosition=false}={}) {
+export function applyPracticeLoop(range,{retainMediaPosition=false,restoring=false}={}) {
   if(!retainMediaPosition){mediaPausePosition=null;explicitPlanSeek=null;}
   if (!alphaTabApi) return false;
   if(AppState.media.editing){alphaTabApi.isLooping=false;alphaTabApi.playbackRange=null;drawLoopShading();return true;}
@@ -1970,11 +1982,11 @@ export function applyPracticeLoop(range,{retainMediaPosition=false}={}) {
   alphaTabApi.playbackRange=range;
   cursorRevealTick=null;cursorRevealGeneration++;
   if(range) {
-    if(!AppState.media.returning){cursorRevealReason='seek';cursorRevealTick=range.startTick;}
+    if(!AppState.media.returning){cursorRevealReason=restoring?'restore-loop':'seek';cursorRevealTick=range.startTick;}
     alphaTabApi.tickPosition=range.startTick;
     // Explicit range choices reveal the paused destination, too. Repeat the
     // reveal on the seek acknowledgement because native cursor layout is async.
-    if(!AppState.media.returning)revealScoreCursor();
+    if(!AppState.media.returning)revealScoreCursor(cursorRevealReason);
   }
   drawLoopShading();
   return true;

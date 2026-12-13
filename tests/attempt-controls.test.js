@@ -71,7 +71,7 @@ test('Realtime new attempt clears grades at the cursor without moving or changin
 
 test('New attempt control is disabled until a player and practice targets are ready',()=>{
   let click,count=0;const button={addEventListener:(type,fn)=>{click=fn}};
-  globalThis.document={getElementById:()=>button};AppState.playerReady=false;AppState.expectedEvents=[];
+  globalThis.document={getElementById:id=>id==='new-attempt-here'?button:null};AppState.playerReady=false;AppState.expectedEvents=[];
   const controls=initAttemptControls(()=>count++);assert.equal(button.disabled,true);click();assert.equal(count,0);
   AppState.playerReady=true;controls.sync();assert.equal(button.disabled,true);
   AppState.expectedEvents=[event('a',0,[60])];controls.sync();assert.equal(button.disabled,false);click();assert.equal(count,1);

@@ -59,7 +59,7 @@ import {initPitchControls} from './pitch-controls.js';
 import {readPracticePreferences,createToleranceProfiles,FEEDBACK_PREFERENCE_KEYS} from './practice-preferences.js';
 import {readDisplayPreferences,saveDisplayPreferences} from './display-preferences.js';
 import {initMediaControls} from './media-controls.js';
-import {practiceEvents,planPracticeRange,practiceTimingPlan} from './media-practice.js';
+import {practiceEvents,planPracticeRange,practiceTimingPlan,practiceTimeAtTick} from './media-practice.js';
 import {initLessonImport} from './lesson-import.js';
 import {initPracticeReference} from './practice-reference.js';
 import {initWorkspacePanels} from './workspace-panels.js';
@@ -133,14 +133,14 @@ function projectedPracticeLoop(loop) {
     endIndex:measures.findIndex(measure=>measure.endTick===range.endTick)};
 }
 
-function changePracticeLoop(loop) {
+function changePracticeLoop(loop,{restoring=false}={}) {
   const projected=projectedPracticeLoop(loop);
   if(!projected)return 'This section is omitted from the recording. Choose a section with music included in this lesson.';
   waitController.stop();pauseWaitTransport();
   AppState.practiceLoop={...projected,notice:''};
   if(!projected.enabled)AppState.practiceLoop.speedTraining=null;
   restartSpeedTraining();
-  applyPracticeLoop(projected.range);
+  applyPracticeLoop(projected.range,{restoring});
   if(projected.range)AppState.tickPosition=projected.range.startTick;
   clearActiveMidiNotes();syncTrainerFoundation({preserveReview:true});
 }
@@ -420,17 +420,22 @@ function wireFilePicker(closeMenu) {
   return openRecordingRoom;
 }
 
+function togglePlayback(tick=AppState.tickPosition) {
+  fretboardBrowseTick=null;
+  renderTrainerUi();
+  if(mediaControls?.draftTransport('toggle'))return;
+  const wait=AppState.mode==='wait' && !AppState.media.editing;
+  const starting=wait ? !waitController.active || waitController.phase==='paused' : !AppState.isPlaying && !AppState.countInActive;
+  if(starting)clearPracticeReview();
+  if(starting && AppState.playerReady && AppState.ui.fullscreenOnPlay && !document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(error=>console.error('Could not enter fullscreen.',error));
+  }
+  if(wait)waitController.toggle(tick);
+  else play();
+}
+
 function wireTransportButtons() {
-  document.getElementById('play-pause-button')?.addEventListener('click', () => {
-    if(mediaControls?.draftTransport('toggle'))return;
-    const starting=AppState.mode==='wait' && !AppState.media.editing ? !waitController.active || waitController.phase==='paused' : !AppState.isPlaying && !AppState.countInActive;
-    if(starting)clearPracticeReview();
-    if(starting && AppState.playerReady && AppState.ui.fullscreenOnPlay && !document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(error=>console.error('Could not enter fullscreen.',error));
-    }
-    if(AppState.mode==='wait' && !AppState.media.editing)waitController.toggle(AppState.tickPosition);
-    else play();
-  });
+  document.getElementById('play-pause-button')?.addEventListener('click',()=>togglePlayback());
   document.getElementById('stop-button')?.addEventListener('click', () => {
     if(mediaControls?.draftTransport('reset'))return;
     waitController.stop();
@@ -446,7 +451,26 @@ function wireTransportButtons() {
   });
 }
 
-function wirePracticeControls() {
+function retryPractice(closeMenus) {
+  closeMenus();
+  waitController.stop();
+  clearActiveMidiNotes();
+  clearPracticeReview();
+  pdfCompanion?.clearBeatResults();
+  const start=AppState.practiceLoop.range?.startTick ?? practiceTimingPlan(AppState)?.visits[0]?.startTick ?? 0;
+  // Reset is asynchronous. Seek while paused so the Play gesture can start
+  // the correct count-in immediately, even after a partial Wait attempt.
+  const positioned=AppState.media.preview
+    ? seekMediaTime(practiceTimeAtTick(AppState,start,0))
+    : seekPausedTick(start);
+  if(!positioned)return;
+  restartSpeedTraining();
+  resetRealtimeSession('retry',start);
+  updateActiveTargetsFromPlayback(start);
+  togglePlayback(start);
+}
+
+function wirePracticeControls(closeMenus) {
   for(const [id,key] of [['count-in-on-play','countInOnPlay'],['count-in-after-break','countInAfterBreak']]) {
     const control=document.getElementById(id);
     control.checked=AppState[key];
@@ -466,7 +490,7 @@ function wirePracticeControls() {
     else newRealtimeAttemptHere();
     pdfCompanion?.clearBeatResults();
     renderMidiUi();renderTrainerUi();
-  });
+  },()=>retryPractice(closeMenus));
   chordControls=initChordControls(settings=>{
     waitController.stop();pauseWaitTransport();AppState.waitChord=settings;
     savePracticePreferences(AppState);
@@ -805,7 +829,7 @@ function renderTrainerUi() {
   mediaControls?.sync();
   briefErrorControls?.sync();
   attemptControls?.sync();
-  transportControls?.sync();
+  const tempoSummary=transportControls?.sync();
   chordControls?.sync();
   const mutedNoise=document.getElementById('extra-string-tolerance');
   const partial=document.getElementById('partial-after-rake');
@@ -873,7 +897,7 @@ function renderTrainerUi() {
       playButton.title=action;
     }
   }
-  showPracticeOverview(AppState,trainer,live);
+  showPracticeOverview(AppState,trainer,live,tempoSummary);
   const currentEvent = trainer.currentEvent;
 
   if (pillEl) {
@@ -1071,20 +1095,23 @@ async function bootstrap() {
   const displayControls=wireScoreStageUi();
   const printControls=initScorePrintControls(printScore);
   fretboardControls=initFretboardControls(()=>renderTrainerUi(),stepFretboard);
-  document.getElementById('play-pause-button').addEventListener('click',()=>{fretboardBrowseTick=null;renderTrainerUi();});
   initWorkspacePanels();
   document.getElementById('fretboard-close').addEventListener('click',()=>{const toggle=document.getElementById('show-fretboard');toggle.checked=false;toggle.dispatchEvent(new Event('change'));document.getElementById('btn-more').focus();});
   wireTransportButtons();
-  wirePracticeControls();
+  wirePracticeControls(toolbar.closeAllPopups);
   wireTempoAndLoopControls();
   wireMidiControls();
   initMidiCaptureControls(()=>renderTrainerUi());
 
   const practiceReference=initPracticeReference();
   const lessonImport=initLessonImport({loadFile:file=>loadScoreFile(file,{lesson:true}),mediaControls,state:AppState,practiceReference});
+  // A switch between synth and recording also raises playerReady. Only a
+  // new score should restore its loop and move the paused cursor.
+  let restoreLoopOnReady=false;
   try {
     await initAlphaTab(document.getElementById('alphatab-container'), {
       onScoreLoaded: () => {
+        restoreLoopOnReady=true;
         AppState.listenOnly=false;
         pendingLibraryRow=pendingOpen?.libraryRow ?? null;
         if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,revision:pdfCompanion.revision};
@@ -1114,11 +1141,12 @@ async function bootstrap() {
         if(AppState.mode==='wait' || position.isSeek)renderTrainerUi();
         else requestTrainerPaint();
       },
-      onMediaScoreFinished: () => {finishRealtimeSession({expectRewind:false});renderTrainerUi();},
+      onMediaScoreFinished: () => {finishRealtimeSession({expectRewind:false,onSettled:renderTrainerUi});renderTrainerUi();},
       onPlayerFinished: () => {
         transportControls?.clearPulse();
         if(!AppState.media.editing && AppState.isPlaying && AppState.mode==='realtime'){
-          finishRealtimeSession();
+          finishRealtimeSession({onSettled:renderTrainerUi});
+          attemptControls?.recordResult();
           if(AppState.practiceLoop.speedTraining && canTrainSpeed(AppState)){
             const speed=finishSpeedTrainingPass(AppState.practiceLoop.speedTraining);
             if(speed!==AppState.playbackSpeed)setPlaybackSpeed(speed);
@@ -1131,7 +1159,15 @@ async function bootstrap() {
         renderTrainerUi();
       },
       onScoreDisplayChanged: () => {displayControls.sync();pdfCompanion.sync();},
-      onPlayerReady: () => {printControls.sync();audioControls?.sync();pitchControls?.sync({enabled:true,value:AppState.pitchOffsetSemitones});renderTrainerUi();void restoreLibraryAttachments();},
+      onPlayerReady: () => {
+        if(restoreLoopOnReady) {
+          restoreLoopOnReady=false;
+          transportControls.restoreLoop();
+        }
+        printControls.sync();audioControls?.sync();pitchControls?.sync({enabled:true,value:AppState.pitchOffsetSemitones});
+        renderTrainerUi();
+        void restoreLibraryAttachments();
+      },
       onScoreLoading: () => {pendingCompanion=null;pendingLibraryRow=null;fingeringControls.reset();pdfCompanion.reset();displayControls.sync();printControls.loading(true);lessonImport.scoreLoading();mediaControls?.scoreLoading();scoreLibrary?.sync();audioControls?.sync();pitchControls?.sync({enabled:false,value:AppState.pitchOffsetSemitones});},
       onScoreLoadError: () => {
         if(pendingOpen?.libraryRow)scoreLibrary?.openFailed();

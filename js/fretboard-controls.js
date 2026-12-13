@@ -8,10 +8,28 @@ export function initFretboardControls(onChange,onStep) {
   const offer=get('track-keyboard-offer');
   const trackNote=get('track-keyboard-note');
   let currentTrack,canOffer=false,temporaryKeyboard=false;
+  const toggle=get('btn-instrument-toggle'),visible=get('show-fretboard');
+  const instrument=()=>temporaryKeyboard?'keyboard':AppState.ui.instrumentView;
+  function syncToggle() {
+    toggle.setAttribute('aria-expanded',String(visible.checked));
+    get('instrument-action').textContent=visible.checked?'Hide':'Show';
+    get('instrument-name').textContent=instrument();
+  }
+  toggle.addEventListener('click',()=>{
+    visible.checked=!visible.checked;
+    visible.dispatchEvent(new Event('change'));
+    // A short viewport can scroll the whole workspace below the score.
+    if(visible.checked)requestAnimationFrame(()=>{
+      if(visible.checked)get('fretboard-container').scrollIntoView({block:'nearest'});
+    });
+  });
+  visible.addEventListener('change',syncToggle);
+  syncToggle();
   function setTrack(track,needsKeyboard) {
     if(track!==currentTrack)temporaryKeyboard=false;
     currentTrack=track;
     canOffer=needsKeyboard;
+    syncToggle();
   }
   get('show-track-keyboard').addEventListener('click',()=>{
     if(offer.hidden)return;
@@ -78,12 +96,13 @@ export function initFretboardControls(onChange,onStep) {
   get('fretboard-next').addEventListener('click',()=>onStep(1));
   let displayedInstrument;
   return {setTrack,sync({previous=false,next=false,hasPositions=false}={}) {
-    const view=temporaryKeyboard?'keyboard':AppState.ui.instrumentView;
+    const view=instrument();
     const hideOffer=view!=='fretboard' || !canOffer || hasPositions;
     const hideNote=!temporaryKeyboard;
     if(offer.hidden!==hideOffer)offer.hidden=hideOffer;
     if(displayedInstrument!==view || trackNote.hidden!==hideNote) {
       displayedInstrument=view;
+      syncToggle();
       const keyboard=displayedInstrument==='keyboard';
       get('instrument-view').value=displayedInstrument;
       trackNote.hidden=hideNote;

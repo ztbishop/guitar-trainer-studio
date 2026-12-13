@@ -57,24 +57,21 @@ export function clearPracticeReview() {
   paintedReview=null;
 }
 
-export function showPracticeOverview(state,trainer,live) {
+export function showPracticeOverview(state,trainer,live,tempoSummary) {
   const {practiceLoop:loop,expectedEvents}=state;
   const wait=state.mode==='wait';
-  const speed=state.score?' '+Math.round(state.playbackSpeed*100)+'%':'';
   const range=loop.enabled?' '+(loop.startIndex+1)+'–'+(loop.endIndex+1):'';
   const listening=state.listenOnly && !state.media.editing;
   const mode=wait?'Wait':listening?'Listen':'Realtime';
   label('practice-mode-label',' · '+mode);
   const loopStatus=loop.enabled?(state.media.editing?'paused':range.trim()):'off';
   label('practice-context',state.score?
-    (state.media.editing?'Preview':mode)+' · Tempo'+speed+' · Loop '+loopStatus:'');
+    (state.media.editing?'Preview':mode)+(tempoSummary?' · Tempo '+tempoSummary:'')+' · Loop '+loopStatus:'');
   const option=document.getElementById('listen-option'),toggle=document.getElementById('listen-only');
   const hideListen=wait || !state.score || state.media.editing;
   if(option.hidden!==hideListen)option.hidden=hideListen;
   if(toggle.checked!==state.listenOnly)toggle.checked=state.listenOnly;
   document.getElementById('btn-practice').toggleAttribute('data-wait',wait);
-  label('tempo-label',speed);
-  label('more-tempo-label',speed);
   label('loop-label',range);
   label('more-loop-label',range);
   showMidiConnection(state);
@@ -97,6 +94,8 @@ export function showPracticeOverview(state,trainer,live) {
   const previous=Boolean(!live && reviewContext && !hasGrade);
   const hide=live || (!started && !previous);
   if(results.hidden!==hide)results.hidden=hide;
+  const retry=document.getElementById('practice-retry');
+  if(retry.hidden!==(hide || previous))retry.hidden=hide || previous;
   const diagnostics=document.getElementById('trainer-error-history');
   if(diagnostics.hidden!==(hide || previous))diagnostics.hidden=hide || previous;
   if((!started || previous) && diagnostics.childElementCount)diagnostics.replaceChildren();

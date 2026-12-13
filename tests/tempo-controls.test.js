@@ -62,6 +62,26 @@ test('BPM and speed share the native multiplier across tempo changes, seeks and 
   } finally { h.cleanup(); }
 });
 
+test('toolbar and More follow the applied tempo, including changes made by training and Wait', () => {
+  const h = harness();
+  const check = summary => {
+    assert.equal(h.get('tempo-label').textContent, summary);
+    assert.equal(h.get('more-tempo-label').textContent, summary);
+  };
+  try {
+    check('100% · 120 BPM');
+    h.change('playback-speed-slider', '75', 'input'); check('75% · 90 BPM');
+    AppState.tickPosition = 3840; h.controls.sync(); check('75% · 45 BPM');
+    AppState.playbackSpeed = 0.8; h.controls.sync(); check('80% · 48 BPM');
+    AppState.mode = 'wait'; h.controls.sync();
+    AppState.tickPosition = 0; h.controls.sync(); check('80% · 48 BPM');
+    AppState.mode = 'realtime'; h.controls.sync(); check('80% · 96 BPM');
+    h.change('playback-bpm', '130'); check('108% · 130 BPM');
+    assert.equal(h.get('playback-speed-percent').value, '108.33');
+    AppState.playerReady = false; h.controls.sync(); check('');
+  } finally { h.cleanup(); }
+});
+
 test('invalid entries restore controls and unloaded scores cannot change tempo or metronome', () => {
   const h = harness();
   try {

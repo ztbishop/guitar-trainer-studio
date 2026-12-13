@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Saved loops, practice history and responsive practice controls, 2026-12-12
+
+The owner requested the Piano practice improvements and matching pane corners. Guitar now restores one range and the Loop switch per original score. The saved position counts passes through repeats. Renamed copies keep the same selection. Unrelated scores start with their own settings. Changing synth or recording sources does not reapply a saved selection. Standalone PDF and recording pairs keep their own bounds and enable only an exact match for the timed passage. Restoring either type leaves playback paused. Loop Count-in and Speed Trainer still reset on load.
+
+The welcome screen keeps three recent library shortcuts in storage and adapts the visible count to the actual score area. Isolated Chrome showed all three plus the setup buttons at 1418×720, two after increasing instrument height and one at 1280×640. The smallest tested panes kept the primary actions and hid the list. Before and after measurements matched for sheet music, the PDF, the split divider and the keyboard. Score and PDF corners use 12px, both instrument views use 7px and the 1px frames stay within the existing layout.
+
+Practice results offer a fresh start or loop retry. The last 50 completed attempts and loop passes with graded input stay in this browser, separately from the three welcome shortcuts. An attempted zero is recorded. Playback with no graded input, listening and pauses are skipped. Tempo shows effective BPM alongside the percentage, including the independent Wait pulse. The landscape instrument toggle shares the Display preference.
+
+Node passed 1,070 tests with nine skipped and no failures. The new score loop, welcome layout and practice history Chrome checks use isolated profiles. A long score exposed a native seek acknowledgement before the cursor moved. The restored loop now reveals the destination using the printed bar bounds. Both auto-scroll choices, the second pass of a repeat, disconnected storage in unit tests, PDF recording reopen, loop sliders, Speed Trainer, compact menus, Retry, score replacement, guide demos and synthetic MIDI practice were checked. A keyboard-offer run timed out under concurrent load. Two subsequent runs passed. Check on a physical tablet and with Fishman Connect in Poly and Hex before marking hardware acceptance complete.
+
 ## Temporary keyboard for tracks without fret positions, 2026-12-12
 
 The owner approved a quiet, optional in-panel keyboard offer. A full-track check looks for pitched attacks and usable fret positions as practice targets are built. Matching PDF or Guitar Pro positions suppress the suggestion. The existing neck and live rings remain available on tuned tracks. No popup opens and no view change occurs on load.

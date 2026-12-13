@@ -130,6 +130,25 @@ test('a pending brief error updates history on its settling tick',t=>{
  assert.equal(AppState.trainer.history[0].wrongCount,1);
  assert.equal(AppState.trainer.results.wrong,1);
 });
+test('final Realtime review is notified after pending input settles, unless a new attempt replaced it',t=>{
+ const previous=AppState.midi.ignoreBriefErrors;
+ t.after(()=>{AppState.midi.ignoreBriefErrors=previous;});
+ AppState.midi.ignoreBriefErrors=true;
+ const reviews=[];
+ let settle;
+ t.mock.method(globalThis,'setTimeout',callback=>{settle=callback;});
+ for(const replaced of [true,false]){
+  setup();AppState.isPlaying=true;
+  handlePlaybackPosition({currentTick:960,at:1500});
+  handleMidiEvent(note(61,1,1500));
+  finishRealtimeSession({onSettled:()=>reviews.push(AppState.trainer.results.wrong)});
+  assert.equal(AppState.trainer.sessionCompleted,false);
+  assert.deepEqual(reviews,[]);
+  if(replaced)resetRealtimeSession('retry',0);
+  settle();
+  assert.deepEqual(reviews,replaced?[]:[1]);
+ }
+});
 test('engine resets on explicit forward seek, backward loop and stop/reset',()=>{
  setup();AppState.isPlaying=true;handlePlaybackPosition({currentTick:960,at:1500});handleMidiEvent(note(60,1,1500));
  assert.equal(AppState.trainer.results.correct,1);

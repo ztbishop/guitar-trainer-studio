@@ -120,6 +120,15 @@ test('enabled slider drags preview both endpoints and apply only the final chang
     assert.equal(applied.length,4,'the release must not retry a rejected range');
     assert.equal(slider.value,'3');
     assert.match(get('loop-controls-status').textContent,/omitted/);
+    AppState.practiceLoop={enabled:false,startIndex:0,endIndex:3,range:null};
+    controls.sync(true);
+    slider.handlers.pointerdown(pointer);drag(2);drag(3);
+    assert.equal(AppState.practiceLoop.startIndex,0,'disabled loop proposals are not committed mid-drag');
+    slider.handlers.pointercancel(pointer);
+    assert.equal(slider.value,'1');
+    slider.handlers.pointerdown(pointer);drag(2);slider.handlers.pointerup(pointer);
+    assert.equal(AppState.practiceLoop.startIndex,1);
+    assert.equal(applied.length,4,'saving an inactive range does not interrupt the take');
   } finally {globalThis.document=previous;Object.assign(AppState,saved);}
 });
 

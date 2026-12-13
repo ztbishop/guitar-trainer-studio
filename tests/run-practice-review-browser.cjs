@@ -24,6 +24,7 @@ async function checkReview(page) {
   },bar);
   const prior=async expected=>{
     await page.waitForFunction(()=>document.getElementById('practice-result-title').textContent==='Previous results');
+    assert(await page.locator('#practice-retry').evaluate(button=>button.hidden),'no retry of the previous passage after seeking');
     assert.deepEqual(await review(),expected);
     assert.equal(await text('toolbar-score-value'),'—');
     assert.equal(await text('trainer-error-history'),'');
@@ -58,7 +59,7 @@ async function checkReview(page) {
   await page.setViewportSize({width:375,height:812});
   await click('btn-practice');
   await page.locator('#practice-context').waitFor();
-  assert.match(await text('practice-context'),/Realtime · Tempo 100% · Loop 1–2/);
+  assert.match(await text('practice-context'),/Realtime · Tempo 100% · \d+ BPM · Loop 1–2/);
   await page.locator('#practice-results > summary').click();
   assert(await page.isVisible('#practice-previous-hint'));
   assert(await page.locator('#practice-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
@@ -130,7 +131,7 @@ async function checkReview(page) {
   await cleared();
   await page.setViewportSize({width:320,height:800});
   await click('btn-practice');
-  assert.match(await text('practice-context'),/Wait · Tempo 100% · Loop off/);
+  assert.match(await text('practice-context'),/Wait · Tempo 100% · \d+ BPM · Loop off/);
   assert(await page.locator('#practice-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
 }
 

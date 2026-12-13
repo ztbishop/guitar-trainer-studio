@@ -103,7 +103,28 @@ async function checkOffer(page) {
   await offered();
   await button.press('Enter');
   await temporary();
+  const toggle=page.locator('#btn-instrument-toggle');
+  assert(!await toggle.isVisible());
+  await page.setViewportSize({width:844,height:390});
+  await toggle.waitFor();
+  const scoreHeight=()=>page.locator('.score-stage').evaluate(el=>el.clientHeight);
+  const beforeHide=await scoreHeight();
+  assert.equal(await toggle.textContent(),'Hide keyboard');
+  await toggle.press('Space');
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  assert.equal(await toggle.textContent(),'Show keyboard');
+  assert(!await page.isChecked('#show-fretboard'));
+  assert(await scoreHeight()>beforeHide);
+  await toggle.click();
+  await page.waitForFunction(()=>document.getElementById('fretboard-container').getBoundingClientRect().bottom<=innerHeight+1);
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  await temporary();
+  await click('btn-more');
+  await page.locator('#more-tempo-label').waitFor();
+  assert.match(await page.textContent('#more-tempo-label'),/100% · \d+ BPM/);
+  await escape();
   await page.setViewportSize({width:1366,height:850});
+  assert(!await toggle.isVisible());
   // Saving an unrelated display choice must not accidentally persist the temporary view.
   await click('btn-more');
   await page.locator('[data-launch-panel="display-popup"]').click();
@@ -185,6 +206,19 @@ async function checkOffer(page) {
   await load(guitar);
   await keyboard.waitFor();
   assert.equal(await instrument.inputValue(),'keyboard');
+
+  await page.setViewportSize({width:667,height:375});
+  await click('fretboard-close');
+  assert.equal(await toggle.textContent(),'Show keyboard');
+  await page.reload();
+  await page.waitForSelector('#btn-instrument-toggle[aria-expanded="false"]');
+  assert.equal(await toggle.textContent(),'Show keyboard');
+  await toggle.click();
+  await keyboard.waitFor();
+  await choose('fretboard');
+  assert.equal(await toggle.textContent(),'Hide fretboard');
+  await toggle.click();
+  assert.equal(await toggle.textContent(),'Show fretboard');
 }
 
 (async()=>{
