@@ -19,7 +19,7 @@ export function guitarBeatRows(timeline, track, mapping) {
       continue;
     }
     for (const note of event.notes) {
-      if (!note.attack) continue;
+      if (!note.attack || note.playbackOnly) continue;
       if (!beats.has(start)) beats.set(start,{pitches:new Set(),end:1});
       const group=beats.get(start);
       // A short chord may end well before the next onset.

@@ -2,7 +2,10 @@
 
 ## PDF guides and dark menus, December 13, 2026
 
-- [ ] Confirmed in *Clair de Lune* measure 26 before and after the marker update. Guitar grades six hidden playback notes in addition to 15 pitches in two visible chords. With no input it reports 21 missed pitches and eight red marks, including six over blank space. Review the grading of hidden attacks separately. [Comparison with f1e0013](DEV-NOTES.md#compact-horizontal-pdf-markers).
+- [ ] Consider optional ornaments. In Chrome with simulated MIDI, Wait required a written grace note. A trill on F4 required only its main note, but adding G4 and F4 incurred two errors in both Wait and Realtime. A future option could allow those pitches for the trill and accept the written grace near its main note without changing the next required attack. Pending a grading decision.
+
+- [x] Exclude explicitly hidden notes from grading, Wait stops and PDF targets. [Measure 26 checks](DEV-NOTES.md#hidden-notes-in-practice) confirmed 15 pitches across two chords in *Clair de Lune*. Physical MIDI acceptance remains pending.
+- [x] Restore confirmed MusicXML cross-voice ties for practice. [Measure 61 and full-score checks](DEV-NOTES.md#cross-voice-ties-in-practice) cover Wait, Realtime and PDF feedback. Native accompaniment may still sound a second attack.
 
 - [x] Center compact live and review marks on matched or saved heads. Follow tied beats without adding targets. Make the transparent fullscreen icon easier to see. [Browser checks](DEV-NOTES.md#compact-horizontal-pdf-markers) include *Clair de Lune* and generated notation above TAB.
 

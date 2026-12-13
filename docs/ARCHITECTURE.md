@@ -1,5 +1,11 @@
 # Guitar Trainer Studio architecture
 
+## Printed practice targets
+
+`score-playback.js` retains hidden notes, attacks and tie chains in the playback timeline. Native visibility and the explicit null notehead identify playback-only notes. `getPracticeEvents` removes those notes before grouping chords and defining Realtime windows and Wait stops. Track display settings, missing layout bounds and PDF recognition never determine eligibility. The PDF reader omits hidden notes from printed guides and the position editor. A verified older signature that included hidden notes can supply the saved visible positions by written time. Reviewing unrelated bars preserves the original marks.
+
+`musicxml-repair.js` compares explicit tie starts and stops by written time in the source MusicXML. `alphatab-host.js` retains those candidates only for the corresponding open file, including MXL, and discards them when parts are combined and reindexed. The timeline restores a missing cross-voice link only with unique, visible, same-pitch notes on the same staff, matching native written timing and adjacent playback ticks on that visit. Existing native links take precedence. The repair changes detached practice notes. Native engraving, MIDI and accompaniment stay unchanged.
+
 ## Creating a practice score from a PDF
 
 The open dialog keeps recording, pairing and local transcription separate. Creation uses the same launcher, progress, cancellation and oversized-page DPI check as highlight analysis. Only this route may use `js/pdf-notation-scan.js`. It requires consistent five-line and six-line pairs on every page, masks TAB and joining barlines in a temporary grayscale PDF at the scan resolution, and falls back to the original when unsure. The original supplies the fingerprint, display, click geometry and fret numbers.

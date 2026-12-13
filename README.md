@@ -311,6 +311,10 @@ New History entries can reopen suggestions when the original score and practice 
 
 Choose a measure or adjust a loop to try again. **Previous results** keeps the last breakdown visible while you prepare. Your next attempt starts with a fresh grade. Playing again, clearing the attempt, switching scores or changing practice modes clears the previous breakdown. On smaller screens, **Practice** also shows your mode, tempo and loop.
 
+Some scores include hidden playback notes to reproduce the sound of a rolled chord or an extra voice. Realtime and Wait ask for the printed notes in that chord. You can leave hidden notes unplayed. Changing which tracks or staves you display keeps your practice targets the same.
+
+When a MusicXML tie continues in a different voice on the same staff, both modes can recognize the continuation even when it appears earlier in the file. Play the new pitches in that chord. The built-in player may still sound the held pitch again.
+
 ### Realtime
 
 **Listen only** plays the score without grading, even with a MIDI device connected. Changing this option pauses playback and clears the current results. It turns off when you switch to Wait or load another score.

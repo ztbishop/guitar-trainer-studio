@@ -1,5 +1,21 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Hidden notes in practice
+
+On December 13, 2026, the original *Clair de Lune* MXL exposed 102 explicitly invisible notes through alphaTab. Ninety-six duplicated pitches at visible starts. The other six formed a hidden roll in measure 26. Keeping the full playback timeline and filtering the practice groups reduced the score from 780 to 774 starts, including the printed grace note.
+
+In isolated Chrome with the PDF attached, measure 26 counted 15 misses and two red marks with no input. The [previous comparison](#compact-horizontal-pdf-markers) recorded 21 misses and eight marks. Simulated Wait input on the two printed chords scored 15/15 and advanced to measure 27. Digital-only practice produced the same counts. A library save from `6d0d5b4` reopened with the old eight-point anchor projected to two editable positions. Its manual mark at x = 0.201 survived, and saving the unchanged review preserved the original anchor. The Node suite passed with 1,111 tests and nine skips. The companion PDF and beat placement browser tests passed. Physical MIDI and tablet checks remain open.
+
+The fullscreen button now has a 1 px outline and a 16% white fill. Its resting icon remains at 75% opacity.
+
+## Cross-voice ties in practice
+
+A separate issue occurred at measure 61 in the same edition. A visible C-flat 4 on staff 2 ties from voice 8 at tick 1440 to voice 6 at 2880 within the measure. The XML stop precedes the start in document order. Neither note retained a native tie link. Before the cross-voice correction, Wait required a fresh MIDI 59 attack even after holding the preceding note for 1.8 seconds. Playing the 18 required pitches left one slot open. Releasing and striking that pitch again reached 19/19. Realtime recorded one extra miss.
+
+After the correction, Chrome with simulated MIDI in both notation and PDF views scored 18/18 in Wait and Realtime. Wait advanced to measure 62 with the key held or released. Silence yielded 18 misses. Five green marks appeared in Wait and no red marks after clean Realtime playback. A custom position at x = 0.86 from `6d0d5b4` survived reopening and saving. Across 72 measures, the expected event list matched all 774 printed starts including the grace note and all 1,492 required pitches in the independent XML comparison. The full-score comparison checked practice requirements. The separate PDF checks below cover rendered positions.
+
+The original MIDI output still has both MIDI 59 attacks if the track is audible. The fix leaves native playback untouched. Run `node tests/run-cross-voice-ties-browser.cjs` for the two source orders, separate sound and notation ties, ambiguous sources, partial chords and genuine reattacks. `node --test tests/hidden-notes.test.js` also checks an adjacent barline and an omitted predecessor.
+
 ## Compact horizontal PDF markers
 
 On December 13, 2026, Chrome playback at 200% through measures 1–17 of *Clair de Lune* checked 97 attacks and eight tie-only heads with the vertical cursor enabled and disabled. All 105 horizontal centers were within two PDF points. With both guides on, their centers differed by less than 0.014 points. Marker widths ranged from 6.19 to 6.32 points. Review showed 97 red strips for 276 missed pitches and no additional tie marks. Saved positions also passed through measure 17.

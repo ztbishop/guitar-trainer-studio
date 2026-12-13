@@ -64,6 +64,9 @@ test('Only linked ties with no fresh attacks across all voices can continue a PD
   }
   assert(tieOnly([tied]));
   assert(tieOnly([rest,tied]));
+  const hidden={...attacked,notes:[{attack:true,playbackOnly:true}]};
+  assert(tieOnly([hidden,tied]));
+  assert(tieOnly([{...tied,notes:[...tied.notes,...hidden.notes]}]));
   assert(tieOnly([tied,rest]));
   assert(!tieOnly([rest]));
   assert(!tieOnly([tied,attacked]));

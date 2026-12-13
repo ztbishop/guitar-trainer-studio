@@ -2,7 +2,7 @@
 // Only explicitly accepted drafts can change the saved overlays.
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
 import {importPositions} from './pdf-audiveris.js';
-import {buildPdfIndex, compatibleAnchor, pointAt, reviewPoints} from './pdf-attack-index.js';
+import {buildPdfIndex, visibleAnchor, pointAt, reviewPoints} from './pdf-attack-index.js';
 import {validPdfMarkers} from './pdf-markers.js';
 import {highlightReview} from './pdf-highlight-review.js';
 import {offerScorePositions, scorePrint} from './pdf-score-positions.js';
@@ -65,8 +65,9 @@ export function initPdfPositions(state, reader, context) {
     if (timeline && current.pdf && hasMarks(part())) {
       const source=getIndex();
       for (const [key,anchor] of Object.entries(part().anchors)) {
-        if (anchor.box.page<=current.pdf.numPages && compatibleAnchor(source,Number(key),anchor))
-          usable[key]=anchor;
+        if (anchor.box.page>current.pdf.numPages) continue;
+        const projected=visibleAnchor(source,Number(key),anchor);
+        if (projected) usable[key]=projected;
       }
     }
     controls();
@@ -157,7 +158,13 @@ export function initPdfPositions(state, reader, context) {
       const anchors=part()?.anchors ?? {};
       for (const {number,box,clickBox,source,signature,allPoints:points,needsReview} of draft) {
         if (imported) boxes[number]??=clickBox ?? box;
-        anchors[number]={box,source,signature,points,needsReview};
+        // Keep the original manual marks on older saves when reviewing
+        // other bars. A changed frame or position saves the new visible set.
+        const old=anchors[number], prior=usable[number];
+        if (prior && old!==prior && prior.signature===signature &&
+            ['page','x','y','w','h'].every(k=>box[k]===prior.box[k]) &&
+            points.every((p,i)=>p.x===prior.points[i].x)) old.needsReview=needsReview;
+        else anchors[number]={box,source,signature,points,needsReview};
       }
       saved.tracks[track]={enabled:draft[0].enabled,anchors};
       context.commit(true);

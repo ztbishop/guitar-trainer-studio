@@ -31,9 +31,21 @@ export function buildPdfIndex(timeline, trackId, written, mapping) {
     buckets[e.playbackMeasureIndex].push({tick:e.startTick,notes,
       offset:!e.donorSourceBeatId && Number.isFinite(offset) ? offset : e.startTick-visit.startTick});
   }
+  // Older PDF anchors included playback-only attacks. Reconstruct that exact
+  // signature for affected bars without adding any stops to the active index.
+  const hidden=new Map();
+  for (const e of timeline.events) {
+    if (e.trackId!==String(trackId)) continue;
+    const notes=e.notes.filter(n=>(n.playbackOnly && n.attack || n.recoveredTie) && !n.isDead && !written.beats.get(n.sourceBeatId)?.grace);
+    if (!notes.length) continue;
+    const i=e.playbackMeasureIndex, offset=written.beats.get(notes[0].sourceBeatId)?.offset;
+    if (!hidden.has(i)) hidden.set(i,[]);
+    hidden.get(i).push({notes,offset:!e.donorSourceBeatId && Number.isFinite(offset) ? offset : e.startTick-timeline.measures[i].startTick});
+  }
   const score=Array(written.bars.length), sources=new Map();
   const visits=timeline.measures.map((v,i)=>{
     const bar=columns(buckets[i],v.endTick-v.startTick,whole);
+    if (hidden.has(i)) bar.legacySignature=columns([...buckets[i],...hidden.get(i)],v.endTick-v.startTick,whole).signature;
     score[v.measureNumber-1]??=bar;
     const number=printedBoxForVisit(v,mapping);
     if (number!=null) {
@@ -72,6 +84,15 @@ export function reviewPoints(points,attacks,xml) {
 export function compatibleAnchor(index,number,anchor) {
   const source=index.sourceFor(number);
   return anchor && source===anchor.source && index.score[source-1]?.signature===anchor.signature;
+}
+
+export function visibleAnchor(index,number,anchor) {
+  if (compatibleAnchor(index,number,anchor)) return anchor;
+  const source=index.sourceFor(number), bar=index.score[source-1];
+  if (!bar?.signature || anchor.source!==source || anchor.signature!==bar.legacySignature) return;
+  const byTime=new Map(anchor.points.map(p=>[p.t,p]));
+  const points=bar.attacks.map(a=>byTime.get(a.key));
+  if (points.every(Boolean)) return {...anchor,signature:bar.signature,points};
 }
 
 export function pointAt(index,anchors,visit,number,tick) {

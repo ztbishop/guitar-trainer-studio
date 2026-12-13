@@ -126,8 +126,8 @@ async function openMappedPage(page) {
     await page.mouse.move(0,0);
     assert.deepEqual(await fullscreen.evaluate(el=>{
       const s=getComputedStyle(el);
-      return [s.opacity,s.backgroundColor,s.borderTopColor];
-    }),['0.75','rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
+      return [s.opacity,s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopStyle];
+    }),['0.75','rgba(255, 255, 255, 0.16)','rgba(22, 78, 124, 0.56)','1px','solid']);
     await fullscreen.hover();
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#btn-score-fullscreen')).opacity==='1');
     await page.mouse.move(0,0);

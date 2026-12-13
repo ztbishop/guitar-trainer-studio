@@ -958,8 +958,8 @@ body.has-score .alphatab-wrapper {
   border-radius: 16px;
   display: inline-grid;
   place-items: center;
-  background: transparent;
-  border-color: transparent;
+  background: rgb(255 255 255 / 16%);
+  border: 1px solid rgb(22 78 124 / 56%);
   box-shadow: none;
   opacity: .75;
   transition: opacity .14s ease, transform .14s ease;

@@ -5,7 +5,7 @@ const child=(node,name)=>children(node,name)[0];
 const value=(node,name,fallback=0)=>Number(child(node,name)?.textContent ?? fallback);
 const tones={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 
-export function describeMusicXmlPart(part) {
+export function describeMusicXmlPart(part,{skipGrace=false}={}) {
   let divisions=1,transpose=0;
   return children(part,'measure').flatMap((measure,bar)=>{
     let cursor=0,lastStart=0,voice='1';const notes=[];
@@ -17,18 +17,63 @@ export function describeMusicXmlPart(part) {
       } else if(node.localName==='backup')cursor-=value(node,'duration')/divisions;
       else if(node.localName==='forward')cursor+=value(node,'duration')/divisions;
       else if(node.localName==='note') {
-        if(child(node,'grace'))throw new Error('Pairing cannot safely reconcile grace notes in this score.');
+        if(child(node,'grace')) {
+          if(skipGrace)continue;
+          throw new Error('Pairing cannot safely reconcile grace notes in this score.');
+        }
         const chord=Boolean(child(node,'chord')),start=chord?lastStart:cursor;
         voice=child(node,'voice')?.textContent || (chord?voice:'1');
         if(!chord){lastStart=start;cursor+=value(node,'duration')/divisions;}
         const pitch=child(node,'pitch');
-        if(pitch)notes.push({node,bar,start,voice,pitch:12*(value(pitch,'octave')+1)+tones[child(pitch,'step')?.textContent]+value(pitch,'alter')+transpose,
+        if(pitch)notes.push({node,bar,start,voice,duration:value(node,'duration')/divisions,pitch:12*(value(pitch,'octave')+1)+tones[child(pitch,'step')?.textContent]+value(pitch,'alter')+transpose,
           stop:[...node.querySelectorAll('tie, tied')].some(t=>t.getAttribute('type')==='stop'),
           begin:[...node.querySelectorAll('tie, tied')].some(t=>t.getAttribute('type')==='start')});
       }
     }
     return notes;
   });
+}
+
+// Tie stops can precede their starts in document order when a backup changes
+// voice. Match written time and pitch, never the order of the XML elements.
+// A native note must still corroborate each endpoint on the performed visit.
+export function readCrossVoiceTies(root) {
+  if (root?.localName!=='score-partwise' || !root.querySelector('tie[type="stop"], tied[type="stop"]')) return [];
+  const result=[], parts=children(root,'part');
+  const ids=children(child(root,'part-list') ?? root,'score-part').map(p=>p.getAttribute('id'));
+  if (parts.length!==ids.length || new Set(ids).size!==ids.length) return [];
+  for (const [track,part] of parts.entries()) {
+    if (!ids[track] || ids[track]!==part.getAttribute('id')) continue;
+    const groups=new Map();
+    for (const n of describeMusicXmlPart(part,{skipGrace:true})) {
+      const el=n.node;
+      if (el.getAttribute('print-object')==='no' || child(el,'cue') ||
+          child(el,'notehead')?.textContent.trim()==='none') continue;
+      n.staff=value(el,'staff',1)-1;
+      const key=[n.bar,n.staff,n.pitch].join(':');
+      if (!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(n);
+    }
+    for (const notes of groups.values()) for (const stop of notes) {
+      if (!stop.stop || !stop.voice || !(stop.start>=0 && stop.duration>0)) continue;
+      const origins=stop.start===0 ? groups.get([stop.bar-1,stop.staff,stop.pitch].join(':')) : notes;
+      if (!origins) continue;
+      const adjacent=origins.filter(n=>stop.start===0 ? n.begin : Math.abs(n.start+n.duration-stop.start)<1e-8);
+      if (adjacent.length!==1) continue;
+      const start=adjacent[0];
+      if (!start.begin || !(start.start>=0 && start.duration>0) || !start.voice || start.voice===stop.voice) continue;
+      // Unisons, alternative endings marked with time-only and conflicting
+      // tie numbers need more evidence than these two written positions.
+      const ambiguous=(n,group)=>group.some(other=>n!==other && Math.abs(n.start-other.start)<1e-8) ||
+        n.node.querySelector('tie[time-only]');
+      if (ambiguous(start,origins) || ambiguous(stop,notes)) continue;
+      const number=(n,type)=>n.node.querySelector('tied[type="'+type+'"]')?.getAttribute('number') ?? '1';
+      if (number(start,'start')!==number(stop,'stop')) continue;
+      const endpoint=n=>({bar:n.bar,start:n.start,duration:n.duration});
+      result.push({track,staff:stop.staff,pitch:stop.pitch,from:endpoint(start),to:endpoint(stop)});
+    }
+  }
+  return result;
 }
 
 export function rebuildPairedMusicXml(document,pairs) {

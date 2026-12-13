@@ -12,7 +12,7 @@ import {fingerprint} from './library-store.js';
 import {TRACK_VIEW_MODES,selectedScoreTracks,validTrackIds,restoreTrackVisibility,saveTrackVisibility,rememberTrackNames} from './track-visibility.js';
 import {scoreColors} from './appearance.js';
 import { AppState } from './app-state.js';
-import { buildPlaybackTimeline, getPracticeEvents, tickToTimeMs, timeMsToTick } from './score-playback.js';
+import { buildPlaybackTimeline, getPracticeEvents, isPlaybackOnlyNote, tickToTimeMs, timeMsToTick } from './score-playback.js';
 import { audibleDelayMs, createMetronomeClock } from './metronome-clock.js';
 import { wrongFretGeometry } from './tab-feedback.js';
 import { notationFeedbackGeometry, accidentalPath } from './notation-feedback.js';
@@ -24,7 +24,8 @@ import {planPositionAtTime,planTimeAtTick,validateTimingPlanDuration} from './ex
 import {effectiveChordDiagramPlacement} from './display-preferences.js';
 import {findNotationTabPairs,combineNotationTabPair} from './musicxml-pairing.js';
 import {chooseNotationTabPair,cancelNotationTabChoice} from './musicxml-pairing-controls.js';
-import {rebuildPairedMusicXml} from './musicxml-repair.js';
+import {rebuildPairedMusicXml,readCrossVoiceTies} from './musicxml-repair.js';
+import {extractMusicXmlFromMxl} from './pdf-mxl.js';
 import {scoreTargetForBeat} from './media-timeline.js';
 import {ScoreDisplayProjection,usesFileLineBreaks} from './score-display.js';
 
@@ -916,7 +917,7 @@ export function pdfWrittenPart(trackId) {
   for (const staff of track.staves) for (const bar of staff.bars) {
     for (const voice of bar.voices) for (const beat of voice.beats) {
       const info={offset:beat.displayStart, duration:beat.displayDuration, grace:!!beat.graceType,
-        notes:beat.notes.filter(n=>!n.isDead && !n.isTieDestination && Number.isFinite(n.realValue)).map(n=>({
+        notes:beat.notes.filter(n=>!n.isDead && !n.isTieDestination && !isPlaybackOnlyNote(n) && Number.isFinite(n.realValue)).map(n=>({
           midi:n.realValue, string:n.string>0 && n.string<=staff.tuning.length ? staff.tuning.length+1-n.string : null, fret:n.fret
         }))};
       beats.set(String(beat.id),info);
@@ -1239,10 +1240,21 @@ function createPlayer(containerEl,wrapperEl) {
   });
 }
 
-function playbackTimelineFor(api,score,midiFile) {
+// Extra source evidence is optional. Keep it out of saved file data and
+// discard it with the corresponding score. Ordinary alphaTab loading still
+// receives the original file, including compressed MusicXML.
+const sourceTies=new WeakMap();
+function xmlTies(xml) {
+  try {
+    const root=typeof xml==='string' ? new DOMParser().parseFromString(xml,'application/xml').documentElement : xml;
+    return readCrossVoiceTies(root);
+  } catch { return []; }
+}
+
+function playbackTimelineFor(api,score,midiFile,source=AppState.currentScoreFile) {
   const {midi}=detectAlphaTabGlobal();
   return buildPlaybackTimeline(api.tickCache,{
-    score,midiFile,midiTypes:midi.MidiEventType,
+    score,midiFile,midiTypes:midi.MidiEventType,crossVoiceTies:sourceTies.get(source),
     tempo:score?.tempo || 120,ticksPerQuarter:new midi.MidiFile().division,
   });
 }
@@ -1519,7 +1531,7 @@ export function previewPracticeScore(bytes) {
   const generator=new at.midi.MidiFileGenerator(score,settings,new at.midi.AlphaSynthMidiFileHandler(file));
   generator.generate();
   const timeline=buildPlaybackTimeline(generator.tickLookup,{score,midiFile:file,midiTypes:at.midi.MidiEventType,
-    tempo:score.tempo || 120,ticksPerQuarter:file.division});
+    tempo:score.tempo || 120,ticksPerQuarter:file.division,crossVoiceTies:xmlTies(new TextDecoder().decode(bytes))});
   const events=getPracticeEvents(timeline,score.tracks[0].index).filter(e=>e.pitches.length);
   if (!events.length) throw Error('No playable pitches were recognized in this part.');
   const visited=new Set(timeline.measures.map(v=>v.measureNumber));
@@ -1603,7 +1615,7 @@ async function prepareReplacement(score,source,generation,beforeReplace) {
     clearTimeout(timeout);
     if(abandoned || generation!==scoreLoadGeneration)return false;
     if(failed)throw failed;
-    const timeline=playbackTimelineFor(api,score,midiFile);
+    const timeline=playbackTimelineFor(api,score,midiFile,source);
     if(!timeline?.measures.length)throw new Error('The new score has no playable measures.');
     if(beforeReplace && !await beforeReplace())return false;
     if(abandoned || generation!==scoreLoadGeneration)return false;
@@ -1687,12 +1699,19 @@ export async function loadScoreFile(file, beforeReplace) {
       throw error;
     }
   }
+  let ties=[];
+  if (/\.mxl$/i.test(file.name) && typeof DOMParser!=='undefined') {
+    try { ties=xmlTies(await extractMusicXmlFromMxl(bytes)); }
+    catch { /* Fall back to the native links when extra metadata is unavailable. */ }
+    if (generation!==scoreLoadGeneration) return false;
+  }
   // Only explicit partwise MusicXML pairs qualify. Other formats retain their
   // native loader path; bulk library storage never parses or repairs scores.
   if(/\.(xml|musicxml)$/i.test(file.name) && typeof DOMParser!=='undefined') {
     const xml=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml');
     const root=xml.documentElement;
     if(root?.localName==='score-partwise' && !xml.querySelector('parsererror')) {
+      ties=xmlTies(root);
       const list=[...root.children].find(node=>node.localName==='part-list');
       const groups=[],active=new Map();let index=0;
       for(const node of list?.children || []) {
@@ -1723,6 +1742,7 @@ export async function loadScoreFile(file, beforeReplace) {
               input=at.importer.ScoreLoader.loadScoreFromBytes(repairedBytes,alphaTabApi.settings);
               const repairs=selected.map(pair=>({notation:input.tracks[pair.notation.index],tab:input.tracks[pair.tab.index],transfers:[]}));
               for(const pair of repairs)combineNotationTabPair(input,pair);
+              ties=[]; // Combined tracks no longer have the original part indices.
             } catch(error) {
               // Fail closed: never partially merge or conceal a reconciliation failure.
               input=bytes;
@@ -1742,6 +1762,7 @@ export async function loadScoreFile(file, beforeReplace) {
   if(AppState.currentScoreFile && (!input?.tracks?.length || !input.masterBars?.length))
     throw new Error('This file has no playable score. Your current score is still open.');
   const source={fileName:file.name,bytes,hash};
+  if (ties.length) sourceTies.set(source,ties);
   if(AppState.currentScoreFile)return prepareReplacement(input,source,generation,beforeReplace);
   if(beforeReplace && !await beforeReplace())return false;
   if(generation!==scoreLoadGeneration)return false;

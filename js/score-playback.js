@@ -438,7 +438,55 @@ function performedBeatItems(visited,visitIndex,timeline) {
   return result;
 }
 
-export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter = 960, score = null, midiFile = null, midiTypes = null } = {}) {
+// MusicXML print-object="no" and <notehead>none</notehead> survive native
+// import as note visibility and SMuFL NoteheadNull (U+E0A5), respectively.
+// Do not infer either from track visibility, a rest, or missing layout bounds.
+export function isPlaybackOnlyNote(note) {
+  return note.isVisible===false || note.style?.noteHead===0xe0a5;
+}
+
+// Repair only unambiguous MusicXML links dropped by the native reader.
+// These are detached note objects. Keep the native score and player intact.
+function restoreCrossVoiceTies(timeline,nativeNotes,ties) {
+  if (!ties?.length) return;
+  const division=timeline.ticksPerQuarter, bars=new Map(), affected=new Set(), cells=new Map();
+  const key=(visit,track,staff,pitch,tick)=>[visit,track,staff,pitch,tick].join(':');
+  for (const pair of ties) {
+    if (!bars.has(pair.to.bar)) bars.set(pair.to.bar,[]);
+    bars.get(pair.to.bar).push(pair);
+    affected.add(pair.from.bar);affected.add(pair.to.bar);
+  }
+  for (const event of timeline.events) {
+    if (event.donorSourceBeatId || !affected.has(event.measureNumber-1)) continue;
+    for (const note of event.notes) {
+      if (note.playbackOnly || note.isDead) continue;
+      const beat=nativeNotes.get(note.id).beat;
+      if (beat.graceType) continue;
+      const id=key(event.playbackMeasureIndex,event.trackId,event.staffIndex,note.midi,beat.displayStart);
+      cells.set(id,cells.has(id) ? null : {event,note,duration:beat.displayDuration});
+    }
+  }
+  for (const visit of timeline.measures) for (const pair of bars.get(visit.measureNumber-1) ?? []) {
+    function endpoint(point) {
+      const index=visit.playbackMeasureIndex+point.bar-pair.to.bar;
+      if (timeline.measures[index]?.measureNumber!==point.bar+1) return;
+      const tick=division*point.start;
+      if (Math.abs(tick-Math.round(tick))>1e-6) return;
+      const cell=cells.get(key(index,pair.track,pair.staff,pair.pitch,Math.round(tick)));
+      if (cell && Math.abs(cell.duration-division*point.duration)<1e-6) return cell;
+    }
+    const from=endpoint(pair.from), to=endpoint(pair.to);
+    if (!from || !to || from.event.endTick!==to.event.startTick ||
+        (pair.from.bar===pair.to.bar && from.event.voiceIndex===to.event.voiceIndex) ||
+        from.note.tieDestinationId || !to.note.attack || to.note.tieOriginId) continue;
+    from.note.tieDestinationId=to.note.sourceNoteId;
+    to.note.tieOriginId=from.note.sourceNoteId;
+    to.note.attack=false;
+    to.note.recoveredTie=true;
+  }
+}
+
+export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter = 960, score = null, midiFile = null, midiTypes = null, crossVoiceTies } = {}) {
   if (!tickCache?.masterBars?.length) return null;
   const timeline = { source: 'alphatab-playback', ticksPerQuarter, events: [], measures: [], tempoMap: [], endTick: 0 };
   const silence=nativeSilenceEvidence(tickCache,score??tickCache.masterBars[0].masterBar?.score,midiFile,midiTypes,ticksPerQuarter);
@@ -497,6 +545,7 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
             isDead: Boolean(note.isDead),
             hasVibrato: Number.isFinite(note.vibrato) && note.vibrato>0 || Number.isFinite(beat.vibrato) && beat.vibrato>0,
             attack: !note.isTieDestination,
+            ...(isPlaybackOnlyNote(note) ? {playbackOnly:true} : {}),
             tieOriginId: note.tieOrigin ? (simile ? simile.alias+note.tieOrigin.id : String(note.tieOrigin.id)) : null,
             tieDestinationId: note.tieDestination ? (simile ? simile.alias+note.tieDestination.id : String(note.tieDestination.id)) : null,
           };
@@ -511,6 +560,7 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
     return {tick, bpm, timeMs:lastTime};
   });
   timeline.events = [...beatOccurrences.values()].sort((a,b) => a.startTick-b.startTick);
+  restoreCrossVoiceTies(timeline,nativeNotes,crossVoiceTies);
   // Preserve individual notes, including unisons on different strings and tie destinations.
   const latestNotes = new Map();
   const tieChains = new Set();
@@ -565,7 +615,9 @@ export function getPracticeEvents(timeline, trackId) {
   const groups = new Map();
   for (const event of timeline.events) {
     if (event.trackId !== String(trackId)) continue;
-    const attacks = event.notes.filter(note=>note.attack);
+    // Keep the full sounding timeline for audio, ties and repeat timing.
+    // Only printed attacks open a grading slot or stop Wait for Me.
+    const attacks = event.notes.filter(note=>note.attack && !note.playbackOnly);
     if (!attacks.length) continue;
     let group = groups.get(event.startTick);
     if (!group) {
