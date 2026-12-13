@@ -137,7 +137,7 @@ export function desktopAnalysis(dialog) {
     use.hidden = select.parentElement.hidden = help.hidden = true;
     use.disabled = select.disabled = false;
     dismiss.textContent = 'Cancel';
-    dialog.querySelector('h2').textContent = creation ? 'Create practice score from PDF' : 'Analyze this PDF with Audiveris';
+    dialog.querySelector('h2').textContent = creation ? 'Create practice score from PDF' : 'Analyze PDF with Audiveris';
     field('replace').hidden=!creation?.replacing;
     use.textContent = 'Review movement';
     progress.textContent = 'Checking the desktop launcher…';
@@ -147,7 +147,7 @@ export function desktopAnalysis(dialog) {
       if (request.signal.aborted) return;
       if (creation && !setup?.installed) throw Error('Use the included desktop launcher with Audiveris installed to create a practice score. You can also open Guitar Pro, MusicXML or MIDI and attach this PDF, or choose PDF + recording.');
       if (!setup) {
-        const manual = 'Import Audiveris highlights…';
+        const manual = 'Import Audiveris MXL…';
         throw Error('Open Guitar Trainer with the local launcher on your computer. If it is already running, close and restart the launcher, then refresh this tab. To use a separate Audiveris MXL, choose '+manual+'.');
       }
       if (!setup.installed) throw Error(setup.error || 'Install the Audiveris desktop app on this computer, then try again.');
@@ -199,7 +199,7 @@ export function desktopAnalysis(dialog) {
           if (!request.signal.aborted) cancel();
         } catch (error) {
           if (request.signal.aborted) return;
-          progress.textContent = (creation ? 'Could not prepare a practice score. ' : 'Audiveris finished, but Guitar Trainer could not open the highlight review. ')+error.message;
+          progress.textContent = (creation ? 'Could not prepare a practice score. ' : 'Audiveris finished, but Guitar Trainer could not open the note position editor. ')+error.message;
           download.hidden = !exportUrl;
           dismiss.textContent = 'Close';
         } finally { if (controller===request) {

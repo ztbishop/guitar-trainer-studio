@@ -1,5 +1,7 @@
 import {beatInset, rasterBeatAnchors, rasterBeatInset, readBeatGlyphs} from './pdf-beat-anchors.js';
 import {detectStaves, readPdfRaster} from './pdf-measure-detection.js';
+import {printedBeatPositions} from './pdf-beat-mapping.js';
+import {adjustedBeatStrip} from './pdf-beat-placement.js';
 
 // Page geometry and hit targets stay mounted. Only nearby pages need raster images.
 export function readingPages(scroll, root, onJump, onPage, onError, companion=false) {
@@ -24,20 +26,64 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     if (follow && width>scroll.clientWidth) revealHorizontal(cursor.getBoundingClientRect(),scroll.getBoundingClientRect());
   }
 
+  const placements=new WeakMap();
   function setBeatInset(el, box, p) {
     const inset = p.beatGlyphs ? beatInset(box,p.beatGlyphs) : rasterBeatInset(box,p.rasterAnchors ?? []);
     if (inset) el.style.setProperty('--pdf-beat-inset', 100 * inset + '%');
+    const number=Number(el.dataset.measure);
+    const strips=p.matches?.get(number);
+    if (!strips) return;
+    placements.set(el,{strips,inset});
+    // A page can finish scanning while Wait is stopped on its first chord.
+    if (activeMark?.parentElement===el) positionBeat(el,activeMark,activeSegment);
+    for (const {el:mark,mark:segment} of paintedMarks.get(number)?.values() ?? []) positionBeat(el,mark,segment);
   }
+
+  // Analyze only near pages, one at a time, at a zoom-independent resolution.
+  // Keep the small result maps. The page pixels are released after this pass.
+  let pending=Promise.resolve();
+  const idle=()=>new Promise(resolve=>{
+    if (globalThis.requestIdleCallback) requestIdleCallback(resolve,{timeout:160});
+    else setTimeout(resolve,0);
+  });
   function scanBeatGlyphs(p) {
     if (!companion || p.beatScan || !p.beatBoxes.size || root.classList.contains('marking')) return;
-    p.beatScan = readBeatGlyphs(p.pdf, p.base).then(async glyphs => {
-      p.beatGlyphs = glyphs;
-      if(glyphs===null && p.beatBoxes.size) {
-        p.rasterAnchors=await readPdfRaster(p.pdf,(pixels,width,height)=>
-          rasterBeatAnchors(pixels,width,height,detectStaves(pixels,width,height),[...p.beatBoxes.values()]));
+    const rows=p.rows;
+    const current=()=>pages[p.number-1]===p && p.rows===rows;
+    p.beatScan=true;
+    pending=pending.then(async()=>{
+      if (!current()) return;
+      if (!p.near) { p.beatScan=false; return; }
+      if (p.beatGlyphs===undefined) p.beatGlyphs=await readBeatGlyphs(p.pdf,p.base);
+      if (!current()) return;
+      if (p.beatGlyphs) for (const [el,box] of p.beatBoxes) setBeatInset(el,box,p);
+      const hasNotes=[...rows.values()].some(row=>row.attacks);
+      if (p.beatGlyphs && !hasNotes) return;
+      await idle();
+      if (!current()) return;
+      const page=await readPdfRaster(p.pdf,(pixels,width,height)=>({
+        pixels,width,height,staves:detectStaves(pixels,width,height)
+      }));
+      if (!current()) return;
+      if (!p.beatGlyphs) {
+        p.rasterAnchors=rasterBeatAnchors(page.pixels,page.width,page.height,page.staves,[...p.beatBoxes.values()]);
+        for (const [el,box] of p.beatBoxes) setBeatInset(el,box,p);
       }
+      const matches=new Map();
+      let start=performance.now();
+      for (const [number,{box,attacks}] of rows) {
+        if (!attacks) continue;
+        if (performance.now()-start>5) {
+          await new Promise(resolve=>setTimeout(resolve,0));
+          if (!current()) return;
+          start=performance.now();
+        }
+        const strips=printedBeatPositions(page,box,attacks);
+        if (strips) matches.set(number,strips);
+      }
+      p.matches=matches;
       for (const [el, box] of p.beatBoxes) setBeatInset(el, box, p);
-    }).catch(() => { p.beatGlyphs = []; });
+    }).catch(()=>{ /* A failed scan leaves the timing strip and measure controls intact. */ });
   }
   function release(p) {
     p.task?.cancel();
@@ -106,7 +152,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     pages.filter(p => p.near).forEach(draw);
     return true;
   }
-  function populate(boxes, makeBox, label, anchors={}) {
+  function populate(boxes, makeBox, label, anchors={}, beatRows) {
     updateCursor();
     pages.forEach(p => {
       p.layer.replaceChildren();
@@ -128,7 +174,6 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
       targets.set(number, el);
       if (companion) {
         p.beatBoxes.set(el, box);
-        setBeatInset(el, box, p);
       }
     }
     for (const [key,{box}] of Object.entries(anchors)) {
@@ -138,7 +183,22 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
       pages[box.page-1].layer.append(frame);
       targets.set(Number(key),frame);
     }
-    pages.filter(p=>p.near).forEach(scanBeatGlyphs);
+    if (companion) for (const p of pages) {
+      const rows=new Map();
+      for (const [el,box] of p.beatBoxes) {
+        const number=Number(el.dataset.measure);
+        rows.set(number,{box,attacks:beatRows?.get(number)});
+      }
+      if (p.rows?.size!==rows.size || [...rows].some(([n,row])=>
+        p.rows.get(n)?.box!==row.box || p.rows.get(n)?.attacks!==row.attacks)) {
+        p.rows=rows;
+        p.matches=null;
+        p.rasterAnchors=null;
+        p.beatScan=false;
+      }
+      for (const [el,box] of p.beatBoxes) setBeatInset(el,box,p);
+      if (p.near) scanBeatGlyphs(p);
+    }
   }
   function revealHorizontal(rect, frame, number) {
     const visible = scroll.clientWidth;
@@ -195,12 +255,22 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
   function placeEditor(number, sheet) {
     pages[number-1]?.node.append(sheet);
   }
+  function positionBeat(box,mark,segment) {
+    const placement=placements.get(box);
+    const adjusted=placement && adjustedBeatStrip(placement.inset,placement.strips.get(segment.start));
+    if (adjusted) {
+      mark.style.left=adjusted.start*100+'%';
+      mark.style.width=(adjusted.end-adjusted.start)*100+'%';
+      return;
+    }
+    mark.style.left = 'calc(' + (100 * segment.start) + '% + var(--pdf-beat-inset, 0%) * ' + (1 - segment.start) + ')';
+    mark.style.width = 'calc((100% - var(--pdf-beat-inset, 0%)) * ' + (segment.end - segment.start) + ')';
+  }
   function paintBeat(box, segment, live=false) {
     const mark = document.createElement('span');
     mark.className = 'pdf-beat-mark ' + segment.color + (live ? ' live' : '');
     mark.setAttribute('aria-hidden', 'true');
-    mark.style.left = 'calc(' + (100 * segment.start) + '% + var(--pdf-beat-inset, 0%) * ' + (1 - segment.start) + ')';
-    mark.style.width = 'calc((100% - var(--pdf-beat-inset, 0%)) * ' + (segment.end - segment.start) + ')';
+    positionBeat(box,mark,segment);
     box.append(mark);
     return mark;
   }

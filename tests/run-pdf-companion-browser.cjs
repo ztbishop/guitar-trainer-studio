@@ -334,7 +334,10 @@ function twoBarMidi() {
       height:mark.getBoundingClientRect().height,
       background:getComputedStyle(mark).backgroundColor
     }));
-    assert.deepEqual(fallback,{inset:'',height:14,background:'rgba(14, 86, 157, 0.23)'});
+    // Subpixel scroll positions can produce a 13.999996px DOMRect in Chrome.
+    assert.ok(Math.abs(fallback.height-14)<.01);
+    assert.equal(fallback.inset,'');
+    assert.equal(fallback.background,'rgba(14, 86, 157, 0.23)');
     await page.waitForFunction(() => document.querySelector('#pdf-page').value === '2' && document.querySelector('#pdf-pages .current'));
     await page.locator('#play-pause-button').click();
     const otherPdf={...pdf,buffer:Buffer.concat([pdf.buffer,Buffer.from('\n% Another edition\n')])};
@@ -648,7 +651,7 @@ function twoBarMidi() {
             return {inset:strip.left-box.left,headroom:box.top-pane.top,height:strip.height};
           });
           assert.ok(geometry.inset>5);
-          assert.equal(geometry.height,14);
+          assert.ok(Math.abs(geometry.height-14)<.01);
           if(number===11) assert.ok(geometry.headroom>=75,`measure 11 headroom: ${geometry.headroom}`);
           console.log('Arirang measure '+number+' guide geometry',geometry);
           if(number===11 && process.env.GTS_PDF_GUIDE_SCREENSHOT)

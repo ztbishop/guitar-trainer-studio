@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Companion PDF guide and cursor setup, 2026-12-12
+
+The default horizontal beat strip now uses the practice track and printed noteheads in confirmed boxes when timing alone misses the print. Six-line TAB is excluded. The matcher keeps the old timing guide if the evidence is weak or repeated visits conflict. It chooses the same placement method for all attacks in a measure so neighboring strips stay in order, and respects short chords before rests. It runs locally on nearby pages without Audiveris, new saved data or changes to grading.
+
+Scores → PDF → Practice markers separates the optional vertical cursor from Mark measures. Set up note cursor becomes Edit note positions when the track has usable positions. Review, analyze, import, reuse and clear are in that dialog. Existing saved positions, box editing, repeat mappings and standalone PDF recording work as before.
+
+Local comparison in Chrome, counting a printed center within half a staff space of the horizontal strip as a hit, included fallback measures. Arirang Fantasy improved from 1,110 to 1,290 of 1,297 checked positions on the mixed notation/TAB edition and from 190 to 227 of 229 on selected scanned measures. Four additional Guitar Pro arrangements improved from 469 to 638 of 821 positions in measures independently checked against matching printed TAB columns. One previously covered TAB center fell just outside the strip but within tolerance. Masking the TAB after staff detection had no effect on these placements. A muted-note piece kept the original guide in all 64 boxes. These are local samples, not guarantees for other editions. No private music is included in the tests.
+
+Node passed 1,079 tests with 9 skipped. Chrome checks included the generated uneven-spacing fixture, retained feedback and phone resizing, both 145-box editions, repeat jumps, PDF recording, manual MXL import, saved positions, creation and scan reuse. The new fixture runs with `node tests/run-pdf-beat-placement-browser.cjs` and Playwright with Chrome. MIDI was simulated and recognition used saved output. Physical Fishman, tablet and fresh launcher analysis checks remain open.
+
 ## Practice review and library transfers, 2026-12-12
 
 Practice results and new History summaries offer up to three passages in playback order. Review reuses the normal loop and seek controls, waits for Play and keeps the original loop until the player explicitly saves the new one. Active Speed Trainer progression stops at the current tempo. History checks the file hash, track and traversal length before offering a jump. Older summaries have no measure data. Grading is unchanged.

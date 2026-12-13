@@ -2,6 +2,10 @@
 
 ## Printed note positions, December 12, 2026
 
+- [x] Keep Mark measures focused on boxes. Group optional Audiveris setup, import, scan reuse and saved position management under Precise note cursor.
+- [x] Automatically align the horizontal guide to strong five-line notation matches within boxes. Keep the timing guide when uncertain and exclude six-line TAB.
+- [ ] Check the automatic guide on a physical tablet during playback and verify a fresh local Audiveris run through Set up note cursor.
+
 - [x] Use a trusted score for practice. Offer PDF + recording or pairing when opening a PDF, including an empty-stage drop.
 - [x] Import Audiveris MXL positions, run optional local analysis and review or reopen saved positions by track. Keep boxes and positions independent. Restore both kinds of PDF in a mixed backup.
 - [x] Allow MusicXML and MXL to use the same attached TAB PDF projection as MIDI.

@@ -12,6 +12,7 @@ import {initPdfViewLayout} from './pdf-view-layout.js';
 import {saveDisplayPreferences} from './display-preferences.js';
 import {initPdfPositions} from './pdf-positions.js';
 import {createPdfBeatGuide} from './pdf-beat-guide.js';
+import {guitarBeatRows} from './pdf-beat-mapping.js';
 
 function playbackVisitAt(measures, tick) {
   let low = 0, high = measures?.length ?? 0;
@@ -101,8 +102,14 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       sync();
     }
   });
+  let beatSource;
   function populate() {
-    reader.populate(boxes,boxElement,n=>printedMeasure(state.score,n),positions?.anchors());
+    const {playbackTimeline:timeline,practiceTrackId:track}=state;
+    if (!recording && pdf && (beatSource?.timeline!==timeline || beatSource?.track!==track ||
+        beatSource?.mapping!==visitMapping)) {
+      beatSource={timeline,track,mapping:visitMapping,rows:guitarBeatRows(timeline,track,visitMapping)};
+    }
+    reader.populate(boxes,boxElement,n=>printedMeasure(state.score,n),positions?.anchors(),beatSource?.rows);
   }
   function extendNumbers(last) {
     while(measure.length<last) {
@@ -568,6 +575,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   }
   function reset() {
     generation++;
+    beatSource=null;
     attachedFile=attachedHash=null;
     visitMapping=null;repeatControls?.reset();
     beatGuide?.clear();

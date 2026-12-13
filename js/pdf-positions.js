@@ -13,8 +13,8 @@ import {readPdfRaster, notationAboveTab} from './pdf-measure-detection.js';
 
 export function initPdfPositions(state, reader, context) {
   const el=name=>document.getElementById('pdf-'+name);
-  const dialog=el('highlight-review'), analysis=el('analysis');
-  document.body.append(dialog,analysis);
+  const dialog=el('highlight-review'), analysis=el('analysis'), setup=el('cursor-setup');
+  document.body.append(dialog,analysis,setup);
   const review=highlightReview(dialog), desktop=desktopAnalysis(analysis);
   const picker=el('position-file'), showNotes=el('show-notes'), showBoxes=el('show-boxes');
   const clearNotes=el('clear-notes'), clearBoxes=el('clear-boxes'), resume=el('resume-positions');
@@ -26,7 +26,7 @@ export function initPdfPositions(state, reader, context) {
   function getIndex() {
     if (!index) {
       const written=context.written(track);
-      if (!written || !timeline) throw Error('Choose a practice track before importing highlights.');
+      if (!written || !timeline) throw Error('Choose a practice track before importing note positions.');
       index=buildPdfIndex(timeline,track,written,mapping);
     }
     return index;
@@ -37,14 +37,16 @@ export function initPdfPositions(state, reader, context) {
     el('marker-controls').hidden=!available || state.media.editing;
     showBoxes.checked=saved.showBoxes;
     el('pages').classList.toggle('hide-measure-boxes',!showBoxes.checked);
-    showNotes.disabled=clearNotes.disabled=!part();
-    showNotes.checked=!!part()?.enabled;
     clearBoxes.disabled=!Object.keys(boxes).length;
     const canEdit=available && Object.keys(usable).length>0;
-    resume.hidden=!canEdit || state.media.editing;
-    el('edit-positions').hidden=!canEdit || blocked;
-    el('import-positions').hidden=el('analyze').hidden=blocked;
-    el('reuse').hidden=blocked || !scan;
+    showNotes.disabled=!canEdit;
+    showNotes.checked=canEdit && part().enabled;
+    resume.textContent=canEdit?'Edit note positions…':'Set up note cursor…';
+    resume.disabled=blocked;
+    resume.title=blocked?'Finish reviewing measure boxes first.':'';
+    el('edit-positions').hidden=!canEdit;
+    el('reuse').hidden=!scan;
+    clearNotes.hidden=!part();
     el('forget').disabled=!hasAny() && clearBoxes.disabled && !mapping;
   }
   function refresh() {
@@ -71,6 +73,7 @@ export function initPdfPositions(state, reader, context) {
     tabResult='';
     desktop.cancel();
     if (dialog.open) dialog.close();
+    if (setup.open) setup.close();
     selection=null;
     picker.value='';
     saved=validPdfMarkers(markers) ? structuredClone(markers) : {showBoxes:true,tracks:{}};
@@ -113,6 +116,7 @@ export function initPdfPositions(state, reader, context) {
     const title='Track '+(Number(track)+1)+(source.name?' · '+source.name:'');
     dialog.querySelector('[data-field="track"]').textContent=title+
       (skipped?' · '+skipped+(skipped===1?' measure':' measures')+' left out. Check Map repeats and endings.':'');
+    if (setup.open) setup.close();
     review(rows,pdf,n=>printedMeasure(state.score,n),draft=>{
       if (version!==revision || track!==state.practiceTrackId || timeline!==state.playbackTimeline) {
         throw Error('The score, track or markings changed. Reopen the review.');
@@ -127,20 +131,22 @@ export function initPdfPositions(state, reader, context) {
     },start);
   }
   function editSaved() {
-    context.pause();
     const rows=Object.entries(usable).map(([number,a])=>({number:Number(number),...structuredClone(a)}));
     if (rows.length) show(rows,context.current().number);
   }
   function beginImport() {
-    context.pause();
-    const version=revision, {pdf,number,page,boxes,generation}=context.current();
+    if (!setup.open) context.pause();
+    setupStatus('');
+    const version=revision, session=setup.open ? setupSession : null;
+    const {pdf,number,page,boxes,generation,editing}=context.current();
     return async (file,signal)=>{
       const check=()=>{
         signal?.throwIfAborted();
         const current=context.current();
-        if (version!==revision || generation!==current.generation || !current.editing ||
+        if (session!==null && (!setup.open || session!==setupSession)) throw new DOMException('Cursor setup closed.','AbortError');
+        if (version!==revision || generation!==current.generation || current.editing!==editing ||
             current.pdf!==pdf || blocked || track!==state.practiceTrackId || timeline!==state.playbackTimeline)
-          throw Error('The PDF, track or markings changed. Import the highlights again.');
+          throw Error('The PDF, track or markings changed. Import the positions again.');
       };
       check();
       if (file && file.size>32*1024*1024) throw Error('Choose an Audiveris MXL up to 32 MB.');
@@ -165,6 +171,19 @@ export function initPdfPositions(state, reader, context) {
       show(rows,number,true,skipped);
     };
   }
+  function setupStatus(text) {
+    el('cursor-status').textContent=text;
+    el('cursor-status').hidden=!text;
+  }
+  let setupSession=0;
+  resume.onclick=()=>{
+    context.pause();
+    setupSession++;
+    setupStatus('');
+    document.getElementById('btn-scores').focus({preventScroll:true});
+    setup.showModal();
+  };
+  el('cursor-close').onclick=()=>setup.close();
   let selection;
   el('import-positions').onclick=()=>{
     selection=beginImport();
@@ -175,7 +194,9 @@ export function initPdfPositions(state, reader, context) {
     const file=picker.files[0], open=selection ?? beginImport();
     selection=null;
     picker.value='';
-    if (file) open(file).catch(error=>context.message('Could not import PDF highlights. '+error.message));
+    if (file) open(file).catch(error=>{
+      if (setup.open && error.name!=='AbortError') setupStatus('Could not import note positions. '+error.message);
+    });
   };
   el('analyze').onclick=()=>{
     const {file,pdf}=context.current();
@@ -187,16 +208,20 @@ export function initPdfPositions(state, reader, context) {
     const version=revision;
     try { await beginImport()(null); }
     catch (error) {
-      if (version===revision) context.message('Practice score is open. '+error.message+' '+tabResult);
+      if (version===revision && error.name!=='AbortError') {
+        if (setup.open) setupStatus(error.message);
+        else context.message('Practice score is open. '+error.message+' '+tabResult);
+      }
     }
   }
   el('reuse').onclick=()=>reuse();
-  resume.onclick=el('edit-positions').onclick=editSaved;
+  el('edit-positions').onclick=editSaved;
   showNotes.onchange=()=>{part().enabled=showNotes.checked; context.commit();};
   showBoxes.onchange=()=>{saved.showBoxes=showBoxes.checked; context.commit();};
   clearNotes.onclick=()=>{
     if (!confirm('Clear saved note positions for this practice track? Measure boxes and repeat mappings will stay.')) return;
     delete saved.tracks[track];
+    setup.close();
     context.commit();
   };
   clearBoxes.onclick=()=>{

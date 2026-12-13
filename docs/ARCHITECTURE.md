@@ -8,9 +8,15 @@ The open dialog keeps recording, pairing and local transcription separate. Creat
 
 A versioned XML comment records the original PDF hash, layout type and movement page. The selected part carries its own print coordinates through Library and backup. Scan reuse requires the same PDF bytes. Separate instrumental parts require manual boxes. For paired pages the importer can recover a missing row break at a numbering gap when widths overflow the right margin and the original system counts agree. This affects placement only. No measures or notes are synthesized.
 
+## Automatic beat guide
+
+The horizontal strip needs only a companion PDF, its boxes and the digital score. `js/pdf-beat-mapping.js` groups attacks on the practice track by onset, keeps short chord durations and checks repeated visits against the same printed box. `js/pdf-beat-placement.js` looks for noteheads near the expected written guitar pitches on a single five-line staff. Six-line TAB is excluded. The matcher checks the order, spacing and strength of the whole sequence. Sparse measures, conflicting visits and ambiguous matches retain the timing guide.
+
+`js/pdf-reading-pages.js` first uses the ordinary timing and clef inset. When a strong match shows a strip missing its note by more than half a staff space, all matched attacks in that measure use ordered, non-overlapping strips. Live and review marks share this geometry. Nearby pages are processed one at a time, yielding between batches of measures. The reader reuses the grayscale page for image-only insets, releases the pixels and keeps normalized results in memory across zoom changes. Changing the page, boxes or score data invalidates stale work. This pass saves no positions and changes neither the practice sessions nor playback.
+
 ## Printed note positions
 
-The companion toolbar in `js/pdf-editor-layout.js` opens `js/pdf-positions.js`. Manual imports and launcher exports share the bounded MXL reader, layout matcher and draft editor. The optional local launcher routes same-origin requests to `desktop-audiveris.cjs` for one temporary recognition job at a time. Hosted and Live Server sessions can import manually. The recording room has no recognition or graded cursor.
+Scores → PDF → Practice markers opens the optional Precise note cursor dialog in `js/pdf-editor-layout.js`. `js/pdf-positions.js` handles setup, scan reuse and managing saved positions for the current track separately from marking measures. Manual imports and launcher exports share the bounded MXL reader, layout matcher and draft editor. The optional local launcher routes same-origin requests to `desktop-audiveris.cjs` for one temporary recognition job at a time. Hosted and Live Server sessions can import manually. The recording room has no recognition or graded cursor.
 
 `pdfWrittenPart` supplies plain written beats for the selected track. `js/pdf-attack-index.js` groups simultaneous attacks, retains actual playback ticks for every visit and checks mapped printed bars against the written onset and pitch signature. A consistent octave difference may inform layout matching only. Conflicting visits, stale signatures, missing points and unmapped visits suppress the cursor. This path never edits pitch, repeat order, the Wait session or playback.
 

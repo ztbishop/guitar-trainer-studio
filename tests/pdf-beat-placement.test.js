@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {guitarBeatRows,printedBeatPositions} from '../js/pdf-beat-mapping.js';
+import {adjustedBeatStrip, guitarNotePosition, locateBeatStrips} from '../js/pdf-beat-placement.js';
+
+const box={x:.05,y:.1,w:.9,h:.8};
+const notes=[52,55,59,60].map((midi,i)=>({start:i/4,notes:[guitarNotePosition(midi)]}));
+function page() {
+  const width=400, height=300, pixels=new Uint8Array(width*height).fill(255);
+  const staves=[{lines:5,top:60,bottom:108,gap:12,left:20,right:380},
+    {lines:6,top:174,bottom:234,gap:12,left:20,right:380}];
+  for (const staff of staves) for(let y=staff.top;y<=staff.bottom;y+=12)
+    pixels.fill(0,y*width+20,y*width+380);
+  return {width,height,pixels,staves};
+}
+function draw(p, x, y) {
+  for(let v=-6;v<=6;v++) for(let u=-8;u<=8;u++) {
+    if ((u/7)**2+((v+u*.26)/5.5)**2<1) p.pixels[(v+y)*p.width+x+u]=0;
+  }
+}
+
+test('use five-line guitar notation for uneven spacing even when the box includes TAB',()=>{
+  const p=page();
+  const xs=[100,143,181,232];
+  xs.forEach((x,i)=>draw(p,x,108-6*notes[i].notes[0].step));
+  const results=printedBeatPositions(p,box,notes);
+  assert.equal(results.size,4);
+  for(const [i,x] of xs.entries()){
+    const {start,end}=results.get(i/4);
+    assert.ok(Math.abs(20+(start+end)*180-x)<2);
+  }
+  const last=results.get(.75);
+  const moved=adjustedBeatStrip(0,last);
+  assert.ok(moved.end<.75);
+  assert.ok(adjustedBeatStrip(.17,results.get(0)),'a shifted run keeps a single layout throughout');
+  assert.equal(adjustedBeatStrip(0,null),null);
+  p.pixels.fill(0,160*p.width);
+  assert.deepEqual(printedBeatPositions(p,box,notes),results);
+  p.staves.shift();
+  assert.equal(printedBeatPositions(p,box,notes),null);
+});
+
+test('keep aligned timing strips and account for a short chord before a rest',()=>{
+  const p=page();
+  [90,180,270,360].forEach((x,i)=>draw(p,x,108-6*notes[i].notes[0].step));
+  const aligned=locateBeatStrips(p,box,notes);
+  assert.ok(aligned.every(match=>!adjustedBeatStrip(0,match)));
+  const short=locateBeatStrips(p,box,[{...notes[0],end:.1},...notes.slice(1)]);
+  const moved=short.map(match=>adjustedBeatStrip(0,match));
+  assert.ok(moved[0].start>.1);
+  assert.ok(moved.every((strip,i)=>!i || strip.start>=moved[i-1].end));
+});
+
+test('leave blank, ambiguous, conflicting and sparse measures on the original guide',()=>{
+  const p=page();
+  assert.equal(locateBeatStrips(p,box,notes),null);
+  [100,143,181,232].forEach((x,i)=>draw(p,x,108-6*notes[i].notes[0].step));
+  assert.equal(locateBeatStrips(p,box,notes.slice(0,1)),null);
+  assert.equal(locateBeatStrips(p,box,notes.slice().reverse()),null);
+  assert.equal(locateBeatStrips(p,box,[notes[0],{start:.5,notes:[]}]),null);
+  assert.equal(locateBeatStrips(p,box,notes.map(a=>({...a,notes:[guitarNotePosition(72)]}))),null);
+  p.staves[1].lines=5;
+  assert.equal(locateBeatStrips(p,box,notes),null);
+});
+
+test('group chords on the selected track and share only compatible repeat visits',()=>{
+  const measures=[0,1].map(i=>({playbackMeasureIndex:i,measureNumber:i+1,startTick:i*100,endTick:i*100+100}));
+  const timeline={measures,events:measures.flatMap((v,i)=>[
+    [0,52],[0,55],[50,59],[75,64,false],[50,66,true,'0']
+  ].map(([t,midi,attack=true,trackId='1'])=>({
+    trackId,startTick:v.startTick+t,endTick:v.startTick+t+25,playbackMeasureIndex:i,notes:[{attack,midi}]
+  })))};
+  const rows=guitarBeatRows(timeline,1,[1,1]);
+  assert.deepEqual(rows.get(1),[
+    {start:0,end:.25,notes:[guitarNotePosition(52),guitarNotePosition(55)]},
+    {start:.5,end:.75,notes:[guitarNotePosition(59)]}
+  ]);
+  assert.equal(guitarBeatRows(timeline,1,[null,null]).size,0);
+  timeline.events[5].notes[0].midi=53;
+  assert.equal(guitarBeatRows(timeline,1,[1,1]).get(1),null);
+  assert.equal(guitarBeatRows(timeline,1,null).size,2);
+  timeline.events[0].donorSourceBeatId='3';
+  assert.equal(guitarBeatRows(timeline,1,null).get(1),null);
+});

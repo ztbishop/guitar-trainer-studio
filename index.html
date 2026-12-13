@@ -122,6 +122,7 @@
           </div>
           <button type="button" popovertarget="score-pdf-tools">PDF <span aria-hidden="true">▾</span></button>
           <div id="score-pdf-tools" class="score-action-list" popover>
+            <button id="pdf-attach" type="button" disabled>Attach PDF…</button>
             <div id="pdf-reading-controls" hidden>
               <span id="pdf-target"></span>
               <label>Space above staff
@@ -135,18 +136,16 @@
               <button id="pdf-start-order" type="button">Map repeats and endings</button>
               <label id="pdf-pass-label" hidden>Score visit <select id="pdf-pass"></select></label>
             </div>
-            <button id="pdf-attach" type="button" disabled>Attach PDF…</button>
-            <button id="pdf-create-score" type="button">Create practice score from PDF…</button>
-            <input id="pdf-create-file" type="file" accept=".pdf,application/pdf" hidden>
-            <button id="open-pdf-recording" type="button">PDF + recording…</button>
-            <button type="button" id="pdf-resume-positions" hidden>Edit saved note positions…</button>
             <fieldset id="pdf-marker-controls" hidden>
               <legend>Practice markers</legend>
               <label><input id="pdf-show-boxes" type="checkbox"> Measure box and beat line</label>
               <button id="pdf-clear-boxes" type="button">Clear boxes…</button>
-              <label><input id="pdf-show-notes" type="checkbox"> Audiveris note positions</label>
-              <button id="pdf-clear-notes" type="button">Clear positions…</button>
+              <label><input id="pdf-show-notes" type="checkbox"> Precise note cursor</label>
+              <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Set up note cursor…</button>
             </fieldset>
+            <button id="pdf-create-score" type="button">Create practice score from PDF…</button>
+            <input id="pdf-create-file" type="file" accept=".pdf,application/pdf" hidden>
+            <button id="open-pdf-recording" type="button">PDF + recording…</button>
             <button id="pdf-forget" type="button" hidden disabled>Forget markings…</button>
             <button id="score-print" type="button" disabled>Print / Save PDF…</button>
           </div>
@@ -570,6 +569,7 @@
         <li>More → Display → Score layout remembers how you read notation and tab. <strong>Fit to window</strong> (default) wraps measures to fit the screen. <strong>Book mode (use score line breaks)</strong> keeps the score’s measures grouped by line, centers short lines, and lets wide lines scroll sideways. Scores without saved line breaks use Fit to window.</li>
         <li>More → Display → Note spacing adjusts the space between notes in notation and tab. Choose Compact for tighter spacing, Normal for the original spacing (default), or Roomy for more reading space. With file line breaks, short rows are centered. Wide rows scroll sideways at measure boundaries during playback.</li>
         <li><strong>Single line</strong> shows every measure in one horizontal row. With Auto-scroll on, the cursor moves through the measure while the row stays still. The row scrolls when playback enters a measure that reaches the edge of the view or falls outside it. Turn Auto-scroll off to browse sideways yourself.</li>
+        <li>The measure box and beat line work without Audiveris. For a vertical line on printed notes or chords, choose Scores → PDF → Set up note cursor. Analyze the PDF or import an Audiveris MXL, check the positions and choose Save positions. Return through Edit note positions to make corrections.</li>
         <li>Choose View → Side by side to practice with notation and the printed PDF together. Drag the divider to resize the panes. Use PDF zoom under the page and More → Display for notation zoom. Auto-scroll follows the current music in each pane.</li>
         <li>If your MIDI plays a passage twice and the PDF prints it once, use Scores → PDF → Map repeats and endings. Select the first and last playback visits and the first printed measure, then choose Map range. Map the following passage too if its numbering has shifted. After clicking a repeated box, use Score visit in the PDF menu to choose a pass.</li>
       </ul>

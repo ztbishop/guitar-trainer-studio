@@ -170,7 +170,7 @@ export function highlightReview(dialog) {
       draft.save(draft.rows);
       dialog.close();
     } catch (error) {
-      warn('Could not save highlights. '+error.message);
+      warn('Could not save note positions. '+error.message);
     }
   };
   dialog.onclose = () => { stopRender(); draft=null; };
