@@ -8,6 +8,10 @@ The open dialog keeps recording, pairing and local transcription separate. Creat
 
 A versioned XML comment records the original PDF hash, layout type and movement page. The selected part carries its own print coordinates through Library and backup. Scan reuse requires the same PDF bytes. Separate instrumental parts require manual boxes. For paired pages the importer can recover a missing row break at a numbering gap when widths overflow the right margin and the original system counts agree. This affects placement only. No measures or notes are synthesized.
 
+## Vertical cursor from the digital score
+
+`js/pdf-score-positions.js` builds an optional vertical cursor draft from marked measures and the player’s written attack times. It reads PDF text once per needed page and reuses the MusicXML beat match. The review flags estimates until corrected or saved. Incompatible mappings are skipped. A new candidate cannot cross a saved position. Closing setup invalidates pending reads. Manual placement uses the same editor, save path and marker format. The active track’s attack signature and compatible repeat mapping determine which saved positions can be reused. A custom repeat map keeps manual placement available and disables automatic MusicXML proposals.
+
 ## Automatic beat guide
 
 `js/pdf-xml-beats.js` groups written MusicXML notes by onset in a single part, accounting for chords, voice changes, rests and ties. It checks the full attack sequence against the player and projects `default-x` from the right barline to accommodate braces. The PDF must confirm at least two noteheads and 70% of the positions in that measure. Confirmed centers use the PDF directly. The remaining positions use XML spacing. These temporary strips leave playback, grading and saved note positions alone. The companion loads the layout once when opening the PDF, including saved attachments. Custom repeat mappings keep the track-based guide.

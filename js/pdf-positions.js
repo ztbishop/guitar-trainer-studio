@@ -5,6 +5,7 @@ import {importPositions} from './pdf-audiveris.js';
 import {buildPdfIndex, compatibleAnchor, pointAt} from './pdf-attack-index.js';
 import {validPdfMarkers} from './pdf-markers.js';
 import {highlightReview} from './pdf-highlight-review.js';
+import {offerScorePositions} from './pdf-score-positions.js';
 import {matchingScan} from './pdf-practice-score.js';
 import {desktopAnalysis} from './pdf-desktop-analysis.js';
 import {printedMeasure} from './printed-measure.js';
@@ -96,7 +97,7 @@ export function initPdfPositions(state, reader, context) {
     reader.updateCursor(point ? anchor.box : undefined,point || undefined,follow);
   }
 
-  function show(rows, start, imported=false, skipped=0) {
+  function show(rows, start, imported=false, skipped=0, summary) {
     const source=getIndex(), version=revision, {pdf,boxes}=context.current();
     for (const row of rows) {
       const bar=source.score[row.source-1];
@@ -128,7 +129,7 @@ export function initPdfPositions(state, reader, context) {
       }
       saved.tracks[track]={enabled:draft[0].enabled,anchors};
       context.commit(true);
-    },start);
+    },start,summary);
   }
   function editSaved() {
     const rows=Object.entries(usable).map(([number,a])=>({number:Number(number),...structuredClone(a)}));
@@ -181,6 +182,25 @@ export function initPdfPositions(state, reader, context) {
     setupSession++;
     setupStatus('');
     document.getElementById('btn-scores').focus({preventScroll:true});
+    const {boxes,number,pdf,generation,editing}=context.current();
+    const frames={...boxes};
+    for (const [id,a] of Object.entries(usable)) frames[id]=a.box;
+    offerScorePositions(setup,{
+      boxes:frames, beats:context.beats(),
+      prepare(){
+        const version=revision, {score,sourceFor}=getIndex();
+        return {pdf,valid(){
+          const current=context.current();
+          return version===revision && current.generation===generation && current.editing===editing &&
+            current.pdf===pdf && !blocked && track===state.practiceTrackId && timeline===state.playbackTimeline;
+        },describe(n){
+          const source=sourceFor(n), bar=score[source-1];
+          if (!bar || (part()?.anchors[n] && !usable[n])) return null;
+          return {source,keys:bar.attacks.map(a=>a.key),signature:bar.signature,saved:usable[n]};
+        }};
+      },
+      review:({rows,summary})=>show(rows,number,false,0,summary)
+    });
     setup.showModal();
   };
   el('cursor-close').onclick=()=>setup.close();

@@ -1532,7 +1532,8 @@ body.has-score .pdf-practice-hint { display:none; }
 #pdf-cursor-setup { width:min(27rem,92vw); box-sizing:border-box; }
 #pdf-cursor-setup button { display:block; width:100%; margin-top:.45rem; min-height:44px; white-space:normal; }
 #pdf-cursor-setup [hidden] { display:none; }
-#pdf-cursor-setup button:not([hidden]):first-of-type, #pdf-edit-positions[hidden] + #pdf-analyze { background:#185d97; color:white; }
+#pdf-cursor-setup button:not([hidden]):first-of-type,
+#pdf-edit-positions[hidden] + #pdf-from-score:enabled, #pdf-from-score:disabled + #pdf-analyze { background:#185d97; color:white; }
 #pdf-cursor-setup #pdf-cursor-close { width:auto; margin:1rem 0 0 auto; }
 #pdf-cursor-status { overflow-wrap:anywhere; }
 #pdf-highlight-review [data-field="reference-staff"] svg { display:block; width:100%; height:auto; }

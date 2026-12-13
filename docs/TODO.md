@@ -2,6 +2,8 @@
 
 ## PDF measure scanning, December 13, 2026
 
+- [x] Place vertical cursor marks from the digital score or by hand without Audiveris. [Browser results and pending hardware checks](DEV-NOTES.md#vertical-cursor-without-audiveris-2026-12-13) cover estimated positions, partial saves, reopening and playback.
+
 - [x] Use printed MusicXML positions for the beat line and make the fullscreen button transparent while keeping its touch area. [Chrome checks](DEV-NOTES.md#musicxml-beat-placement-2026-12-13) also verified the existing split and join tools.
 
 - [x] Preview MusicXML joins and splits before saving. [Browser checks](DEV-NOTES.md#pdf-measure-scanning-2026-12-13) covered switching drafts, stepping through changes, manual edits, cancellation and reopening.

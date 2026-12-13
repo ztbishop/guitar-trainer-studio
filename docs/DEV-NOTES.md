@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Vertical cursor without Audiveris, 2026-12-13
+
+Run `node tests/run-pdf-companion-browser.cjs` for manual placement and partial saves, plus the shared `tests/pdf-xml-beats.cjs` cases for estimates, unreadable pages, saved marks and collisions. Run `node tests/run-pdf-positions-browser.cjs --suggestions` for the suggestion controls.
+
+With *Clair de Lune* in isolated Chrome sessions at 1440 and 390 pixels, both trainers proposed 621 positions in 60 of 72 measures. Of those, 564 aligned directly with PDF notehead centers and 57 used MusicXML spacing. Checked cancellation, phone correction, save, reopen and Realtime cursor movement through the first three attacks. This was a coordinate check, without individual proofreading, a live Audiveris comparison, physical tablet or MIDI hardware. Guitar left 158 of 779 attacks open. The vertical cursor uses the selected track’s attack index, so its coverage can differ from the horizontal guide. An image-only piano study also passed manual placement and reopen.
+
 ## MusicXML beat placement, 2026-12-13
 
 The browser regression in `tests/pdf-xml-beats.cjs` checks chords, a second voice, a leading rest, ties, a brace and rejection of conflicting layouts. In local Chrome tests with *Clair de Lune*, the MusicXML comparison matched 59 of 72 measures. The first sounding strip was within one pixel of the printed head at a 1440-pixel page width. Other measures retained the existing guide. Individual notes were not all proofread. Also split and rejoined a box and checked transparent fullscreen entry and exit at 1366 and 390 pixels. Physical tablet and MIDI checks remain open. Run the checks with `node tests/run-pdf-companion-browser.cjs`.

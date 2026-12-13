@@ -13,10 +13,14 @@ export function renderGuitarReference(host, notes) {
         step:Math.floor(midi/12)*7+'CDEFGAB'.indexOf(name[0])};
     }));
   }
+  const labels=new Set();
   for (const {midi,string,fret} of notes) {
     const line=document.createElement('div');
     line.textContent=midiToNoteName(midi);
     if (string>0 && fret>=0 && fret!=null) line.append(' · String '+string+' · '+(fret ? 'Fret '+fret : 'Open'));
+    // Two staves can share a pitch. Keep distinct string and fret labels.
+    if (labels.has(line.textContent)) continue;
+    labels.add(line.textContent);
     host.append(line);
   }
 }

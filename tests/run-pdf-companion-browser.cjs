@@ -128,6 +128,30 @@ function twoBarMidi() {
     await page.locator('#pdf-use-score').click();
     assert.equal(await page.locator('#pdf-pages button[data-measure]').count(),3);
     assert.equal(await page.locator('.pdf-scan-change').count(),0);
+    // Single-note measures have no confirmed spacing. Mark just one by
+    // hand and ensure that reopening a draft preserves it without analysis.
+    const cursorSetup=async()=>{
+      await openPdfMenu();
+      await page.locator('#pdf-resume-positions').click();
+      await page.locator('#pdf-from-score').click();
+      await page.locator('#pdf-highlight-review').waitFor();
+    };
+    const field=name=>page.locator('#pdf-highlight-review [data-field="'+name+'"]');
+    await cursorSetup();
+    assert.equal(await field('bar').locator('option').count(),3);
+    assert(await field('save').isDisabled());
+    await field('picture').click();
+    await field('cancel').click();
+    await cursorSetup();
+    assert(await field('save').isDisabled(),'Cancel discards a manual draft');
+    await field('picture').click();
+    await field('save').click();
+    await page.locator('.pdf-note-cursor').waitFor();
+    await cursorSetup();
+    assert.equal(await field('markers').locator('i.selected').count(),1);
+    assert.match(await field('status').textContent(),/2 missing/);
+    await field('cancel').click();
+    assert.equal(await page.locator('#pdf-pages button[data-measure]').count(),3);
     await loadPair(midi.name,excerptPdf);
     const areaButton=page.locator('#pdf-find-area'),useArea=page.getByRole('button',{name:'Use area boxes'});
     const draft=page.locator('#pdf-boxes .pdf-box');

@@ -36,8 +36,9 @@ export function mountPdfEditor(view, companion=false) {
           ${companion ? `
           <dialog id="pdf-cursor-setup" aria-labelledby="pdf-cursor-heading" aria-describedby="pdf-cursor-help">
             <h2 id="pdf-cursor-heading">Precise note cursor</h2>
-            <p id="pdf-cursor-help">An optional vertical line follows each printed note or chord. The measure box and beat line work without Audiveris.</p>
+            <p id="pdf-cursor-help"></p>
             <button id="pdf-edit-positions" type="button" hidden>Review saved positions</button>
+            <button id="pdf-from-score" type="button">Place notes from score…</button>
             <button id="pdf-analyze" type="button">Analyze PDF with Audiveris</button>
             <button id="pdf-reuse" type="button" hidden>Use existing scan</button>
             <button id="pdf-import-positions" type="button">Import Audiveris MXL…</button>
@@ -83,7 +84,7 @@ export function mountPdfEditor(view, companion=false) {
               </div>
               <p data-field="recognized" hidden></p>
               <p data-field="skipped" hidden></p>
-              <p>Click the printed note or chord to set the cursor. Blue lines mark other attacks.</p>
+              <p><span data-field="summary"></span>Click the printed note or chord to set the cursor. Blue lines mark other attacks.</p>
               <div class="pdf-review-selection">
                 <div class="pdf-review-measures">
                   <label>Measure <select data-field="bar"></select></label>

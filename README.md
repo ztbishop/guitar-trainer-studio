@@ -204,6 +204,16 @@ Once the PDF is saved with the score, **measure boxes, saved note positions and 
 
 To start over, choose **Scores → PDF → Forget markings…** and confirm the two filenames. This clears measure boxes, saved positions for every track and repeat mappings for that score and PDF. The PDF stays attached and opens on page 1 ready to draw or scan again.
 
+### Place notes without Audiveris
+
+First mark the measures you want to practice. Open **Scores → PDF → Set up note cursor…** (or **Edit note positions…** if you already saved marks).
+
+- Choose **Place notes from score…** to compare a single-part MusicXML or MXL score with the PDF. The editor uses printed noteheads where possible. In a strongly matched measure it can also use the score’s spacing. Check the measures and attacks labeled **estimated** before saving. These labels apply only to the current draft.
+- If the score has no usable spacing, choose **Place notes manually…**. You can also mark image-only pages by hand. Select a measure and attack, then click the note or chord in the preview. **Next missing** finds a gap.
+- **Save positions** accepts a partial draft. The cursor skips gaps. **Cancel** leaves the previous save alone. Run **Place notes from score…** again to fill gaps around saved marks, including those from Audiveris. To move a saved mark, select it and click the correct position.
+
+Neither option runs Audiveris. If you have no boxes yet, Audiveris can propose boxes and positions together.
+
 ### Optional desktop PDF analysis
 
 For a vertical cursor on the printed notes, open a **matching digital score and PDF** and choose the guitar track in **Practice**. Check measure numbering and repeats first. Go to **Scores → PDF → Set up note cursor…**. If positions are already saved for this track, choose **Edit note positions…** instead.
