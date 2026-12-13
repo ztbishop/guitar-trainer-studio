@@ -46,6 +46,6 @@ export function guitarBeatRows(timeline, track, mapping) {
 }
 
 export function printedBeatPositions(page, box, attacks, glyphs, bar) {
-  const strips=xmlBeatStrips(box,glyphs,attacks,bar) ?? locateBeatStrips(page,box,attacks);
+  const strips=xmlBeatStrips(box,glyphs,attacks,bar,page) ?? locateBeatStrips(page,box,attacks);
   return strips ? new Map(attacks.map(({start},i)=>[start,strips[i]])) : null;
 }

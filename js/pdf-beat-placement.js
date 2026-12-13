@@ -10,7 +10,7 @@ export function guitarNotePosition(midi) {
 // Sample a slanted oval at each possible horizontal center. Ignore horizontal
 // staff and ledger lines. Compare the core and rim with the surrounding paper
 // so both solid and hollow heads stand out more than stems or beams.
-function profile({pixels,width}, staff, step, first, size) {
+export function profile({pixels,width}, staff, step, first, size) {
   const g = staff.gap, center = staff.bottom - step * g / 2;
   const samples = [[],[],[]];
   for (let y=Math.round(center-.82*g); y<=center+.82*g; y++) {

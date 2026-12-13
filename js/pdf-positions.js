@@ -5,7 +5,7 @@ import {importPositions} from './pdf-audiveris.js';
 import {buildPdfIndex, compatibleAnchor, pointAt} from './pdf-attack-index.js';
 import {validPdfMarkers} from './pdf-markers.js';
 import {highlightReview} from './pdf-highlight-review.js';
-import {offerScorePositions} from './pdf-score-positions.js';
+import {offerScorePositions, scorePrint} from './pdf-score-positions.js';
 import {matchingScan} from './pdf-practice-score.js';
 import {desktopAnalysis} from './pdf-desktop-analysis.js';
 import {printedMeasure} from './printed-measure.js';
@@ -162,7 +162,8 @@ export function initPdfPositions(state, reader, context) {
         pages.push(viewport.width/viewport.height);
         check();
       }
-      const {rows,skipped}=await importPositions(xml,{score,sourceFor,boxes:frames,first:file ? number : 1,firstPage:file ? page : scan.page,pages,scanLayout:file ? null : scan.layout,
+      const {rows,skipped}=await importPositions(xml,{score,sourceFor,boxes:frames,
+        guide:!scan ? scorePrint(pdf,context.layout(),check) : null,first:file ? number : 1,firstPage:file ? page : scan.page,pages,scanLayout:file ? null : scan.layout,
         readTabSystems:async n=>{
           check();
           if (!pages[n-1]) return [];
@@ -186,7 +187,7 @@ export function initPdfPositions(state, reader, context) {
     const frames={...boxes};
     for (const [id,a] of Object.entries(usable)) frames[id]=a.box;
     offerScorePositions(setup,{
-      boxes:frames, beats:context.beats(),
+      boxes:frames, beats:context.layout()?.beats,
       prepare(){
         const version=revision, {score,sourceFor}=getIndex();
         return {pdf,valid(){
@@ -196,7 +197,8 @@ export function initPdfPositions(state, reader, context) {
         },describe(n){
           const source=sourceFor(n), bar=score[source-1];
           if (!bar || (part()?.anchors[n] && !usable[n])) return null;
-          return {source,keys:bar.attacks.map(a=>a.key),signature:bar.signature,saved:usable[n]};
+          return {source,keys:bar.attacks.map(a=>a.key),pitches:bar.attacks.map(a=>a.pitches),
+            signature:bar.signature,saved:usable[n]};
         }};
       },
       review:({rows,summary})=>show(rows,number,false,0,summary)

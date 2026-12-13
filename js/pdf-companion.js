@@ -107,7 +107,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   },message,!recording);
   const beatGuide = recording ? null : createPdfBeatGuide(state, reader, liveBeatColor);
   const positions = recording ? null : initPdfPositions(state,reader,{
-    ...positionTools, message, populate, beats:()=>visitMapping ? null : printLayout?.beats,
+    ...positionTools, message, populate, layout:()=>visitMapping ? null : printLayout,
     current:()=>({pdf,boxes,editing,page,generation,file:attachedFile,mapping:visitMapping,
       number:editing ? Number(measure.value) || 1 : current ?? 1}),
     pause(){closeMenu();positionTools.pause();},

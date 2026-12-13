@@ -1,5 +1,21 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Pitch and timing checks for PDF cursors
+
+Run `node --test tests/pdf-column-match.test.js` and `node tests/run-pdf-companion-browser.cjs` for chord order, repeated pitches, omissions, changed clefs, accidentals, unseen playback events and projection across a brace.
+
+Tested the same six-page *Clair de Lune* PDF, matching MXL and a fresh local Audiveris 5.11.0 export before and after the change. The baseline used the previous committed code in an isolated Chrome profile. For each of 773 printed note or chord starts, the check compared the draft x coordinate to the nearest participating notehead center at that written time, within two PDF points. The reference paired the original MusicXML notes with individual PDF glyphs extracted separately from the app. Chords count once. This checks placement on one edition, not transcription or grading accuracy.
+
+| Positions within tolerance | Before | After |
+| --- | ---: | ---: |
+| Place notes from score | 621 | 773 |
+| Import Audiveris with marked boxes | 143 | 773 |
+| Import Audiveris without boxes | No review | 773 |
+
+The export omitted measures 30 and 31. The old importer shifted the remaining music and ended at 70. The improved importer with the final score/PDF position check disabled for diagnosis placed 519 within tolerance and left 254 printed gaps. Normal review placed all 773 within 1.12 PDF points with two estimates from the score alone and one with Audiveris. Audiveris still produced 69 measure warnings about differences in pitches or timing. Guitar also has six unprinted playback events in measure 26, which stayed blank.
+
+Checked cancel, save, reopen, Realtime movement through the first three attacks and both orders of combining saved marks. Physical MIDI, tablet, D.C. al Coda playback and other editions were not part of this comparison.
+
 ## Vertical cursor without Audiveris, 2026-12-13
 
 Run `node tests/run-pdf-companion-browser.cjs` for manual placement and partial saves, plus the shared `tests/pdf-xml-beats.cjs` cases for estimates, unreadable pages, saved marks and collisions. Run `node tests/run-pdf-positions-browser.cjs --suggestions` for the suggestion controls.
