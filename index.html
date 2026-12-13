@@ -79,7 +79,6 @@
       </div>
 
       <div class="toolbar-side toolbar-right">
-        <button id="btn-instrument-toggle" type="button" aria-controls="fretboard-container" aria-expanded="true"><span id="instrument-action">Hide</span> <span id="instrument-name">fretboard</span></button>
         <button id="practice-status" type="button" aria-label="Practice results" hidden>
           <span><span id="status-loop" aria-hidden="true" hidden>↻ </span><span id="practice-mode-label"></span> · <strong id="toolbar-score-value">—</strong></span>
           <span class="status-tempo"><span id="tempo-label"></span> ▾</span>
@@ -294,7 +293,6 @@
         <div class="popup-card practice-score-feedback">
           <div class="popup-card-title">Score feedback</div>
           <div class="feedback-group">
-            <label class="toggle-row" for="highlight-current-measure" title="Shade the current measure in notation and tab. PDF markers are separate."><input id="highlight-current-measure" type="checkbox" /><span>Highlight current measure</span></label>
             <label class="toggle-row" for="show-notation-feedback"><input id="show-notation-feedback" type="checkbox" checked /><span>Staff feedback</span></label>
           </div>
           <div class="feedback-group feedback-group--tabs">
@@ -303,7 +301,7 @@
             <div class="practice-poly-option"><label class="toggle-row" for="infer-poly-mistakes"><input id="infer-poly-mistakes" type="checkbox" checked aria-describedby="poly-estimate-help" /><span>Estimate incorrect frets (Poly)</span></label>
             <p id="poly-estimate-help" class="help-text">Estimated positions, not detected fingering. Turn off for simpler feedback. Requires Incorrect fret numbers.</p></div>
           </div>
-          <details class="menu-future"><summary>Feedback colors and positions</summary><p id="tab-feedback-status" class="help-text" role="status"></p><p class="help-text">Poly fret estimates are optional guidance for one unambiguous remaining written note, not detected physical positions. Enable Incorrect fret numbers to display them.</p><p class="practice-visual-legend">Staff: green marks correct notes; red marks mistakes. Tabs: green marks correct frets on the active target; red marks errors. Historical correct frets stay unmarked. The blue cursor marks the current beat. Highlight current measure adds light blue shading in notation and tab. Fretboard markers use blue for targets, green for correct notes, and red for mistakes. Missed notes do not turn fretboard targets red; their history remains on the score. Pitch grading accepts correct notes on any string. Notation shows actual wrong pitches with explicit accidentals. Tab preserves original frets; detected Hex wrong frets appear beside their strings.</p></details>
+          <details class="menu-future"><summary>Feedback colors and positions</summary><p id="tab-feedback-status" class="help-text" role="status"></p><p class="help-text">Poly fret estimates are optional guidance for one unambiguous remaining written note, not detected physical positions. Enable Incorrect fret numbers to display them.</p><p class="practice-visual-legend">Staff: green marks correct notes; red marks mistakes. Tabs: green marks correct frets on the active target; red marks errors. Historical correct frets stay unmarked. The blue cursor marks the current beat. Choose More → Display → Highlight current measure to shade notation and tab light blue. Fretboard markers use blue for targets, green for correct notes, and red for mistakes. Missed notes do not turn fretboard targets red; their history remains on the score. Pitch grading accepts correct notes on any string. Notation shows actual wrong pitches with explicit accidentals. Tab preserves original frets; detected Hex wrong frets appear beside their strings.</p></details>
         </div>
         <details class="practice-input-filters practice-tuning">
           <summary><span id="practice-filters-title">MIDI input tolerance</span><span id="practice-tolerance-summary" class="practice-setting-summary"></span></summary>
@@ -531,6 +529,7 @@
           <label class="field-group"><span class="field-label">Score layout</span><select id="score-layout"><option value="fit">Fit to window</option><option value="single">Single line</option><option value="file">Book mode (use score line breaks)</option></select></label>
           <label class="field-group"><span class="field-label">Note spacing</span><select id="note-spacing"><option value="compact">Compact</option><option value="normal" selected>Normal</option><option value="roomy">Roomy</option></select></label>
           <label class="field-group"><span class="field-label">Tab rhythm</span><select id="tab-rhythm" disabled><option value="automatic">Automatic</option><option value="show">Show</option><option value="hide">Hide</option></select></label>
+          <label class="toggle-row" for="highlight-current-measure" title="Shade the current measure in notation and tab. PDF markers are separate."><input id="highlight-current-measure" type="checkbox" /><span>Highlight current measure</span></label>
           <label class="toggle-row"><input id="score-auto-scroll" type="checkbox" checked /><span>Auto-scroll during playback</span></label>
           <label class="toggle-row"><input id="fullscreen-on-play" type="checkbox" /><span>Full screen on Play</span></label>
           <label class="field-group"><span class="field-label">Chord diagrams</span><select id="chord-diagram-placement" aria-describedby="chord-diagram-help"><option value="score-default">Score Default</option><option value="above-chord">Above Chord</option><option value="top-of-score">Top of Score</option><option value="off">Off</option></select></label>
@@ -575,7 +574,7 @@
         <li>Choose View → Side by side to practice with notation and the printed PDF together. Drag the divider to resize the panes. Use PDF zoom under the page and More → Display for notation zoom. Auto-scroll follows the current music in each pane.</li>
         <li>If your MIDI plays a passage twice and the PDF prints it once, use Scores → PDF → Map repeats and endings. Select the first and last playback visits and the first printed measure, then choose Map range. Map the following passage too if its numbering has shifted. After clicking a repeated box, use Score visit in the PDF menu to choose a pass.</li>
       </ul>
-      <p>Practice controls score feedback. Display controls zoom, visible tracks and instrument panel visibility. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions. Open More → Audio to adjust volumes or choose a track sound while synth playback is paused. Choose Score instrument to restore the original sound.</p>
+      <p>Practice controls score feedback. More → Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions. Open More → Audio to adjust volumes or choose a track sound while synth playback is paused. Choose Score instrument to restore the original sound.</p>
       <p>Tracking errors can make correctly played notes appear wrong or remain unrecognized. Review your MIDI setup and Practice → MIDI input tolerance. If the visuals are distracting, turn off Tab feedback highlights, Incorrect fret numbers or Estimate incorrect frets (Poly) under Practice → Score feedback. Hiding feedback changes neither grading nor Wait progression and does not fix missing detections.</p>
       <p>Using Fishman TriplePlay or MIDI Guitar 3? Check pickup sensitivity or interface input gain and the tracking gate first. Conversion can add or miss notes, especially with complex chords from ordinary guitar audio. Try a slower, even rake in Wait → One at a time; Together still requires attacks within its chord window. <a href="./README.html#getting-clean-midi-from-a-standard-guitar" target="_blank" rel="noopener">MIDI options and clean-input setup</a>.</p>
       <p class="field-help">Both MIDI modes grade pitch; Poly fret estimates are guidance, not detected positions. Left-handed display does not reverse MIDI channels. Back up your browser score library from Scores.</p>
@@ -833,6 +832,7 @@
         </div>
         <div id="pdf-divider" role="separator" tabindex="0" aria-label="Notation pane width" aria-controls="alphatab-wrapper pdf-view" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" title="Drag or use the arrow keys to resize the score panes" hidden></div>
         <section id="pdf-view" aria-label="Companion PDF" hidden></section>
+        <button id="btn-instrument-toggle" type="button" aria-controls="fretboard-container" hidden>Show fretboard</button>
       </section>
       <div id="media-divider" class="media-divider" role="separator" tabindex="0" aria-label="Resize recording panel" aria-valuemin="20" aria-valuemax="65" aria-valuenow="35" hidden></div>
       <section id="media-player-panel" class="panel media-player-panel" aria-label="Video panel" hidden>

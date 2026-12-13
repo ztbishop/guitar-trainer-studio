@@ -7,6 +7,13 @@ export function initPdfViewLayout(native, view, closeMenus, chooseView) {
   const choices = [...menu.querySelectorAll('[data-view]')];
   let displayed, share = 50, drag;
 
+  // PDF zoom can wrap. Keep the instrument shortcut above it and clear of the divider.
+  const zoom = view.querySelector('.pdf-zoom-control');
+  new ResizeObserver(() => {
+    stage.style.setProperty('--pdf-zoom-height', zoom.offsetHeight + 'px');
+    stage.classList.toggle('narrow-pdf', zoom.offsetWidth > 0 && zoom.offsetWidth < 170);
+  }).observe(zoom);
+
   function setShare(value) {
     share = Math.max(20, Math.min(80, Math.round(value)));
     stage.style.setProperty('--notation-share', share + 'fr');

@@ -1,5 +1,9 @@
 # Guitar Trainer Studio status and to-do
 
+## Display and instrument controls, December 13, 2026
+
+- [x] Move **Highlight current measure** into **More → Display**. Offer **Show fretboard** or **Show keyboard** at the bottom right when the instrument panel is closed. [Chrome checks](DEV-NOTES.md#instrument-shortcut-and-display-settings) cover keyboard access, touch emulation, fullscreen, narrow PDF layouts and saved preferences.
+
 ## PDF guides and dark menus, December 13, 2026
 
 - [x] Allow written grace notes and marked trill alternations without penalty. Add optional digital measure shading and lighten PDF boxes. [Checks with synthetic MIDI and Chrome](DEV-NOTES.md#optional-ornaments-and-measure-shading) include *Clair de Lune*, notation and TAB.
@@ -184,11 +188,11 @@ The local draft editor can now activate confirmed passages through **Use reviewe
 - [x] Offer a temporary keyboard on pitched tracks without usable fretboard positions. Keep the selected instrument preference, timing and grading intact.
 - [x] Restore per-score loops and validated standalone PDF recording loops while paused. Keep the range when Loop is off.
 - [x] Fit up to three recent entries in the available welcome area. Match Piano's 12px score and PDF corners, 7px instrument corners and single 1px borders.
-- [x] Show effective BPM, provide a landscape instrument shortcut and add Retry and a local 50-entry practice history.
+- [x] Show effective BPM, provide an instrument shortcut and add Retry and a local 50-entry practice history.
 - [x] Keep Practice and Tempo labels short, show the active range on Loop and keep results and BPM beside Settings. Reclaim the outer workspace margins.
 - [x] Offer temporary review passages in results and matching history entries. Include saved loops in library and folder transfers, with personal history in full backups only.
 - [ ] Try a second repeat with Fishman input and confirm the temporary loop and previous selection on a physical tablet.
-- [ ] Try saved loops and Retry on a familiar repeated passage with physical MIDI. Check landscape Show and Hide, pane edges and PDF taps on a real tablet.
+- [ ] Try saved loops and Retry on a familiar repeated passage with physical MIDI. Check the instrument panel × and restore shortcut, pane edges and PDF taps on a real tablet.
 - [ ] Check a real Fishman Connect in Poly and Hex. Listen, switch to graded playback and try a paused loop on a familiar song.
 - [ ] Check the smaller toolbar, sync confirmation and PDF controls on a physical touch device.
 - [ ] Check the one-time index build, first menu opening and full restore with a large real collection.

@@ -16,6 +16,8 @@ async function openMappedPage(page) {
   await page.locator('#score-file-input').setInputFiles({name:'bars.mid',mimeType:'audio/midi',buffer:midi});
   await page.waitForFunction(()=>!document.getElementById('pdf-attach').disabled);
   await page.locator('#pdf-file').setInputFiles({name:'bars.pdf',mimeType:'application/pdf',buffer:pdf});
+  await page.locator('#pdf-find').waitFor();
+  assert(!await page.isVisible('#btn-instrument-toggle'),'keep the PDF clear for marking');
   await page.locator('#pdf-find').click();
   await page.locator('#pdf-use-score').click();
   await page.locator('#pdf-pages button.pdf-box.current').waitFor();
@@ -121,6 +123,9 @@ async function openMappedPage(page) {
     await page.click('#btn-options');
     await assertReadable('#midi-capture-report');
     await escape();
+    await page.click('#fretboard-close');
+    const restore=page.locator('#btn-instrument-toggle');
+    await restore.waitFor();
     await openMappedPage(page);
     const fullscreen=page.locator('#btn-score-fullscreen');
     await page.mouse.move(0,0);
@@ -154,6 +159,12 @@ async function openMappedPage(page) {
         return toolbar.contains('is-collapse-to-more') === (innerWidth<=1060) && toolbar.contains('is-stacked') === (innerWidth<=620);
       });
       assert(await score.isVisible());
+      await page.waitForFunction(()=>{
+        const button=document.querySelector('#btn-instrument-toggle');
+        const r=button.getBoundingClientRect();
+        const zoom=document.querySelector('.pdf-zoom-control').getBoundingClientRect();
+        return r.bottom<=zoom.top && r.top>=0 && button===document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      });
       assert.equal(await page.innerText('#tempo-label'),tempo);
       assert.equal(await page.isVisible('#status-loop'),width<=1060);
       if(width>1060)assert.match(await page.innerText('#btn-looper'),/Loop \d+–\d+ ▾/);
@@ -191,11 +202,20 @@ async function openMappedPage(page) {
     // The notation preference is independent of the printed measure box in all views.
     await page.click('#pdf-view-button');
     await page.click('#pdf-view-menu [data-view="split"]');
+    await page.setViewportSize({width:390,height:844});
+    const divider=page.locator('#pdf-divider');
+    await divider.press('End');
+    await page.waitForFunction(()=>document.querySelector('#btn-instrument-toggle').getBoundingClientRect().right <
+      document.querySelector('#pdf-divider').getBoundingClientRect().left);
+    await restore.click();
+    assert(await page.isChecked('#show-fretboard'));
+    await page.setViewportSize({width:1280,height:844});
     const bar=page.locator('#alphatab-wrapper .at-cursor-bar');
     await bar.waitFor();
     assert.equal(await fill(bar),'rgba(0, 0, 0, 0)');
-    await page.click('#btn-practice');
-    await page.check('#highlight-current-measure');
+    await page.click('#btn-more');
+    await page.click('[data-launch-panel="display-popup"]');
+    await page.check('#display-popup #highlight-current-measure');
     await escape();
     assert.equal(await fill(bar),'rgba(61, 164, 226, 0.13)');
     assert.equal(await fill(active),'rgba(61, 164, 226, 0.14)');

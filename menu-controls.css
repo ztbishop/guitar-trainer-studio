@@ -499,20 +499,13 @@
 #media-draft-unplaced { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
 
 /* Keep transport labels stable while the score changes tempo. */
-#static-menu #btn-options, #static-menu #btn-more:has(#media-unsaved:not([hidden])),
-#static-menu #btn-instrument-toggle {
+#static-menu #btn-options, #static-menu #btn-more:has(#media-unsaved:not([hidden])) {
   padding-block: 3px; line-height: 1.15;
 }
-#toolbar-midi, #media-unsaved:not([hidden]), #instrument-name {
+#toolbar-midi, #media-unsaved:not([hidden]) {
   display: block; margin-top: 2px; font-size: 11px;
 }
 #loop-label, #more-tempo-label { font-variant-numeric: tabular-nums; }
-#btn-instrument-toggle { display: none; }
-body.media-editor-visible #btn-instrument-toggle { visibility: hidden; }
-@media (orientation: landscape) and (min-width: 480px) and (max-height: 540px),
-       (orientation: landscape) and (min-width: 480px) and (pointer: coarse) {
-  #btn-instrument-toggle { display: block; }
-}
 #toolbar-midi::before {
   content: ''; display: inline-block; width: .62em; height: .62em;
   margin-right: .4em; border-radius: 50%; background: #b16119;

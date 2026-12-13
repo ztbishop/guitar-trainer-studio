@@ -30,9 +30,8 @@ function setPopupState(element, isOpen) {
 function applyToolbarResponsiveState(toolbar) {
   if (!toolbar) return;
   const width = Math.round(toolbar.getBoundingClientRect().width || window.innerWidth || 0);
-  const instrumentWidth = document.getElementById('btn-instrument-toggle')?.offsetWidth || 0;
   toolbar.classList.toggle('is-compact', width <= TOOLBAR_BREAKPOINTS.compact);
-  toolbar.classList.toggle('is-collapse-to-more', width - instrumentWidth <= TOOLBAR_BREAKPOINTS.collapseToMore);
+  toolbar.classList.toggle('is-collapse-to-more', width <= TOOLBAR_BREAKPOINTS.collapseToMore);
   toolbar.classList.toggle('is-stacked', width <= TOOLBAR_BREAKPOINTS.stacked);
   document.documentElement?.style?.setProperty('--toolbar-height', `${toolbar.getBoundingClientRect().height}px`);
 }

@@ -1111,7 +1111,6 @@ async function bootstrap() {
   const printControls=initScorePrintControls(printScore);
   fretboardControls=initFretboardControls(()=>renderTrainerUi(),stepFretboard);
   initWorkspacePanels();
-  document.getElementById('fretboard-close').addEventListener('click',()=>{const toggle=document.getElementById('show-fretboard');toggle.checked=false;toggle.dispatchEvent(new Event('change'));document.getElementById('btn-more').focus();});
   wireTransportButtons();
   wirePracticeControls(toolbar.closeAllPopups);
   wireTempoAndLoopControls();

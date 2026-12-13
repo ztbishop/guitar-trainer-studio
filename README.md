@@ -352,7 +352,7 @@ Turn this option off to restore the original exact-pitch matching for new attack
 
 ### Reading the feedback
 
-Enable **Practice → Score feedback → Highlight current measure** for a light blue background behind the beat cursor in notation and TAB. It starts off and stays saved across scores. For the printed PDF, use the independent switches under **Scores → PDF**.
+Enable **More → Display → Highlight current measure** for a light blue background behind the beat cursor in notation and TAB. It starts off and stays saved across scores. For the printed PDF, use the independent switches under **Scores → PDF**.
 
 - The light-blue score cursor shows the current beat.
 - Staff feedback uses green for correct notes and red for mistakes. In Wait and Realtime, green stays near the cursor. Red noteheads and tab mistakes stay visible through the following measure. Pause or finish the song to review the whole attempt.
@@ -414,15 +414,15 @@ The menus keep controls compact; this guide provides the detailed explanations. 
 
 When a track has playable pitches but no usable fretboard positions, choose **Show keyboard instead** in the instrument panel. This switches the display for the current track only. Playback and grading continue. Changing tracks or loading another score brings back your saved view. If an attached Guitar Pro part or TAB PDF supplies matching positions, the fretboard can show those instead.
 
-To make the keyboard your usual view, open the **gear on the instrument panel** and choose **Instrument → Keyboard**. If the temporary keyboard is already visible, choose **Make default**. Use **Instrument → Fretboard** to switch back. The browser remembers the choice you make in this menu. To reopen the panel, use **Display → Show fretboard or keyboard**.
+To make the keyboard your usual view, open the **gear on the instrument panel** and choose **Instrument → Keyboard**. If the temporary keyboard is already visible, choose **Make default**. Use **Instrument → Fretboard** to switch back. The browser remembers the choice you make in this menu.
 
-On short landscape screens and landscape touch devices, the toolbar also lets you **Hide** or **Show** the fretboard or keyboard. Hiding it gives the score more room. Showing it again keeps your instrument settings.
+Use **×** on the instrument panel to give the score more room. Choose **Show fretboard** or **Show keyboard** at the bottom right of the score to bring the panel back with the same settings. The shortcut stays hidden while you mark PDF measures or edit recording sync. You can also switch the panel on or off under **More → Display → Show fretboard or keyboard**.
 
 All 88 keys from A0 to C8 fit across the panel. The keyboard shows the selected track’s practice pitches with blue outlines, correct pitches with green checks, and wrong attacks with red crosses. Purple dots show held input without a grade. Note names appear on marked keys or together along the bottom on narrow screens.
 
 Choose **Display → Appearance** for **Light** (the default white page), **Soft Light** (a very light gray page) or **Dark** (soft-white notation on charcoal). Your choice returns across visits and score loads. After updating the app, reload the browser to load the latest appearance styles; the local launcher can keep running. Practice feedback keeps the same meanings in each appearance. Printing and Save as PDF use black notation on white regardless of your screen choice.
 
-Display controls zoom, auto-scroll, full screen on Play, chord diagrams, visible tracks and fretboard visibility. Under **Visible tracks**, choose **Practice track only**, **All tracks**, or **Custom**. Custom opens a checkbox list: select your guitar track and **Chords**, for example, to see them together with aligned measures. At least one track must remain selected. The practice track is marked in the list, but you can hide it without changing which track is graded. Visible tracks do not change audio mute or playback settings.
+Display controls zoom, measure highlighting, auto-scroll, full screen on Play, chord diagrams, visible tracks and the instrument panel. Under **Visible tracks**, choose **Practice track only**, **All tracks**, or **Custom**. Custom opens a checkbox list: select your guitar track and **Chords**, for example, to see them together with aligned measures. At least one track must remain selected. The practice track is marked in the list, but you can hide it without changing which track is graded. Visible tracks do not change audio mute or playback settings.
 
 The app remembers your viewing mode and custom choices for each song in this browser and website address, even if you rename the same file. An edited or different file is treated as another song. These choices are display preferences and are not included in library backups. Changing your practice track does not change a saved Custom selection.
 

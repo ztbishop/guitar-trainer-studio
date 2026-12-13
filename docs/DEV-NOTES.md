@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Instrument shortcut and Display settings
+
+December 13, 2026. The instrument panel’s × and the lower-right **Show fretboard** or **Show keyboard** button share the existing Display switch. The toolbar now uses its 1060 px threshold for Tempo and Loop regardless of the instrument. **More → Display → Highlight current measure** keeps the saved choice and the separate PDF settings.
+
+In isolated Chrome, [keyboard checks](../tests/run-keyboard-offer-browser.cjs) covered temporary and saved views, keyboard focus, visibility after reload and simulated MIDI. [Menu checks](../tests/run-menu-access-browser.cjs) covered widths from 320 to 1280 px, PDF marking, zoom and a narrow 80/20 split. The first narrow split check caught the button crossing the divider. Giving the button explicit start and end grid lines fixed it. [Display](../tests/run-score-display-browser.cjs), [Wait scrolling](../tests/run-wait-scroll-browser.cjs), [welcome layout](../tests/run-welcome-layout-browser.cjs) and [guide](../tests/run-guide-demos-browser.cjs) checks passed. Additional touch emulation verified a 44 px target, Tempo and Loop at 1100 px, and restoring the instrument in fullscreen at 844 × 390. Node passed 1,121 tests with nine skips. A physical tablet and MIDI guitar remain untested.
+
 ## Optional ornaments and measure shading
 
 December 13, 2026. The [ornament tests](../tests/ornaments.test.js) cover Poly, Hex, native and worker round trips, timing, held pitches, simultaneous voices, projected playback and wrong notes. Run `node tests/run-ornaments-browser.cjs` with an optional path to the original *Clair de Lune* MXL. Chrome exercised synthetic MIDI on marked trills with key changes, explicit intervals, accidentals and unmarked chord tones. Feeding the loaded events through Wait and Realtime sessions with and without the measure 18 grace yielded 773 starts and 1,491 correct pitches in both cases, with no errors. These are practice targets, not a measure of PDF pixel accuracy.

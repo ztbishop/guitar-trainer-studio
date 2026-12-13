@@ -970,6 +970,31 @@ body.has-score .alphatab-wrapper {
 
 #btn-score-fullscreen:focus-visible { outline: 2px solid #1865a2; }
 
+/* Keep the shortcut outside both scrolling readers and clear of their scrollbars. */
+#btn-instrument-toggle {
+  position: absolute;
+  z-index: 4;
+  right: 20px;
+  bottom: calc(20px + var(--pdf-zoom-height, 0px));
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+  border: 1px solid rgb(22 78 124 / 56%);
+  border-radius: 10px;
+  color: #164e7c;
+  background: rgb(255 255 255 / 76%);
+  box-shadow: none;
+}
+#btn-instrument-toggle:is(:hover, :focus-visible) { background: #fff; }
+#btn-instrument-toggle:focus-visible { outline: 2px solid #1865a2; }
+@media (pointer: coarse) {
+  #btn-instrument-toggle { min-height: 44px; }
+}
+body:not(.fretboard-visible) .score-empty-state { bottom: 68px; }
+body.media-editor-visible #btn-instrument-toggle,
+#pdf-view:not([hidden]):has(#pdf-pages.marking) + #btn-instrument-toggle { display: none; }
+.score-stage.pdf-split.narrow-pdf #btn-instrument-toggle { grid-column: 1 / 2; bottom: 20px; }
+
 .fullscreen-corners {
   position: relative;
   width: 16px;

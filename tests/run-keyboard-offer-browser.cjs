@@ -103,21 +103,23 @@ async function checkOffer(page) {
   await offered();
   await button.press('Enter');
   await temporary();
-  const toggle=page.locator('#btn-instrument-toggle');
+  const toggle=page.locator('.score-stage #btn-instrument-toggle');
+  const close=page.locator('#fretboard-close');
+  assert.equal(await page.locator('#static-menu #btn-instrument-toggle').count(),0);
   assert(!await toggle.isVisible());
   await page.setViewportSize({width:844,height:390});
-  await toggle.waitFor();
   const scoreHeight=()=>page.locator('.score-stage').evaluate(el=>el.clientHeight);
   const beforeHide=await scoreHeight();
-  assert.equal(await toggle.textContent(),'Hide keyboard');
-  await toggle.press('Space');
-  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  assert(!await toggle.isVisible());
+  await close.press('Space');
+  assert(await toggle.evaluate(el=>el===document.activeElement));
   assert.equal(await toggle.textContent(),'Show keyboard');
   assert(!await page.isChecked('#show-fretboard'));
   assert(await scoreHeight()>beforeHide);
-  await toggle.click();
+  await toggle.press('Enter');
   await page.waitForFunction(()=>document.getElementById('fretboard-container').getBoundingClientRect().bottom<=innerHeight+1);
-  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  assert(!await toggle.isVisible());
+  assert(await close.evaluate(el=>el===document.activeElement));
   await temporary();
   await click('btn-more');
   await page.locator('#more-tempo-label').waitFor();
@@ -129,7 +131,11 @@ async function checkOffer(page) {
   await click('btn-more');
   await page.locator('[data-launch-panel="display-popup"]').click();
   await page.uncheck('#score-auto-scroll');
+  await page.uncheck('#show-fretboard');
   await escape();
+  assert.equal(await toggle.innerText(),'Show keyboard');
+  await toggle.click();
+  assert(await page.isChecked('#show-fretboard'));
   await temporary();
   await click('btn-practice');
   await page.selectOption('#practice-track-select','1');
@@ -211,14 +217,16 @@ async function checkOffer(page) {
   await click('fretboard-close');
   assert.equal(await toggle.textContent(),'Show keyboard');
   await page.reload();
-  await page.waitForSelector('#btn-instrument-toggle[aria-expanded="false"]');
+  await toggle.waitFor();
   assert.equal(await toggle.textContent(),'Show keyboard');
   await toggle.click();
   await keyboard.waitFor();
   await choose('fretboard');
-  assert.equal(await toggle.textContent(),'Hide fretboard');
+  assert(!await toggle.isVisible());
+  await close.click();
+  assert.equal(await toggle.innerText(),'Show fretboard');
   await toggle.click();
-  assert.equal(await toggle.textContent(),'Show fretboard');
+  await page.waitForSelector('#fretboard-content svg');
 }
 
 (async()=>{
