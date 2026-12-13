@@ -125,7 +125,9 @@ function twoBarMidi() {
     assert.deepEqual(await numbered.allTextContents(),['1','2']);
     await page.locator('#pdf-measure').selectOption('2');
     assert.ok(await acceptBatch.isDisabled());
+    assert.match(await page.locator('#pdf-status').textContent(),/Page 2 has boxes past the last written measure \(2\)/);
     await page.locator('#pdf-measure').selectOption('1');
+    assert.ok(await acceptBatch.isEnabled());
     await page.locator('#pdf-correct-page').click();
     await page.getByRole('button',{name:'Review selected areas'}).click();
     await acceptBatch.click();
@@ -134,9 +136,15 @@ function twoBarMidi() {
       els.map(el=>[el.dataset.measure,el.closest('[data-page]').dataset.page,parseFloat(el.style.left)]));
     assert.deepEqual(positions.map(row=>row.slice(0,2)),[['1','1'],['2','2']]);
     assert.ok(positions[0][2]>70 && positions[1][2]<10);
-    await markMeasures();await selectAreas.click();
+    await markMeasures();
+    await areaButton.click();await dragArea(430,64,156,57);await useArea.waitFor();
+    assert.ok(await useArea.isDisabled(),'a saved measure blocks acceptance as soon as the scan finishes');
+    assert.match(await page.locator('#pdf-status').textContent(),/Measure 1 is already marked on page 1/);
+    await page.locator('#pdf-cancel').click();
+    await selectAreas.click();
     await dragArea(430,64,156,57);await scanAreas.click();await acceptBatch.waitFor();
     assert.ok(await acceptBatch.isDisabled());
+    assert.match(await page.locator('#pdf-status').textContent(),/Measure 1 is already marked on page 1/);
     await page.locator('#pdf-cancel').click();
     assert.equal(await page.locator('.pdf-selected-area, .pdf-review-boxes').count(),0);
     await loadPair();
@@ -388,7 +396,11 @@ function twoBarMidi() {
     await page.locator('#pdf-action').selectOption('split');
     await page.locator('[data-page="2"] #pdf-boxes .pdf-box').click({force:true});
     assert.ok(await page.locator('#pdf-use-score').isDisabled());
+    assert.match(await page.locator('#pdf-status').textContent(),/Page 2 has boxes past the last written measure \(2\)/);
     await page.getByRole('button',{name:'Review whole score'}).click();
+    const warning=await page.locator('#pdf-status').textContent();
+    assert.match(warning,/Page 2 has boxes past the last written measure \(2\)/);
+    assert.doesNotMatch(warning,/to save/);
     await page.locator('#pdf-page').selectOption('1');
     assert.equal(await page.locator('[data-page="2"] .pdf-review-boxes .pdf-box').count(),2);
     await page.locator('#pdf-cancel').click();
@@ -404,6 +416,7 @@ function twoBarMidi() {
     };
     await splitFirstPage();
     assert.ok(await page.locator('#pdf-use').isDisabled());
+    assert.match(await page.locator('#pdf-status').textContent(),/Measure 2 belongs to page 2 and is also proposed on page 1/);
     await page.locator('#pdf-cancel').click();
     await page.locator('#pdf-measure').selectOption('2');
     await page.locator('#pdf-remove').click();

@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## PDF measure scanning, 2026-12-13
+
+The original six-page *Clair de Lune* scan produced 91 boxes. With the original detector, Chrome showed the new warning at desktop and phone widths identifying page 5 and the last written measure (72). This is where numbering overflowed. The false boundaries were on pages 2–4. The editor now also identifies duplicate assignments, keeps an occupied excerpt disabled after scanning and leaves corrections available while saving is blocked.
+
+The revised detector rejects aligned stems, keeps a trailing key change with the preceding double bar and recognizes opening repeat dots on a five-line staff or a pair. The repeat check was adapted from Piano Trainer Studio under the same license. In Chrome the updated scan matched the MXL on all 29 rows, with **17, 13, 10, 10, 11, 11** measures per page. The 43 internal dividers were within 2.5 pixels of the written width predictions on a 1440-pixel raster. Accepted at phone width, reopened the files and sought measures 18, 36, 42, 72 and 1. The music stays local.
+
+A crop without the left brace on page 2 went from two separate staff boxes to three correctly divided measures. On Piano Trainer’s two-page repeat study the opening page went from three boxes to two. The image-only Arirang Fantasy page retained all 23 notation and TAB boxes at the same coordinates.
+
+Run `node --test tests/pdf-measure-detection.test.js tests/pdf-companion.test.js` for barlines, cropped systems, independent rows, notation with TAB, labels and conflicts. The Chrome companion and PDF + recording checks passed. These checks do not establish recognition quality on every edition or physical tablet behavior.
+
 ## Companion PDF guide and cursor setup, 2026-12-12
 
 The default horizontal beat strip now uses the practice track and printed noteheads in confirmed boxes when timing alone misses the print. Six-line TAB is excluded. The matcher keeps the old timing guide if the evidence is weak or repeated visits conflict. It chooses the same placement method for all attacks in a measure so neighboring strips stay in order, and respects short chords before rests. It runs locally on nearby pages without Audiveris, new saved data or changes to grading.

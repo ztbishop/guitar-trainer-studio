@@ -1,5 +1,10 @@
 # Guitar Trainer Studio status and to-do
 
+## PDF measure scanning, December 13, 2026
+
+- [x] Report the first page past the written score and the final measure label. Identify conflicting measure numbers and pages. Keep invalid drafts unsaved.
+- [x] Correct the 91-box scan of the 72-measure *Clair de Lune*. [Scanner and browser checks](DEV-NOTES.md#pdf-measure-scanning-2026-12-13) cover automatic numbering, saving and reopening. Faint scans and other editions still merit visual review.
+
 ## Printed note positions, December 12, 2026
 
 - [x] Keep Mark measures focused on boxes. Group optional Audiveris setup, import, scan reuse and saved position management under Precise note cursor.

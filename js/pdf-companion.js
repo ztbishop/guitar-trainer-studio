@@ -3,7 +3,7 @@ import {printedMeasure} from './printed-measure.js';
 import {midiToNoteName} from './note-utils.js';
 import {outsideRecordingScore} from './media-score-range.js';
 import {practiceTimingPlan} from './media-practice.js';
-import {editPageBoxes, eligiblePdfVisits, nearestPdfVisit, printedBoxForVisit, replacePageBoxes, addScoreBoxes} from './pdf-box-review.js';
+import {editPageBoxes, eligiblePdfVisits, nearestPdfVisit, printedBoxForVisit, replacePageBoxes, pageNumberingError, planScoreBoxes} from './pdf-box-review.js';
 import {initRepeatControls,visitLabel} from './pdf-repeat-controls.js';
 import {barlineHandle} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
@@ -267,7 +267,6 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     byId('order').hidden=!!recording || !!proposals || !!selectedAreas;
     byId('remove').hidden=!!proposals || selectingArea || !!selectedAreas;
     byId('number-label').textContent=selectedAreas || scoreReview?.batch?'Selection starts at':proposals?'First measure':'Measure';
-    byId('use').disabled=!proposals?.length || proposals.length>measure.options.length-measure.selectedIndex;
   }
   function endReview() {
     scanVersion++; proposals=null;scoreReview=null;selectingArea=false;scanArea=null;selectedAreas=null;
@@ -288,39 +287,28 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     const all=scoreReview?scoreReview.pages.flat():proposals;
     if(recording && !scoreReview)extendNumbers(measure.selectedIndex+all.length+1);
     reviewControls();
-    const overflow=proposals.length-(measure.options.length-measure.selectedIndex);
-    const collision=(scanArea || replace.checked) && proposals.some((box,i)=>{
-      const existing=boxes[measure.options[measure.selectedIndex+i]?.value];
-      return existing && (scanArea || existing.page!==box.page);
-    });
-    if(collision)byId('use').disabled=true;
+    const label=number=>measure.options[number-1]?.text ?? String(number);
     const instructions={draw:'Drag a blue divider to adjust two neighboring boxes. Drag in blank space to add a box or inside a box to redraw it.',
       split:'Click the missing barline inside a box.',join:'Click the first of two boxes on the same line.',remove:'Click the extra box.'};
-    const warning=overflow>0?'The numbering goes past the end of the score. Check the first measure and extra boxes. ':
-      collision && scanArea?'A measure number in this range is already marked. Choose an unused first measure or remove the old box. ':
-      collision?'A measure in this range belongs to another page. Check the first measure or correct that page first. ':'';
-    let summary='';
     if(scoreReview){
-      useScore.disabled=!scoreMapping();
+      const {error}=planScoreBoxes(boxes,scoreReview,measure.length,label);
+      useScore.disabled=!!error;
       byId('use').disabled=false;
-      summary=all.length+' boxes '+(scoreReview.batch?'in the selected areas. ':'across '+pdf.numPages+' pages. ')+scoreReview.notice;
-      if(useScore.disabled)summary+='Check for measure numbers already in use or boxes beyond the end of the score. ';
+      const summary=all.length+' boxes '+(scoreReview.batch?'in the selected areas. ':'across '+pdf.numPages+' pages. ')+scoreReview.notice;
       drawScoreReview();
       if(!scoreReview.correcting){
-        message(summary+'Scroll to review. Choose Correct this page to edit, or '+useScore.textContent+' to save.');
-        paintBoxes();return;
+        message(summary+(error || 'Scroll to review. Choose Correct this page to edit, or '+useScore.textContent+' to save.'));
+      } else {
+        message(summary+proposals.length+' boxes on this page. '+(error?error+' ':'')+instructions[action.value]);
       }
+    } else {
+      // An additive page scan skips saved marks. Replacements and excerpts must protect them.
+      const protectedBoxes=scanArea || replace.checked?boxes:{};
+      const error=pageNumberingError(protectedBoxes,measure.selectedIndex,proposals,measure.length,label,!!scanArea);
+      byId('use').disabled=!proposals.length || !!error;
+      message(proposals.length+(scanArea?' boxes in the selected area. ':' boxes on this page. ')+(error?error+' ':'')+instructions[action.value]);
     }
-    message(summary+proposals.length+(scanArea?' boxes in the selected area. ':' boxes on this page. ')+warning+instructions[action.value]);
     paintBoxes();
-  }
-  function scoreMapping(){
-    const options=Array.from(measure.options),all=scoreReview.pages.flat();
-    const numbers=scoreReview.pages.flatMap((group,i)=>options.slice(scoreReview.firsts[i],scoreReview.firsts[i]+group.length).map(o=>o.value));
-    if(scoreReview.batch && numbers.some(n=>boxes[n]))return null;
-    const mapping=addScoreBoxes(boxes,numbers,all);
-    if(mapping)all.forEach((box,i)=>{if(scoreReview.edited.has(box))mapping[numbers[i]]=box;});
-    return mapping;
   }
   function drawScoreReview(){
     const existing=Object.entries(boxes);
@@ -432,7 +420,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   byId('cancel').onclick=()=>{endReview();message('Unaccepted suggestions discarded.');paintBoxes();};
   useScore.onclick=()=>{
     if(!scoreReview || useScore.disabled)return;
-    const next=scoreMapping();
+    const {boxes:next}=planScoreBoxes(boxes,scoreReview,measure.length);
     if(!next)return;
     const added=Object.keys(next).length-Object.keys(boxes).length,notice=scoreReview.notice;
     boxes=next;setEditing(false);current=undefined;sync();

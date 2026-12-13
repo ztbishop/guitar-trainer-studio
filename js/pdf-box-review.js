@@ -30,17 +30,35 @@ export function replacePageBoxes(saved,page,numbers,proposals) {
   return result;
 }
 
-// Build a complete additive mapping before saving anything. Numbers come
-// from the companion score in written order, or the PDF-only measure list.
-export function addScoreBoxes(saved,numbers,proposals) {
-  if(numbers.length!==proposals.length || !numbers.length)return null;
-  const result={...saved};
+// The selectors use zero-based indexes. Boxes use one-based written positions.
+// Only the messages use the printed labels, which can repeat or begin at zero.
+export function pageNumberingError(saved,first,proposals,limit,label=String,selection=false) {
   for(const [i,box] of proposals.entries()){
-    const n=numbers[i];
-    if(result[n] && result[n].page!==box.page)return null;
-    result[n]??=box;
+    const number=first+i+1;
+    if(number>limit)return 'Page '+box.page+' has boxes past the last written measure ('+label(limit)+').';
+    const existing=saved[number];
+    if(!existing)continue;
+    if(selection)return 'Measure '+label(number)+' is already marked on page '+existing.page+'. Choose an unused starting measure or remove the saved box.';
+    if(existing.page!==box.page)return 'Measure '+label(number)+' belongs to page '+existing.page+' and is also proposed on page '+box.page+'.';
   }
-  return result;
+  return '';
+}
+
+// Validate against earlier pages as well as saved marks. Never return a partial map.
+export function planScoreBoxes(saved,{pages,firsts,batch,edited},limit,label=String) {
+  const boxes={...saved};
+  let count=0;
+  for(const [i,group] of pages.entries()){
+    const first=firsts[i];
+    const error=pageNumberingError(boxes,first,group,limit,label,batch);
+    if(error)return {error};
+    group.forEach((box,j)=>{
+      const number=first+j+1;
+      if(!boxes[number] || edited?.has(box))boxes[number]=box;
+    });
+    count+=group.length;
+  }
+  return count?{boxes}:{error:'No measure boxes remain. Draw a box or cancel the scan.'};
 }
 
 export function printedBoxForVisit(visit,mapping){

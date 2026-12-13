@@ -3,18 +3,32 @@ import assert from 'node:assert/strict';
 import {writtenMeasureAt, measureBox, expectedPdfNotes} from '../js/pdf-companion.js';
 import {SCORE_EXTENSIONS} from '../js/library-store.js';
 import {midiToMusicXml} from '../js/midi-score-import.js';
-import {editPageBoxes,availableVisit,replacePageBoxes,addScoreBoxes} from '../js/pdf-box-review.js';
+import {editPageBoxes,availableVisit,replacePageBoxes,planScoreBoxes} from '../js/pdf-box-review.js';
 import {sharedBarline,moveBarline} from '../js/pdf-barline-controls.js';
 import {detectMeasureBoxes} from '../js/pdf-measure-detection.js';
 
 test('whole-score acceptance keeps hand edits and rejects conflicting or excess boxes as a unit',()=>{
   const manual={page:1,x:.15}, later={page:3,x:.3};
   const saved={1:manual,4:later};
-  const detected=[{page:1,x:.1},{page:2,x:.2}];
-  assert.deepEqual(addScoreBoxes(saved,[1,2],detected),{...saved,2:detected[1]});
-  assert.equal(addScoreBoxes(saved,[3,4],detected),null);
-  assert.equal(addScoreBoxes(saved,[1],detected),null);
+  const first={page:1,x:.1}, second={page:2,x:.2};
+  const review={pages:[[first],[second]],firsts:[0,1]};
+  assert.deepEqual(planScoreBoxes(saved,review,4),{boxes:{...saved,2:second}});
+  assert.deepEqual(planScoreBoxes(saved,{...review,edited:new WeakSet([first])},4),{boxes:{...saved,1:first,2:second}});
+  assert.deepEqual(planScoreBoxes(saved,{...review,firsts:[2,3]},4),{error:'Measure 4 belongs to page 3 and is also proposed on page 2.'});
+  assert.deepEqual(planScoreBoxes(saved,review,1),{error:'Page 2 has boxes past the last written measure (1).'});
   assert.deepEqual(saved,{1:manual,4:later});
+});
+
+test('scan warnings identify the first affected page and use the printed measure label',()=>{
+  // Counts from the six-page, 72-measure scan that produced the generic warning.
+  const pages=[17,26,11,15,11,11].map((count,i)=>Array.from({length:count},()=>({page:i+1})));
+  const review={pages,firsts:[0,17,43,54,69,80]};
+  assert.equal(planScoreBoxes({},review,72).error,'Page 5 has boxes past the last written measure (72).');
+  assert.equal(planScoreBoxes({},review,72,n=>n+'b').error,'Page 5 has boxes past the last written measure (72b).');
+  assert.equal(planScoreBoxes({},{...review,firsts:[0,16,43,54,69,80]},72).error,
+    'Measure 17 belongs to page 1 and is also proposed on page 2.');
+  assert.match(planScoreBoxes({1:{page:1}},{...review,batch:true},72,()=>0).error,/Measure 0 is already marked on page 1/);
+  assert.equal(Object.keys(planScoreBoxes({},review,92).boxes).length,91);
 });
 
 test('pairs notation with TAB and ignores a stem with no corresponding TAB barline',()=>{
