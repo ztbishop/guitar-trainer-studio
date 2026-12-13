@@ -1,21 +1,7 @@
-// Record only the totals already published by each trainer. Keep score data,
-// individual MIDI events and unfinished sessions out of browser storage.
-const KEY='gts.practiceHistory.v1';
-const LIMIT=50;
+// Persist summaries and bounded review ranges, never score bytes or raw MIDI.
+import {HISTORY_KEY as KEY,HISTORY_LIMIT as LIMIT,readHistory} from './practice-history-data.js';
+import {historicalSuggestions,matchesPracticeTrack,renderSuggestions} from './practice-suggestions.js';
 const shortText=value=>String(value??'').trim().slice(0,160);
-
-function readHistory() {
-  const raw=localStorage.getItem(KEY);
-  if(!raw)return [];
-  let rows;
-  try{rows=JSON.parse(raw);}catch{return [];}
-  if(!Array.isArray(rows))return [];
-  return rows.slice(0,LIMIT).filter(row=>row && Number.isFinite(row.at) && Number.isFinite(new Date(row.at).getTime()) &&
-    ['wait','realtime'].includes(row.mode) &&
-    [row.title,row.track,row.loop].every(s=>typeof s==='string' && s.length<=160) &&
-    [row.speed,row.correct,row.wrong,row.missed,row.accuracy].every(n=>Number.isSafeInteger(n) && n>=0) &&
-    row.accuracy<=100);
-}
 
 function historyRow(state,results) {
   const {score,currentScoreFile,mode,tracks,practiceTrackId,practiceLoop}=state;
@@ -24,7 +10,7 @@ function historyRow(state,results) {
   const {correct,wrong,missed,accuracy}=results;
   return {at:Date.now(),mode,correct,wrong,missed,accuracy,
     title:title && !/^untitled(?: song)?$/i.test(title)?title:shortText(currentScoreFile?.fileName)||'Untitled score',
-    track:shortText(track?.name),speed:Math.round(state.playbackSpeed*100),
+    track:shortText(track?.name) || 'Track '+(Number(practiceTrackId)+1),speed:Math.round(state.playbackSpeed*100),
     loop:practiceLoop.enabled?(practiceLoop.startIndex+1)+'–'+(practiceLoop.endIndex+1):''};
 }
 
@@ -45,7 +31,8 @@ export function createPracticeHistory() {
     lastPass=pass;
     if(!result || !trainer.sessionStarted || !state.score || !state.playerReady || state.listenOnly ||
        state.media.editing || !result.total || !(result.correct || result.wrong))return false;
-    rows=[historyRow(state,result),...refresh().slice(0,LIMIT-1)];
+    const row={...historyRow(state,result),...historicalSuggestions(state,trainer,result===pass)};
+    rows=[row,...refresh().slice(0,LIMIT-1)];
     if(!temporary)try{localStorage.setItem(KEY,JSON.stringify(rows));}catch{temporary=true;}
     return true;
   }
@@ -56,7 +43,7 @@ export function createPracticeHistory() {
   return {record,refresh,clear,get temporary(){return temporary;}};
 }
 
-function renderRow(row,dates) {
+function renderRow(row,dates,state,select) {
   const item=document.createElement('li');
   const title=document.createElement('strong'),score=document.createElement('strong');
   const context=document.createElement('span'),totals=document.createElement('span');
@@ -66,10 +53,20 @@ function renderRow(row,dates) {
   context.textContent=[dates.format(row.at),wait?'Wait':'Realtime '+row.speed+'%',row.loop?'Loop '+row.loop:''].filter(Boolean).join(' · ');
   totals.textContent=row.correct+' correct · '+row.wrong+' wrong · '+row.missed+(wait?' unconfirmed':' missed');
   item.append(title,score,context,totals);
+  if(row.suggestions) {
+    const controls=document.createElement('div');
+    controls.className='review-loops';
+    const matches=matchesPracticeTrack(state,row);
+    renderSuggestions(controls,row.suggestions,range=>{
+      if(matchesPracticeTrack(state,row))select(range);
+    },!matches);
+    if(!matches)controls.querySelector('span').textContent='Open this score and track to review';
+    item.append(controls);
+  }
   return item;
 }
 
-export function initPracticeHistory() {
+export function initPracticeHistory(state,select) {
   const panel=document.getElementById('practice-history');
   if(!panel)return;
   const list=document.getElementById('practice-history-list');
@@ -77,21 +74,31 @@ export function initPracticeHistory() {
   const empty=document.getElementById('practice-history-empty');
   const storage=document.getElementById('practice-history-storage');
   const history=createPracticeHistory();
+  const popup=document.getElementById('practice-popup');
   function render() {
-    if(!panel.open)return;
+    if(!panel.open || popup.getAttribute('aria-hidden')==='true')return;
     const rows=history.refresh();
     const dates=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
-    list.replaceChildren(...rows.map(row=>renderRow(row,dates)));
+    list.replaceChildren(...rows.map(row=>renderRow(row,dates,state,select)));
     clear.hidden=!rows.length;
     empty.hidden=Boolean(rows.length);
-    storage.textContent=history.temporary?'Storage unavailable. New attempts last until you close or reload this tab.':'Saved only in this browser.';
+    storage.textContent=history.temporary?'Storage unavailable. New attempts last until you close or reload this tab.':'Saved in this browser and included in full backups.';
   }
   panel.addEventListener('toggle',render);
+  // A disclosure can stay expanded when the whole popup closes. Avoid
+  // rebuilding 50 hidden rows and their buttons on every completed loop.
+  new MutationObserver(render).observe(popup,{attributes:true,attributeFilter:['aria-hidden']});
+  window.addEventListener('practice-history-imported',render);
   clear.addEventListener('click',()=>{
     if(!window.confirm('Clear all practice history in this browser? Your current results and scores will stay.'))return;
     history.clear();
     render();
     panel.querySelector('summary').focus();
   });
-  return state=>{if(history.record(state))render();};
+  let track,timeline,score;
+  return ()=>{
+    const changed=track!==state.practiceTrackId || timeline!==state.playbackTimeline || score!==state.score;
+    track=state.practiceTrackId;timeline=state.playbackTimeline;score=state.score;
+    if(history.record(state) || changed)render();
+  };
 }

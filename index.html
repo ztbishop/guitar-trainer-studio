@@ -157,7 +157,7 @@
           </div>
           <input id="pdf-file" type="file" accept=".pdf,application/pdf" hidden />
         </div>
-        <p class="field-help library-backup-warning">Saved in this browser only. Back up your library to protect scores and sync points.</p>
+        <p class="field-help library-backup-warning">Back up this browser’s scores, sync points and loops. Full backups include personal practice history. Folder exports omit it.</p>
         <input id="library-import-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi" multiple hidden />
         <p id="pdf-attach-status" class="field-help" role="status" hidden></p>
         <input id="library-backup-input" type="file" accept=".json,application/json" hidden />
@@ -218,9 +218,11 @@
       <p id="result-hint"></p>
       <p id="practice-previous-hint" hidden>These results are from your previous attempt. Press Play to start fresh at the selected passage.</p>
       <div id="practice-results" hidden>
-        <p id="practice-result-measures"></p>
+        <div id="result-suggestions" class="review-loops" hidden></div>
+        <p class="suggestion-error" role="status"></p>
         <details id="result-breakdown">
           <summary>Breakdown</summary>
+          <p id="practice-result-measures"></p>
           <p id="practice-result-summary"></p>
           <ul id="practice-result-history" tabindex="0"></ul>
         </details>
@@ -244,7 +246,8 @@
       <div class="popup-panel-grid">
         <details id="practice-history">
           <summary>Practice history</summary>
-          <p class="field-help">The last 50 completed attempts and loop passes with MIDI input appear here. <span id="practice-history-storage">Saved only in this browser.</span></p>
+          <p class="field-help">The last 50 completed attempts and loop passes with MIDI input appear here. <span id="practice-history-storage">Saved in this browser and included in full backups.</span></p>
+          <p class="suggestion-error" role="status"></p>
           <p id="practice-history-empty">No completed attempts yet.</p>
           <ol id="practice-history-list" aria-label="Most recent attempts first" tabindex="0"></ol>
           <button id="practice-history-clear" type="button" hidden>Clear history</button>
@@ -420,6 +423,11 @@
     <section id="looper-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true">
       <div class="menu-content">
         <h2>Looper</h2>
+        <div id="temporary-loop" hidden>
+          <p>Temporary practice loop. Your saved loop is unchanged.</p>
+          <button type="button" id="save-suggestion">Save this loop</button>
+          <button type="button" id="undo-suggestion">Return to previous loop</button>
+        </div>
         <label class="menu-option"><input id="practice-loop-enabled" type="checkbox" disabled /> Enable Loop</label>
         <label id="loop-count-in-label" class="menu-option menu-unavailable"><input id="loop-count-in" type="checkbox" disabled /> Loop Count-in</label>
         <div class="menu-row">
@@ -552,7 +560,7 @@
         <li>For feedback, select your MIDI input in <strong>Settings</strong>. Match Poly or Hex and its channels to your device.</li>
         <li>Choose <strong>Wait</strong> to learn the notes at your own pace or <strong>Realtime</strong> to practice timing. Press <strong>Play</strong>.</li>
         <li>Use <strong>Tempo</strong> to adjust speed and see BPM. <strong>Loop</strong> remembers your range and whether it was on for each score.</li>
-        <li>Open the status button beside Settings for <strong>Practice results</strong>. Pause to review measures or retry. <strong>History</strong> keeps up to 50 completed attempts with MIDI input in this browser.</li>
+        <li>Open the status button beside Settings for <strong>Practice results</strong>. Pause or finish, choose a passage under <strong>Loop to review</strong>, then press Play. The Loop menu lets you save this temporary range or return to your previous loop. <strong>History</strong> keeps up to 50 completed attempts with MIDI input.</li>
       </ol>
       <p><strong>Guitar recognition requires MIDI input, not standard guitar audio.</strong> The app does not listen to your microphone/audio interface or convert audio to MIDI. Use a MIDI guitar system such as Fishman TriplePlay, or separate conversion software such as MIDI Guitar 3, then select its MIDI input in Settings. Scores and playback work without MIDI; grading and Wait progression need it.</p>
       <h3>PDFs and score layout</h3>

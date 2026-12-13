@@ -1,6 +1,7 @@
 // Read-only projections for the toolbar and Practice. Results always come
 // from the active trainer, including its own rules for misses and retries.
 import {midiToNoteName} from './note-utils.js';
+import {practiceReview,renderSuggestions} from './practice-suggestions.js';
 
 function label(id,value) {
   const element=document.getElementById(id);
@@ -24,20 +25,8 @@ export function showMidiConnection(state) {
   if(button.title!==hint)button.title=hint;
 }
 
-// Report a written measure once per visit. A missed unison can have multiple
-// displayed note IDs, so never derive a new missed count from the drawing.
 export function reviewMeasures(events,trainer) {
-  const review=new Set();
-  const errors=new Set();
-  for(const record of trainer.history || []) {
-    if(record.wrongCount || record.wrongNotes?.length || record.unconfirmedMidi!=null)errors.add(record.eventId);
-  }
-  for(const event of events) {
-    if(!errors.has(event.id) &&
-        !event.notes.some(note=>trainer.noteStates?.[note.id]==='missed'))continue;
-    review.add(String(event.measureNumber)+(event.occurrence>1?' (visit '+event.occurrence+')':''));
-  }
-  return [...review];
+  return practiceReview(events,trainer,0).measures;
 }
 
 // Keep only the rendered review while the player chooses a new passage. Never
@@ -51,13 +40,14 @@ export function clearPracticeReview() {
     label('practice-result-score','');
     label('practice-result-summary','');
     label('practice-result-measures','');
+    renderSuggestions(document.getElementById('result-suggestions'),[]);
     document.getElementById('practice-result-history').replaceChildren();
   }
   reviewContext=null;
   paintedReview=null;
 }
 
-export function showPracticeOverview(state,trainer,live,tempoSummary) {
+export function showPracticeOverview(state,trainer,live,tempoSummary,select) {
   const {practiceLoop:loop,expectedEvents}=state;
   const wait=state.mode==='wait';
   const range=loop.enabled?' '+(loop.startIndex+1)+'–'+(loop.endIndex+1):'';
@@ -130,7 +120,8 @@ export function showPracticeOverview(state,trainer,live,tempoSummary) {
     paintedReview.notes===trainer.noteStates && paintedReview.passes===trainer.passHistory)return;
   paintedReview={events:expectedEvents,history:trainer.history,notes:trainer.noteStates,passes:trainer.passHistory};
   if(hasGrade)reviewContext={score:state.score,track:state.practiceTrackId,mode:state.mode,totals};
-  const measures=reviewMeasures(expectedEvents,trainer);
+  const {measures,suggestions}=practiceReview(expectedEvents,trainer,state.playbackTimeline?.measures.length??0);
+  renderSuggestions(document.getElementById('result-suggestions'),suggestions,select);
   label('practice-result-measures',measures.length?'Measures to review · '+measures.join(', '):'');
   const history=document.getElementById('practice-result-history');
   history.replaceChildren();

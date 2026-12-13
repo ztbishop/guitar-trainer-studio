@@ -67,6 +67,21 @@ async function checkReview(page) {
   assert(await page.isVisible('#status-loop'));
   assert.match(await text('tempo-label'),/100% · \d+ BPM/);
   assert(await page.locator('#results-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gts.scoreLoop.v1.'+s.currentScoreFile.hash)));
+  const original=await stored();
+  await page.locator('#result-suggestions button').first().click();
+  assert(!await page.isVisible('#results-popup'));
+  assert(await page.evaluate(()=>s.practiceLoop.beforeReview && !s.isPlaying && !s.countInActive &&
+    s.playbackSpeed===1 && s.mode==='realtime' && document.activeElement.id==='play-pause-button'));
+  assert.deepEqual(await stored(),original);
+  await click('btn-more');
+  await click('more-loop-shortcut');
+  await click('loop-end-up');
+  assert.deepEqual(await stored(),original);
+  await click('save-suggestion');
+  assert.equal((await stored()).endIndex,2);
+  await click('loop-end-down');
+  await escape();
   await click('btn-practice');
   await click('new-attempt-here');
   await cleared();

@@ -152,6 +152,8 @@ The local draft editor can now activate confirmed passages through **Use reviewe
 - [x] Fit up to three recent entries in the available welcome area. Match Piano's 12px score and PDF corners, 7px instrument corners and single 1px borders.
 - [x] Show effective BPM, provide a landscape instrument shortcut and add Retry and a local 50-entry practice history.
 - [x] Keep Practice and Tempo labels short, show the active range on Loop and keep results and BPM beside Settings. Reclaim the outer workspace margins.
+- [x] Offer temporary review passages in results and matching history entries. Include saved loops in library and folder transfers, with personal history in full backups only.
+- [ ] Try a second repeat with Fishman input and confirm the temporary loop and previous selection on a physical tablet.
 - [ ] Try saved loops and Retry on a familiar repeated passage with physical MIDI. Check landscape Show and Hide, pane edges and PDF taps on a real tablet.
 - [ ] Check a real Fishman Connect in Poly and Hex. Listen, switch to graded playback and try a paused loop on a familiar song.
 - [ ] Check the smaller toolbar, sync confirmation and PDF controls on a physical touch device.

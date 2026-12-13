@@ -3,6 +3,7 @@ import {readDisplayPreferences, DISPLAY_PREFERENCES_KEY} from './display-prefere
 import {LibraryStore,fingerprint,pdfTimingChanged} from './library-store.js';
 import {measureIntervals,putAnchor,recordingLoop,shiftAnchors} from './pdf-recording-timing.js';
 import {initAudioReview} from './pdf-audio-review.js';
+import {pdfLoopKey} from './practice-backup.js';
 
 const el=id=>document.getElementById(id);
 const media=el('recording'), fileInput=el('recording-file'), selected=el('tap-measure'), saved=el('anchors');
@@ -23,7 +24,7 @@ const audioReview=initAudioReview({recording:()=>localRecording,media,
 function saveLoop() {
   if(!key() || !first.value || !last.value)return;
   try {
-    localStorage.setItem(key()+'.loop.v1',JSON.stringify({
+    localStorage.setItem(pdfLoopKey(pdfHash,mediaHash),JSON.stringify({
       first:Number(first.value),last:Number(last.value),start:loop?.start,end:loop?.end
     }));
   } catch { /* Practice still works with restricted storage. */ }
@@ -41,7 +42,7 @@ function selectLoop(range) {
 function restoreLoop() {
   if(!key() || !Number.isFinite(media.duration))return;
   let saved;
-  try {saved=JSON.parse(localStorage.getItem(key()+'.loop.v1'));} catch {return;}
+  try {saved=JSON.parse(localStorage.getItem(pdfLoopKey(pdfHash,mediaHash)));} catch {return;}
   if(!measures.includes(saved?.first) || !measures.includes(saved.last) || saved.last<saved.first)return;
   first.value=String(saved.first);last.value=String(saved.last);
   if(!Number.isFinite(saved.start) || !Number.isFinite(saved.end) || saved.end>media.duration)return;

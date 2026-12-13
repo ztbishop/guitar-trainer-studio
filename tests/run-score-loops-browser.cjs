@@ -73,6 +73,30 @@ const {createAppServer}=require('../local-web-server.cjs');
     assert.deepEqual(await snapshot(),[40,42,true,true,3,false,false,false,false]);
     assert.equal(await page.evaluate(()=>s.ui.autoScroll),false);
     await visible();
+    await open('repeated.gp',repeat);
+    await page.evaluate(async()=>{
+      const {LibraryStore}=await import('./js/library-store.js');
+      const store=new LibraryStore();
+      const data=await store.backup();
+      data.practice.history=[{at:Date.now(),title:'Repeated exercise',track:'Guitar',mode:'realtime',loop:'',
+        speed:100,correct:4,wrong:1,missed:0,accuracy:80,scoreHash:s.currentScoreFile.hash,
+        trackId:String(s.practiceTrackId),steps:5,suggestions:[{startIndex:2,endIndex:4}]}];
+      await store.merge(data);
+    });
+    await page.click('#btn-tempo');
+    await page.fill('#playback-speed-percent','80');
+    await page.press('#playback-speed-percent','Enter');
+    await page.keyboard.press('Escape');
+    await page.click('#btn-practice');
+    await page.click('#practice-history summary');
+    await page.click('#practice-history-list button');
+    await page.waitForFunction(()=>s.practiceLoop.beforeReview && Math.abs(s.tickPosition-s.playbackTimeline.measures[2].startTick)<3);
+    assert.equal(await page.evaluate(()=>s.playbackSpeed),0.8);
+    assert.deepEqual(await snapshot(),[3,5,true,true,3,false,false,false,false]);
+    assert.equal(await page.evaluate(()=>s.expectedEvents[0].occurrence),2);
+    await start();
+    await open('repeated.gp',repeat);
+    assert.deepEqual(await snapshot(),[3,4,false,false,5,false,false,false,false]);
     assert.deepEqual(errors,[]);
     console.log('PASS per-score Loop on/off, repeat visit, rename, reload, different content, native range, targets and distant cursor');
   } finally {await browser?.close();server.close();}

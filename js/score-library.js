@@ -23,6 +23,13 @@ export function libraryTitle(title,fileName) {
   return !trimmed || /^untitled(?: song)?$/i.test(trimmed) ? fileName.replace(/\.[^.]+$/,'') : trimmed;
 }
 
+function practiceExportMessage({practice}) {
+  if(!practice)return '';
+  const count=practice.loops.length;
+  const history=practice.history?' and '+practice.history.length+' practice attempts':'';
+  return ' Includes '+count+' saved loops'+history+'.'+(practice.incomplete?' Some practice data could not be exported.':'');
+}
+
 function confirmPdfBackup(backup){
   const changed=backup.scores.filter(({hash,pdfRecording:pair})=>{
     if(!pair)return false;
@@ -233,7 +240,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
               if(!await confirmPdfBackup(backup))return;
               const name=folder.name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,120)||'folder';
               download(JSON.stringify(backup),`guitar-trainer-folder-${name}.json`);
-              message(`Folder exported: ${backup.scores.length} scores and ${backup.mediaProfiles.length} sync profiles.`);
+              message(`Folder exported: ${backup.scores.length} scores and ${backup.mediaProfiles.length} sync profiles.`+practiceExportMessage(backup));
               return;
             } else {
               if(!await confirmLibraryAction(folderDeletionWarning([folder.id],`Delete folder “${folder.name}”?`),'Delete folder'))return;
@@ -392,13 +399,18 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     const backup=await store.backup();
     if(!await confirmPdfBackup(backup))return;
     download(JSON.stringify(backup),'guitar-trainer-library.json');
-    message(`Library backup downloaded: ${backup.scores.length} scores and ${backup.mediaProfiles.length} sync profiles.`);
+    message(`Library backup downloaded: ${backup.scores.length} scores and ${backup.mediaProfiles.length} sync profiles.`+practiceExportMessage(backup));
   }));
   get('library-restore').addEventListener('click',()=>{const input=get('library-backup-input');input.value='';input.click();});
   get('library-backup-input').addEventListener('change',event=>{
     const file=event.target.files?.[0];if(!file)return;
     run(async()=>{const result=await store.merge(JSON.parse(await file.text()));await refresh();
-      message(`Library merged: ${result.added} scores added; ${result.skipped} already saved; ${result.profilesAdded} sync profiles added.`);}).finally(()=>{event.target.value='';});
+      const practice=result.practice;
+      if(practice?.historyAdded)window.dispatchEvent(new Event('practice-history-imported'));
+      const summary=practice?` Added ${practice.loopsAdded} loops and ${practice.historyAdded} practice attempts.`:'';
+      const warning=practice?.incomplete?' Some practice data was unavailable or could not be restored.':'';
+      const reopen=practice?.loopsAdded?' Reopen a score to use its restored loop.':'';
+      message(`Library merged: ${result.added} scores added; ${result.skipped} already saved; ${result.profilesAdded} sync profiles added.`+summary+warning+reopen);}).finally(()=>{event.target.value='';});
   });
 
   // Open File and the demos work without reading any saved scores. Wait for

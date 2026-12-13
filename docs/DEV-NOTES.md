@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Practice review and library transfers, 2026-12-12
+
+Practice results and new History summaries offer up to three passages in playback order. Review reuses the normal loop and seek controls, waits for Play and keeps the original loop until the player explicitly saves the new one. Active Speed Trainer progression stops at the current tempo. History checks the file hash, track and traversal length before offering a jump. Older summaries have no measure data. Grading is unchanged.
+
+Library transfers carry saved loops for included scores and matched PDF recordings. Only full backups carry personal history, including summaries for files outside the library. Restore merges practice data after the library write succeeds, keeps local loops and retains the newest 50 distinct summaries. A storage warning lets the user know when the scores imported but practice data could not be saved.
+
+Node checks passed on changed modules and tests. The suite passed 1,075 tests with 9 skipped. Browser checks covered review and history with simulated MIDI, repeated visits, loop edits, menu access, narrow layouts, PDF recording cues, backup merges, blocked storage and failed transactions. Physical Fishman and tablet checks remain open.
+
 ## Practice status and results, 2026-12-12
 
 Practice opens setup. Tempo opens the speed and BPM controls. The new button beside Settings shows mode and accuracy above speed and BPM, including during pauses and loops. The Loop button carries its measure range. When Loop moves into More, a small arrow beside the mode indicates an active loop. The results panel offers a breakdown, Retry and access to the same saved history as Practice. A paused Wait seek can briefly publish empty totals. The previous review now retains both the numbers and the passage they describe.

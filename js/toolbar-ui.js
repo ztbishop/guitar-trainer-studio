@@ -135,6 +135,8 @@ export function initToolbar({ onIntent } = {}) {
     activeButtonId = sourceButtonId;
     activePanelId = panelId;
     setPopupState(nextPanel, true);
+    const suggestionError = nextPanel.querySelector?.('.suggestion-error');
+    if (suggestionError) suggestionError.textContent = '';
     updateTriggers();
     if (backdrop) {
       backdrop.classList.remove('hidden');

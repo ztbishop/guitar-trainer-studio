@@ -175,8 +175,18 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
       });
     });
     assert.equal(stored,false,'saving with the fallback picker stores no media copy');
+    await room.locator('#loop-first').selectOption('2');
+    await room.locator('#loop-last').selectOption('2');
+    await room.locator('#loop').click();
+    await player.evaluate(v=>v.pause());
     await page.getByRole('button',{name:'Return to trainer'}).click();
-    await page.evaluate(()=>{for(const key of Object.keys(localStorage))if(key.startsWith('gts.pdf.recording.'))localStorage.removeItem(key);});
+    const imported=await page.evaluate(async()=>{
+      const {LibraryStore}=await import('/js/library-store.js');
+      const store=new LibraryStore(),backup=await store.backup();
+      for(const key of Object.keys(localStorage))if(key.startsWith('gts.pdf.recording.'))localStorage.removeItem(key);
+      return (await store.merge(JSON.parse(JSON.stringify(backup)))).practice;
+    });
+    assert.equal(imported.loopsAdded,1);
     await page.reload();
     await page.locator('#btn-scores').click();
     await page.locator('.library-score-open').first().click();
@@ -186,6 +196,10 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
     await room.locator('#tap:enabled').waitFor();
     assert.equal(await room.locator('#anchors option').count(),4);
     assert.equal(await player.evaluate(v=>Boolean(v.src)),true);
+    await room.locator('#loop[aria-pressed="true"]').waitFor();
+    assert.equal(await room.locator('#loop-first').inputValue(),'2');
+    assert(await player.evaluate(v=>v.paused && Math.abs(v.currentTime-4.8)<.02));
+    await room.locator('#loop').click();
     if(!process.argv[2]){
       assert.equal(await room.locator('#anchors option').last().getAttribute('value'),'8.6');
       assert.equal(await room.locator('#pair-save-note').isVisible(),false);

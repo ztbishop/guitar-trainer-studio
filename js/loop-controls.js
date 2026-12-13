@@ -55,8 +55,40 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     },3000);
   }
   function remember() {
-    saveScoreLoop(AppState.currentScoreFile?.hash,AppState.playbackTimeline,AppState.practiceLoop);
+    if(!AppState.practiceLoop.beforeReview)
+      saveScoreLoop(AppState.currentScoreFile?.hash,AppState.playbackTimeline,AppState.practiceLoop);
   }
+  function selectSuggestion({startIndex,endIndex}) {
+    if(!ready())return 'Wait for the score to load or finish editing sync first.';
+    if(AppState.isPlaying || AppState.countInActive || (AppState.mode==='wait' &&
+      AppState.waitTrainer?.active && AppState.waitTrainer.phase!=='paused'))return 'Pause before choosing a review loop.';
+    if(!resolvePracticeRange(AppState.playbackTimeline,startIndex,endIndex))return 'This range is unavailable for this score.';
+    const current=AppState.practiceLoop;
+    const beforeReview=current.beforeReview ?? {
+      enabled:current.enabled,startIndex:current.startIndex,endIndex:current.endIndex
+    };
+    // A new Speed Trainer run would reset the tempo to its starting speed.
+    if(!apply({...current,startIndex,endIndex,beforeReview,enabled:true,speedTraining:null},true))
+      return selectionMessage;
+    showNotice('Temporary loop · Measures');
+  }
+  get('save-suggestion')?.addEventListener('click',()=>{
+    const loop=AppState.practiceLoop;
+    if(!ready() || !loop.beforeReview)return;
+    if(saveScoreLoop(AppState.currentScoreFile?.hash,AppState.playbackTimeline,loop)) {
+      delete loop.beforeReview;
+      selectionMessage='Loop saved for this score.';
+      enabled.focus();
+    } else selectionMessage='Could not save the loop. Check browser storage.';
+    sync(true);
+  });
+  get('undo-suggestion')?.addEventListener('click',()=>{
+    const loop=AppState.practiceLoop;
+    if(!ready() || !loop.beforeReview)return;
+    const previous={...loop,...loop.beforeReview,speedTraining:null};
+    delete previous.beforeReview;
+    if(apply(previous,true))enabled.focus();
+  });
   function restore() {
     if(!ready())return;
     const saved=readScoreLoop(AppState.currentScoreFile?.hash,AppState.playbackTimeline);
@@ -70,15 +102,15 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
     }
     sync(true);
   }
-  function apply(next) {
+  function apply(next,review=false) {
     if(!ready())return;
     sliderDrag=null;
     hideNotice();
     next.range=next.enabled ? resolvePracticeRange(AppState.playbackTimeline,next.startIndex,next.endIndex) : null;
     selectionMessage='';
-    const result=onLoopChange(next);
+    const result=onLoopChange(next,{restoring:review});
     if(typeof result==='string')selectionMessage=result;
-    else remember();
+    else if(!review)remember();
     sync(true);return !selectionMessage;
   }
   function change(which,value,preview=false) {
@@ -158,6 +190,8 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
       if(timeline?.measures.length && !AppState.practiceLoop.enabled)AppState.practiceLoop.endIndex=timeline.measures.length-1;
     }
     const available=ready(),loop=AppState.practiceLoop,max=timeline?.measures.length||1;
+    const temporary=get('temporary-loop');
+    if(temporary && temporary.hidden!==!loop.beforeReview)temporary.hidden=!loop.beforeReview;
     if(sliderDrag && (!available || sliderDrag.timeline!==timeline || sliderDrag.loop!==loop)) {
       sliderDrag=null;
       force=true;
@@ -206,5 +240,5 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
       ? `${measureOccurrenceLabel(timeline.measures[shown.startIndex])} through ${measureOccurrenceLabel(timeline.measures[shown.endIndex])}. Numbers follow playback order, including repeats.` : '');
     if(status.textContent!==message)status.textContent=message;
   }
-  return {sync,selectByDrag,restore};
+  return {sync,selectByDrag,selectSuggestion,restore};
 }

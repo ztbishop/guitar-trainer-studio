@@ -227,9 +227,13 @@ Compare playback against the print before relying on Wait or grading, especially
 - **PDF** groups the PDF practice and print commands. **Library tools** contains Backup Library and Import Library (Merge).
 - **Add File(s)** saves one or more files to the library without opening them. Files go into the selected folder, or Unfiled when All Scores is selected.
 - Click a saved score to open it. Its three-dot menu offers Rename, Move, **Download original file**, and Delete. Download keeps the original filename and format (such as `.gp5` or MusicXML); it does not convert the score or include sync profiles.
-- A folder’s three-dot menu offers **Export folder**: a JSON backup of that folder, its saved scores and their related saved sync profiles. Restore it with **Import Library (Merge)**. Recordings and app preferences are not included. Use folders and search to organize your collection.
+- Choose **Export folder** from a folder’s three-dot menu to download its scores, saved loops and related sync profiles. Restore it with **Import Library (Merge)**. Folder exports omit personal practice history, recordings and app preferences.
 - **Manage** lets you select multiple scores or folders. Deleting a folder also deletes its saved scores after confirmation. Original files on your computer are unaffected.
 - **Backup Library** downloads saved scores, folders, companion PDFs with measure boxes and saved note positions, recording references and saved sync profiles. Each distinct PDF appears once. Local recording bytes and file permissions stay on your device. After importing on another device, reconnect the original recording. **Import Library (Merge)** keeps existing attachments and adds missing ones to matching scores. Identical sync profiles are skipped and different sync versions are retained.
+
+- Full backups also include saved loops for library scores and PDF + recording pairs, plus your latest 50 saved practice summaries. These can include the names of pieces opened outside the library. Use a folder export when sharing a collection without your practice history.
+
+- Import keeps local loop choices and fills in missing ones. Reopen the score to use an imported loop. A PDF loop also needs the matching recording and timing. History merges by date, skips duplicate entries and keeps the newest 50. Older backups leave your existing practice data alone. If the browser cannot store practice data, Scores warns you and the library import still stands.
 
 For a separate transfer of sync settings, open **More → Media Sync → Load / options → Profile name & saved profiles → Transfer sync profiles only**. Export profiles includes all saved profiles, without scores or recordings. You do not need a separate profile export when using Backup Library.
 
@@ -269,7 +273,13 @@ Use **Practice** to choose a track and mode. Once a score is loaded, the status 
 
 Choose **Retry from start** or **Retry loop** to play again with a fresh grade and your usual count-in. To continue the same attempt, use **Play** after pausing.
 
-**History** in the results panel or **Practice → Practice history** shows the last 50 completed graded attempts and loop passes with MIDI input. Each entry includes the song, track, time, mode and result. Pausing, listening and playing back without input leave history unchanged. **Clear history** removes these summaries and leaves your scores and current results intact. History and saved loops stay in this browser at the address you use and are separate from library backups.
+**History** in the results panel or **Practice → Practice history** shows the last 50 completed graded attempts and loop passes with MIDI input. Each entry includes the song, track, time, mode and result. Pausing, listening and playing back without input leave history unchanged. **Clear history** removes these summaries from this browser and leaves your scores, saved loops and current results intact.
+
+**Loop to review** offers up to three passages after you pause or finish. A mistake in measure 5 can give you a loop from 4 through 6 so you can practice entering and leaving the measure. Overlapping passages combine. The most mistakes come first. Numbers follow playback order, including repeats. Open **Breakdown** to check the written measures and visits.
+
+Choose a passage to cue it, then press **Play** when ready. The mode and current tempo stay the same. Choosing a suggestion ends active Speed Trainer progression. You can adjust the temporary range without losing your saved loop. In **Loop**, choose **Save this loop** to keep the new selection or **Return to previous loop** to undo it. Reopening the score also discards temporary changes.
+
+New History entries can reopen suggestions when the original score and practice track are loaded. Older entries remain summaries.
 
 Choose a measure or adjust a loop to try again. **Previous results** keeps the last breakdown visible while you prepare. Your next attempt starts with a fresh grade. Playing again, clearing the attempt, switching scores or changing practice modes clears the previous breakdown. On smaller screens, **Practice** also shows your mode, tempo and loop.
 
@@ -472,7 +482,7 @@ Open **More → Help & Guide → Downloads & releases** to visit the [GitHub Rel
 
 Updates are manual; the app does not check for new versions or replace your files automatically.
 
-1. In **Scores → Library tools**, choose **Backup Library** and keep the downloaded backup somewhere safe. It includes saved scores and sync profiles, but not your recordings or app preferences. Keep your original scores and recordings too.
+1. In **Scores → Library tools**, choose **Backup Library** and keep the downloaded backup somewhere safe. It includes saved scores, sync profiles, saved loops and practice history. Keep your original scores and recordings too. App preferences stay in the browser.
 2. Stop your local launcher or Live Server, then download and extract the whole updated project into a separate folder. Keep your previous copy until the update works.
 3. Start the updated copy with your usual launcher or Live Server. Use the same browser profile, website address and port as before so your browser library and saved settings remain available. In particular, keep using either `localhost` or `127.0.0.1` consistently.
 4. Refresh the page; hard-refresh if old controls remain. Open a familiar score and check playback and MIDI input. If your library appears empty, check the address and browser profile first, then use **Import Library (Merge)** if needed.

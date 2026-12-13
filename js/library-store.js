@@ -5,6 +5,7 @@ const DATABASE_VERSION=6; // IndexedDB schema only. Portable backup versions are
 // so both callers receive a blocked-upgrade message instead of queuing forever.
 const opening=new WeakMap();
 import {validPdfMarkers} from './pdf-markers.js';
+import {exportPractice,restorePractice} from './practice-backup.js';
 import {tapPassages,validEstimates} from './pdf-recording-timing.js';
 import {validateProfile,validateSource,sourceMatches} from './media-sync.js';
 export const SCORE_EXTENSIONS=/\.(gp|gp3|gp4|gp5|gpx|xml|musicxml|mxl|mid|midi)$/i;
@@ -469,12 +470,14 @@ export class LibraryStore {
       pdfs.push({hash,data:encodeBytes(new Uint8Array(await blob.arrayBuffer()))});
     }
     return {format:LIBRARY_FORMAT,version:scores.some(s=>s.pdfRecording)?5:attachments?4:mediaProfiles.some(p=>p.timingPlan)?3:2,exportedAt:new Date().toISOString(),folders,mediaProfiles,...(attachments || scores.some(s=>s.pdfRecording)?{pdfs}:{}),
+      practice:exportPractice(scores,folderId===undefined),
       scores:scores.map(({bytes,recordingHandle,fingeringHandle,...score})=>({...score,data:encodeBytes(bytes)}))};
   }
   async merge(data) {
     // Validate every entry before starting the single atomic write transaction.
     const incoming=await validateBackup(data);
-    return this.transaction(['scores','folders','mediaProfiles','pdfs'],'readwrite',(stores,done)=>{
+    const practiceScores=[];
+    const result=await this.transaction(['scores','folders','mediaProfiles','pdfs'],'readwrite',(stores,done)=>{
       const folderRequest=stores.folders.getAll(),scoreRequest=stores.scores.getAll(),profileRequest=stores.mediaProfiles.getAll();let folders,scores,profiles;
       const merge=()=>{
         if(!folders || !scores || !profiles)return;
@@ -498,6 +501,10 @@ export class LibraryStore {
           const existing=byHash.get(score.hash);
           const addPdf=score.pdf && !existing?.pdf,addRecording=score.recording && !existing?.recording;
           const addPdfRecording=score.pdfRecording && !existing?.pdfRecording;
+          // A duplicate can keep a newer local recording or edited timing.
+          if(data.practice && (!score.pdfRecording || addPdfRecording ||
+              existing.pdfRecording.mediaHash===score.pdfRecording.mediaHash))
+            practiceScores.push(addPdfRecording?score:existing??score);
           const addFingering=score.fingering && !existing?.fingering &&
             (score.fingering.kind!=='pdf' || addPdf || existing?.pdf?.hash===score.fingering.hash);
           if(existing && !addPdf && !addRecording && !addPdfRecording && !addFingering){skipped++;continue;}
@@ -517,6 +524,8 @@ export class LibraryStore {
       folderRequest.onsuccess=event=>{folders=event.target.result;merge();};scoreRequest.onsuccess=event=>{scores=event.target.result;merge();};
       profileRequest.onsuccess=event=>{profiles=event.target.result;merge();};
     });
+    if(data.practice!==undefined)result.practice=restorePractice(data.practice,practiceScores);
+    return result;
   }
 }
 function releasePdf({scores,pdfs},hash){

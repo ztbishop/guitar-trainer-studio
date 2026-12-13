@@ -578,6 +578,17 @@ body.media-editor-visible #btn-instrument-toggle { visibility: hidden; }
   overflow-wrap: anywhere; padding: 8px 4px; border-top: 1px solid var(--section-rule);
 }
 #practice-history-list span { grid-column: 1/-1; color: var(--muted-strong); }
+.review-loops:not([hidden]), #temporary-loop:not([hidden]) {
+  grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-block: 6px;
+}
+.review-loops span, #temporary-loop p { flex-basis: 100%; margin: 0; font-weight: 600; }
+.review-loops small { flex-basis: 100%; color: var(--muted-strong); font-size: .82rem; }
+.review-loops button, #temporary-loop button {
+  padding: 6px 10px; border-radius: 7px; min-height: 36px; font-size: .88rem; font-variant-numeric: tabular-nums;
+}
+#temporary-loop { padding: 10px; background: var(--panel-soft); border: 1px solid var(--section-rule); border-radius: 8px; }
+.suggestion-error:empty { display: none; }
+@media (pointer: coarse) { .review-loops button, #temporary-loop button { min-height: 44px; } }
 .score-start-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 9px 0 4px; }
 .score-start-actions button { min-height: 46px; border-radius: 8px; }
 .score-start-actions:not(.score-start-tools) button { min-width: 10.5rem; }

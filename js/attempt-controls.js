@@ -2,11 +2,11 @@
 import {AppState} from './app-state.js';
 import {initPracticeHistory} from './practice-history.js';
 
-export function initAttemptControls(onNewAttempt,onRetry) {
+export function initAttemptControls(onNewAttempt,onRetry,selectSuggestion) {
   const button=document.getElementById('new-attempt-here');
   const retry=document.getElementById('practice-retry');
-  const history=initPracticeHistory();
-  const recordResult=()=>history?.(AppState);
+  const history=initPracticeHistory(AppState,selectSuggestion);
+  const recordResult=()=>history?.();
   const enabled=()=>!AppState.listenOnly && AppState.playerReady && AppState.expectedEvents.length>0;
   const canRetry=()=>enabled() && !AppState.media.editing && !AppState.media.returning &&
     !AppState.countInActive && !AppState.isPlaying && (AppState.mode==='wait' ?
@@ -28,5 +28,5 @@ export function initAttemptControls(onNewAttempt,onRetry) {
     }
   }
   sync();
-  return {sync,recordResult};
+  return {sync,recordResult,selectSuggestion};
 }

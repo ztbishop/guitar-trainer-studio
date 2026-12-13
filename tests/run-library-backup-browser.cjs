@@ -16,6 +16,11 @@ const fs=require('node:fs/promises');
    const a=await store.createFolder('Lessons'),b=await store.createFolder('Jazz');await store.createFolder('Empty folder');
    for(const [i,folderId] of [a.id,b.id,null].entries()) {
     const {score}=await store.save({title:'Renamed score '+i,fileName:'original-'+i+'.gp',bytes:new Uint8Array([1,2,255,i]),folderId});
+    localStorage.setItem('gts.scoreLoop.v1.'+score.hash,JSON.stringify({enabled:true,startIndex:i,endIndex:3,steps:4}));
+    if(!i)localStorage.setItem('gts.practiceHistory.v1',JSON.stringify([{
+      title:'Private study',track:'Guitar',at:100,mode:'wait',loop:'1–4',correct:9,wrong:1,missed:0,accuracy:90,speed:100,
+      scoreHash:score.hash,trackId:'0',steps:4,suggestions:[{startIndex:0,endIndex:2}]
+    }]));
     for(const [j,source] of [
      {kind:'local',label:'Local take',fileName:'take.mp4',size:12345,lastModified:123456},
      {kind:'youtube',label:'Online take',videoId:'abcdefghijk'}
@@ -31,6 +36,8 @@ const fs=require('node:fs/promises');
   const downloaded=source.waitForEvent('download');await source.locator('#library-backup').click();
   const buffer=await fs.readFile(await (await downloaded).path());
   const backup=JSON.parse(buffer);assert.equal(backup.folders.length,3);assert.equal(backup.scores.length,3);assert.equal(backup.mediaProfiles.length,6);
+  assert.equal(backup.practice.loops.length,3);
+  assert.equal(backup.practice.history[0].suggestions[0].endIndex,2);
   const canonical=data=>({
    folders:data.folders.map(f=>f.name).sort(),
    scores:data.scores.map(s=>({title:s.title,fileName:s.fileName,data:s.data,folder:data.folders.find(f=>f.id===s.folderId)?.name||null})).sort((a,b)=>a.fileName.localeCompare(b.fileName)),
@@ -54,6 +61,10 @@ const fs=require('node:fs/promises');
   const expectedFolder={...backup,folders:backup.folders.filter(f=>f.id===folderId),scores:backup.scores.filter(s=>s.folderId===folderId)};
   expectedFolder.mediaProfiles=backup.mediaProfiles.filter(p=>expectedFolder.scores.some(s=>s.hash===p.scoreHash));
   assert.deepEqual(canonical(folderBackup),canonical(expectedFolder));
+  assert.equal(folderBackup.practice.loops.length,1);
+  assert.equal(folderBackup.practice.loops[0].hash,folderBackup.scores[0].hash);
+  assert(!('history' in folderBackup.practice));
+  assert(!folderBuffer.includes('Private study'));
   const empty=JSON.parse(await exportFolder('Empty folder'));
   assert.equal(empty.folders.length,1);assert.equal(empty.scores.length,0);assert.equal(empty.mediaProfiles.length,0);
   const folderTarget=await browser.newPage();await folderTarget.goto(url);await folderTarget.locator('#btn-scores').click();
@@ -69,8 +80,25 @@ const fs=require('node:fs/promises');
    await target.waitForFunction(()=>document.querySelector('#library-status').textContent.startsWith('Library merged:'));
   };
   const snapshot=()=>target.evaluate(async()=>new (await import('./js/library-store.js')).LibraryStore().backup());
+  // Force a write abort after scheduling the merge. Neither store should change.
+  assert(await target.evaluate(async data=>{
+    const {LibraryStore}=await import('./js/library-store.js');
+    const store=new LibraryStore(),transaction=store.transaction.bind(store);
+    store.transaction=(names,mode,run)=>transaction(names,mode,(stores,done)=>run(stores,result=>{
+      done(result);stores.scores.transaction.abort();
+    }));
+    try {await store.merge(data);return false;}catch {
+      return !(await new LibraryStore().list()).scores.length && !localStorage.getItem('gts.practiceHistory.v1') &&
+        !localStorage.getItem('gts.scoreLoop.v1.'+data.practice.loops[0].hash);
+    }
+  },backup));
   await restore();assert.deepEqual(canonical(await snapshot()),canonical(backup));
   await target.reload();assert.deepEqual(canonical(await snapshot()),canonical(backup));
+  // IndexedDB assigns new row IDs, so compare loop ownership by fingerprint.
+  const practiceByHash=({practice})=>({...practice,loops:[...practice.loops].sort((a,b)=>a.hash.localeCompare(b.hash))});
+  assert.deepEqual(practiceByHash(await snapshot()),practiceByHash(backup));
+  await target.evaluate(hash=>localStorage.setItem('gts.scoreLoop.v1.'+hash,
+    JSON.stringify({enabled:false,startIndex:2,endIndex:3,steps:4})),backup.practice.loops[0].hash);
   // A merge keeps newer metadata, and preserves distinct sync-point versions.
   await target.evaluate(async()=>{
    const store=new (await import('./js/library-store.js')).LibraryStore();const data=await store.backup();
@@ -82,6 +110,26 @@ const fs=require('node:fs/promises');
   assert.equal(merged.mediaProfiles.length,7);
   await target.locator('#library-backup-input').setInputFiles([]);await restore();
   assert.deepEqual(canonical(await snapshot()),canonical(merged));
+  assert.equal(merged.practice.loops.find(item=>item.hash===backup.practice.loops[0].hash).loop.enabled,false);
+  assert.equal((await snapshot()).practice.history.length,1);
+  const legacy={...backup};delete legacy.practice;
+  await target.evaluate(async data=>new (await import('./js/library-store.js')).LibraryStore().merge(data),legacy);
+  assert.deepEqual(practiceByHash(await snapshot()),practiceByHash(merged));
+  const limited=await browser.newPage();
+  await limited.goto(url);
+  await limited.locator('#btn-scores').click();
+  await limited.evaluate(()=>{
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value) {
+      if(key.startsWith('gts.scoreLoop.') || key==='gts.practiceHistory.v1')throw new DOMException('Full','QuotaExceededError');
+      return write.call(this,key,value);
+    };
+  });
+  await limited.locator('#library-backup-input').setInputFiles({name:'backup.json',mimeType:'application/json',buffer});
+  await limited.waitForFunction(()=>document.querySelector('#library-status').textContent.includes('could not be restored'));
+  assert.equal(await limited.evaluate(async()=> (await new (await import('./js/library-store.js')).LibraryStore().list()).scores.length),3);
+  await limited.close();
+  console.log('PASS practice loops, private history, deduplicated merge, local conflicts and restricted storage');
   // Standalone transfer remains available, but starts collapsed beside management.
   await source.keyboard.press('Escape');
   await source.evaluate(()=>document.querySelector('[data-launch-panel="media-popup"]').click());

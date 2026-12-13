@@ -74,6 +74,19 @@ async function exercise(page) {
   rows=await history();
   assert.deepEqual(rows.map(r=>[r.mode,r.loop]),[['wait','2–2'],['realtime','2–2'],['realtime','']]);
   assert.equal(rows[0].correct,4);
+  assert.deepEqual(rows[2].suggestions,[{startIndex:0,endIndex:1}]);
+  const savedLoop=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gts.scoreLoop.v1.'+s.currentScoreFile.hash)));
+  const saved=await savedLoop();
+  await click('btn-practice');
+  await page.locator('#practice-history summary').click();
+  await page.locator('#practice-history-list li').last().locator('button').click();
+  await page.waitForFunction(()=>s.practiceLoop.beforeReview && s.tickPosition<3);
+  assert(await page.evaluate(()=>s.mode==='wait' && !s.isPlaying && !s.countInActive && s.practiceLoop.startIndex===0));
+  assert.deepEqual(await savedLoop(),saved);
+  await click('btn-looper');
+  await click('undo-suggestion');
+  assert(await page.evaluate(()=>!s.practiceLoop.beforeReview && s.practiceLoop.startIndex===1 && s.practiceLoop.enabled));
+  await escape();
   await page.locator('#score-file-input').setInputFiles('assets/demos/easy-chords.gp');
   await page.waitForFunction(()=>s.playerReady && s.score.title==='Easy chords');
   assert.deepEqual(await history(),rows);
@@ -84,6 +97,7 @@ async function exercise(page) {
   await page.locator('#practice-history summary').click();
   await page.waitForSelector('#practice-history-list li');
   assert.equal(await page.locator('#practice-history-list li').count(),3);
+  assert(await page.locator('#practice-history-list li').last().locator('button').isDisabled());
   assert(await page.locator('#practice-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   page.once('dialog',d=>d.dismiss());
   await click('practice-history-clear');

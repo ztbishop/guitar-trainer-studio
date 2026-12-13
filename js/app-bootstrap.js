@@ -490,7 +490,22 @@ function wirePracticeControls(closeMenus) {
     else newRealtimeAttemptHere();
     pdfCompanion?.clearBeatResults();
     renderMidiUi();renderTrainerUi();
-  },()=>retryPractice(closeMenus));
+  },()=>retryPractice(closeMenus),range=>{
+    const error=transportControls.selectSuggestion(range);
+    if(error) {
+      const panel=document.querySelector('.toolbar-popup.is-open');
+      const notice=panel?.querySelector('.suggestion-error');
+      if(notice) {
+        notice.textContent=error;
+        notice.scrollIntoView({block:'nearest'});
+      }
+      return;
+    }
+    for(const notice of document.querySelectorAll('.suggestion-error'))notice.textContent='';
+    closeMenus();
+    pdfCompanion?.revealAtTick(AppState.practiceLoop.range.startTick);
+    document.getElementById('play-pause-button').focus({preventScroll:true});
+  });
   chordControls=initChordControls(settings=>{
     waitController.stop();pauseWaitTransport();AppState.waitChord=settings;
     savePracticePreferences(AppState);
@@ -897,7 +912,7 @@ function renderTrainerUi() {
       playButton.title=action;
     }
   }
-  showPracticeOverview(AppState,trainer,live,tempoSummary);
+  showPracticeOverview(AppState,trainer,live,tempoSummary,attemptControls?.selectSuggestion);
   const currentEvent = trainer.currentEvent;
 
   if (pillEl) {
