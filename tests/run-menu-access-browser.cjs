@@ -122,6 +122,15 @@ async function openMappedPage(page) {
     await assertReadable('#midi-capture-report');
     await escape();
     await openMappedPage(page);
+    const fullscreen=page.locator('#btn-score-fullscreen');
+    await page.mouse.move(0,0);
+    assert.deepEqual(await fullscreen.evaluate(el=>{
+      const s=getComputedStyle(el);
+      return [s.opacity,s.backgroundColor,s.borderTopColor];
+    }),['0.75','rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
+    await fullscreen.hover();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#btn-score-fullscreen')).opacity==='1');
+    await page.mouse.move(0,0);
     assert.equal(await page.innerText('#btn-practice'),'🎸 Practice ▾');
     assert.equal(await page.innerText('#btn-tempo'),'♪ Tempo ▾');
     assert.equal(await page.innerText('#btn-looper'),'🔁 Loop ▾');

@@ -2,14 +2,22 @@ import {beatInset, rasterBeatAnchors, rasterBeatInset, readBeatGlyphs} from './p
 import {detectStaves, readPdfRaster} from './pdf-measure-detection.js';
 import {printedBeatPositions} from './pdf-beat-mapping.js';
 import {printedTiePositions} from './pdf-xml-beats.js';
-import {adjustedBeatStrip} from './pdf-beat-placement.js';
+import {adjustedBeatStrip, noteheadWidth} from './pdf-beat-placement.js';
 
 // Page geometry and hit targets stay mounted. Only nearby pages need raster images.
 export function readingPages(scroll, root, onJump, onPage, onError, companion=false) {
   let pages = [], width = 0, observer, active, cue, range, scrollFrame = 0;
   const targets = new Map();
   const paintedMarks = new Map();
-  let activeMark, activeSegment, cursor, lastX, lastBox, pendingCursor;
+  let activeMark, activeSegment, lastHead, cursor, lastX, lastBox, pendingCursor;
+  function clearNoteCursor() {
+    lastHead=null;
+    if (activeSegment?.tieOnly) {
+      activeMark?.remove();
+      activeSegment=activeMark=null;
+    }
+    updateCursor();
+  }
   function updateCursor(box, x, follow) {
     pendingCursor=undefined;
     if (x===lastX && box===lastBox) return;
@@ -29,12 +37,13 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
   }
 
   const placements=new WeakMap();
+  const tieAt=(placement,start)=>placement?.ties?.find(t=>Math.abs(t.start-start)<.001);
   function updateMatchedCursor(number,start,follow,tieOnly=false) {
     const el=targets.get(number), placement=placements.get(el);
     if (tieOnly) {
       // Prefer the continuation head. Otherwise leave the last visible line
       // in place until a rest or a new attack. A seek clears the line first.
-      const tie=placement?.ties.find(t=>Math.abs(t.start-start)<.001);
+      const tie=tieAt(placement,start);
       if (tie) return updateCursor(placement.box,tie.x,follow);
     } else {
       // Use the matched head even if the ordinary timing strip already covers
@@ -43,18 +52,18 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
       if (strip) return updateCursor(placement.box,(strip.start+strip.end)/2,follow);
       updateCursor();
     }
-    pendingCursor=el && !placement ? {el,start,follow,tieOnly} : undefined;
+    pendingCursor=el && !placement?.ties ? {el,start,follow,tieOnly} : undefined;
   }
   function setBeatInset(el, box, p) {
     const inset = p.beatGlyphs ? beatInset(box,p.beatGlyphs) : rasterBeatInset(box,p.rasterAnchors ?? []);
     if (inset) el.style.setProperty('--pdf-beat-inset', 100 * inset + '%');
     const number=Number(el.dataset.measure);
     const matched=p.matches?.get(number);
+    placements.set(el,{box,...(matched ?? {width:noteheadWidth(box,p.rows.get(number)?.bar)})});
     if (!matched) return;
-    placements.set(el,{...matched,inset,box});
     // A page can finish scanning while Wait is stopped on its first chord.
     if (pendingCursor?.el===el) updateMatchedCursor(number,pendingCursor.start,pendingCursor.follow,pendingCursor.tieOnly);
-    if (activeMark?.parentElement===el) positionBeat(el,activeMark,activeSegment);
+    if (activeMark && activeSegment?.number===number) positionBeat(el,activeMark,activeSegment,true);
     for (const {el:mark,mark:segment} of paintedMarks.get(number)?.values() ?? []) positionBeat(el,mark,segment);
   }
 
@@ -91,7 +100,6 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
       const matches=new Map();
       let start=performance.now();
       for (const [number,{box,attacks,bar}] of rows) {
-        if (!attacks && !bar?.ties?.length) continue;
         if (performance.now()-start>5) {
           await new Promise(resolve=>setTimeout(resolve,0));
           if (!current()) return;
@@ -99,7 +107,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
         }
         const strips=attacks && printedBeatPositions(page,box,attacks,p.beatGlyphs,bar);
         const ties=printedTiePositions(box,p.beatGlyphs,bar,page);
-        if (strips || ties.length) matches.set(number,{strips,ties});
+        matches.set(number,{strips,ties,width:noteheadWidth(box,bar,page)});
       }
       p.matches=matches;
       for (const [el, box] of p.beatBoxes) setBeatInset(el, box, p);
@@ -115,7 +123,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     }
   }
   function clear() {
-    updateCursor();
+    clearNoteCursor();
     observer?.disconnect();
     cancelAnimationFrame(scrollFrame);
     pages.forEach(release);
@@ -173,7 +181,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     return true;
   }
   function populate(boxes, makeBox, label, anchors={}, beatRows, xmlBeats) {
-    updateCursor();
+    clearNoteCursor();
     pages.forEach(p => {
       p.layer.replaceChildren();
       p.beatBoxes.clear();
@@ -275,9 +283,17 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
   function placeEditor(number, sheet) {
     pages[number-1]?.node.append(sheet);
   }
-  function positionBeat(box,mark,segment) {
+  function positionBeat(box,mark,segment,live=false) {
     const placement=placements.get(box);
-    const adjusted=placement && adjustedBeatStrip(placement.inset,placement.strips?.get(segment.start));
+    const match=segment.tieOnly ? tieAt(placement,segment.start) : segment.head ?? placement?.strips?.get(segment.start);
+    let adjusted=placement && adjustedBeatStrip(placement.width,match);
+    if (live) {
+      // A missing continuation can keep the previous head, even across a
+      // barline and with the vertical cursor switched off. It stays neutral.
+      if (!adjusted && segment.tieOnly && lastHead) ({box,adjusted}=lastHead);
+      else lastHead=adjusted ? {box,adjusted} : null;
+    }
+    if (mark.parentElement!==box) box.append(mark);
     if (adjusted) {
       // The current measure's border reduces the CSS containing block.
       // Noteheads use the full box, including when a graded mark loses focus.
@@ -293,8 +309,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     const mark = document.createElement('span');
     mark.className = 'pdf-beat-mark ' + segment.color + (live ? ' live' : '');
     mark.setAttribute('aria-hidden', 'true');
-    positionBeat(box,mark,segment);
-    box.append(mark);
+    positionBeat(box,mark,segment,live);
     return mark;
   }
   function updateBeatGuide(results, segment, follow) {
@@ -317,13 +332,15 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
         if (!painted.has(id)) painted.set(id, {mark, el:paintBeat(box, mark)});
       }
     }
-    if (segment && activeSegment && ['number','start','end','color'].every(key => segment[key] === activeSegment[key])) return;
+    if (segment && activeSegment && ['number','start','end','color','tieOnly'].every(key=>segment[key]===activeSegment[key]) &&
+        segment.head?.x===activeSegment.head?.x && segment.head?.maxWidth===activeSegment.head?.maxWidth) return;
     activeMark?.remove();
     const box = targets.get(segment?.number);
+    if (!box) lastHead=null;
     activeMark = box ? paintBeat(box, segment, true) : null;
     activeSegment = segment;
     if (follow && !cursor?.isConnected && activeMark && width > scroll.clientWidth && box.offsetWidth > scroll.clientWidth)
       revealHorizontal(box.getBoundingClientRect(), scroll.getBoundingClientRect(), segment.number);
   }
-  return {clear, load, resize, populate, updateCursor, updateMatchedCursor, update, revealMeasure, jump, placeEditor, updateBeatGuide};
+  return {clear, load, resize, populate, updateCursor, clearNoteCursor, updateMatchedCursor, update, revealMeasure, jump, placeEditor, updateBeatGuide};
 }

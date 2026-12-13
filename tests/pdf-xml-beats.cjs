@@ -5,7 +5,7 @@ module.exports=async function checkXmlBeats(page){
   const result=await page.evaluate(async()=>{
     const {parseScanLayout}=await import('/js/pdf-scan-hints.js');
     const {xmlBeatStrips,printedTiePositions}=await import('/js/pdf-xml-beats.js');
-    const {adjustedBeatStrip}=await import('/js/pdf-beat-placement.js');
+    const {adjustedBeatStrip,noteheadWidth}=await import('/js/pdf-beat-placement.js');
     const note=(x,extra='')=>'<note default-x="'+x+'">'+extra+
       '<pitch><step>C</step><octave>4</octave></pitch><duration>2</duration></note>';
     const part='<part id="P1"><measure width="400"><attributes><divisions>2</divisions></attributes>'+
@@ -88,7 +88,7 @@ module.exports=async function checkXmlBeats(page){
       wrongHeight:placed(marks.map((g,i)=>i<2 ? g : {...g,y:g.y+.025})),
       estimated:[...estimate.rows[0].estimated],
       centers:strips.map(s=>{
-        const {start,end}=adjustedBeatStrip(0,s);
+        const {start,end}=adjustedBeatStrip(noteheadWidth(box,bar),s);
         return Math.round(1000*(box.x+box.w*(start+end)/2));
       }),
       ordered:strips.every((s,i)=>!i||s.start>=strips[i-1].end),

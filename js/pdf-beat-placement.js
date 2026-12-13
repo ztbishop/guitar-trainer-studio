@@ -152,26 +152,28 @@ export function locateBeatStrips(page, box, attacks, staffCount=1) {
       for (let x=Math.round(last+gap*2);x<right-gap;x++) if (pixels[y*width+x]<140) return null;
     }
   }
-  // Use one layout for the entire measure. Mixing a shifted narrow strip
-  // with a wide unadjusted neighbor can send the guide backwards. Solve for
-  // the range of insets where all heads fit their original timing intervals
-  // (within half a staff space). The time projection is t + inset * (1-t).
-  const tolerance=gap*.5/(right-left);
-  let minInset=-Infinity, maxInset=Infinity;
-  for (const [i,{x}] of path.entries()) {
-    const center=(x-left)/(right-left);
-    const start=attacks[i].start, end=Math.min(attacks[i].end ?? 1,attacks[i+1]?.start ?? 1);
-    if (end<1) minInset=Math.max(minInset,(center-tolerance-end)/(1-end));
-    maxInset=Math.min(maxInset,(center+tolerance-start)/(1-start));
-  }
   return path.map(({x},i)=>{
     const lo=i ? (x+path[i-1].x)/2 : left, hi=i+1<path.length ? (x+path[i+1].x)/2 : right;
-    const radius=Math.min(gap*.9,x-lo,hi-x);
-    return {start:(x-radius-left)/(right-left),end:(x+radius-left)/(right-left),minInset,maxInset};
+    const radius=Math.min(gap*.625,x-lo,hi-x);
+    return {start:(x-radius-left)/(right-left),end:(x+radius-left)/(right-left)};
   });
 }
 
-export function adjustedBeatStrip(inset, match) {
-  if (!match || (match.minInset!=null && inset>=match.minInset && inset<=match.maxInset)) return null;
-  return {start:match.start,end:match.end};
+// A standard head spans about 1.25 staff spaces. Keep widths relative to the
+// full box so zooming or changing the current measure cannot shift a marker.
+export function noteheadWidth(box,bar,page) {
+  const staff=page?.staves.find(s=>s.lines===5 && s.top>=box.y*page.height-1 &&
+    s.bottom<=(box.y+box.h)*page.height+1 && s.left<=box.x*page.width+2*s.gap &&
+    s.right>=(box.x+box.w)*page.width-2*s.gap);
+  if (staff?.gap>0) return 1.25*staff.gap/(page.width*box.w);
+  if (bar?.pageWidth>0) return 12.5/(bar.pageWidth*box.w);
+  return .01/box.w;
+}
+
+export function adjustedBeatStrip(width,match) {
+  if (!match) return null;
+  const x=match.x ?? (match.start+match.end)/2;
+  const limit=match.x==null ? match.end-match.start : match.maxWidth ?? 1;
+  const radius=Math.min(width/2,limit/2,x,1-x);
+  return radius>0 ? {start:x-radius,end:x+radius} : null;
 }

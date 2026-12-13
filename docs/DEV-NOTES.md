@@ -1,8 +1,16 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Compact horizontal PDF markers
+
+On December 13, 2026, Chrome playback at 200% through measures 1–17 of *Clair de Lune* checked 97 attacks and eight tie-only heads with the vertical cursor enabled and disabled. All 105 horizontal centers were within two PDF points. With both guides on, their centers differed by less than 0.014 points. Marker widths ranged from 6.19 to 6.32 points. Review showed 97 red strips for 276 missed pitches and no additional tie marks. Saved positions also passed through measure 17.
+
+A separate no-input jump to measure 26 at 200% reproduced a grading issue in both `f1e0013` and this update. The two printed chords accounted for 15 missed pitches. Six hidden playback notes added six misses. Both versions showed 21 misses and eight red strips. The six adjacent timing strips over blank space kept identical centers and widths. Measure 18 also matched the baseline, with 36 missed pitches across seven attacks including the visible grace note. Tied continuations added no graded events.
+
+`node tests/run-pdf-beat-placement-browser.cjs` covers generated notation plus TAB, saved edits, active and completed feedback, pause review, a confirmed tie and a missing tie head. Desktop and phone checks use 1280 and 390 pixel widths. `node tests/run-menu-access-browser.cjs` checks that the fullscreen control retains a transparent background and border at 75% resting opacity and reaches full opacity on hover.
+
 ## Automatic vertical PDF cursor
 
-On December 13, 2026, isolated Chrome checks used accepted boxes and Precise note cursor without Audiveris or saved positions. On *Clair de Lune* the cursor matched 773/773 printed attacks within two PDF points at 1440 × 910 and 390 × 844, with the horizontal guide both on and off. The first two targets were also checked in Realtime and Wait. A separate Realtime run at 200% through measures 1–17 matched 97/97 attacks and 8/8 tie-only heads within 0.38 PDF points. That tie check measures the vertical line. The horizontal guide keeps the timing interval on tied beats.
+On December 13, 2026, isolated Chrome checks used accepted boxes and Precise note cursor without Audiveris or saved positions. On *Clair de Lune* the cursor matched 773/773 printed attacks within two PDF points at 1440 × 910 and 390 × 844, with the horizontal guide both on and off. The first two targets were also checked in Realtime and Wait. A separate Realtime run at 200% through measures 1–17 matched 97/97 attacks and 8/8 tie-only heads within 0.38 PDF points. That earlier tie check measured the vertical line. See [the horizontal marker checks](#compact-horizontal-pdf-markers) for the later change.
 
 On eight pages of *Arirang Fantasy* with notation above TAB, the automatic cursor covered 1,619 of 1,694 playback events (1,258 of 1,315 distinct measure/onset pairs). The separate page-one check against printed Bravura noteheads found 180 of 181 positions within 0.736 PDF points, with one missing in measure 16. The other pages have coverage counts only.
 

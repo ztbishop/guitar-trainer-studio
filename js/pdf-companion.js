@@ -105,13 +105,14 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       if((!proposals || (scoreReview && !scoreReview.correcting)) && !drag && !find.disabled && !sheet.querySelector(':active'))goPage(number,false);
     } else {page=number;pageSelect.value=String(number);}
   },message,!recording);
-  const beatGuide = recording ? null : createPdfBeatGuide(state, reader, liveBeatColor);
   const positions = recording ? null : initPdfPositions(state,reader,{
     ...positionTools, message, populate, layout:()=>visitMapping ? null : printLayout,
     current:()=>({pdf,boxes,editing,page,generation,file:attachedFile,mapping:visitMapping,
       number:editing ? Number(measure.value) || 1 : current ?? 1}),
     pause(){closeMenu();positionTools.pause();},
     clearBoxes(){boxes={};},
+    // Visibility does not change box geometry or break an active tie hold.
+    saveVisibility(){saveBoxes();sync();},
     commit(finish=false){
       saveBoxes();
       if (finish && editing) setEditing(false);
@@ -121,6 +122,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       sync();
     }
   });
+  const beatGuide = recording ? null : createPdfBeatGuide(state,reader,liveBeatColor,positions.savedHead);
   let beatSource, printLayout;
   function populate() {
     const {playbackTimeline:timeline,practiceTrackId:track}=state;
@@ -834,7 +836,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(!view.hidden && !editing && state.ui.autoScroll)
       reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping),scrollSpace?.value);
   }
-  return {sync,reset,open,revealAtTick,create:positions?.create,clearNoteCursor:reader.updateCursor,
+  return {sync,reset,open,revealAtTick,create:positions?.create,clearNoteCursor:reader.clearNoteCursor,
     async reviewScan(tabResult){
       if (!pdf || !positions) return;
       if (!editing) setEditing(true);

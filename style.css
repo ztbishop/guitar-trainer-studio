@@ -961,7 +961,7 @@ body.has-score .alphatab-wrapper {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
-  opacity: .55;
+  opacity: .75;
   transition: opacity .14s ease, transform .14s ease;
 }
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {guitarBeatRows,printedBeatPositions} from '../js/pdf-beat-mapping.js';
-import {adjustedBeatStrip, guitarNotePosition, locateBeatStrips} from '../js/pdf-beat-placement.js';
+import {adjustedBeatStrip, guitarNotePosition, locateBeatStrips, noteheadWidth} from '../js/pdf-beat-placement.js';
 
 const box={x:.05,y:.1,w:.9,h:.8};
 const notes=[52,55,59,60].map((midi,i)=>({start:i/4,notes:[guitarNotePosition(midi)]}));
@@ -30,7 +30,7 @@ test('use five-line guitar notation for uneven spacing even when the box include
     assert.ok(Math.abs(20+(start+end)*180-x)<2);
   }
   const last=results.get(.75);
-  const moved=adjustedBeatStrip(0,last);
+  const moved=adjustedBeatStrip(noteheadWidth(box,null,p),last);
   assert.ok(moved.end<.75);
   assert.ok(adjustedBeatStrip(.17,results.get(0)),'a shifted run keeps a single layout throughout');
   assert.equal(adjustedBeatStrip(0,null),null);
@@ -40,15 +40,30 @@ test('use five-line guitar notation for uneven spacing even when the box include
   assert.equal(printedBeatPositions(p,box,notes),null);
 });
 
-test('keep aligned timing strips and account for a short chord before a rest',()=>{
+test('even aligned timing intervals use compact printed heads, including short chords',()=>{
   const p=page();
   [90,180,270,360].forEach((x,i)=>draw(p,x,108-6*notes[i].notes[0].step));
   const aligned=locateBeatStrips(p,box,notes);
-  assert.ok(aligned.every(match=>!adjustedBeatStrip(0,match)));
+  const width=noteheadWidth(box,null,p);
+  for (const match of aligned) {
+    const strip=adjustedBeatStrip(width,match);
+    assert.ok(Math.abs((strip.end-strip.start)*360-15)<.01);
+  }
   const short=locateBeatStrips(p,box,[{...notes[0],end:.1},...notes.slice(1)]);
-  const moved=short.map(match=>adjustedBeatStrip(0,match));
+  const moved=short.map(match=>adjustedBeatStrip(width,match));
   assert.ok(moved[0].start>.1);
   assert.ok(moved.every((strip,i)=>!i || strip.start>=moved[i-1].end));
+});
+
+test('saved and matched guides stay centered and fit tight note spacing',()=>{
+  for (const match of [{x:.5,maxWidth:.04},{start:.48,end:.52}]) {
+    const strip=adjustedBeatStrip(.1,match);
+    assert.equal(strip.start,.48);
+    assert.equal(strip.end,.52);
+  }
+  assert.equal(noteheadWidth(box,{pageWidth:1000}),12.5/900);
+  assert.equal(noteheadWidth(box),.01/.9);
+  assert.equal(adjustedBeatStrip(.1,{x:.01}).start,0);
 });
 
 test('leave blank, ambiguous, conflicting and sparse measures on the original guide',()=>{

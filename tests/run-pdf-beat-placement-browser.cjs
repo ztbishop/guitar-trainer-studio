@@ -59,6 +59,16 @@ async function fixture(page,tie=false) {
         return box.width>0 && Math.abs((box.x+box.width/2-paper.x)*600/paper.width-x)<2;
       },expected,{timeout:6000});
     }
+    const mark='.pdf-box .pdf-beat-mark.live';
+    async function checkStrip(x,selector=mark) {
+      await page.waitForFunction(({x,selector})=>{
+        const el=document.querySelector(selector);
+        if(!el)return false;
+        const r=el.getBoundingClientRect(),paper=el.closest('.pdf-reading-page').getBoundingClientRect();
+        const scale=600/paper.width;
+        return Math.abs((r.left+r.width/2-paper.left)*scale-x)<2 && Math.abs(r.width*scale-10)<1.5;
+      },{x,selector},{timeout:4000});
+    }
     const capture=async name=>{
       if(process.env.GTS_PDF_CURSOR_SCREENSHOTS)await page.screenshot({
         path:require('node:path').join(process.env.GTS_PDF_CURSOR_SCREENSHOTS,name+'.png')
@@ -80,6 +90,7 @@ async function fixture(page,tie=false) {
     await el('#play-pause-button').click();
     await page.waitForFunction(()=>s.waitTrainer?.phase==='waiting');
     await checkPosition(153);
+    await checkStrip(153);
     await capture('first');
     for (const [n,x] of [[60,197],[62,245],[64,294]]) {
       await page.evaluate(pitch=>note(pitch),n);
@@ -87,7 +98,8 @@ async function fixture(page,tie=false) {
       await checkPosition(x);
     }
     // The last beat belongs near 49% of the measure. Timing alone puts it at 75–100%.
-    const mark='.pdf-box .pdf-beat-mark.live';
+    await checkStrip(294);
+    await checkStrip(153,'.pdf-beat-mark.correct:not(.live)');
     await page.waitForFunction(q=>{
       const el=document.querySelector(q);
       if (!el) return false;
@@ -107,6 +119,8 @@ async function fixture(page,tie=false) {
       return (m.getBoundingClientRect().left-box.left)/box.width<.42;
     }));
     await page.setViewportSize({width:390,height:844});
+    await checkStrip(294);
+    await checkStrip(153,'.pdf-beat-mark.correct:not(.live)');
     assert.ok(Math.abs(await center()-.49)<.01);
     const shift=await previous.first().evaluate(m=>{
       const box=m.parentElement, active=m.getBoundingClientRect();
@@ -150,9 +164,20 @@ async function fixture(page,tie=false) {
     await el('#play-pause-button').click();
     await page.waitForFunction(()=>s.waitTrainer?.phase==='waiting');
     await checkPosition(300);
+    await tools();
+    await el('#pdf-show-boxes').check();
+    await checkStrip(300);
+    await notes.uncheck();
+    await checkStrip(300);
+    await notes.check();
+    await el('#btn-scores').click();
+    await page.evaluate(()=>note(61));
     await page.evaluate(()=>note(60));
     await page.waitForFunction(()=>s.waitTrainer?.currentEvent?.pitches[0]===62);
     await cursor.waitFor({state:'detached'});
+    await checkStrip(300,'.pdf-beat-mark.wrong:not(.live)');
+    await el('#play-pause-button').click();
+    await checkStrip(300,'.pdf-beat-mark.wrong:not(.live)');
     await tools();
     page.once('dialog',d=>d.accept());
     await el('#pdf-resume-positions').click();
@@ -164,9 +189,9 @@ async function fixture(page,tie=false) {
     const print=await browser.newPage();
     const [,tiedPage]=await fixture(print,true);
     await print.close();
-    for(const tieX of [171,360]){
+    for(const enabled of [true,false]) for(const tieX of [171,360]){
       const xml='<score-partwise version="4.0"><defaults><page-layout><page-width>600</page-width></page-layout></defaults>'+
-        '<part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list>'+
+        '<part-list><score-part id="P1"><part-name>Guitar '+enabled+'</part-name></score-part></part-list>'+
         '<part id="P1"><measure number="1" width="560"><attributes><divisions>1</divisions>'+
         '<time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'+
         '<note default-x="127"><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><tie type="start"/><type>quarter</type><notations><tied type="start"/></notations></note>'+
@@ -178,17 +203,27 @@ async function fixture(page,tie=false) {
       await el('#pdf-find').click();
       await el('#pdf-use-score').click();
       await tools();
-      await notes.check();
+      await notes.setChecked(enabled);
       await el('#btn-scores').click();
       await el('[name=practice-mode][value=realtime]').evaluate(n=>n.click());
       await el('#count-in-on-play').evaluate(n=>{if(n.checked)n.click();});
       assert.equal(await page.evaluate(()=>s.expectedEvents.length),2,'A tied head adds no attack');
-      await checkPosition(153);
+      if(enabled) await checkPosition(153);
       await el('#play-pause-button').click();
+      await checkStrip(153);
       for(const [quarter,x] of [[1,tieX===171?197:153],[2,245],[3,null]]){
         await page.waitForFunction(q=>s.isPlaying && s.tickPosition>(q+.1)*s.playbackTimeline.ticksPerQuarter,quarter,{timeout:7000});
-        if(x==null) await cursor.waitFor({state:'detached',timeout:1000});
+        if(x==null || !await notes.isChecked()) await cursor.waitFor({state:'detached',timeout:1000});
         else await checkPosition(x);
+        if(x!=null) await checkStrip(x);
+        if(quarter===1) {
+          assert(await el(mark+'.active').isVisible(),'A tied beat stays neutral');
+          if(enabled && tieX!==171) {
+            await notes.evaluate(n=>n.click());
+            await checkStrip(x);
+            assert.equal(await cursor.count(),0);
+          }
+        }
         assert(await page.evaluate(q=>s.tickPosition<(q+1)*s.playbackTimeline.ticksPerQuarter,quarter));
       }
       await el('#stop-button').click();

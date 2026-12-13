@@ -92,6 +92,21 @@ export function initPdfPositions(state, reader, context) {
     const hidden=!timeline || track==null || !current.pdf || state.media.editing;
     if (el('marker-controls').hidden!==hidden) controls();
   }
+  // Horizontal markers use the same edited points even with the cursor off.
+  // Reproject through page coordinates if the user redrew a measure box.
+  function savedHead(visit,number,tick) {
+    const anchor=usable[number];
+    if (!anchor) return;
+    const point=pointAt(index,usable,visit,number,tick), box=context.current().boxes[number];
+    const frame=anchor.box;
+    if (!point || !box || frame.page!==box.page || frame.y+frame.h<=box.y || box.y+box.h<=frame.y) return;
+    const x=(frame.x+frame.w*point.x-box.x)/box.w;
+    if (!(x>0 && x<1)) return;
+    const i=index.visits[visit.playbackMeasureIndex].byTick.get(tick);
+    const left=anchor.points[i-1]?.x, right=anchor.points[i+1]?.x;
+    const maxWidth=Math.min(left==null?1:point.x-left,right==null?1:right-point.x)*frame.w/box.w;
+    return {x,maxWidth};
+  }
   function cursor(visit,number,event,follow,playing) {
     if (!visit || number==null || !event || event.isRest || !part()?.enabled) return reader.updateCursor();
     const start=(event.startTick-visit.startTick)/(visit.endTick-visit.startTick);
@@ -259,9 +274,9 @@ export function initPdfPositions(state, reader, context) {
     if (hasMarks(part())) part().enabled=showNotes.checked;
     else if (showNotes.checked) saved.tracks[track]={enabled:true,anchors:{}};
     else delete saved.tracks[track];
-    context.commit();
+    context.saveVisibility();
   };
-  showBoxes.onchange=()=>{saved.showBoxes=showBoxes.checked; context.commit();};
+  showBoxes.onchange=()=>{saved.showBoxes=showBoxes.checked; context.saveVisibility();};
   clearNotes.onclick=()=>{
     if (!confirm('Clear saved note positions for this practice track? Measure boxes and repeat mappings will stay.')) return;
     delete saved.tracks[track];
@@ -274,7 +289,7 @@ export function initPdfPositions(state, reader, context) {
     context.commit();
   };
   reset();
-  return {sync,refresh,reset,cursor,hasAny,anchors:()=>usable,reuse,
+  return {sync,refresh,reset,cursor,savedHead,hasAny,anchors:()=>usable,reuse,
     create(pdf,open,isolateTab){
       context.pause();
       desktop.start(pdf,open,null,{replacing:!!state.currentScoreFile,isolateTab});

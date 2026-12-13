@@ -50,7 +50,17 @@ export function completedBeatColor(record) {
   return record.wrongCount || !record.allHit ? 'wrong' : 'correct';
 }
 
-export function createPdfBeatGuide(state, reader, liveColor) {
+export function createPdfBeatGuide(state, reader, liveColor, savedHead) {
+  function segmentFor(event, visit, number) {
+    const segment=beatSegment(event,visit);
+    if (!segment) return null;
+    if (event.tieOnly) segment.tieOnly=true;
+    else if (!event.isRest) {
+      const head=savedHead?.(visit,number,event.startTick);
+      if (head) segment.head=head;
+    }
+    return segment;
+  }
   let timeline, track, byVisit, events, attackById, attackByTick;
   let activeVisit, previousTick, waitPass, enabled, suppressed = new Set();
   const visitsByBox = new Map();
@@ -93,8 +103,8 @@ export function createPdfBeatGuide(state, reader, liveColor) {
     const gate = trainer?.currentEvent;
     const event = waiting ? beats?.get(gate?.startTick) ?? gate : playbackBeat(beats?.values(), tick);
     const number = visit && printedBoxForVisit(visit, mapping);
-    const segment = event && visit && beatSegment(event, visit);
-    const attack = event && (waiting ? gate : attackByTick.get(event.startTick));
+    const segment = event && visit && segmentFor(event,visit,number);
+    const attack = event && !event.tieOnly && (waiting ? gate : attackByTick.get(event.startTick));
     const feedback = state.ui.showNotationFeedback;
     if (!feedback) {
       clear();
@@ -143,13 +153,14 @@ export function createPdfBeatGuide(state, reader, liveColor) {
         const box = printedBoxForVisit(targetVisit, mapping);
         if (box == null || (!review && visitsByBox.get(box) !== targetVisit)) continue;
         const beat = byVisit.get(target.playbackMeasureIndex)?.get(target.startTick) ?? target;
-        const geometry = beatSegment(beat, targetVisit);
+        const geometry = segmentFor(beat,targetVisit,box);
         if (!geometry) continue;
         // Repeated visits can grade the same printed beat. Draw its mistake once in review.
         const key = review ? geometry.start + ':' + geometry.end : target.id;
         if (!visible.has(box)) visible.set(box, new Map());
         const prior = results.get(box)?.get(key);
-        visible.get(box).set(key,prior?.color === color && prior.start === geometry.start && prior.end === geometry.end
+        visible.get(box).set(key,prior?.color === color && prior.start === geometry.start && prior.end === geometry.end &&
+          prior.head?.x === geometry.head?.x && prior.head?.maxWidth === geometry.head?.maxWidth
           ? prior : {...geometry, color});
       }
     }

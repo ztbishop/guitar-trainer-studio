@@ -2,6 +2,10 @@
 
 ## PDF guides and dark menus, December 13, 2026
 
+- [ ] Confirmed in *Clair de Lune* measure 26 before and after the marker update. Guitar grades six hidden playback notes in addition to 15 pitches in two visible chords. With no input it reports 21 missed pitches and eight red marks, including six over blank space. Review the grading of hidden attacks separately. [Comparison with f1e0013](DEV-NOTES.md#compact-horizontal-pdf-markers).
+
+- [x] Center compact live and review marks on matched or saved heads. Follow tied beats without adding targets. Make the transparent fullscreen icon easier to see. [Browser checks](DEV-NOTES.md#compact-horizontal-pdf-markers) include *Clair de Lune* and generated notation above TAB.
+
 - [x] Make the vertical PDF cursor work from the checkbox, with or without the beat line. Preserve saved positions and gaps. [Chrome results](DEV-NOTES.md#automatic-vertical-pdf-cursor) include notation above TAB and *Clair de Lune*.
 - [x] Follow verified tied heads in Realtime and hold the last line when a tied beat has no confirmed head. [Regression checks](DEV-NOTES.md#automatic-vertical-pdf-cursor) cover ties, fresh attacks and rests.
 - [x] Restore readable disabled controls, hints and the MIDI preview in dark menus. [Menu checks](DEV-NOTES.md#dark-menu-contrast) cover desktop and phone layouts.

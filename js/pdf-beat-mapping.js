@@ -3,7 +3,7 @@ import {printedBoxForVisit} from './pdf-box-review.js';
 import {guitarNotePosition, locateBeatStrips} from './pdf-beat-placement.js';
 
 // Use the whole selected track, including visits outside a practice loop.
-// Tied continuations and rests retain the normal beat guide.
+// The reader handles printed ties separately from graded attacks.
 export function guitarBeatRows(timeline, track, mapping) {
   const rows=new Map();
   if (!timeline || track==null) return rows;
