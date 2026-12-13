@@ -39,6 +39,7 @@ function twoBarMidi() {
     await page.goto('http://127.0.0.1:' + server.address().port);
     await page.evaluate(async () => {window.practiceState = (await import('/js/app-state.js')).AppState;});
     await page.waitForFunction(() => practiceState.ui.playerStatus.includes('Choose'));
+    await require('./pdf-xml-beats.cjs')(page);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const openPdfMenu=async()=>{

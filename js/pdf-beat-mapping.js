@@ -1,3 +1,4 @@
+import {xmlBeatStrips} from './pdf-xml-beats.js';
 import {printedBoxForVisit} from './pdf-box-review.js';
 import {guitarNotePosition, locateBeatStrips} from './pdf-beat-placement.js';
 
@@ -44,7 +45,7 @@ export function guitarBeatRows(timeline, track, mapping) {
   return rows;
 }
 
-export function printedBeatPositions(page, box, attacks) {
-  const strips=locateBeatStrips(page,box,attacks);
+export function printedBeatPositions(page, box, attacks, glyphs, bar) {
+  const strips=xmlBeatStrips(box,glyphs,attacks,bar) ?? locateBeatStrips(page,box,attacks);
   return strips ? new Map(attacks.map(({start},i)=>[start,strips[i]])) : null;
 }

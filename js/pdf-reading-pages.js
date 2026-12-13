@@ -71,14 +71,14 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
       }
       const matches=new Map();
       let start=performance.now();
-      for (const [number,{box,attacks}] of rows) {
+      for (const [number,{box,attacks,bar}] of rows) {
         if (!attacks) continue;
         if (performance.now()-start>5) {
           await new Promise(resolve=>setTimeout(resolve,0));
           if (!current()) return;
           start=performance.now();
         }
-        const strips=printedBeatPositions(page,box,attacks);
+        const strips=printedBeatPositions(page,box,attacks,p.beatGlyphs,bar);
         if (strips) matches.set(number,strips);
       }
       p.matches=matches;
@@ -152,7 +152,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     pages.filter(p => p.near).forEach(draw);
     return true;
   }
-  function populate(boxes, makeBox, label, anchors={}, beatRows) {
+  function populate(boxes, makeBox, label, anchors={}, beatRows, xmlBeats) {
     updateCursor();
     pages.forEach(p => {
       p.layer.replaceChildren();
@@ -187,10 +187,10 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
       const rows=new Map();
       for (const [el,box] of p.beatBoxes) {
         const number=Number(el.dataset.measure);
-        rows.set(number,{box,attacks:beatRows?.get(number)});
+        rows.set(number,{box,attacks:beatRows?.get(number),bar:xmlBeats?.[number-1]});
       }
       if (p.rows?.size!==rows.size || [...rows].some(([n,row])=>
-        p.rows.get(n)?.box!==row.box || p.rows.get(n)?.attacks!==row.attacks)) {
+        p.rows.get(n)?.box!==row.box || p.rows.get(n)?.attacks!==row.attacks || p.rows.get(n)?.bar!==row.bar)) {
         p.rows=rows;
         p.matches=null;
         p.rasterAnchors=null;

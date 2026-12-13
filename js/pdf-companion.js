@@ -121,14 +121,15 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       sync();
     }
   });
-  let beatSource;
+  let beatSource, printLayout;
   function populate() {
     const {playbackTimeline:timeline,practiceTrackId:track}=state;
     if (!recording && pdf && (beatSource?.timeline!==timeline || beatSource?.track!==track ||
         beatSource?.mapping!==visitMapping)) {
       beatSource={timeline,track,mapping:visitMapping,rows:guitarBeatRows(timeline,track,visitMapping)};
     }
-    reader.populate(boxes,boxElement,n=>printedMeasure(state.score,n),positions?.anchors(),beatSource?.rows);
+    reader.populate(boxes,boxElement,n=>printedMeasure(state.score,n),positions?.anchors(),beatSource?.rows,
+      visitMapping ? null : printLayout?.beats);
   }
   function extendNumbers(last) {
     while(measure.length<last) {
@@ -377,11 +378,9 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       if(!active())return;
       if(wholeScore){
         const batch=!!selectedAreas;
-        const [result,layout]=await Promise.all([
-          detectPdfScore(pdf,active,(n,total)=>
-            message((batch?'Finding measures in area ':'Finding boxes on page ')+n+' of '+total+'…'),selectedAreas),
-          batch || recording ? null : scoreScanLayout(state.currentScoreFile,measure.length)
-        ]);
+        const layout=batch ? null : printLayout;
+        const result=await detectPdfScore(pdf,active,(n,total)=>
+          message((batch?'Finding measures in area ':'Finding boxes on page ')+n+' of '+total+'…'),selectedAreas);
         if(!result || !active())return;
         const {pages,empty}=result;
         const notice=empty.length?(batch?'No boxes found in selected areas ':'No boxes found on pages ')+empty.join(', ')+'. ':'';
@@ -606,7 +605,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   }
   function reset() {
     generation++;
-    beatSource=null;
+    beatSource=printLayout=null;
     attachedFile=attachedHash=null;
     visitMapping=null;repeatControls?.reset();
     beatGuide?.clear();
@@ -654,12 +653,16 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
         }
         if(version!==generation){await task.destroy();return;}
       }
-      const pages=await Promise.all(Array.from({length:loaded.numPages},(_,i)=>loaded.getPage(i+1)));
+      const [pages,layout]=await Promise.all([
+        Promise.all(Array.from({length:loaded.numPages},(_,i)=>loaded.getPage(i+1))),
+        recording ? null : scoreScanLayout(score,state.score.masterBars.length)
+      ]);
       if(version!==generation){await task.destroy();return;}
       documentTask?.destroy(); documentTask = task;
       beatGuide?.clear();
       reader.load(pages);
       pdf = loaded; page = 1; current = undefined;
+      printLayout=layout;
       key=storageKey;boxes=mapping;
       visitMapping=null;loopRange=undefined;repeatControls?.reset();
       attachedFile=libraryFile;attachedHash=libraryFile?hash:null;

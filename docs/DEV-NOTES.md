@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## MusicXML beat placement, 2026-12-13
+
+The browser regression in `tests/pdf-xml-beats.cjs` checks chords, a second voice, a leading rest, ties, a brace and rejection of conflicting layouts. In local Chrome tests with *Clair de Lune*, the MusicXML comparison matched 59 of 72 measures. The first sounding strip was within one pixel of the printed head at a 1440-pixel page width. Other measures retained the existing guide. Individual notes were not all proofread. Also split and rejoined a box and checked transparent fullscreen entry and exit at 1366 and 390 pixels. Physical tablet and MIDI checks remain open. Run the checks with `node tests/run-pdf-companion-browser.cjs`.
+
 ## PDF measure scanning, 2026-12-13
 
 In isolated Chrome profiles at 1440 and 390 pixels, replaying the earlier *Clair de Lune* scan produced 19 proposed joins. All 72 resulting rectangles matched the current detector. Removing the divider before measure 32 from a test scan produced a split within 2.2 pixels of the printed line at a 1440-pixel page width. Checked navigation through all 19 changes, comparing drafts, manual editing, cancellation, acceptance and reopening. The current detector already finds all 72 boxes for this PDF, so it offers no corrections on a normal scan.

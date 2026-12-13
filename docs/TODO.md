@@ -2,6 +2,8 @@
 
 ## PDF measure scanning, December 13, 2026
 
+- [x] Use printed MusicXML positions for the beat line and make the fullscreen button transparent while keeping its touch area. [Chrome checks](DEV-NOTES.md#musicxml-beat-placement-2026-12-13) also verified the existing split and join tools.
+
 - [x] Preview MusicXML joins and splits before saving. [Browser checks](DEV-NOTES.md#pdf-measure-scanning-2026-12-13) covered switching drafts, stepping through changes, manual edits, cancellation and reopening.
 
 - [x] Locate the first likely extra or missing divider with MusicXML. [Show issue checks](DEV-NOTES.md#pdf-measure-scanning-2026-12-13) cover the original overcount, a missing divider, correction and cancellation.
