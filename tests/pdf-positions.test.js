@@ -98,7 +98,8 @@ test('candidate previews respect adjacent positions without changing stored gaps
 
 test('mixed v5 backup restores score PDF, MusicXML TAB, markers, repeat visits and recording together',async()=>{
   const bytes=Uint8Array.of(7),hash=await fingerprint(bytes);
-  const pdf={fileName:'score.pdf',hash,boxes:{1:box},mapping:[1,1,null],markers};
+  const pdf={fileName:'score.pdf',hash,boxes:{1:box},mapping:[1,1,null],
+    markers:{...markers,tracks:{...markers.tracks,1:{enabled:true,anchors:{}}}}};
   const fingering={kind:'pdf',hash,tuning:'drop-d'};
   const score={id:'a',title:'Guitar',bytes:Uint8Array.of(9),fileName:'guitar.mxl',pdf,fingering};
   const recording={id:'b',title:'Recording',fileName:'score.pdf',bytes,

@@ -20,8 +20,16 @@ body.has-score .alphatab-wrapper { background:var(--score-paper); }
 :root[data-appearance='dark'] :is(button:not(.pdf-box),.button-like):hover:not(:disabled) { background:var(--control-bg-hover); }
 :root[data-appearance='dark'] input:is([type='checkbox'],[type='radio']) { color-scheme:dark; }
 :root[data-appearance='dark'] input[type='checkbox']:not(:checked) { background:#344150; border-color:#718297; }
-:root[data-appearance='dark'] .toolbar-popup .menu-number input:disabled { background:#29333f; color:#a6b4c3; }
-:root[data-appearance='dark'] :is(a,.library-folder-open.is-active,.library-selection-row.is-active) { color:#8dccff; }
+/* Muted text keeps unavailable controls legible even inside disabled groups. */
+:root[data-appearance='dark'] :is(.toolbar-popup,#practice-popup) :is(.tempo-unavailable,.menu-unavailable,fieldset:disabled,label:has(input:disabled)) {
+  opacity:1; color:var(--muted);
+}
+:root[data-appearance='dark'] :is(#static-menu,.toolbar-popup,dialog,[popover]) :is(button,select,input[type='number']):disabled {
+  opacity:1; background:var(--panel-soft); color:#a6b4c3; border-color:var(--section-rule);
+}
+:root[data-appearance='dark'] #midi-capture-report { background:var(--control-bg); color:var(--text); }
+:root[data-appearance='dark'] :is(.toolbar-popup,dialog) ::placeholder { color:var(--muted); opacity:1; }
+:root[data-appearance='dark'] :is(a,.library-loaded-badge,.library-folder-open.is-active,.library-selection-row.is-active) { color:#8dccff; }
 :root[data-appearance='dark'] :is(.library-bulk-toolbar,.library-dialog-actions) .is-danger { color:#ff9393; }
 :root[data-appearance='dark'] :is(.loop-notice,#btn-loop.has-enabled-loop) { background:#304e66; color:#d7edff; }
 :root[data-appearance='dark'] .fretboard-label { fill:#d5e0ec; }

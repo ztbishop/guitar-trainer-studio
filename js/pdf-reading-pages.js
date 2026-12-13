@@ -1,6 +1,7 @@
 import {beatInset, rasterBeatAnchors, rasterBeatInset, readBeatGlyphs} from './pdf-beat-anchors.js';
 import {detectStaves, readPdfRaster} from './pdf-measure-detection.js';
 import {printedBeatPositions} from './pdf-beat-mapping.js';
+import {printedTiePositions} from './pdf-xml-beats.js';
 import {adjustedBeatStrip} from './pdf-beat-placement.js';
 
 // Page geometry and hit targets stay mounted. Only nearby pages need raster images.
@@ -8,33 +9,51 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
   let pages = [], width = 0, observer, active, cue, range, scrollFrame = 0;
   const targets = new Map();
   const paintedMarks = new Map();
-  let activeMark, activeSegment, cursor, lastPoint, lastBox;
-  function updateCursor(box, point, follow) {
-    if (point===lastPoint && box===lastBox) return;
-    lastPoint=point;
+  let activeMark, activeSegment, cursor, lastX, lastBox, pendingCursor;
+  function updateCursor(box, x, follow) {
+    pendingCursor=undefined;
+    if (x===lastX && box===lastBox) return;
+    lastX=x;
     lastBox=box;
     cursor?.remove();
-    const page=point && pages[box.page-1];
+    const page=box && pages[box.page-1];
     if (!page) return;
     if (!cursor) {
       cursor=document.createElement('span');
       cursor.className='pdf-note-cursor';
       cursor.setAttribute('aria-hidden','true');
     }
-    Object.assign(cursor.style,{left:100*(box.x+box.w*point.x)+'%',top:100*box.y+'%',height:100*box.h+'%'});
+    Object.assign(cursor.style,{left:100*(box.x+box.w*x)+'%',top:100*box.y+'%',height:100*box.h+'%'});
     page.layer.append(cursor);
     if (follow && width>scroll.clientWidth) revealHorizontal(cursor.getBoundingClientRect(),scroll.getBoundingClientRect());
   }
 
   const placements=new WeakMap();
+  function updateMatchedCursor(number,start,follow,tieOnly=false) {
+    const el=targets.get(number), placement=placements.get(el);
+    if (tieOnly) {
+      // Prefer the continuation head. Otherwise leave the last visible line
+      // in place until a rest or a new attack. A seek clears the line first.
+      const tie=placement?.ties.find(t=>Math.abs(t.start-start)<.001);
+      if (tie) return updateCursor(placement.box,tie.x,follow);
+    } else {
+      // Use the matched head even if the ordinary timing strip already covers
+      // it. Timing alone never provides a vertical cursor position.
+      const strip=placement?.strips?.get(start);
+      if (strip) return updateCursor(placement.box,(strip.start+strip.end)/2,follow);
+      updateCursor();
+    }
+    pendingCursor=el && !placement ? {el,start,follow,tieOnly} : undefined;
+  }
   function setBeatInset(el, box, p) {
     const inset = p.beatGlyphs ? beatInset(box,p.beatGlyphs) : rasterBeatInset(box,p.rasterAnchors ?? []);
     if (inset) el.style.setProperty('--pdf-beat-inset', 100 * inset + '%');
     const number=Number(el.dataset.measure);
-    const strips=p.matches?.get(number);
-    if (!strips) return;
-    placements.set(el,{strips,inset});
+    const matched=p.matches?.get(number);
+    if (!matched) return;
+    placements.set(el,{...matched,inset,box});
     // A page can finish scanning while Wait is stopped on its first chord.
+    if (pendingCursor?.el===el) updateMatchedCursor(number,pendingCursor.start,pendingCursor.follow,pendingCursor.tieOnly);
     if (activeMark?.parentElement===el) positionBeat(el,activeMark,activeSegment);
     for (const {el:mark,mark:segment} of paintedMarks.get(number)?.values() ?? []) positionBeat(el,mark,segment);
   }
@@ -57,7 +76,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
       if (p.beatGlyphs===undefined) p.beatGlyphs=await readBeatGlyphs(p.pdf,p.base);
       if (!current()) return;
       if (p.beatGlyphs) for (const [el,box] of p.beatBoxes) setBeatInset(el,box,p);
-      const hasNotes=[...rows.values()].some(row=>row.attacks);
+      const hasNotes=[...rows.values()].some(row=>row.attacks || row.bar?.ties?.length);
       if (p.beatGlyphs && !hasNotes) return;
       await idle();
       if (!current()) return;
@@ -72,14 +91,15 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
       const matches=new Map();
       let start=performance.now();
       for (const [number,{box,attacks,bar}] of rows) {
-        if (!attacks) continue;
+        if (!attacks && !bar?.ties?.length) continue;
         if (performance.now()-start>5) {
           await new Promise(resolve=>setTimeout(resolve,0));
           if (!current()) return;
           start=performance.now();
         }
-        const strips=printedBeatPositions(page,box,attacks,p.beatGlyphs,bar);
-        if (strips) matches.set(number,strips);
+        const strips=attacks && printedBeatPositions(page,box,attacks,p.beatGlyphs,bar);
+        const ties=printedTiePositions(box,p.beatGlyphs,bar,page);
+        if (strips || ties.length) matches.set(number,{strips,ties});
       }
       p.matches=matches;
       for (const [el, box] of p.beatBoxes) setBeatInset(el, box, p);
@@ -257,7 +277,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
   }
   function positionBeat(box,mark,segment) {
     const placement=placements.get(box);
-    const adjusted=placement && adjustedBeatStrip(placement.inset,placement.strips.get(segment.start));
+    const adjusted=placement && adjustedBeatStrip(placement.inset,placement.strips?.get(segment.start));
     if (adjusted) {
       // The current measure's border reduces the CSS containing block.
       // Noteheads use the full box, including when a graded mark loses focus.
@@ -305,5 +325,5 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     if (follow && !cursor?.isConnected && activeMark && width > scroll.clientWidth && box.offsetWidth > scroll.clientWidth)
       revealHorizontal(box.getBoundingClientRect(), scroll.getBoundingClientRect(), segment.number);
   }
-  return {clear, load, resize, populate, updateCursor, update, revealMeasure, jump, placeEditor, updateBeatGuide};
+  return {clear, load, resize, populate, updateCursor, updateMatchedCursor, update, revealMeasure, jump, placeEditor, updateBeatGuide};
 }

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {chromium}=require(process.env.GTS_PLAYWRIGHT_MODULE || 'playwright');
 const {createAppServer}=require('../local-web-server.cjs');
 
-async function fixture(page) {
+async function fixture(page,tie=false) {
   const track=[];
   for (const pitch of [60,62,64,65]) track.push(0,144,pitch,90,96,128,pitch,0);
   track.push(0,255,47,0);
@@ -12,8 +12,8 @@ async function fixture(page) {
     Buffer.from('MTrk'),Buffer.from([0,0,0,track.length,...track])]);
   const midi={name:'spacing.mid',mimeType:'audio/midi',buffer};
   const systems=[80,200].flatMap((top,i)=>Array.from({length:5+i},(_,j)=>'M20 '+(top+8*j)+'h560'));
-  const heads=[153,197,245,294].map((x,i)=>{
-    const y=92-i*4;
+  const heads=(tie?[153,197,245]:[153,197,245,294]).map((x,i)=>{
+    const y=tie && i===1 ? 92 : 92-i*4;
     return '<g transform="translate('+x+' '+y+')"><ellipse rx="5" ry="3.6" transform="rotate(-15)"/>'+
       '<path d="M4 0v-25" stroke="black"/></g>';
   });
@@ -39,21 +39,52 @@ async function fixture(page) {
     });
     await page.goto('http://127.0.0.1:'+server.address().port);
     const el=q=>page.locator(q);
-    await page.evaluate(async()=>{window.s=(await import('/js/app-state.js')).AppState;});
-    await page.waitForFunction(()=>s.ui.playerStatus.includes('Choose'));
-    await el('#score-file-input').setInputFiles(midi);
-    await page.waitForFunction(()=>s.playerReady && !document.getElementById('pdf-attach').disabled);
-    await el('#pdf-file').setInputFiles(pdf);
+    async function loadPair(score=midi,sheet=pdf) {
+      await page.evaluate(async()=>{window.s=(await import('/js/app-state.js')).AppState;});
+      await page.waitForFunction(()=>s.ui.playerStatus.includes('Choose'));
+      await el('#score-file-input').setInputFiles(score);
+      await page.waitForFunction(()=>s.playerReady && !document.getElementById('pdf-attach').disabled);
+      await el('#pdf-file').setInputFiles(sheet);
+    }
+    async function tools() {
+      if(await el('#scores-panel').isHidden())await el('#btn-scores').click();
+      if(await el('#score-pdf-tools').isHidden())await el('[popovertarget=score-pdf-tools]').click();
+    }
+    const notes=el('#pdf-show-notes'),cursor=el('.pdf-note-cursor');
+    async function checkPosition(expected){
+      await page.waitForFunction(x=>{
+        const mark=document.querySelector('.pdf-note-cursor');
+        if(!mark)return false;
+        const box=mark.getBoundingClientRect(), paper=mark.closest('.pdf-reading-page').getBoundingClientRect();
+        return box.width>0 && Math.abs((box.x+box.width/2-paper.x)*600/paper.width-x)<2;
+      },expected,{timeout:6000});
+    }
+    const capture=async name=>{
+      if(process.env.GTS_PDF_CURSOR_SCREENSHOTS)await page.screenshot({
+        path:require('node:path').join(process.env.GTS_PDF_CURSOR_SCREENSHOTS,name+'.png')
+      });
+    };
+    await loadPair();
     await el('#pdf-find').click();
+    assert(await notes.isDisabled());
     await el('#pdf-use-score').click();
+    await tools();
+    assert(await notes.isEnabled());
+    assert(!await notes.isChecked());
+    await notes.check();
+    await capture('menu');
+    await el('#btn-scores').click();
     await el('#midi-input-select').evaluate(n=>{n.value='demo';n.dispatchEvent(new Event('change'));});
     await el('[name=practice-mode][value=wait]').evaluate(n=>n.click());
     await el('#count-in-on-play').evaluate(n=>{if(n.checked)n.click();});
     await el('#play-pause-button').click();
     await page.waitForFunction(()=>s.waitTrainer?.phase==='waiting');
-    for (const n of [60,62,64]) {
+    await checkPosition(153);
+    await capture('first');
+    for (const [n,x] of [[60,197],[62,245],[64,294]]) {
       await page.evaluate(pitch=>note(pitch),n);
       await page.waitForFunction(n=>s.waitTrainer?.currentEvent?.pitches[0]!==n,n);
+      await checkPosition(x);
     }
     // The last beat belongs near 49% of the measure. Timing alone puts it at 75–100%.
     const mark='.pdf-box .pdf-beat-mark.live';
@@ -86,9 +117,83 @@ async function fixture(page) {
       return Math.abs(active.left-other.left)+Math.abs(active.right-other.right);
     });
     assert.ok(shift!==null && shift<.1,'The active measure border must not move a matched strip');
-    assert.equal(await el('.pdf-note-cursor').count(),0);
-    assert.equal(await el('#pdf-show-notes').isChecked(),false);
+    await checkPosition(294);
+    await tools();
+    await el('#pdf-show-boxes').uncheck();
+    assert(await el(mark).isHidden());
+    await checkPosition(294);
+    await notes.uncheck();
+    assert.equal(await cursor.count(),0);
+    await notes.check();
+    await checkPosition(294);
+    await capture('phone-menu');
+    await page.keyboard.press('Escape');
+    if(await el('#scores-panel').isVisible())await el('#btn-scores').click();
+    await capture('phone');
+    // Only the preference survives. Reopening rescans the original page.
+    await page.reload();
+    await loadPair();
+    await el('button.pdf-box').waitFor();
+    assert(await notes.isChecked());
+    assert(!await el('#pdf-show-boxes').isChecked());
+    await tools();
+    assert.equal(await el('#pdf-resume-positions').innerText(),'Set up note cursor…');
+    await el('#pdf-resume-positions').click();
+    assert(await el('#pdf-clear-notes').isHidden());
+    await el('#pdf-from-score').click();
+    const field=name=>el('#pdf-highlight-review [data-field="'+name+'"]');
+    await field('picture').click();
+    await field('save').click();
+    // A saved first note and three deliberately open spots supersede the match.
+    await page.setViewportSize({width:1280,height:880});
+    await el('#midi-input-select').evaluate(n=>{n.value='demo';n.dispatchEvent(new Event('change'));});
+    await el('#play-pause-button').click();
+    await page.waitForFunction(()=>s.waitTrainer?.phase==='waiting');
+    await checkPosition(300);
+    await page.evaluate(()=>note(60));
+    await page.waitForFunction(()=>s.waitTrainer?.currentEvent?.pitches[0]===62);
+    await cursor.waitFor({state:'detached'});
+    await tools();
+    page.once('dialog',d=>d.accept());
+    await el('#pdf-resume-positions').click();
+    await el('#pdf-clear-notes').click();
+    assert(await notes.isEnabled() && !await notes.isChecked());
+    assert.equal(await cursor.count(),0);
+    // Two attacks, a tie destination and a rest. A mismatched printed
+    // destination keeps the previous line without adding a practice target.
+    const print=await browser.newPage();
+    const [,tiedPage]=await fixture(print,true);
+    await print.close();
+    for(const tieX of [171,360]){
+      const xml='<score-partwise version="4.0"><defaults><page-layout><page-width>600</page-width></page-layout></defaults>'+
+        '<part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list>'+
+        '<part id="P1"><measure number="1" width="560"><attributes><divisions>1</divisions>'+
+        '<time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'+
+        '<note default-x="127"><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><tie type="start"/><type>quarter</type><notations><tied type="start"/></notations></note>'+
+        '<note default-x="'+tieX+'"><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><tie type="stop"/><type>quarter</type><notations><tied type="stop"/></notations></note>'+
+        '<note default-x="219"><pitch><step>E</step><octave>5</octave></pitch><duration>1</duration><type>quarter</type></note>'+
+        '<note><rest/><duration>1</duration><type>quarter</type></note></measure></part></score-partwise>';
+      await page.reload();
+      await loadPair({name:'tie-'+tieX+'.musicxml',mimeType:'application/xml',buffer:Buffer.from(xml)},tiedPage);
+      await el('#pdf-find').click();
+      await el('#pdf-use-score').click();
+      await tools();
+      await notes.check();
+      await el('#btn-scores').click();
+      await el('[name=practice-mode][value=realtime]').evaluate(n=>n.click());
+      await el('#count-in-on-play').evaluate(n=>{if(n.checked)n.click();});
+      assert.equal(await page.evaluate(()=>s.expectedEvents.length),2,'A tied head adds no attack');
+      await checkPosition(153);
+      await el('#play-pause-button').click();
+      for(const [quarter,x] of [[1,tieX===171?197:153],[2,245],[3,null]]){
+        await page.waitForFunction(q=>s.isPlaying && s.tickPosition>(q+.1)*s.playbackTimeline.ticksPerQuarter,quarter,{timeout:7000});
+        if(x==null) await cursor.waitFor({state:'detached',timeout:1000});
+        else await checkPosition(x);
+        assert(await page.evaluate(q=>s.tickPosition<(q+1)*s.playbackTimeline.ticksPerQuarter,quarter));
+      }
+      await el('#stop-button').click();
+    }
     assert.deepEqual(errors,[]);
-    console.log('Passed automatic beat placement, retained feedback, TAB exclusion and phone resize in Wait.');
+    console.log('Passed automatic beat and note cursors over notation + TAB, Wait, resize, independent toggles, reopen, saved gaps and Realtime ties.');
   } finally { await browser.close(); server.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

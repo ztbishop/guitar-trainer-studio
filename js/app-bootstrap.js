@@ -1148,7 +1148,10 @@ async function bootstrap() {
         if(AppState.media.returning || AppState.media.editing)return;
         const loop=AppState.practiceLoop;
         if(loop.speedTraining?.partial && Math.abs(position.currentTick-loop.range.startTick)<=3)loop.speedTraining.partial=false;
-        if(position.isSeek && AppState.mode!=='wait')transportControls?.clearPulse();
+        if(position.isSeek && AppState.mode!=='wait'){
+          transportControls?.clearPulse();
+          pdfCompanion?.clearNoteCursor();
+        }
         if(AppState.mode==='wait')waitController.positionChanged(position);
         else handlePlaybackPosition(position);
         // Native worklet clocks arrive for each 128-sample audio block. Keep

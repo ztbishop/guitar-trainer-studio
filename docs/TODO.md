@@ -1,5 +1,11 @@
 # Guitar Trainer Studio status and to-do
 
+## PDF guides and dark menus, December 13, 2026
+
+- [x] Make the vertical PDF cursor work from the checkbox, with or without the beat line. Preserve saved positions and gaps. [Chrome results](DEV-NOTES.md#automatic-vertical-pdf-cursor) include notation above TAB and *Clair de Lune*.
+- [x] Follow verified tied heads in Realtime and hold the last line when a tied beat has no confirmed head. [Regression checks](DEV-NOTES.md#automatic-vertical-pdf-cursor) cover ties, fresh attacks and rests.
+- [x] Restore readable disabled controls, hints and the MIDI preview in dark menus. [Menu checks](DEV-NOTES.md#dark-menu-contrast) cover desktop and phone layouts.
+
 ## PDF measure scanning, December 13, 2026
 
 - [x] Verify the automatic beat line without cursor setup. Fix the single-chord fallback, the active border offset and hidden playback events appearing as missing marks. [Browser results](DEV-NOTES.md#automatic-pdf-beat-line) cover four widths, click placement and older saves.

@@ -52,6 +52,26 @@ test('PDF beat geometry caps at the barline and uses grouped heads only as corro
   assert.equal(beatInset(box, [clef,{x:.15,y:.2,text:'\uE4E5'},first,run]), 0);
 });
 
+test('Only linked ties with no fresh attacks across all voices can continue a PDF cursor',()=>{
+  const visit={measureNumber:1,playbackMeasureIndex:0,startTick:0,endTick:1920};
+  const tied={...chord,notes:[{attack:false,attackNoteId:'original-note'}]};
+  const attacked={...chord,notes:[{attack:true,id:'new-note'}]};
+  const rest={...chord,isRest:true,notes:[]};
+  function tieOnly(events) {
+    const state={practiceTrackId:'0',playbackTimeline:{measures:[visit],events},expectedEvents:[],ui:{showNotationFeedback:true}};
+    const guide=createPdfBeatGuide(state,{updateBeatGuide(){}},()=>null);
+    return !!guide.sync({history:[]},visit,20,null,null,true).tieOnly;
+  }
+  assert(tieOnly([tied]));
+  assert(tieOnly([rest,tied]));
+  assert(tieOnly([tied,rest]));
+  assert(!tieOnly([rest]));
+  assert(!tieOnly([tied,attacked]));
+  assert(!tieOnly([attacked,tied]));
+  assert(!tieOnly([{...chord,notes:[...tied.notes,...attacked.notes]}]));
+  assert(!tieOnly([{...chord,notes:[{attack:false,attackNoteId:null}]}]));
+});
+
 test('PDF clean results hide on pause, refresh on mapped repeat, and clear on loop or staff toggle', () => {
   const visits = [0,1,2].map(i=>({measureNumber:i+1,playbackMeasureIndex:i,startTick:i*1920,endTick:(i+1)*1920}));
   const events = [chord,{...chord,id:'b',playbackMeasureIndex:2,startTick:3840,endTick:4800}];

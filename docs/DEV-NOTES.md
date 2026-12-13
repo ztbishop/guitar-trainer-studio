@@ -1,5 +1,19 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Automatic vertical PDF cursor
+
+On December 13, 2026, isolated Chrome checks used accepted boxes and Precise note cursor without Audiveris or saved positions. On *Clair de Lune* the cursor matched 773/773 printed attacks within two PDF points at 1440 × 910 and 390 × 844, with the horizontal guide both on and off. The first two targets were also checked in Realtime and Wait. A separate Realtime run at 200% through measures 1–17 matched 97/97 attacks and 8/8 tie-only heads within 0.38 PDF points. That tie check measures the vertical line. The horizontal guide keeps the timing interval on tied beats.
+
+On eight pages of *Arirang Fantasy* with notation above TAB, the automatic cursor covered 1,619 of 1,694 playback events (1,258 of 1,315 distinct measure/onset pairs). The separate page-one check against printed Bravura noteheads found 180 of 181 positions within 0.736 PDF points, with one missing in measure 16. The other pages have coverage counts only.
+
+`node tests/run-pdf-beat-placement-browser.cjs` checks a generated MIDI and notation + TAB PDF. It covers four printed attacks in Wait, both switches, resizing, reopening and a partial manual save with gaps. The backup round trip in `tests/pdf-positions.test.js` includes the checkbox-only preference. A separate two-measure legacy save retained the first measure's point and gaps while matching the second measure automatically.
+
+The same browser test plays a generated MusicXML bar with notation above TAB in Realtime. The cursor moved to a printed tied C5, held its previous position when the continuation did not match, advanced on E5 and cleared on a rest. Both variants kept two graded attacks. `tests/pdf-beat-guide.test.js` checks mixed voices and broken ties. This behavior depends on the player's tie links. In this fixture, alphaTab recognized a `tied` notation element alongside `tie` and treated a lone `tie` element as a fresh attack. Physical guitar MIDI and touch checks remain open.
+
+## Dark menu contrast
+
+On December 13, 2026, isolated Chrome checks at 1440 × 930 and 390 × 844 covered Scores, View, Practice, Tempo, Loop, More, Settings, results, fretboard options, nested menus and sample dialogs. The rendered text check included disabled and secondary labels, metronome off and on, the library search and Loaded badge, and the MIDI capture preview. `node tests/run-menu-access-browser.cjs` guards the contrast of Tempo, Loop and the MIDI report.
+
 ## Automatic PDF beat line
 
 On December 13, 2026, isolated Chrome profiles opened the six-page *Clair de Lune* PDF and matching MXL. Only **Find boxes in score → Use score boxes** was needed. No Audiveris analysis or saved positions were used. After each page scan, compare the center of the rendered strip in PDF coordinates with [the printed attack reference](#pitch-and-timing-checks-for-pdf-cursors). Count one start per note or chord within two PDF points of any participating head.

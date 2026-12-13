@@ -594,7 +594,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       (waiting ? trainer?.active && ['waiting','seeking','settling'].includes(trainer.phase) : state.isPlaying && !trainer?.sessionCompleted);
     const follow=shown && !editing && state.ui.autoScroll;
     const beat=beatGuide.sync(trainer, visit, tick, visitMapping, loopMeasures, playing, follow);
-    positions.cursor(visit,number,shown && !editing && !state.countInActive ? beat : null,follow);
+    positions.cursor(visit,number,shown && !editing && !state.countInActive ? beat : null,follow,playing);
     if (!shown) {current = undefined;return;}
     if(noteVisit && (tick<noteVisit.startTick || tick>=noteVisit.endTick || state.isPlaying || changedRange))clearVisitSelection();
     if (current !== number || changedRange) {
@@ -834,7 +834,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(!view.hidden && !editing && state.ui.autoScroll)
       reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping),scrollSpace?.value);
   }
-  return {sync,reset,open,revealAtTick,create:positions?.create,
+  return {sync,reset,open,revealAtTick,create:positions?.create,clearNoteCursor:reader.updateCursor,
     async reviewScan(tabResult){
       if (!pdf || !positions) return;
       if (!editing) setEditing(true);

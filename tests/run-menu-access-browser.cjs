@@ -92,16 +92,47 @@ async function openMappedPage(page) {
       }
     }
     await page.locator('#btn-tempo').press('Enter');
+    const assertReadable = async selector=>{
+      const {opacity,contrast} = await page.locator(selector).evaluate(el=>{
+        // Compare the label against the first solid panel or control behind it.
+        const lightness = color=>color.match(/[\d.]+/g).slice(0,3).map(x=>x/255)
+          .map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4)
+          .reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+        let opacity=1;
+        for(let n=el;n;n=n.parentElement){
+          const style=getComputedStyle(n);
+          opacity*=Number(style.opacity);
+          if(style.backgroundColor.startsWith('rgb(')){
+            return {opacity,contrast:(lightness(getComputedStyle(el).color)+.05)/(lightness(style.backgroundColor)+.05)};
+          }
+        }
+      });
+      assert.equal(opacity,1,'avoid fading dark menu labels in '+selector);
+      assert(contrast>=4.5,'low dark menu text contrast in '+selector);
+    };
+    for(const selector of ['#metronome-volume-label','#metronome-visual-label','#volume-up:disabled','#metronome-volume-percent:disabled']){
+      await assertReadable(selector);
+    }
     await page.setViewportSize({width:800,height:844});
     await page.locator('#btn-tempo').waitFor({state:'hidden'});
     await escape();
     assert(await focused('#btn-more'),'resizing still returns focus to a visible trigger');
     await page.setViewportSize({width:1280,height:844});
+    await page.click('#btn-options');
+    await assertReadable('#midi-capture-report');
+    await escape();
     await openMappedPage(page);
     assert.equal(await page.innerText('#btn-practice'),'🎸 Practice ▾');
     assert.equal(await page.innerText('#btn-tempo'),'♪ Tempo ▾');
     assert.equal(await page.innerText('#btn-looper'),'🔁 Loop ▾');
+    await page.click('#btn-tempo');
+    await page.check('#metronome-enabled');
+    await assertReadable('#metronome-volume-label');
+    await assertReadable('#metronome-visual-label');
+    await page.uncheck('#metronome-enabled');
+    await escape();
     await page.click('#btn-looper');
+    await assertReadable('#loop-count-in-label');
     await page.check('#practice-loop-enabled');
     await escape();
     const tempo = await page.innerText('#tempo-label');

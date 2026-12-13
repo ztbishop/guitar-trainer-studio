@@ -10,13 +10,19 @@ export function beatSegment(event, visit) {
 
 function beatsByOnset(events) {
   const beats = new Map();
-  for (const {startTick, endTick, isRest} of events) {
+  for (const {startTick, endTick, isRest, notes} of events) {
     if (!(endTick > startTick)) continue;
     const beat = beats.get(startTick);
     if (!beat || (beat.isRest && !isRest)) {
       beats.set(startTick, {startTick, endTick, isRest});
     } else if (beat.isRest === isRest) {
       beat.endTick = Math.min(beat.endTick, endTick);
+    }
+    // A true played tie has an attack ID. A fresh attack on any voice wins.
+    if (!isRest) {
+      const group = beats.get(startTick);
+      group.tieOnly = group.tieOnly !== false && !!notes?.length &&
+        notes.every(n=>n.attack===false && n.attackNoteId!=null);
     }
   }
   const ordered = [...beats.values()];

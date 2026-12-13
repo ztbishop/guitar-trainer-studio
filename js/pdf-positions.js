@@ -22,7 +22,9 @@ export function initPdfPositions(state, reader, context) {
   let scan=null, tabResult='';
   let saved, track, timeline, mapping, index, revision=0, blocked=false, usable={};
   const part=()=>saved.tracks[track];
-  const hasAny=()=>Object.keys(saved.tracks).length>0;
+  // An enabled track with no anchors remembers the checkbox only.
+  const hasMarks=track=>!!track && Object.keys(track.anchors).length>0;
+  const hasAny=()=>Object.values(saved.tracks).some(hasMarks);
 
   function getIndex() {
     if (!index) {
@@ -40,14 +42,14 @@ export function initPdfPositions(state, reader, context) {
     el('pages').classList.toggle('hide-measure-boxes',!showBoxes.checked);
     clearBoxes.disabled=!Object.keys(boxes).length;
     const canEdit=available && Object.keys(usable).length>0;
-    showNotes.disabled=!canEdit;
-    showNotes.checked=canEdit && part().enabled;
+    showNotes.disabled=!available || (!canEdit && clearBoxes.disabled);
+    showNotes.checked=!showNotes.disabled && !!part()?.enabled;
     resume.textContent=canEdit?'Edit note positions…':'Set up note cursor…';
     resume.disabled=blocked;
     resume.title=blocked?'Finish reviewing measure boxes first.':'';
     el('edit-positions').hidden=!canEdit;
     el('reuse').hidden=!scan;
-    clearNotes.hidden=!part();
+    clearNotes.hidden=!hasMarks(part());
     el('forget').disabled=!hasAny() && clearBoxes.disabled && !mapping;
   }
   function refresh() {
@@ -60,7 +62,7 @@ export function initPdfPositions(state, reader, context) {
       mapping=current.mapping;
     }
     usable={};
-    if (timeline && current.pdf && part()) {
+    if (timeline && current.pdf && hasMarks(part())) {
       const source=getIndex();
       for (const [key,anchor] of Object.entries(part().anchors)) {
         if (anchor.box.page<=current.pdf.numPages && compatibleAnchor(source,Number(key),anchor))
@@ -90,11 +92,21 @@ export function initPdfPositions(state, reader, context) {
     const hidden=!timeline || track==null || !current.pdf || state.media.editing;
     if (el('marker-controls').hidden!==hidden) controls();
   }
-  function cursor(visit,number,event,follow) {
-    const anchor=usable[number];
-    const point=anchor && visit && event && part()?.enabled ?
-      pointAt(index,usable,visit,number,event.startTick) : null;
-    reader.updateCursor(point ? anchor.box : undefined,point || undefined,follow);
+  function cursor(visit,number,event,follow,playing) {
+    if (!visit || number==null || !event || event.isRest || !part()?.enabled) return reader.updateCursor();
+    const start=(event.startTick-visit.startTick)/(visit.endTick-visit.startTick);
+    // Tie destinations are display-only. They never occupy saved attack slots.
+    if (event.tieOnly) {
+      if (!playing || state.mode!=='realtime') return reader.updateCursor();
+      return reader.updateMatchedCursor(number,start,follow,true);
+    }
+    // A saved measure owns its gaps too. Never cover a cleared or stale mark
+    // with a fresh guess from the page scan.
+    if (part().anchors[number]) {
+      const point=pointAt(index,usable,visit,number,event.startTick);
+      return point ? reader.updateCursor(usable[number].box,point.x,follow) : reader.updateCursor();
+    }
+    reader.updateMatchedCursor(number,start,follow);
   }
 
   function show(rows, start, imported=false, skipped=0, summary) {
@@ -243,7 +255,12 @@ export function initPdfPositions(state, reader, context) {
   }
   el('reuse').onclick=()=>reuse();
   el('edit-positions').onclick=editSaved;
-  showNotes.onchange=()=>{part().enabled=showNotes.checked; context.commit();};
+  showNotes.onchange=()=>{
+    if (hasMarks(part())) part().enabled=showNotes.checked;
+    else if (showNotes.checked) saved.tracks[track]={enabled:true,anchors:{}};
+    else delete saved.tracks[track];
+    context.commit();
+  };
   showBoxes.onchange=()=>{saved.showBoxes=showBoxes.checked; context.commit();};
   clearNotes.onclick=()=>{
     if (!confirm('Clear saved note positions for this practice track? Measure boxes and repeat mappings will stay.')) return;
@@ -263,5 +280,5 @@ export function initPdfPositions(state, reader, context) {
       desktop.start(pdf,open,null,{replacing:!!state.currentScoreFile,isolateTab});
     },
     block(value){blocked=value;controls();},
-    data:()=>hasAny() || !saved.showBoxes ? structuredClone(saved) : undefined};
+    data:()=>Object.keys(saved.tracks).length || !saved.showBoxes ? structuredClone(saved) : undefined};
 }
