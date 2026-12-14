@@ -23,11 +23,12 @@ function beatsByOnset(events) {
     } else if (beat.isRest === isRest) {
       beat.endTick = Math.min(beat.endTick, endTick);
     }
-    // A true played tie has an attack ID. A fresh attack on any voice wins.
+    // Keep unlinked continuations distinct from fresh attacks. Any new
+    // note in another selected voice takes priority at this onset.
     if (!isRest) {
       const group = beats.get(startTick);
-      group.tieOnly = group.tieOnly !== false && !!notes?.length &&
-        notes.every(n=>n.attack===false && n.attackNoteId!=null);
+      group.continuationOnly = group.continuationOnly !== false && !!notes?.length && notes.every(n=>n.attack===false);
+      group.tieOnly = group.tieOnly !== false && group.continuationOnly && notes.every(n=>n.attackNoteId!=null);
     }
   }
   const ordered = [...beats.values()];
@@ -108,8 +109,15 @@ export function createPdfBeatGuide(state, reader, liveColor, savedHead) {
     const waiting = state.mode === 'wait';
     const beats = byVisit.get(visit?.playbackMeasureIndex);
     const gate = trainer?.currentEvent;
-    const event = waiting ? beats?.get(gate?.startTick) ?? gate : playbackBeat(beats?.values(), tick);
+    let event = waiting ? beats?.get(gate?.startTick) ?? gate : playbackBeat(beats?.values(), tick);
     const number = visit && printedBoxForVisit(visit, mapping);
+    // An imported chord can lack one playback link despite a verified
+    // printed continuation. Resolve it only for this frame of the PDF.
+    if (playing && state.mode==='realtime' && event?.continuationOnly && !event.tieOnly &&
+        number!=null && !attackByTick.has(event.startTick) &&
+        reader.hasEnsembleTie(number,(event.startTick-visit.startTick)/(visit.endTick-visit.startTick))) {
+      event={...event,tieOnly:true};
+    }
     const segment = event && visit && segmentFor(event,visit,number);
     const attack = event && !event.tieOnly && (waiting ? gate : attackByTick.get(event.startTick));
     const feedback = state.ui.showNotationFeedback;

@@ -21,6 +21,17 @@ module.exports=async function checkXmlBeats(page){
     const rest='<note><rest/><duration>4</duration></note>';
     const together=duet(note(94)+note(168));
     const silent=duet(rest);
+    const grand='<attributes><staves>2</staves></attributes>'+
+      note(94,'<staff>1</staff>')+note(168,'<staff>2</staff>');
+    const pair=(first,second)=>layout('<part-list><score-part id="P1"/><score-part id="P2"/></part-list>'+
+      '<part id="P1"><measure width="400">'+first+'</measure></part>'+
+      '<part id="P2"><measure width="400">'+second+'</measure></part>').pair;
+    const plain=note(94)+note(168);
+    const staffOrder=parts=>parts.get('0,1')[0].points.map(p=>p.notes.map(n=>n.staff));
+    const three=pair(plain,grand);
+    const piano=three.get('1')[0];
+    const invalid=[grand.replace('2</staff>','3</staff>'),grand+'<attributes><staves>1</staves></attributes>',
+      grand.replace('</attributes>','<clef><sign>TAB</sign></clef></attributes>')];
     const attacks=[.25,.5,.75].map(start=>({start}));
     // Include a brace on the left. One printed center is offset by two tenths.
     const box={x:.085,w:.415,y:.1,h:.2};
@@ -102,6 +113,9 @@ module.exports=async function checkXmlBeats(page){
       parts:together.points.map(p=>[p.start,...new Set(p.notes.map(n=>n.staff))]),
       solo:['0','1'].map(id=>duet(note(94)+note(168),id).points.map(p=>[p.start,p.notes[0].staff])),
       silence:silent.points.map(p=>p.start),differentDuration:duet(note(94)),
+      staffOrders:[staffOrder(three),staffOrder(pair(grand,plain))],
+      soloPiano:[piano.staffCount,...piano.points.map(p=>p.notes[0].staff)],
+      invalidParts:[...invalid.map(second=>pair(plain,second)),pair(grand,grand)],
       ambiguous:xmlBeatStrips(box,glyphs.slice(1),attacks,bar),
       wrongRow:xmlBeatStrips({...box,y:.5},glyphs,attacks,bar),
       wrongTime:xmlBeatStrips(box,glyphs,[{start:0},...attacks.slice(1)],bar),
@@ -116,6 +130,7 @@ module.exports=async function checkXmlBeats(page){
     original:{t:50000000,x:.23,candidates:[.4]},enabled:false,
     solo:[[[.25,0],[.5,0],[.75,0]],[[0,1],[.5,1]]],
     parts:[[0,1],[.25,0],[.5,0,1],[.75,0]],silence:[.25,.5,.75],differentDuration:null,
+    staffOrders:[[[0,1],[0,2]],[[0,2],[1,2]]],soloPiano:[3,1,2],invalidParts:[null,null,null,null],
     centers:[202,274,400],ordered:true,multi:null,ambiguous:null,
     wrongRow:null,wrongTime:null,wrongWidth:null,imageOnly:null});
 };

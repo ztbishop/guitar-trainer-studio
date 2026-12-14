@@ -128,6 +128,54 @@ test('a solo part uses its own staff and pitch when both treble and bass are pri
   }
 });
 
+function duetPage(gap=7) {
+  const staves=[{bottom:84,gap},{bottom:160,gap:10},{bottom:240,gap:10}]
+    .map(s=>({...s,top:s.bottom-4*s.gap,lines:5,left:20,right:380}));
+  return {width:400,height:300,staves,pixels:new Uint8Array(400*300).fill(255)};
+}
+
+test('a three-staff duet follows the selected part, including an octave on a reduced staff',()=>{
+  const p=duetPage();
+  const solo={x:80,staff:0,pitch:39,midi:79,bottom:30,y:-21};
+  const bass={x:180,staff:2,pitch:18,midi:43,bottom:18};
+  const bar={paired:true,staffCount:3,width:360,pageWidth:400,points:[
+    {x:80,start:0,notes:[solo]},{x:180,start:.5,notes:[bass]}
+  ]};
+  const attacks=[{start:0,pitches:[79]},{start:.5,pitches:[43]}];
+  const glyphs=[{text:'\uE0A4',x:.25,y:77/300},{text:'\uE0A4',x:.5,y:240/300}];
+  const match=()=>printedBeatPositions(p,box,attacks,glyphs,bar);
+  assert.deepEqual([...match().values()].map(Boolean),[true,true]);
+  glyphs[0].y=153/300;
+  assert.equal(match(),null,'the other instrument cannot replace a missing solo head');
+  glyphs[0].y=77/300;
+  attacks[0].pitches=[78];
+  assert.equal(match(),null,'the wrong pitch cannot match on x alone');
+  attacks[0].pitches=[79];
+  p.staves[1].lines=6;
+  assert.equal(match(),null,'TAB cannot stand in for a missing staff');
+  p.staves.splice(1,1);
+  assert.equal(match(),null);
+});
+
+test('a faint grouped hollow head needs ink and a verified same-onset head in the companion part',()=>{
+  const p=duetPage(12);
+  const point=staff=>({start:0,x:80,notes:[{x:80,staff,pitch:30,midi:64,bottom:30}]});
+  const bar={paired:true,staffCount:3,width:360,pageWidth:400,points:[point(0)],companion:[point(1)]};
+  const run={text:'\uE0A4 \uE0A3',grouped:true,x:.12,end:(100+.63*12)/400,y:84/300};
+  const other={text:'\uE0A4',x:102/400,y:160/300};
+  const match=()=>printedBeatPositions(p,box,[{start:0,pitches:[64]}],[run,other],bar);
+  assert.equal(match(),null,'a run with no ink on the active staff is insufficient');
+  draw(p,100,84);
+  p.pixels=p.pixels.map(value=>value || 140);
+  const {start,end}=match().get(0);
+  assert.ok(Math.abs(20+(start+end)*180-100)<.01,'keep the active head center');
+  other.y=240/300;
+  assert.equal(match(),null,'the companion pitch must be on its own staff');
+  other.y=160/300;
+  bar.companion[0].start=.5;
+  assert.equal(match(),null,'an unrelated onset cannot confirm the head');
+});
+
 test('group chords on the selected track and share only compatible repeat visits',()=>{
   const measures=[0,1].map(i=>({playbackMeasureIndex:i,measureNumber:i+1,startTick:i*100,endTick:i*100+100}));
   const timeline={measures,events:measures.flatMap((v,i)=>[

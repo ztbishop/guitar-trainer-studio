@@ -38,6 +38,10 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
 
   const placements=new WeakMap();
   const tieAt=(placement,start)=>placement?.ties?.find(t=>Math.abs(t.start-start)<.001);
+  function hasEnsembleTie(number,start) {
+    const placement=placements.get(targets.get(number));
+    return placement?.threeStaves && !!tieAt(placement,start);
+  }
   function updateMatchedCursor(number,start,follow,tieOnly=false) {
     const el=targets.get(number), placement=placements.get(el);
     if (tieOnly) {
@@ -107,7 +111,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
         }
         const strips=attacks && printedBeatPositions(page,box,attacks,p.beatGlyphs,bar);
         const ties=printedTiePositions(box,p.beatGlyphs,bar,page);
-        matches.set(number,{strips,ties,width:noteheadWidth(box,bar,page)});
+        matches.set(number,{strips,ties,threeStaves:bar?.staffCount===3,width:noteheadWidth(box,bar,page)});
       }
       p.matches=matches;
       for (const [el, box] of p.beatBoxes) setBeatInset(el, box, p);
@@ -343,5 +347,5 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
         width > scroll.clientWidth && box.offsetWidth > scroll.clientWidth)
       revealHorizontal(box.getBoundingClientRect(), scroll.getBoundingClientRect(), segment.number);
   }
-  return {clear, load, resize, populate, updateCursor, clearNoteCursor, updateMatchedCursor, update, revealMeasure, jump, placeEditor, updateBeatGuide};
+  return {clear, load, resize, populate, updateCursor, clearNoteCursor, hasEnsembleTie, updateMatchedCursor, update, revealMeasure, jump, placeEditor, updateBeatGuide};
 }

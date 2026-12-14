@@ -68,7 +68,7 @@ test('a fresh attack in the added part replaces a tie, and dropping the part res
   assert(current().tieOnly);
 });
 
-test('Only linked ties with no fresh attacks across all voices can continue a PDF cursor',()=>{
+test('Without a verified printed destination, only linked ties without fresh attacks can continue a PDF cursor',()=>{
   const visit={measureNumber:1,playbackMeasureIndex:0,startTick:0,endTick:1920};
   const tied={...chord,notes:[{attack:false,attackNoteId:'original-note'}]};
   const attacked={...chord,notes:[{attack:true,id:'new-note'}]};
@@ -89,6 +89,38 @@ test('Only linked ties with no fresh attacks across all voices can continue a PD
   assert(!tieOnly([attacked,tied]));
   assert(!tieOnly([{...chord,notes:[...tied.notes,...attacked.notes]}]));
   assert(!tieOnly([{...chord,notes:[{attack:false,attackNoteId:null}]}]));
+});
+
+test('an ungraded continuation can use a verified three-staff tie in Realtime only',()=>{
+  const visit={measureNumber:1,playbackMeasureIndex:0,startTick:0,endTick:1920};
+  const linked={...chord,startTick:480,notes:[{attack:false,attackNoteId:'first'}]};
+  const unlinked={...linked,notes:[{attack:false,attackNoteId:null}]};
+  const events=[linked,unlinked];
+  const state={mode:'realtime',practiceTrackId:'0',playbackTimeline:{measures:[visit],events},
+    expectedEvents:[],ui:{showNotationFeedback:true}};
+  let verified=false, live;
+  const reader={
+    hasEnsembleTie:(number,start)=>verified && number===1 && start===.25,
+    updateBeatGuide(results,segment){assert.equal(results.size,0);live=segment;}
+  };
+  const guide=createPdfBeatGuide(state,reader,()=> 'wrong');
+  const sync=()=>guide.sync({currentEvent:linked,history:[]},visit,480,null,null,true);
+  assert.equal(sync().tieOnly,false);
+  verified=true;
+  assert.equal(sync().tieOnly,true);
+  assert.equal(live.tieOnly,true);
+  assert.equal(live.color,'active');
+  verified=false;
+  assert.equal(sync().tieOnly,false,'the cached event must remain unchanged');
+  verified=true;
+  state.mode='wait';
+  assert.equal(sync().tieOnly,false);
+  state.mode='realtime';
+  state.expectedEvents=[{...chord,startTick:480}];
+  assert.equal(sync().tieOnly,false,'a graded attack takes priority');
+  state.expectedEvents=[];
+  state.playbackTimeline={measures:[visit],events:[...events,{...linked,notes:[{attack:true}]}]};
+  assert.equal(sync().tieOnly,false,'any fresh note prevents a display-only tie');
 });
 
 test('PDF clean results hide on pause, refresh on mapped repeat, and clear on loop or staff toggle', () => {

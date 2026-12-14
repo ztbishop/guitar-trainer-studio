@@ -55,6 +55,6 @@ export function printedBeatPositions(page, box, attacks, glyphs, bar) {
   // verified print coordinates keep the horizontal timing guide instead.
   const columns=attacks[0]?.pitches ? attacks.map(a=>({...a,pitches:new Set(a.pitches)})) : attacks;
   const strips=xmlBeatStrips(box,glyphs,columns,bar,page) ??
-    (attacks[0]?.notes ? locateBeatStrips(page,box,attacks) : null);
+    (attacks[0]?.notes && bar?.staffCount!==3 ? locateBeatStrips(page,box,attacks) : null);
   return strips ? new Map(attacks.map(({start},i)=>[start,strips[i]])) : null;
 }

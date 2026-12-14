@@ -3,7 +3,10 @@
 ## PDF ensemble practice
 
 - [x] Group connected ensemble staves into one box per written measure. [Scanner checks](DEV-NOTES.md#ensemble-measure-scanning) cover the violin and piano arrangement, unlabeled staves, independent rows and TAB.
-- [ ] Investigate precise positioning across three printed staves. Compare the active part’s attacks with the whole score, including reduced staff sizes, unison notes, ties, double bars and missing accompaniment. Verify other editions before enabling automatic placement. [Three-staff checks](DEV-NOTES.md#ensemble-measure-scanning)
+- [x] Follow either or both parts on three aligned printed staves, including a reduced upper staff and display-only ties. [Three-staff checks](DEV-NOTES.md#three-staff-beat-and-cursor-checks) cover one violin and piano edition with and without labels, including the incomplete tie links in measure 1.
+- [ ] Compare additional duet editions and scans, especially reordered or omitted parts. Confirm the guide falls back safely when the score and print disagree.
+
+- [ ] Investigate remaining automatic position gaps on notation with TAB and the measure 75 boundary event in Arirang. [Before and after checks](DEV-NOTES.md#solo-and-tab-comparisons) reproduced both on the preceding version.
 
 ## Visible tracks, December 13, 2026
 
