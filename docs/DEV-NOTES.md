@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Checking gaps in generated cursor drafts
+
+Run `node --test tests/pdf-column-match.test.js` for ordering, conflicting and estimated centers, printable margins, unreadable pages and cancellation. Compare the same Audiveris export and original PDF before and after a change. Check every existing position and playback event, then cancel the first draft, reuse the scan, save and reopen offline.
+
+December 14, 2026. Chrome tests replayed Audiveris 5.11 exports. On the six-page Arirang scan, coverage rose from 1,039 to 1,044 of 1,049 positions. On the eight-page edition, masking TAB gave 991 of 991, up from 985. Leaving TAB in the scan gave 266 of 271, up from 265, with many attacks outside the usable draft. Chopin with TAB masked improved from 277 to 279 of 282. Unmasked Chopin and solo Clair de Lune still needed manual boxes. All previous positions, prompts and playback events were unchanged. The additional markers lined up with visible noteheads on visual inspection. Counts measure draft coverage. Transcribed pitches and rhythms can still be wrong.
+
+With separately supplied MXL and PDF pairs, all 4,716 simulated events matched the baseline across solo Clair de Lune (773 starts), Chopin and both Arirang editions, including existing gaps. No physical MIDI device or audio output was tested.
+
+The private `run-pdf-positions-browser.cjs` case expects 28 gaps and an available first suggestion. With a fresh Audiveris 5.11 export of Arirang page one, both the original and updated builds had 11 gaps and no first suggestion. A separate comparison using those observations found identical saved points (170 of 181 placed) and passed offline reopen, Wait and Realtime checks. The standalone `--suggestions` test passed.
+
 ## Images and scanned PDFs
 
 December 14, 2026. Isolated Chrome checks with the same score files in both trainers.

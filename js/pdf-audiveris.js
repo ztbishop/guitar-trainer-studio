@@ -127,7 +127,7 @@ async function missingRowStarts(bars,pw,firstPage,readSystems) {
   return starts;
 }
 
-export async function importPositions(xml, {boxes, guide, score, first, firstPage, pages, sourceFor, readTabSystems, scanLayout}) {
+export async function importPositions(xml, {boxes, guide, fillGaps, score, first, firstPage, pages, sourceFor, readTabSystems, scanLayout}) {
   const doc = new DOMParser().parseFromString(xml,'application/xml');
   if (doc.querySelector('parsererror')) throw Error('The MXL does not contain readable MusicXML.');
   const {bars:original,hasTab:paired,tabStaff,singleStaff} = notationLayout(doc);
@@ -231,6 +231,7 @@ export async function importPositions(xml, {boxes, guide, score, first, firstPag
       restoreReviewedPositions(points,saved.points);
       if (estimated) for (const p of saved.points) if (p.x!=null) estimated.delete(p.t);
     }
+    if (fillGaps) await fillGaps(box,source,notes,points,pw);
     const needsReview = result.groups.length !== notes.length || notes.some((note,k) => {
       const group = result.groups[k];
       return group.some(p=>Math.abs(p.t-note.t)>1e-7 || !note.pitches.has(p.midi)) ||

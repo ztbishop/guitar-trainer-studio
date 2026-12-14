@@ -258,6 +258,8 @@ Use this when you have a PDF with **standard notation** and no matching digital 
 4. For digital six-line TAB with readable fret numbers, optionally choose **Standard tuning** or **Drop D** under **Match printed TAB**. This adds matching string and fret positions to the fretboard. TAB alone cannot supply the practice score or repair missed notes, rhythms or repeats.
 5. Choose **Open practice score** to load the selected part and attach the original print. Review and save the cursor positions. If needed, mark the measures around your part and choose **Use existing scan** in the note cursor setup dialog. **Save to Library** keeps the generated score with its PDF for later use without another scan.
 
+When you create a practice score or choose **Use existing scan**, the trainer looks for printed noteheads to fill gaps in the review. It keeps existing positions and leaves uncertain matches open for you to check. Review the draft before saving. A filled gap does not correct the pitch or rhythm in the transcription.
+
 Compare playback against the print before relying on Wait or grading, especially with multiple voices, sustained bass and alternate endings. A cursor line can match the scan even when the music is wrong. For errors in the music, correct the export in a score editor and open the corrected digital file.
 
 ### Managing saved scores

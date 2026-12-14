@@ -7,7 +7,7 @@ import {buildPdfIndex, visibleAnchor, pointAt, reviewPoints} from './pdf-attack-
 import {validPdfMarkers} from './pdf-markers.js';
 import {highlightReview} from './pdf-highlight-review.js';
 import {guitarBeatRows} from './pdf-beat-mapping.js';
-import {offerScorePositions, scorePrint} from './pdf-score-positions.js';
+import {offerScorePositions, scorePrint, scanGapReader} from './pdf-score-positions.js';
 import {matchingScan} from './pdf-practice-score.js';
 import {desktopAnalysis} from './pdf-desktop-analysis.js';
 import {printedMeasure} from './printed-measure.js';
@@ -213,7 +213,9 @@ export function initPdfPositions(state, reader, context) {
         check();
       }
       const {rows,skipped}=await importPositions(xml,{score,sourceFor,boxes:frames,
-        guide:!scan ? scorePrint(pdf,context.layout(),check) : null,first:file ? number : 1,firstPage:file ? page : scan.page,pages,scanLayout:file ? null : scan.layout,
+        guide:!scan ? scorePrint(pdf,context.layout(),check) : null,
+        fillGaps:scan && !file && !mapping ? scanGapReader(pdf,context.layout(),check) : null,
+        first:file ? number : 1,firstPage:file ? page : scan.page,pages,scanLayout:file ? null : scan.layout,
         readTabSystems:async n=>{
           check();
           if (!pages[n-1]) return [];

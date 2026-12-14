@@ -1,5 +1,10 @@
 # Guitar Trainer Studio status and to-do
 
+## Generated practice scores, December 14, 2026
+
+- [x] Check the printed page for missing cursor positions when creating a practice score or reusing its scan. [Regression results](DEV-NOTES.md#checking-gaps-in-generated-cursor-drafts)
+- [ ] Refresh the private Arirang page-one fixture for `tests/run-pdf-positions-browser.cjs`. The current export has 11 gaps and no suggestion on the first gap. The test expects 28 gaps and a suggestion. [Comparison](DEV-NOTES.md#checking-gaps-in-generated-cursor-drafts)
+
 ## Image pages, December 14, 2026
 
 - [x] Import images, review scans and keep untouched PDFs and recording taps intact. [Browser results](DEV-NOTES.md#images-and-scanned-pdfs)
