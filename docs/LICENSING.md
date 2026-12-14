@@ -27,6 +27,10 @@ The bundled alphaTab runtime is copyright Daniel Kuschny and Contributors, licen
 - [Natural-width authored rows in the score viewer](licenses/alphatab-1.9.0/alphaTab-authored-lines.patch)
 - [Note-specific native tapping notation](licenses/alphatab-1.9.0/alphaTab-native-tapping.patch)
 
+## GeneralUser GS 2.0.3
+
+The optional High quality SoundFont is by S. Christian Collins and is distributed under the separate [GeneralUser GS license](../assets/soundfonts/GeneralUser-GS-LICENSE.txt). The [author's project page](https://www.schristiancollins.com/generaluser.php) documents the original bank. The unchanged 9,126,642-byte SF3 comes from the [alphaTab Playground source](https://github.com/CoderLine/alphaTab/blob/0555b397dc7e93a6b54b02adb0f33ad706c89eab/website/static/files/soundfonts/GeneralUser-GS.v2.0.3.sf3). Its SHA-256 is `8af5fb6a798e87239c8d8cbb2a1a96de6dcf8b5a66c7af7b428b279ed3871920`. It lives under `assets/soundfonts/` independently of the alphaTab package. The license text matches the author's documentation.
+
 ## alphaTab 1.8.4 rollback source record
 
 For the 1.8.4 rollback release, the runtime files in `assets/vendor/alphatab` come from the official `@coderline/alphatab` 1.8.4 npm package, with the local adaptations below. `vendor-manifest.json` records package integrity and SHA-256 hashes of the installed files.

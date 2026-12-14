@@ -484,6 +484,8 @@ To tighten part of a standard alignment, choose **Refine between points** beside
 
 Open **More → Audio → Track sounds, volume & mute** while synth playback is paused. Each melodic track has a sound menu. Try **Grand piano** or **Electric piano 1**, or choose **Score instrument** to restore the written sounds, including instrument changes within the piece. Tracks that share MIDI channels share one row. Drum tracks keep their kit. Track settings reset when you load a score.
 
+Choose **More → Audio → Synth sound bank** before opening a score or while synth playback is paused. **Standard (Sonivox)** is the default. **High quality (GeneralUser GS 2.0.3)** uses different instrument samples with the same track instrument choices. The hosted app loads the 8.7 MB bank on demand. Both banks work offline from the ZIP. Your browser remembers the choice across scores and sessions.
+
 Audio also has separate synth and recording volumes and switches for playing the practice and backing tracks. Both master volumes are remembered. On narrower screens, **More** also contains **Tempo** and **Loop**.
 
 Synth playback pitch shifts the synthesized sound only. It does not transpose the written score, tab, MIDI targets or recordings.

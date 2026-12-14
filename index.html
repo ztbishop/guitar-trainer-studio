@@ -509,6 +509,13 @@
               </span>
             </label>
           </div><hr />
+          <label class="field-group" for="synth-soundfont"><span class="field-label">Synth sound bank</span>
+            <select id="synth-soundfont" aria-describedby="synth-soundfont-status" disabled>
+              <option value="standard">Standard (Sonivox)</option>
+              <option value="high">High quality (GeneralUser GS 2.0.3, 8.7 MB)</option>
+            </select>
+          </label>
+          <p id="synth-soundfont-status" class="field-help" role="status">Preparing synth sounds…</p>
           <div class="menu-row"><label for="master-volume">Synth master volume (%)</label><input id="master-volume" type="range" min="0" max="100" step="1" value="100" /><div class="menu-number"><input id="master-volume-number" aria-label="Synth master volume percent" type="number" min="0" max="100" step="1" value="100" /></div></div>
 
           <div class="menu-row"><label for="media-volume">Synced media volume (%)</label><input id="media-volume" type="range" min="0" max="100" step="1" value="100" /><div class="menu-number"><input id="media-volume-number" aria-label="Synced media volume percent" type="number" min="0" max="100" step="1" value="100" /></div></div>

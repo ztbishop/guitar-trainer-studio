@@ -63,11 +63,12 @@ test('shared MIDI channels form transitive groups, while independent tracks keep
 test('synced media volume is independent, saved, and dispatched separately from synth master',()=>{
   const previous={document:globalThis.document,window:globalThis.window,audio:AppState.audio};
   class Control extends EventTarget {value='';replaceChildren(){this.children=[];}textContent='';}
-  const ids=Object.fromEntries(['master-volume','master-volume-number','media-volume','media-volume-number','track-mixer'].map(id=>[id,new Control()]));
+  const ids=Object.fromEntries(['master-volume','master-volume-number','media-volume','media-volume-number','track-mixer',
+    'synth-soundfont','synth-soundfont-status'].map(id=>[id,new Control()]));
   const values=new Map(),calls=[];
   globalThis.document={getElementById:id=>ids[id]};
   globalThis.window={localStorage:{getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)}};
-  AppState.audio={masterPercent:100,tracks:{}};
+  AppState.audio={masterPercent:100,tracks:{},soundFont:'standard'};
   try {
     const controls=initAudioControls((...args)=>calls.push(args));
     assert.equal(AppState.audio.mediaPercent,100);

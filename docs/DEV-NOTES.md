@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Synth sound bank
+
+December 14, 2026. **More → Audio** offers **Standard (Sonivox)** and **High quality (GeneralUser GS 2.0.3)**. Standard is the first-use choice. Both banks ship in the ZIP. The browser requests the 9,126,642-byte High quality bank when selected or when restoring that preference. The site serves the file with the app. The pinned bank and its license are recorded in the [third-party notices](LICENSING.md#generaluser-gs-203).
+
+The [native regression](../tests/sound-banks.test.js) decoded 128 General MIDI programs and a standard snare in both banks with both bundles. It confirmed the two jazz-guitar samples differ. [Isolated Chrome](../tests/run-track-sounds-browser.cjs) covered the initial request, switching before and after opening a score, a failed download and retry, startup fallback, per-track instrument changes, active playback, paused cursor, loop and results retention, and preference restoration through score replacement and a page reload. The sync-practice and safe-replacement browser regressions also passed. Listening through the owner's audio setup remains pending.
+
 ## Notation and TAB checks
 
 December 14, 2026. In isolated Chrome sessions, open the guitar MXL and matching PDF, accept the boxes, enable the precise cursor and leave saved marks empty. Compare each playback start against the corresponding upper notehead on the correct page and bar. The Chopin Nocturne improved from 459 to 555 of 555 centered placements, including nine split attacks after graces. The eight-page Arirang improved from 1,618 to 1,693 of 1,694 including repeats. Live, precise and feedback centers agreed for these matches. The review saved 546 and 1,314 editable columns respectively. The image-only Arirang covered 1,675 starts without an independent position reference.

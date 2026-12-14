@@ -54,7 +54,7 @@ import { initAttemptControls } from './attempt-controls.js';
 import { initDisplayControls } from './display-controls.js';
 import { applyScoreDisplay,printScore } from './alphatab-host.js';
 import {initScorePrintControls} from './score-print-controls.js';
-import {applyMasterVolume,applyTrackMixer,applyPlaybackPitchOffset,setTrackSound} from './alphatab-host.js';
+import {applyMasterVolume,applyTrackMixer,applyPlaybackPitchOffset,setTrackSound,setSynthSoundFont} from './alphatab-host.js';
 import {initAudioControls} from './audio-controls.js';
 import {initPitchControls} from './pitch-controls.js';
 import {readPracticePreferences,createToleranceProfiles,FEEDBACK_PREFERENCE_KEYS} from './practice-preferences.js';
@@ -420,6 +420,7 @@ function wireFilePicker(closeMenu) {
 }
 
 function togglePlayback(tick=AppState.tickPosition) {
+  if(AppState.audio.changingSoundFont)return;
   fretboardBrowseTick=null;
   renderTrainerUi();
   if(mediaControls?.draftTransport('toggle'))return;
@@ -1121,6 +1122,7 @@ async function bootstrap() {
   initDemoScores(loadScoreFile);
   audioControls=initAudioControls((kind,value)=>{
     if(kind==='sound')return setTrackSound(value);
+    if(kind==='soundFont')return setSynthSoundFont(value);
     if(kind==='master')applyMasterVolume();
     else if(kind==='media'){mediaControls?.setVolume(value);applyMasterVolume();}
     else applyTrackMixer();
@@ -1198,6 +1200,7 @@ async function bootstrap() {
         if(!AppState.media.returning && !AppState.media.editing && AppState.mode==='realtime')handlePlaybackState();
         renderTrainerUi();
       },
+      onSoundFontChanged: () => audioControls?.syncAvailability(),
       onScoreDisplayChanged: () => {displayControls.sync();pdfCompanion.sync();},
       onPlayerReady: () => {
         if(restoreLoopOnReady) {

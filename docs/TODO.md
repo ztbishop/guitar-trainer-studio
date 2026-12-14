@@ -1,5 +1,10 @@
 # Guitar Trainer Studio status and to-do
 
+## Synth sound bank, December 14, 2026
+
+- [x] Offer Standard (Sonivox) and optional High quality (GeneralUser GS 2.0.3) under **More → Audio**. Keep Standard as the first-use default and remember successful changes. Include both banks in the ZIP for offline use.
+- [ ] Compare both banks by ear on a familiar score with several instruments and drums.
+
 ## PDF ensemble practice
 
 - [x] Group connected ensemble staves into one box per written measure. [Scanner checks](DEV-NOTES.md#ensemble-measure-scanning) cover the violin and piano arrangement, unlabeled staves, independent rows and TAB.

@@ -20,7 +20,7 @@ import { wrongFretGeometry } from './tab-feedback.js';
 import { notationFeedbackGeometry, accidentalPath } from './notation-feedback.js';
 import {outsideLoopBounds,wholeMeasureSelection} from './loop-visuals.js';
 import {countInTiming,scheduleCountIn} from './count-in.js';
-import {canChangeTrackSound,playbackGroups} from './audio-controls.js';
+import {canChangeSoundFont,canChangeTrackSound,playbackGroups} from './audio-controls.js';
 import {validatePoints,tickAtMediaTime,mediaTimeAtTick,tempoAlignedPoints} from './media-sync.js';
 import {planPositionAtTime,planTimeAtTick,validateTimingPlanDuration} from './explanation-timing.js';
 import {effectiveChordDiagramPlacement} from './display-preferences.js';
@@ -376,7 +376,7 @@ export function installAlphaTabAudioStartupCompatibility(at) {
 export function beginMediaPlayback(handler,points,{timingPlan=null}={}) {
   mediaPausePosition=null;
   explicitPlanSeek=null;mediaPlanTransitionTick=null;
-  if(!alphaTabApi || !AppState.score || !AppState.playerReady || AppState.media.returning)return false;
+  if(!alphaTabApi || !AppState.score || !AppState.playerReady || AppState.media.returning || AppState.audio.changingSoundFont)return false;
   if(timingPlan)validateTimingPlanDuration(timingPlan,handler.backingTrackDuration);
   const validated=timingPlan?[]:validatePoints(points,AppState.playbackTimeline,handler.backingTrackDuration);
   if(!timingPlan && validated.length<2)throw new Error('Add a start and end sync point first.');
@@ -445,6 +445,7 @@ export function endMediaPlayback() {
   AppState.score.applyFlatSyncPoints(mediaSnapshot.points);
   alphaTabApi.settings.player.playerMode=window.alphaTab.PlayerMode.EnabledSynthesizer;
   alphaTabApi.updateSettings();
+  void initializeSoundFont(alphaTabApi);
 }
 export function toggleMediaPlayback({practicePlay=false}={}) {
   if(!AppState.media.preview || AppState.media.returning || !AppState.playerReady)return false;
@@ -828,6 +829,118 @@ function getAssetUrl(relativePath) {
   return new URL(relativePath,new URL('../',import.meta.url)).href;
 }
 
+const soundFonts={
+  standard: './assets/vendor/alphatab/soundfont/sonivox.sf2',
+  high: './assets/soundfonts/GeneralUser-GS.v2.0.3.sf3',
+};
+const soundFontBytes=new Map();
+const soundFontErrors=new WeakSet();
+let soundFontChange=null;
+
+async function loadSynthSoundFont(api,choice,{signal,waitForPlayback=false}={}) {
+  const player=api.player,instance=player?.instance;
+  if(!instance)throw new Error('The synth player is unavailable.');
+  const timeout=AbortSignal.timeout?.(45000);
+  const loading=signal && timeout ? AbortSignal.any?.([signal,timeout]) ?? signal : signal ?? timeout;
+  let bytes=soundFontBytes.get(choice);
+  if(!bytes) {
+    const response=await fetch(getAssetUrl(soundFonts[choice]),{signal:loading});
+    if(!response.ok)throw new Error('The sound bank file could not be loaded.');
+    bytes=new Uint8Array(await response.arrayBuffer());
+    const header=new TextDecoder().decode(bytes.subarray(0,12));
+    if(!header.startsWith('RIFF') || !header.endsWith('sfbk'))throw new Error('The sound bank file is invalid.');
+    soundFontBytes.set(choice,bytes);
+  }
+  if(loading?.aborted)throw loading.reason;
+  if(api.player?.instance!==instance)throw new Error('The synth player changed.');
+  await new Promise((resolve,reject)=>{
+    const unsubscribe=[];
+    let decoded=false;
+    const finish=error=>{
+      loading?.removeEventListener('abort',abort);
+      for(const off of unsubscribe)off();
+      if(error)reject(error);
+      else resolve();
+    };
+    const abort=()=>finish(loading.reason);
+    const load=()=>{
+      try {
+        if(!api.loadSoundFont(bytes))finish(new Error('The synth did not accept the sound bank.'));
+      } catch(error) {finish(error);}
+    };
+    loading?.addEventListener('abort',abort,{once:true});
+    unsubscribe.push(
+      api.soundFontLoaded.on(()=>{
+        decoded=true;
+        // The worker acknowledges the file before it finishes loading presets for the score.
+        if(!waitForPlayback)finish();
+      }),
+      api.playerReady.on(()=>{if(decoded)finish();}),
+      player.soundFontLoadFailed.on(error=>{
+        if(error && typeof error==='object')soundFontErrors.add(error);
+        soundFontBytes.delete(choice);
+        finish(new Error(error?.message || 'The synth could not load the sound bank.'));
+      })
+    );
+    if(player.isReady)load();
+    else unsubscribe.push(player.ready.on(load));
+  });
+}
+
+async function initializeSoundFont(api) {
+  const choice=AppState.audio.soundFont;
+  const instance=api.player?.instance;
+  const current=()=>api===alphaTabApi && api.player?.instance===instance;
+  try {
+    await loadSynthSoundFont(api,choice);
+  } catch(error) {
+    if(!current())return;
+    try {
+      if(choice==='standard')throw error;
+      await loadSynthSoundFont(api,'standard');
+      if(!current())return;
+      AppState.audio.soundFont='standard';
+      AppState.audio.soundFontMessage='High quality could not load. Using Standard. Select High quality to retry.';
+    } catch(fallbackError) {
+      if(!current())return;
+      AppState.audio.soundFontMessage='Synth sounds could not be loaded.';
+      setStatus(fallbackError.message);
+      hostCallbacks.onSoundFontChanged?.();
+      return;
+    }
+  }
+  if(!current())return;
+  AppState.audio.soundFontReady=true;
+  hostCallbacks.onSoundFontChanged?.();
+}
+
+export function setSynthSoundFont(choice) {
+  if(!Object.hasOwn(soundFonts,choice) || AppState.audio.soundFont===choice ||
+    !canChangeSoundFont() || mixerReload || cancelPreparation || pendingScoreFile)return false;
+  const api=alphaTabApi;
+  const waitForPlayback=AppState.playerReady;
+  AppState.audio.changingSoundFont=true;
+  AppState.audio.soundFontMessage=choice==='high' ? 'Loading High quality…' : 'Loading Standard…';
+  setTransportEnabled(false);
+  soundFontChange=(async()=>{
+    try {
+      await loadSynthSoundFont(api,choice,{waitForPlayback});
+      AppState.audio.soundFont=choice;
+      AppState.audio.soundFontMessage=choice==='high' ? 'High quality is ready.' : 'Standard is ready.';
+      return true;
+    } catch {
+      AppState.audio.soundFontMessage='Could not load the selected sound bank. Try again.';
+      return false;
+    } finally {
+      AppState.audio.changingSoundFont=false;
+      soundFontChange=null;
+      setTransportEnabled(AppState.playerReady);
+      hostCallbacks.onSoundFontChanged?.();
+    }
+  })();
+  return soundFontChange;
+}
+
 function setStatus(message) {
   AppState.ui.playerStatus = message || '';
   if (ui?.playerStatusEl) {
@@ -1124,6 +1237,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     onMediaScoreFinished: callbacks.onMediaScoreFinished || null,
     onPlayerPositionChanged: callbacks.onPlayerPositionChanged || null,
     onPlayerReady: callbacks.onPlayerReady || null,
+    onSoundFontChanged: callbacks.onSoundFontChanged || null,
     onPlayerStateChanged: callbacks.onPlayerStateChanged || null,
     onMetronomeTick: callbacks.onMetronomeTick || null,
     onMetronomeError: callbacks.onMetronomeError || null,
@@ -1203,6 +1317,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
   alphaTabApi=createPlayer(containerEl,wrapperEl);
   notationContainer=containerEl;
   bindPlayer(wrapperEl);
+  void initializeSoundFont(alphaTabApi);
   setStatus('Choose a local score file to begin');
   return alphaTabApi;
 }
@@ -1229,7 +1344,6 @@ function createPlayer(containerEl,wrapperEl) {
       enableCursor: true,
       enableAnimatedBeatCursor: false,
       enableElementHighlighting: VISUAL_MODES.playbackHighlight,
-      soundFont: getAssetUrl('./assets/vendor/alphatab/soundfont/sonivox.sf2'),
       scrollElement: wrapperEl,
       scrollMode: AppState.ui.autoScroll ? alphaTabGlobal.ScrollMode?.Continuous : alphaTabGlobal.ScrollMode?.Off,
     },
@@ -1355,7 +1469,7 @@ function bindPlayer(wrapperEl,prepared=null) {
   });
 
   listen(api.playerReady,() => {
-    if(mixerReload) {
+    if(mixerReload || AppState.audio.changingSoundFont) {
       applyTrackPlaybackStateInternal();
       applyPlaybackPitchOffset(AppState.pitchOffsetSemitones);
       return;
@@ -1507,13 +1621,16 @@ function bindPlayer(wrapperEl,prepared=null) {
     }
   });
 
-  listen(api.error,(error) => {
+  // alphaTab forwards a bank failure as a generic API error before reporting
+  // it through the synth. Let the font loader handle it once.
+  listen(api.error,error => queueMicrotask(()=>{
+    if(api!==alphaTabApi || soundFontErrors.has(error))return;
     mixerReload=null;
     pendingScoreFile=null;
     hostCallbacks.onScoreLoadError?.(error);
     console.error('alphaTab error:', error);
     setStatus(error?.message || 'alphaTab error');
-  });
+  }));
 
 }
 
@@ -1559,6 +1676,8 @@ export function readFingeringScore(bytes) {
 // element into the score pane avoids a second load and a second failure window.
 let cancelPreparation=null;
 async function prepareReplacement(score,source,generation,beforeReplace) {
+  if(soundFontChange)await soundFontChange;
+  if(generation!==scoreLoadGeneration)return false;
   const wrapper=document.getElementById('alphatab-wrapper');
   const stage=document.createElement('div'),container=document.createElement('div');
   stage.inert=true;
@@ -1567,8 +1686,10 @@ async function prepareReplacement(score,source,generation,beforeReplace) {
   stage.append(container);
   document.body.append(stage);
   let api,timeout,failed=null,abandoned=false;
+  const preparation=new AbortController();
   const unsubscribe=[];
   const release=()=>{
+    preparation.abort();
     clearTimeout(timeout);
     for(const off of unsubscribe.splice(0))off();
     stage.remove();
@@ -1600,7 +1721,7 @@ async function prepareReplacement(score,source,generation,beforeReplace) {
       cancel=()=>{abandoned=true;resolve();release();};
       cancelPreparation=cancel;
       unsubscribe.push(
-        api.error.on(fail),
+        api.error.on(error=>queueMicrotask(()=>{if(!soundFontErrors.has(error))fail(error);})),
         api.midiLoad.on(file=>{midiFile=file;check();}),
         api.midiLoaded.on(()=>{loaded=true;check();}),
         api.postRenderFinished.on(()=>{rendered=api.score===score;check();}),
@@ -1608,6 +1729,9 @@ async function prepareReplacement(score,source,generation,beforeReplace) {
       );
       timeout=setTimeout(()=>fail(new Error('The new score took too long to render or start its player.')),60000);
       if(!api.load(score,selected.map(track=>track.index)))fail(new Error('The new score could not be rendered.'));
+      else loadSynthSoundFont(api,AppState.audio.soundFont,{signal:preparation.signal}).catch(error=>{
+        if(!preparation.signal.aborted)fail(error);
+      });
     });
     clearTimeout(timeout);
     if(abandoned || generation!==scoreLoadGeneration)return false;
@@ -1762,6 +1886,7 @@ export async function loadScoreFile(file, beforeReplace) {
   if (notation.crossVoiceTies?.length || notation.xmlTrills || notation.tabDoublings?.length) sourceNotation.set(source,notation);
   if(AppState.currentScoreFile)return prepareReplacement(input,source,generation,beforeReplace);
   if(beforeReplace && !await beforeReplace())return false;
+  if(soundFontChange)await soundFontChange;
   if(generation!==scoreLoadGeneration)return false;
   beginScoreReplacement(source);
   const accepted=alphaTabApi.load(input);
@@ -1861,7 +1986,7 @@ export function printScore() {
 
 export function play() {
   if(AppState.media.preview)return toggleMediaPlayback({practicePlay:true});
-  if (!alphaTabApi || !AppState.playerReady) return false;
+  if (!alphaTabApi || !AppState.playerReady || AppState.audio.changingSoundFont) return false;
   if(AppState.media.editing){alphaTabApi.playPause();return true;}
   if(AppState.countInActive){cancelCountIn();return true;}
   const range=AppState.practiceLoop.range;

@@ -1,5 +1,9 @@
 # Guitar Trainer Studio architecture
 
+## Synth sound bank
+
+`audio-controls.js` restores `gts.synthSoundFont` and saves successful changes. Standard uses bundled Sonivox. The original Playground GeneralUser GS 2.0.3 file is a separate local asset loaded on demand. `alphatab-host.js` loads bytes into each synth, including a prepared score and the synth recreated after leaving a recording. It caches the bank bytes for the page and switches a paused synth without reloading its MIDI. The host handles the extra native ready event by restoring channel mix and pitch settings without running score-ready setup. General MIDI program overrides and grading still use their existing paths. The host-scheduled Wait and count-in click still uses its prerecorded sample.
+
 ## Multi-part practice
 
 `js/practice-tracks.js` restores the main track and additional pitched parts by score fingerprint in `gts.practiceParts.<SHA-256>`. Main-track ordering is retained for guitar tuning, fingering and recording alignment. A numeric, sorted key identifies the practiced set in history, suggestions and PDF markers. Existing solo keys remain valid. Normal loading and prepared replacements restore the same selection before choosing rendered tracks. Practice-only shows all practiced parts. Custom always includes every active practice track without overwriting the saved visibility list.

@@ -1,7 +1,7 @@
 // Mixer presentation and preferences. Native audio calls stay in alphatab-host.
 import {AppState} from './app-state.js';
 
-// Bank zero in the bundled Sonivox General MIDI soundfont, in program order.
+// Bank zero in both General MIDI sound banks, in program order.
 const presetFamilies = [
   ['Pianos','Grand piano|Bright piano|Electric grand piano|Honky-tonk piano|Electric piano 1|Electric piano 2|Harpsichord|Clavinet'],
   ['Chromatic percussion','Celesta|Glockenspiel|Music box|Vibraphone|Marimba|Xylophone|Tubular bells|Dulcimer'],
@@ -37,8 +37,12 @@ function soundMenu() {
 
 export function canChangeTrackSound() {
   const wait=AppState.waitTrainer;
-  return AppState.playerReady && !AppState.media.preview && !AppState.isPlaying && !AppState.countInActive &&
+  return AppState.playerReady && !AppState.audio.changingSoundFont && !AppState.media.preview && !AppState.isPlaying && !AppState.countInActive &&
     !(AppState.mode==='wait' && wait?.active && wait.phase!=='paused');
+}
+
+export function canChangeSoundFont() {
+  return AppState.score ? canChangeTrackSound() : AppState.audio.soundFontReady && !AppState.audio.changingSoundFont;
 }
 
 export function clampVolume(value, fallback=100) {
@@ -69,6 +73,20 @@ export function initAudioControls(onChange) {
   const mediaSlider=document.getElementById('media-volume');
   const mediaNumber=document.getElementById('media-volume-number');
   const mixer=document.getElementById('track-mixer');
+  const soundFont=document.getElementById('synth-soundfont');
+  const soundFontStatus=document.getElementById('synth-soundfont-status');
+  try {
+    if(window.localStorage.getItem('gts.synthSoundFont')==='high')AppState.audio.soundFont='high';
+  } catch {}
+  soundFont.addEventListener('change',async()=>{
+    const choice=soundFont.value;
+    const change=onChange('soundFont',choice);
+    syncAvailability();
+    if(await change) {
+      try {window.localStorage.setItem('gts.synthSoundFont',AppState.audio.soundFont);} catch {}
+    }
+    syncAvailability();
+  });
   AppState.audio.mediaPercent=clampVolume(AppState.audio.mediaPercent,100);
   try { const saved=window.localStorage.getItem('gts.masterVolume'); if(saved!==null)AppState.audio.masterPercent=clampVolume(saved); } catch {}
   try { const saved=window.localStorage.getItem('gts.mediaVolume'); if(saved!==null)AppState.audio.mediaPercent=clampVolume(saved); } catch {}
@@ -95,6 +113,16 @@ export function initAudioControls(onChange) {
   let template, soundControls=[], soundEnabled;
   function syncAvailability() {
     const enabled=canChangeTrackSound();
+    const soundFontEnabled=Boolean(canChangeSoundFont());
+    const {soundFont:active,changingSoundFont,soundFontMessage}=AppState.audio;
+    const message=changingSoundFont || soundFontEnabled ? soundFontMessage :
+      !AppState.score ? soundFontMessage || 'Preparing synth sounds…' :
+      AppState.media.preview ? 'Select Synth audio to change the sound bank.' :
+      AppState.playerReady ? 'Pause practice to change the synth sound bank.' : soundFontMessage;
+    const status=message || 'Changes the instrument samples used for score playback.';
+    if(soundFont.disabled===soundFontEnabled)soundFont.disabled=!soundFontEnabled;
+    if(soundFont.value!==active)soundFont.value=active;
+    if(soundFontStatus.textContent!==status)soundFontStatus.textContent=status;
     if(enabled===soundEnabled)return;
     soundEnabled=enabled;
     for(const select of soundControls) {
@@ -107,7 +135,7 @@ export function initAudioControls(onChange) {
     mediaSlider.value=mediaNumber.value=String(AppState.audio.mediaPercent);
     mixer.replaceChildren();
     soundControls=[];soundEnabled=undefined;
-    if(!AppState.tracks.length){mixer.textContent='Load a score to adjust its tracks.';return;}
+    if(!AppState.tracks.length){mixer.textContent='Load a score to adjust its tracks.';syncAvailability();return;}
     for(const group of playbackGroups(AppState.tracks)) {
       const state=AppState.audio.tracks[group.id] ?? {volumePercent:100,muted:false};
       const row=document.createElement('div');row.className='mixer-track';

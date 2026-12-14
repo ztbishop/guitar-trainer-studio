@@ -38,7 +38,7 @@ Run `tests/run-practice-workflow-browser.cjs` for malformed input, a superseded 
 
 ## Qualifying 1.9 and later releases
 
-Run `node tests/run-track-sounds-browser.cjs` against the installed candidate. The synth mixer relies on mutable bank and program events from `midiLoad`, public player MIDI reload, and ordered load and seek acknowledgements to restore the paused position. Check shared-channel overrides, the original instrument on reset, loop bounds and subsequent playback.
+Run `node --test tests/sound-banks.test.js` and `node tests/run-track-sounds-browser.cjs` against the candidate. The SoundFont host requires `player.ready`, `soundFontLoaded` followed by `playerReady` for a bank change on a paused score, and `soundFontLoadFailed` for a rejected bank. Verify the classic and core synths decode the General MIDI programs and standard drums. A bank change preserves the existing MIDI, cursor and loop and reapplies the channel mix. Per-track instrument changes still rely on mutable bank and program events from `midiLoad`, MIDI reload and ordered seek acknowledgements. Check shared-channel overrides, the original instrument on reset and subsequent playback. Keep GeneralUser GS 2.0.3 in `assets/soundfonts/` independent of package staging. If a future package no longer ships Sonivox, retain its licensed bank for Standard before qualifying.
 
 Check `planCursor` when the recording enters an unmapped span between reviewed measures. Retain the previous passage position until the next synced measure. The local reviewed-passages regression in `tests/draft-timing.test.js` covers both sides of the gap.
 

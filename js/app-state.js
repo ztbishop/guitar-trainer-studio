@@ -7,7 +7,7 @@ export const AppState = {
   scoreHasChordDiagrams: null,
   currentScoreFile: null,
   media: { preview: false, returning: false, editing: false },
-  audio: { masterPercent: 100, mediaPercent: 100, tracks: {} },
+  audio: { masterPercent: 100, mediaPercent: 100, tracks: {}, soundFont: 'standard', soundFontReady: false, changingSoundFont: false, soundFontMessage: '' },
   tracks: [],
   practiceTrackId: null,
   additionalPracticeTrackIds: [],
