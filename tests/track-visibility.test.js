@@ -12,10 +12,10 @@ test('friendly labels preserve source names and unrelated text',()=>{
   assert.equal(friendlyTrackName(String.raw`@\(Chords\)@`),'Chords');
   assert.equal(friendlyTrackName('Guitar (Chords)'),'Guitar (Chords)');
 });
-test('custom visibility retains score order and is independent of practice and mixer',()=>{
+test('custom visibility includes a solo practice part and preserves saved choices and mixer state',()=>{
   const state={tracks:tracks(),viewMode:'custom',customTrackIds:['2','1','1','missing'],practiceTrackId:'0',audio:{muted:true},trainer:{partial:true}};
   const before=JSON.stringify(state);
-  assert.deepEqual(selectedScoreTracks(state).map(t=>t.index),[1,2]);
+  assert.deepEqual(selectedScoreTracks(state).map(t=>t.index),[0,1,2]);
   assert.equal(JSON.stringify(state),before);
   state.practiceTrackId='2';assert.deepEqual(selectedScoreTracks(state).map(t=>t.index),[1,2]);
 });
@@ -29,6 +29,16 @@ test('per-byte song identity restores custom selection, mode and survives rename
   assert.equal(state.viewMode,'practice-only');assert.deepEqual(state.customTrackIds,['0']);
   state.currentScoreFile.hash=hash;state.tracks=state.tracks.slice(0,2);restoreTrackVisibility(state,store);
   assert.deepEqual(state.customTrackIds,['0']);
+});
+test('reopening a saved Custom list that omits the active part still displays it',()=>{
+  const store=storage(),state={tracks:tracks(),practiceTrackId:'1',currentScoreFile:{hash:'old'}};
+  const raw=JSON.stringify({mode:'custom',ids:['2']});
+  store.setItem('gts.trackVisibility.old',raw);
+  restoreTrackVisibility(state,store);
+  assert.deepEqual(selectedScoreTracks(state).map(t=>t.index),[1,2]);
+  state.practiceTrackId='0';
+  assert.deepEqual(selectedScoreTracks(state).map(t=>t.index),[0,2]);
+  assert.equal(store.getItem('gts.trackVisibility.old'),raw);
 });
 test('invalid, empty and inaccessible saved selections fail safely',()=>{
   const state={tracks:tracks(),viewMode:'custom',practiceTrackId:'1',currentScoreFile:{hash:'test'}};

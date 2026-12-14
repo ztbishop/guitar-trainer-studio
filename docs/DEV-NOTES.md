@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Visible practice tracks
+
+December 13, 2026. Custom previously protected only multi-part practice. It now includes and locks every active practice track. The stored per-song selection remains available when a track leaves practice. The existing Practice tracks only and All tracks modes are unchanged.
+
+The visibility and practice Node tests cover older saved choices. The score-display and multipart-practice Chrome checks cover keyboard toggles, retained Wait credit, grading and the mixer. On the supplied *Clair de Lune* MXL, MIDI and a Guitar Pro export, isolated Chrome confirmed one violin staff, two piano staves or all three across 72 measures. Custom could hide either unassigned instrument and kept assigned parts visible after a library reload. The seven-track Guitar Pro fixture also passed solo, combined and reload checks. Practice tests used simulated MIDI.
+
 ## Multi-part practice and PDF feedback
 
 December 13, 2026. [Multi-part practice](../tests/run-multipart-practice-browser.cjs) covered separate treble and bass staves, a shared pitch, backing audio, changing parts during an attempt, restoring a selection by score, and digital measure shading across scores. Wait and Realtime each expected six strikes at five onsets. [Grading checks](../tests/multi-part-grading.test.js) included repeated playback, Poly and Hex input and a silent attempt.

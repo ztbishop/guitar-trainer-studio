@@ -20,13 +20,13 @@ export function initTrackVisibilityControls(onChange) {
     for(const [index,track] of AppState.tracks.entries()) {
       const id=trackId(track,index),label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');
       label.className='toggle-row';input.type='checkbox';input.value=id;
-      const required=practice.length>1 && practice.includes(id);
+      const required=practice.includes(id);
       input.checked=required || AppState.customTrackIds.includes(id);input.disabled=required || !AppState.playerReady;
-      text.textContent=`${index+1}. ${friendlyTrackName(track.name)||`Track ${index+1}`}${practice.includes(id)?' (practice)':''}`;
+      text.textContent=`${index+1}. ${friendlyTrackName(track.name)||`Track ${index+1}`}${required?' (practice)':''}`;
       input.addEventListener('change',()=>{
         const ids=AppState.customTrackIds.filter(value=>value!==id);
         if(input.checked)ids.push(id);
-        if(!ids.length && practice.length>1)ids.push(...practice);
+        if(!ids.length)ids.push(...practice);
         if(!ids.length){input.checked=true;return;}
         onChange('custom',ids);sync();
       });

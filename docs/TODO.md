@@ -1,5 +1,9 @@
 # Guitar Trainer Studio status and to-do
 
+## Visible tracks, December 13, 2026
+
+- [x] Keep every practice track visible, including a single active track and older Custom views. Other tracks can be hidden. [Regression checks](DEV-NOTES.md#visible-practice-tracks) cover selection changes and library reloads.
+
 ## Multi-part practice and PDF feedback, December 13, 2026
 
 - [x] Practice several pitched tracks together, remember the selection per score and show the selected staves. Keep PDF measure highlighting available independently of beat and mistake marks. [Node and Chrome checks](DEV-NOTES.md#multi-part-practice-and-pdf-feedback) include separate accompaniment and a part missing from the PDF.

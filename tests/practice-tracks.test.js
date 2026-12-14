@@ -30,7 +30,7 @@ test('main track and pitched additions are local to the score and survive a file
   assert.deepEqual(selectedScoreTracks(reopened),state.tracks);
   assert.deepEqual(reopened.customTrackIds,['11']);
   setPracticeTracks(reopened,'10');
-  assert.deepEqual(selectedScoreTracks(reopened),[state.tracks[2]]);
+  assert.deepEqual(selectedScoreTracks(reopened),[state.tracks[1],state.tracks[2]]);
   reopened.currentScoreFile.hash='b'.repeat(64);
   restorePracticeTracks(reopened,storage);
   assert.equal(practiceTrackKey(reopened),'2');

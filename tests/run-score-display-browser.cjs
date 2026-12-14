@@ -115,14 +115,16 @@ const {createAppServer}=require('../local-web-server.cjs');
     assert.deepEqual(await page.evaluate(()=>displayApi.tracks.map(t=>t.index)),[0,1]);
     assert(await page.evaluate(()=>displayApi.boundsLookup.staffSystems.every(system=>system.bars.every(master=>
       new Set(master.bars.flatMap(bar=>bar.beats.map(b=>b.beat.voice.bar.staff.track.index))).size===2 && master.bars.every(bar=>Math.abs(bar.realBounds.x-master.bars[0].realBounds.x)<0.01 && Math.abs(bar.realBounds.w-master.bars[0].realBounds.w)<0.01)))),'selected staves share aligned measure bounds');
-    await page.locator('#custom-track-list input[value="0"]').uncheck();
-    await page.waitForFunction(()=>displayApi.tracks.length===1 && displayApi.tracks[0].index===1 && displayApi.boundsLookup?.isFinished);
-    // The final checkbox stays selected, and keyboard focus survives rebuilding.
-    await page.locator('#custom-track-list input[value="1"]').click();
-    assert(await page.locator('#custom-track-list input[value="1"]').isChecked());
-    await page.locator('#custom-track-list input[value="0"]').focus();
+    const active=page.locator('#custom-track-list input[value="0"]');
+    const backing=page.locator('#custom-track-list input[value="1"]');
+    assert(await active.isChecked() && await active.isDisabled(),'Keep the solo practice track visible');
+    await backing.uncheck();
+    await page.waitForFunction(()=>displayApi.tracks.length===1 && displayApi.tracks[0].index===0 && displayApi.boundsLookup?.isFinished);
+    // The accompaniment remains optional and keyboard focus survives rebuilding.
+    await backing.focus();
     await page.keyboard.press('Space');
-    assert.equal(await page.evaluate(()=>document.activeElement.value),'0');
+    assert(await backing.isChecked());
+    assert.equal(await page.evaluate(()=>document.activeElement.value),'1');
     assert.deepEqual(await page.evaluate(()=>({practice:displayState.practiceTrackId,tick:displayApi.tickPosition,audio:JSON.stringify(displayState.audio)})),customSnapshot);
     assert.equal(await page.evaluate(()=>JSON.stringify(displayState.waitTrainer.results)),result);
     assert.deepEqual(await page.evaluate(()=>customCalls),[]);

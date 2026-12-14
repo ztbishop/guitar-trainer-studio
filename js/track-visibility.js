@@ -31,8 +31,8 @@ export function selectedScoreTracks(state) {
   if(state.viewMode==='all-tracks')return state.tracks.slice();
   const practice=practiceTrackIds(state);
   const selected=new Set(state.viewMode==='custom'?state.customTrackIds:practice);
-  // Preserve a saved solo layout, but never hide a required second part.
-  if(practice.length>1)for(const id of practice)selected.add(id);
+  // Layer practice parts over saved choices without changing a song's Custom list.
+  for(const id of practice)selected.add(id);
   return state.tracks.filter((track,index)=>selected.has(trackId(track,index)));
 }
 export function restoreTrackVisibility(state,storage) {
