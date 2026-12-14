@@ -1,4 +1,4 @@
-// Evidence-based Wait Hex tolerance, never a fret limit or an attack generator.
+// Evidence-based Hex tolerance, never a fret limit or an attack generator.
 export const HEX_SPIKE_LIMITS=Object.freeze({velocity:20,durationMs:70,followMs:200,distance:9,transientMs:5,settleMs:20});
 export function spikeCandidate(event,note,feedback,record,index,at) {
   if(feedback?.type!=='wrong' || !feedback.wrongPitch || event?.isPercussive ||
@@ -10,7 +10,7 @@ export function spikeCandidate(event,note,feedback,record,index,at) {
   const wrong=record.wrongNotes.find(n=>n.channel===note.channel && n.at===at && n.rawMidi===note.rawMidi);
   return wrong?{index,at,rawMidi:note.rawMidi,velocity:note.velocity,expected:pitches[0],distance:Math.abs(note.midi-pitches[0]),wrong,retries:record.retries}:null;
 }
-export function confirmedSpike(candidate,note,feedback,record,index,at) {
+export function confirmedSpike(candidate,note,feedback,record,index,at,event,{filterHexSpikes=true,filterHexSemitones=false}={}) {
   if(!candidate || candidate.index!==index || candidate.retries!==record.retries ||
       !['correct','ignored-collected-tone'].includes(feedback?.type) ||
       note.midi!==candidate.expected ||
@@ -20,12 +20,21 @@ export function confirmedSpike(candidate,note,feedback,record,index,at) {
       at<candidate.at || at-candidate.at>HEX_SPIKE_LIMITS.followMs ||
       !record.wrongNotes.includes(candidate.wrong))return null;
   const duration=candidate.releasedAt-candidate.at,follow=at-candidate.at;
-  const softDistant=candidate.velocity<=HEX_SPIKE_LIMITS.velocity && candidate.distance>=HEX_SPIKE_LIMITS.distance && note.velocity>=2*candidate.velocity;
+  const softDistant=filterHexSpikes && candidate.velocity<=HEX_SPIKE_LIMITS.velocity && candidate.distance>=HEX_SPIKE_LIMITS.distance && note.velocity>=2*candidate.velocity;
   // A released 2–5 ms false onset immediately replaced by the written tone
   // is distinct from an ordinary short note or a sustained wrong fingering.
-  const transient=duration<=HEX_SPIKE_LIMITS.transientMs && follow<=HEX_SPIKE_LIMITS.settleMs && note.velocity>=candidate.velocity;
-  if(!softDistant && !transient)return null;
-  return {reason:softDistant?'soft-distant-spike':'released-onset-transient',rawMidi:candidate.rawMidi,fromMidi:candidate.wrong.midi,toMidi:note.midi,channel:note.channel,
+  const transient=filterHexSpikes && duration<=HEX_SPIKE_LIMITS.transientMs && follow<=HEX_SPIKE_LIMITS.settleMs && note.velocity>=candidate.velocity;
+  // Opt-in for a stronger, adjacent pitch during the same ordinary strum.
+  // Neither the wrong attack nor its replacement may rely on a pitch bend.
+  const adjacent=filterHexSemitones && feedback.type==='correct' && candidate.distance===1 &&
+    candidate.wrong.stringHint===note.stringHint && candidate.rawMidi===candidate.wrong.midi &&
+    note.rawMidi===candidate.expected && Math.abs(candidate.rawMidi-note.rawMidi)===1 &&
+    record.slots.length>=2 && !event.gracePitches && !event.mixedTracks &&
+    !event.notes.some(n=>n.bendRange || n.trillMidi!=null) &&
+    duration<=20 && follow<=25 && at-candidate.releasedAt<=10 && note.velocity>=1.4*candidate.velocity;
+  if(!softDistant && !transient && !adjacent)return null;
+  const reason=softDistant?'soft-distant-spike':transient?'released-onset-transient':'quick-semitone-correction';
+  return {reason,rawMidi:candidate.rawMidi,fromMidi:candidate.wrong.midi,toMidi:note.midi,channel:note.channel,
     stringHint:note.stringHint,velocity:candidate.velocity,durationMs:candidate.releasedAt-candidate.at,
     attackAt:candidate.at,at,followMs:at-candidate.at};
 }

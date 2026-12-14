@@ -387,7 +387,22 @@
 #practice-popup .practice-filter-select > label { min-width: 0; font-size: .85rem; font-weight: 600; }
 #practice-popup .practice-filter-select > select { width: 100%; min-width: 0; }
 #practice-popup .practice-filter-select > .field-help { grid-column: 1 / -1; margin-left: 0; }
-#practice-popup .practice-filter-intro { margin: 4px 0 10px; }
+#practice-popup .practice-filter-header { display: flex; gap: 4px 14px; align-items: center; flex-wrap: wrap; }
+#practice-popup .practice-filter-intro { margin: 4px 0 10px; flex: 1 1 18rem; }
+#midi-guide-open { margin-bottom: 6px; white-space: nowrap; }
+#midi-guide {
+  box-sizing: border-box; width: min(28rem, 92vw); max-height: 85dvh; overflow: auto;
+  color: var(--text); background: var(--panel-strong); border: 1px solid var(--border);
+  border-radius: 14px; padding: 0 18px 18px; font-size: .9rem; overscroll-behavior: contain;
+}
+#midi-guide::backdrop { background: rgb(20 29 42 / 48%); }
+#midi-guide form {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  position: sticky; top: 0; background: var(--panel-strong); padding: 14px 0 10px;
+}
+#midi-guide h2 { margin: 0; font-size: 1.08rem; }
+#midi-guide h3 { margin: 14px 0 3px; font-size: .94rem; }
+#midi-guide p { margin: 0; line-height: 1.45; }
 #practice-popup .practice-filter-option { min-width: 0; padding: 8px 0 12px; border-bottom: 1px solid rgba(125,139,156,.2); }
 #practice-popup .practice-filter-option .toggle-row { box-sizing: border-box; align-items: center; gap: 10px; }
 #practice-popup .practice-filter-option .toggle-row > span { min-width: 0; font-weight: 600; }

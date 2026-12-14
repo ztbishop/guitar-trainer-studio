@@ -10,7 +10,7 @@ const feedbackDefaults = {
 export const FEEDBACK_PREFERENCE_KEYS = Object.keys(feedbackDefaults);
 
 const fishmanDefaults = {extraStringTolerance:'all', heldNoteTolerance:'two', ringingBeforeRake:true,
-  partialAfterRake:true, filterScoreRange:true, filterHexSpikes:true, allowWrittenBendRanges:true};
+  partialAfterRake:true, filterScoreRange:true, filterHexSpikes:true, filterHexSemitones:false, allowWrittenBendRanges:true};
 
 // Old versions saved all these fields together. A saved false may be an
 // intentional stricter choice, so migrate every valid stored field.
@@ -48,11 +48,11 @@ export function createToleranceProfiles(generalPreferences, storage) {
 }
 
 export function readPracticePreferences(storage) {
-  const defaults = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true, countInAfterBreak:false, mode: 'realtime', feedback: {...feedbackDefaults}, waitChord: {mode: 'collect', windowMs: 200}, extraStringTolerance: 'internal', heldNoteTolerance:'two', filterHexSpikes:true, filterScoreRange:false, allowWrittenBendRanges:true};
+  const defaults = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true, countInAfterBreak:false, mode: 'realtime', feedback: {...feedbackDefaults}, waitChord: {mode: 'collect', windowMs: 200}, extraStringTolerance: 'internal', heldNoteTolerance:'two', filterHexSpikes:true, filterHexSemitones:false, filterScoreRange:false, allowWrittenBendRanges:true};
   try {
     storage ??= globalThis.window?.localStorage;
     const saved = JSON.parse(storage?.getItem(PRACTICE_PREFERENCES_KEY) ?? 'null');
-    for (const key of ['countInOnPlay','countInAfterBreak','partialAfterRake','ringingBeforeRake']) {
+    for (const key of ['countInOnPlay','countInAfterBreak','filterHexSemitones','partialAfterRake','ringingBeforeRake']) {
       if (typeof saved?.[key] === 'boolean') defaults[key] = saved[key];
     }
     if (['realtime', 'wait'].includes(saved?.mode)) defaults.mode = saved.mode;
@@ -88,6 +88,7 @@ export function savePracticePreferences(state, storage, fishmanHexWait) {
       extraStringTolerance: ['off','internal','all'].includes(state.extraStringTolerance)?state.extraStringTolerance:'internal',
       heldNoteTolerance:['off','one','two','three'].includes(state.heldNoteTolerance)?state.heldNoteTolerance:'two',
       filterHexSpikes: state.filterHexSpikes!==false,
+      filterHexSemitones: state.filterHexSemitones===true,
       filterScoreRange: state.filterScoreRange===true,
       allowWrittenBendRanges: state.allowWrittenBendRanges!==false,
     }));

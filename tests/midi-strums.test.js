@@ -1,0 +1,209 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {RealtimeSession} from '../js/realtime-session.js';
+import {WaitController} from '../js/wait-controller.js';
+import {WaitSession} from '../js/wait-session.js';
+
+const pitches=[45,55,60,64],strings=[6,4,3,2];
+function chord(i,extra={}){
+  return {id:'beat'+i,stringCount:6,startTick:i*480,startTimeMs:i*268,endTimeMs:(i+1)*268,
+    notes:pitches.map((midi,j)=>({id:i+'-'+j,midi,string:strings[j]})),...extra};
+}
+function note(hex,j,at,midi=pitches[j],velocity=90){
+  return {type:velocity?'note-on':'note-off',midi,velocity,at,
+    channel:hex?strings[j]:1,stringHint:hex?strings[j]:null};
+}
+function realtime(hex,events,options={}){
+  const s=new RealtimeSession(events,{hex,heldNoteTolerance:'two',...options});
+  s.started=true;
+  return s;
+}
+
+for(const hex of [true,false]){
+  const mode=hex?'Hex':'Poly';
+  const on=(j,t,m,v)=>note(hex,j,t,m,v);
+  const off=(j,t,m)=>note(hex,j,t,m,0);
+  const x=chord(0,{isPercussive:true}),am=chord(1);
+
+  test(mode+' Realtime separates a released X from a chord 40 ms early at any speed',()=>{
+    for(const speed of [0.5,1,1.5])for(const wrong of [true,false]){
+      const s=realtime(hex,[x,am],{latencyMs:12});
+      const play=(j,t,p)=>s.noteOn(on(j,t,p),(t+12)*speed,speed);
+      assert.equal(play(0,0).eventId,x.id);
+      for(let i=1;i<4;i++)assert.equal(play(i,i*10).type,'ignored-strum-tail');
+      for(let i=0;i<4;i++)s.noteOff(off(i,40+i*10));
+      for(let i=0;i<4;i++){
+        const r=play(i,268/speed-40+i*10,wrong && !i?44:pitches[i]);
+        assert.equal(r.eventId,am.id);
+        assert.equal(r.earlyAfterMute,true);
+        assert.ok(Math.abs(r.deltaMs-(-40+i*10))<1e-6);
+        assert.equal(r.type,wrong && !i?'wrong':'correct');
+      }
+      s.finish();
+      assert.deepEqual([s.stats().correct,s.stats().wrong,s.stats().missed],wrong?[4,1,1]:[5,0,0]);
+    }
+  });
+
+  test(mode+' X separation respects recent tails, ringing, rests, breaks, skips and the early window',()=>{
+    for(const scenario of ['ringing','bend','tail','early','another X','single','break','section','pause','reset','skipped']){
+      const next=chord(1);
+      if(scenario==='another X')next.isPercussive=true;
+      if(scenario==='single')next.notes=next.notes.slice(0,1);
+      if(scenario==='break')next.practiceBreakBefore=true;
+      if(scenario==='section')next.practiceSectionStartMs=268;
+      const s=realtime(hex,[x,next]);
+      s.noteOn(on(0,0),0);
+      if(scenario==='bend')s.pitchBend({channel:on(0,0).channel,bendValue:80,at:20});
+      else if(scenario!=='ringing')s.noteOff(off(0,20));
+      if(scenario==='tail'){
+        assert.equal(s.noteOn(on(1,95,58),95).type,'ignored-strum-tail');
+        s.noteOff(off(1,100,58));
+      }
+      if(scenario==='pause'){s.setRunning(false,50);s.setRunning(true,100);}
+      if(scenario==='reset'){s.reset();s.started=true;}
+      if(scenario==='skipped')s.records[1].skipped=true;
+      const t=scenario==='early'?147:170;
+      assert.equal(s.noteOn(on(0,t),t).eventId,x.id,scenario);
+      assert.ok(next.notes.length && s.records[1].slots.every(slot=>!slot.hit));
+    }
+  });
+
+  function repeated(second=am){
+    const s=realtime(hex,[chord(0),second,chord(2)]);
+    for(let i=0;i<4;i++)s.noteOn(on(i,i*10),i*10);
+    for(let i=0;i<3;i++)s.noteOff(off(i,95+i*10));
+    for(let i=0;i<3;i++)s.noteOn(on(i,268+i*10),268+i*10);
+    return s;
+  }
+  test(mode+' a real E replaces held credit once, independently of the 50 ms clock',()=>{
+    for(const phase of [0,10,20,30,40]){
+      const s=repeated();
+      for(let t=300+phase;t<358;t+=50){
+        if(t>=348)break;
+        s.advance(t,1,t);
+      }
+      s.noteOff(off(3,348));
+      const r=s.noteOn(on(3,358),358);
+      assert.equal(r.type,'correct');
+      assert.deepEqual(r.noteIds,['1-3']);
+      assert.equal(s.stats().accuracy,100);
+      assert.equal(Boolean(r.replacedHeld),phase>=30);
+      assert.equal(s.feedbackHistory()[1].supportedHeldNotes.length,0);
+      assert.equal(s.records[1].slots[3].hitAt,358);
+      s.noteOff(off(3,365));
+      assert.equal(s.noteOn(on(3,380),380).type,'wrong');
+      assert.equal(s.stats().wrong,1);
+    }
+  });
+  test(mode+' the replaced ringing note still owns its written vibrato',()=>{
+    const marked=chord(1);
+    marked.notes[3].hasVibrato=true;
+    for(const settle of [true,false]){
+      const s=repeated(marked);
+      if(settle)s.advance(330,1,330);
+      s.noteOff(off(3,348));
+      assert.equal(s.noteOn(on(3,358),358).type,'correct');
+      s.noteOff(off(3,380));
+      assert.equal(s.noteOn(on(3,390,65),390).type,'ignored-bend-continuation');
+      assert.equal(s.stats().accuracy,100);
+    }
+  });
+  test(mode+' held credit never masks a wrong F or steals a matching early E from the next chord',()=>{
+    for(const [t,p,target,type] of [[358,65,1,'wrong'],[430,64,2,'correct']]){
+      const s=repeated();
+      s.advance(330,1,330);
+      s.noteOff(off(3,348));
+      const r=s.noteOn(on(3,t,p),t);
+      assert.deepEqual([r.eventId,r.type],['beat'+target,type]);
+      assert.equal(s.feedbackHistory()[1].supportedHeldNotes.length,1);
+    }
+  });
+
+  for(const modeName of ['collect','together']){
+    function wait(){
+      const c=new WaitController({acquire(){},hold(){},finish(){},release(){}});
+      c.configure([chord(0),am,chord(2,{isPercussive:true})],1440,hex,false,
+        {heldNoteTolerance:'two',mode:modeName,windowMs:200,ringingBeforeRake:true});
+      c.start();
+      for(let i=0;i<4;i++)c.noteOn(on(i,8*i));
+      return c;
+    }
+    test(mode+' '+modeName+' requires independent evidence to borrow ringing tones',()=>{
+      for(const [release,repeat,expected] of [[15,30,1],[15,30.1,2],[14.9,30,2],[null,27,2]]){
+        const c=wait();
+        if(release!==null)c.noteOn(off(3,24+release));
+        c.noteOn(on(3,24+repeat,64,10));
+        c.advance(260);
+        assert.equal(c.index,expected);
+      }
+      const c=wait();
+      c.noteOn(off(2,29));c.noteOn(off(3,33));
+      c.noteOn(on(2,34));c.noteOn(on(3,40));
+      c.advance(235);
+      assert.equal(c.index,1);
+      assert.equal(c.session.stats().supportedHeld,0);
+    });
+    test(mode+' '+modeName+' preserves a genuine re-strum and the following X',()=>{
+      for(const t of [134,268])for(const partial of [true,false]){
+        const c=wait();
+        c.noteOn(off(3,26));c.noteOn(on(3,31,64,10));c.noteOn(off(3,35));
+        if(partial)c.noteOn(off(1,70));
+        c.noteOn(on(3,t));c.advance(t+200);
+        assert.equal(c.index,2);
+        assert.equal(c.session.stats().missed,partial?1:0);
+        assert.equal(c.session.stats().supportedHeld,partial?2:3);
+        assert.equal(c.noteOn(on(0,t+268,41)).eventId,'beat2');
+      }
+    });
+    test(mode+' '+modeName+' keeps immediate credit for a whole fast chord',()=>{
+      const c=wait();
+      c.noteOn(off(3,26));c.noteOn(on(3,31));
+      for(let j=0;j<3;j++){c.noteOn(off(j,50+j));c.noteOn(on(j,51+j));}
+      assert.equal(c.index,2);
+      assert.equal(c.session.stats().supportedHeld,0);
+    });
+  }
+}
+
+test('Hex held unison requires an independent channel for each reattack',()=>{
+  const events=[0,1].map(i=>chord(i,{notes:[...chord(i).notes,{id:i+'-4',midi:64,string:1}]}));
+  for(const channel of [1,2]){
+    const s=realtime(true,events);
+    for(let i=0;i<4;i++)s.noteOn(note(true,i,i*10),i*10);
+    s.noteOn({...note(true,3,40),channel:1,stringHint:1},40);
+    for(let i=0;i<4;i++){
+      s.noteOff(note(true,i,130+i,undefined,0));
+      s.noteOn(note(true,i,268+i*10),268+i*10);
+    }
+    s.advance(330,1,330);
+    assert.equal(s.stats().supportedHeld,1);
+    s.noteOff({...note(true,3,340,64,0),channel,stringHint:channel});
+    const r=s.noteOn({...note(true,3,350),channel,stringHint:channel},350);
+    assert.equal(r.type,channel===1?'correct':'wrong');
+    assert.equal(s.stats().supportedHeld??0,channel===1?0:1);
+  }
+});
+
+for(const mode of ['collect','together','realtime'])test(mode+' optional one-fret correction is limited to strong, prompt Hex chord replacements',()=>{
+  function trial(changes={}){
+    const {hex=true,enabled=true,initial=54,duration=17,delay=21,velocity=100,release=true,
+      other=false,score={},brief=false}=changes;
+    const events=[chord(0,score)],options={filterHexSemitones:enabled,filterHexSpikes:false,ignoreBriefErrors:brief};
+    const s=mode==='realtime'?realtime(hex,events,options):new WaitSession(events,{hex,chordMode:mode,...options});
+    const play=n=>mode==='realtime'?s.noteOn(n,n.at):s.noteOn(0,n);
+    play(note(hex,1,0,initial,70));
+    if(release)s.noteOff(note(hex,1,duration,initial,0),0);
+    const result=play(note(hex,other?2:1,delay,55,velocity));
+    return [s.stats().wrong,result.trackingSpike?.reason];
+  }
+  for(const opts of [{},{initial:56},{duration:20,delay:25,velocity:98},{duration:15,delay:25}])
+    assert.deepEqual(trial(opts),[0,'quick-semitone-correction']);
+  for(const opts of [{hex:false},{enabled:false},{initial:53},{duration:20.1},{delay:25.1},
+    {duration:10,delay:21},{velocity:97},{release:false},{other:true},{score:{gracePitches:[57]}},
+    {score:{mixedTracks:true}},{score:{notes:[chord(0).notes[1]]}},{score:{notes:[...chord(0).notes,{string:5,midi:48,trillMidi:50}]}},
+    {score:{notes:[...chord(0).notes,{string:5,midi:48,bendRange:{min:48,max:50}}]}}])
+    assert.deepEqual(trial(opts),[1,undefined],JSON.stringify(opts));
+  assert.deepEqual(trial({score:{gracePitches:[54],graceStartTimeMs:0,targetEndTimeMs:268}}),
+    [0,undefined],'a written grace note stays an ornament');
+  assert.deepEqual(trial({brief:true}),[0,undefined],'brief release was already forgiven');
+});

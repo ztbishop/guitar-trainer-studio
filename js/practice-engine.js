@@ -27,7 +27,8 @@ export function resetRealtimeSession(reason = 'reset', tick = AppState.tickPosit
   realtime = new RealtimeSession(practiceEvents(AppState), {
     hex: AppState.inputMode === 'hex-6ch', latencyMs: AppState.trainer.latencyMs || 0,
     extraStringTolerance: AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,
-    filterHexSpikes:AppState.filterHexSpikes,filterScoreRange:AppState.filterScoreRange,
+    filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,
+    filterScoreRange:AppState.filterScoreRange,
     allowWrittenBendRanges:AppState.allowWrittenBendRanges,
     ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,
     pitchBendRange:AppState.midi.pitchBendRange,

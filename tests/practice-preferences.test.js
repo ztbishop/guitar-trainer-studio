@@ -9,7 +9,7 @@ const storage = initial => {
 };
 
 test('first-use preferences enable grading feedback with measure highlighting off, Realtime and One at a time; unavailable storage remains usable', () => {
-  const expected = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime', feedback:{highlightCurrentMeasure:false,showNotationFeedback:true,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true}, waitChord:{mode:'collect',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterScoreRange:false,allowWrittenBendRanges:true};
+  const expected = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime', feedback:{highlightCurrentMeasure:false,showNotationFeedback:true,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true}, waitChord:{mode:'collect',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true};
   for (const store of [storage(), storage('{invalid'), {getItem(){throw Error('denied');}}]) assert.deepEqual(readPracticePreferences(store),expected);
   assert.doesNotThrow(()=>savePracticePreferences({mode:'wait',ui:expected.feedback,waitChord:expected.waitChord},{setItem(){throw Error('quota');}}));
 });
@@ -18,9 +18,9 @@ test('saved true/false choices, Wait and Together timing survive a fresh read wi
   const store=storage();
   const state={mode:'wait',ui:{highlightCurrentMeasure:true,showNotationFeedback:false,showTabCircles:true,showTabMistakes:false,inferPolyMistakes:true,zoomPercent:150},waitChord:{mode:'together',windowMs:275},trainer:{results:'private session'}};
   savePracticePreferences(state,store);
-  assert.deepEqual(readPracticePreferences(store),{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:state.mode,feedback:Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key=>[key,state.ui[key]])),waitChord:state.waitChord,extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterScoreRange:false,allowWrittenBendRanges:true});
+  assert.deepEqual(readPracticePreferences(store),{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:state.mode,feedback:Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key=>[key,state.ui[key]])),waitChord:state.waitChord,extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true});
   const raw=JSON.parse(store.getItem(PRACTICE_PREFERENCES_KEY));
-  assert.deepEqual(Object.keys(raw).sort(),['allowWrittenBendRanges','countInAfterBreak','countInOnPlay','extraStringTolerance','feedback','filterHexSpikes','filterScoreRange','heldNoteTolerance','mode','partialAfterRake','ringingBeforeRake','waitChord']);
+  assert.deepEqual(Object.keys(raw).sort(),['allowWrittenBendRanges','countInAfterBreak','countInOnPlay','extraStringTolerance','feedback','filterHexSemitones','filterHexSpikes','filterScoreRange','heldNoteTolerance','mode','partialAfterRake','ringingBeforeRake','waitChord']);
   assert.equal(raw.feedback.zoomPercent,undefined);
   state.countInOnPlay=false;state.countInAfterBreak=true;state.ui.inferPolyMistakes=false;state.waitChord.mode='collect';state.mode='realtime';savePracticePreferences(state,store);
   assert.equal(readPracticePreferences(store).countInOnPlay,false);
@@ -46,14 +46,18 @@ test('Fishman Wait defaults and edits survive reload independently of Poly and R
   profile.save(state); // Saving an unrelated setting before connecting must preserve first-use defaults.
   state.mode='wait';profile.sync(state);
   assert.deepEqual([state.extraStringTolerance,state.heldNoteTolerance,state.filterScoreRange,state.partialAfterRake,state.ringingBeforeRake],['all','two',true,true,true]);
-  state.partialAfterRake=false;profile.save(state);
+  assert.equal(state.filterHexSemitones,false);
+  state.partialAfterRake=false;state.filterHexSemitones=true;profile.save(state);
   ({state,profile}=load());profile.sync(state);
   assert.equal(state.partialAfterRake,false);assert.equal(state.ringingBeforeRake,true);
+  assert.equal(state.filterHexSemitones,true);
   state.inputMode='single-channel';profile.sync(state);
+  assert.equal(state.filterHexSemitones,false);
   assert.equal(state.extraStringTolerance,'internal');assert.equal(state.ringingBeforeRake,false);
   state.inputMode='hex-6ch';state.mode='realtime';profile.sync(state);
   assert.equal(state.filterScoreRange,false);
   state.mode='wait';profile.sync(state);assert.equal(state.filterScoreRange,true);
+  assert.equal(state.filterHexSemitones,true);
 });
 
 test('legacy Fishman choices override the new defaults field by field',()=>{
@@ -66,7 +70,7 @@ test('legacy Fishman choices override the new defaults field by field',()=>{
 
 test('invalid stored fields fall back individually while valid choices survive', () => {
   const loaded=readPracticePreferences(storage(JSON.stringify({mode:'follow',feedback:{highlightCurrentMeasure:'true',showNotationFeedback:false,showTabCircles:'false',showTabMistakes:0,inferPolyMistakes:null},waitChord:{mode:'together',windowMs:1001}})));
-  assert.deepEqual(loaded,{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime',feedback:{highlightCurrentMeasure:false,showNotationFeedback:false,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true},waitChord:{mode:'together',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterScoreRange:false,allowWrittenBendRanges:true});
+  assert.deepEqual(loaded,{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime',feedback:{highlightCurrentMeasure:false,showNotationFeedback:false,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true},waitChord:{mode:'together',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true});
   for(const windowMs of ['275',null,-1])assert.equal(readPracticePreferences(storage(JSON.stringify({waitChord:{mode:'bad',windowMs}}))).waitChord.windowMs,200);
 });
 

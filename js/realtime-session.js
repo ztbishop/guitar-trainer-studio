@@ -7,6 +7,9 @@ import {supportedHeldTone} from './wait-chord-gesture.js';
 import {matchesRecord,attackAssignment} from './bend-matching.js';
 import {realtimeOrnament} from './ornament-rules.js';
 
+// Real milliseconds between attacks, independent of playback speed.
+const MUTE_SEPARATION_MS=100;
+
 export class RealtimeSession extends WaitSession {
   constructor(events,options={}) {
     super(events,options);
@@ -16,10 +19,11 @@ export class RealtimeSession extends WaitSession {
   reset(scoreMs=0,speed=1) {
     // Reinitialize tolerance evidence without retaining held notes across attempts.
     const clean=new WaitSession(this.events,this.options);
-    for(const key of ['held','pitch','pitchAttacks','spikeCandidates','singlePrecursors','pendingErrors','activeBriefErrors','bendGestures'])this[key]=clean[key];
+    for(const key of ['held','releases','pitch','pitchAttacks','spikeCandidates','singlePrecursors','pendingErrors','activeBriefErrors','bendGestures'])this[key]=clean[key];
     this.records=this.events.map((event,index)=>({eventId:event.id,event,timeMs:event.startTimeMs,slots:attackSlots(event,this.hex,null),
       firstHitMs:null,wrong:0,wrongNotes:[],retries:0,burst:null,finalized:false,
       skipped:realtimeWindowExpired(this.window(index,speed),scoreMs)}));
+    this.mutedStroke=null;
     this.ornaments=this.records.filter(r=>r.event.gracePitches || r.event.notes.some(n=>n.trillMidi!=null));
     this.recordsById=new Map(this.records.map(record=>[record.eventId,record]));
     this.orphanWrong=[];this.orphanRecord={wrong:0,wrongNotes:this.orphanWrong};this.liveWrong=new Map();this.lastFeedback=null;this.started=false;this.completed=false;
@@ -43,7 +47,7 @@ export class RealtimeSession extends WaitSession {
     if(Number.isFinite(event.practiceSectionEndMs)){window.end=Math.min(window.end,event.practiceSectionEndMs);window.exclusive=true;}
     return window;
   }
-  pauseEvidence(){this.held.clear();this.pitch.reset();this.pitchAttacks.clear();this.spikeCandidates.clear();this.singlePrecursors.clear();this.bendGestures.clear();}
+  pauseEvidence(){this.mutedStroke=null;this.clearInputEvidence();}
   breakEvidence(){
     this.pauseEvidence();this.tail=null;this.clearLiveWrong();
     for(const record of this.records)record.burst=null;
@@ -93,7 +97,19 @@ export class RealtimeSession extends WaitSession {
         correctedMs>=window.start&&!realtimeWindowExpired(window,correctedMs);
     }).sort((a,b)=>a.timeMs-b.timeMs);
     const nearest=nearby[0];
-    if(nearest&&(ignoresMutedString(nearest.event,note,this.hex,this.extraStringTolerance)||nearest.event.isPercussive))return nearest;
+    if(nearest?.event.isPercussive){
+      // Keep a rake together. Once its strings have released and a separate
+      // strum begins, grade the entire strum, including a wrong first note.
+      const stroke=this.mutedStroke;
+      if(stroke?.record===nearest && next && nearby[1]===next && next.slots.length>1 &&
+          !next.event.practiceBreakBefore && this.records[stroke.index+1]===next &&
+          (stroke.separated || (!stroke.pending.size && !this.held.size && note.at-stroke.lastAt>=MUTE_SEPARATION_MS))){
+        stroke.separated=true;
+        return next;
+      }
+      return nearest;
+    }
+    if(nearest && ignoresMutedString(nearest.event,note,this.hex,this.extraStringTolerance))return nearest;
     const candidates=nearby.filter(r=>!r.event.isPercussive&&!ignoresMutedString(r.event,note,this.hex,this.extraStringTolerance)&&
       attackAssignment(r.slots,note,{allow:this.allowWrittenBendRanges,hex:this.hex}));
     return candidates[0]??nearest;
@@ -104,7 +120,7 @@ export class RealtimeSession extends WaitSession {
     // Incoming attacks get first chance before held-note settlement.
     this.clockAt=at;this.lastClock={scoreMs:correctedMs,at};
     this.flushPendingErrors(at);
-    const preview=this.hex?this.pitch.noteOn({...note,at}):note;
+    const preview=this.hex?this.pitch.noteOn({...note,at}):{...note,at};
     const continuation=this.consumeBendContinuation(preview,at);
     if(continuation){this.advance(correctedMs,speed,at);return continuation;}
     const record=this.selectTarget(preview,correctedMs,speed,scoreMs);
@@ -121,7 +137,11 @@ export class RealtimeSession extends WaitSession {
     if(!record){this.advance(correctedMs,speed,at);const wrong={type:'wrong',eventId:null,midi:note.midi,channel:note.channel,at,scoreMs:correctedMs,wrongPitch:false};if(this.ignoreBriefErrors){wrong.pending=true;this.pendingErrors.set(wrong,this.orphanRecord);this.activeBriefErrors.set(wrong,this.orphanRecord);}else this.orphanRecord.wrong++;
       this.orphanWrong.push(wrong);return this.lastFeedback={...wrong,type:wrong.pending?'pending-off-target':'wrong'};}
     const result=super.noteOn(this.records.indexOf(record),{...note,at,_scoreMs:correctedMs,_speed:speed,_bendChecked:true},at,false);
-    this.advance(correctedMs,speed,at);return result;
+    this.advance(correctedMs,speed,at);
+    if(!result)return result;
+    const earlyAfterMute=this.mutedStroke?.separated && correctedMs<record.timeMs &&
+      this.records[this.mutedStroke.index+1]===record;
+    return {...result,deltaMs:(correctedMs-record.timeMs)/speed,...(earlyAfterMute?{earlyAfterMute:true}:{})};
   }
   grade(index,note,at,correcting=false){
     const r=this.records[index],event=r.event,{scoreMs,speed}=this.inputClock;
@@ -129,18 +149,38 @@ export class RealtimeSession extends WaitSession {
     if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
     this.held.set(note.channel+':'+note.midi,{...note,at});
     if(ignoresMutedString(event,note,this.hex,this.extraStringTolerance))return {type:'ignored-muted-string',eventId:r.eventId,midi:note.midi};
-    if(event.isPercussive&&r.slots[0].hit)return {type:'ignored-strum-tail',eventId:r.eventId,midi:note.midi};
+    if(event.isPercussive){
+      // A bend can invalidate held credit without releasing the raw note.
+      if(this.mutedStroke?.record!==r)this.mutedStroke={record:r,index,pending:new Set(),separated:false};
+      this.mutedStroke.pending.add(note.channel+':'+(note.rawMidi??note.midi));
+      this.mutedStroke.lastAt=at;
+      if(r.slots[0].hit)return {type:'ignored-strum-tail',eventId:r.eventId,midi:note.midi};
+    }
     if(!correcting){
       if(!r.burst||at-r.burst.at>this.timing.chordGroupingMs)r.burst={at,lastAt:at,wrong:false};
       r.burst.lastAt=at;
     }
     const deltaMs=(scoreMs-r.timeMs)/speed;
     const credit={hit:{at,scoreMs,deltaMs,channel:note.channel,stringHint:note.stringHint??null},channel:note.channel,hitAt:at,evidence:'attack'};
-    const slot=event.isPercussive?r.slots.find(s=>!s.hit&&!s.missed):this.assignAttack(r,note,at,credit,correcting);
+    let slot=event.isPercussive?r.slots.find(s=>!s.hit&&!s.missed):this.assignAttack(r,note,at,credit,correcting);
+    let replacedHeld=false;
+    // Ordinary pending pitches, including an eligible next beat, have already
+    // had priority. Replace inferred ringing credit just once on this beat.
+    if(!slot && !correcting && !event.isPercussive && !r.finalized){
+      const matches=r.slots.filter(s=>s.midi===note.midi);
+      const held=matches.find(s=>s.evidence==='held' && !s.bendRange &&
+        (matches.length===1 || this.hex && s.channel===note.channel));
+      if(held && !matches.some(s=>s.evidence==='attack' && s.channel===note.channel)){
+        this.creditAttack(r,held,note,credit,at);
+        slot=held;
+        replacedHeld=true;
+      }
+    }
     if(slot){
       if(event.isPercussive)Object.assign(slot,credit);
       r.firstHitMs??=scoreMs;
       return this.lastFeedback={type:'correct',eventId:r.eventId,midi:note.midi,deltaMs,noteIds:slot.noteIds,
+        ...(replacedHeld?{replacedHeld:true}:{}),
         ...(slot.bendRange?{writtenBendRange:true,acceptedPitch:note.soundingMidi??note.midi}:{}),complete:r.slots.every(s=>s.hit)};
     }
     const wrong={type:'wrong',eventId:r.eventId,midi:note.midi,rawMidi:note.rawMidi,channel:note.channel,stringHint:note.stringHint??null,at,scoreMs,wrongPitch:!matchesRecord(r,note,this.allowWrittenBendRanges)};
@@ -149,6 +189,10 @@ export class RealtimeSession extends WaitSession {
     r.wrongNotes.push(wrong);r.burst.wrong=true;
     if(wrong.wrongPitch&&!wrong.pending)this.liveWrong.set(note.channel+':'+note.midi,{...wrong});
     return this.lastFeedback=wrong;
+  }
+  noteOff(note,index){
+    this.mutedStroke?.pending.delete(note.channel+':'+note.midi);
+    return super.noteOff(note,index);
   }
   pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true){
     const attack=this.pitchAttacks.get(note.channel);

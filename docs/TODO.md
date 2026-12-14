@@ -1,5 +1,10 @@
 # Guitar Trainer Studio status and to-do
 
+## MIDI input tolerance, December 14, 2026
+
+- [x] Separate released X strokes from early chords in Realtime, accept fresh attacks over held credit and guard repeated Wait chords in Hex and Poly. Add the optional Hex one-fret correction, diagnostics and **Starting points** guide. [Investigation, private replay materials and results](DEV-NOTES.md#midi-investigation-and-replay-results)
+- [ ] Review four live reports from the first bar of *The Life of a Fool*. Compare a normal Fishman Hex Realtime pass with a sustained wrong F on chord two, then a normal Poly Wait pass with a muted stroke six. Leave the new checkbox off by default while evaluating real slips. [Recording instructions](DEV-NOTES.md#next-live-midi-checks)
+
 ## Generated practice scores, December 14, 2026
 
 - [x] Label practice generation experimental, flag incomplete scans and retry safe layout failures. Missing music still requires a corrected digital score. [Checks and limits](DEV-NOTES.md#recovering-generated-practice-scores)

@@ -11,8 +11,10 @@ function captureSettings(){
     ringingBeforeRake:AppState.ringingBeforeRake===true,
     partialAfterRake:AppState.partialAfterRake===true,
     waitChordMode:AppState.waitChord.mode,waitChordWindowMs:AppState.waitChord.windowMs,
+    ...(AppState.mode==='realtime'?{playbackSpeed:AppState.playbackSpeed,latencyMs:AppState.trainer.latencyMs}:{}),
     extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,
     filterHexSpikes:AppState.filterHexSpikes!==false,filterScoreRange:AppState.filterScoreRange===true,
+    filterHexSemitones:AppState.filterHexSemitones===true,
     allowWrittenBendRanges:AppState.allowWrittenBendRanges!==false,
     ignoreBriefErrors:AppState.midi.ignoreBriefErrors===true,minErrorMs:AppState.midi.minErrorMs,
     pitchBendRange:AppState.midi.pitchBendRange
@@ -80,6 +82,7 @@ export function captureMidiOutcome(row,outcome) {
   row.handlerDurationMs=Math.max(0,performance.now()-startedClock-row.receivedTimeMs);
   row.grading=outcome && typeof outcome==='object'?{
     type:outcome.type,eventId:outcome.eventId,midi:outcome.midi,wrongPitch:outcome.wrongPitch,
+    deltaMs:outcome.deltaMs,earlyAfterMute:outcome.earlyAfterMute,replacedHeld:outcome.replacedHeld,
     writtenBendRange:outcome.writtenBendRange,acceptedPitch:outcome.acceptedPitch,noteIds:outcome.noteIds?[...outcome.noteIds]:undefined,continuation:outcome.continuation,
     complete:outcome.complete,minimumMs:outcome.minimumMs,target:row.targetBefore && row.targetBefore.eventId===outcome.eventId?row.targetBefore:
       targetInfo(outcome.eventId==null?null:AppState.expectedEvents.find(event=>event.id===outcome.eventId)),

@@ -34,6 +34,7 @@ export function syncPracticeMenuSummary(state, doc = globalThis.document) {
     + Number(state.mode==='wait' && state.ringingBeforeRake===true && ['two','three'].includes(state.heldNoteTolerance))
     + Number(state.mode==='wait' && state.partialAfterRake===true)
     + Number(hex && state.filterHexSpikes === true)
+    + Number(hex && state.filterHexSemitones === true)
     + Number(!state.additionalPracticeTrackIds?.length && state.filterScoreRange === true)
     + Number(state.allowWrittenBendRanges !== false)
     + Number(state.midi.ignoreBriefErrors === true && Boolean(state.midi.activeInputId));

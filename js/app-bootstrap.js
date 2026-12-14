@@ -124,7 +124,7 @@ function savePracticePreferences(state){toleranceProfiles.save(state);}
 function configureWaitSession({preserveReview=false}={}) {
   if(!preserveReview)clearPracticeReview();
   toleranceProfiles?.sync(AppState);
-  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
+  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
 }
 
 function projectedPracticeLoop(loop) {
@@ -513,6 +513,11 @@ function wirePracticeControls(closeMenus) {
     clearActiveMidiNotes();configureWaitSession();renderTrainerUi();
   });
   chordControls.sync();
+  document.getElementById('midi-guide-open')?.addEventListener('click',()=>{
+    const guide=document.getElementById('midi-guide');
+    guide.showModal();
+    guide.scrollTop=0;
+  });
   const bendRanges=document.getElementById('allow-written-bend-ranges');
   bendRanges?.addEventListener('change',()=>{
     const enabled=bendRanges.checked;
@@ -525,7 +530,13 @@ function wirePracticeControls(closeMenus) {
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
     AppState.filterHexSpikes=enabled;savePracticePreferences(AppState);resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
   });
+  const semitoneFilter=document.getElementById('filter-hex-semitones');
   const rangeFilter=document.getElementById('filter-score-range');
+  semitoneFilter?.addEventListener('change',()=>{
+    const enabled=semitoneFilter.checked;
+    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
+    AppState.filterHexSemitones=enabled;savePracticePreferences(AppState);resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
+  });
   rangeFilter?.addEventListener('change',()=>{
     const enabled=rangeFilter.checked;
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
@@ -878,6 +889,7 @@ function renderTrainerUi() {
   const heldNotes=document.getElementById('held-note-tolerance');
   if(heldNotes){heldNotes.value=AppState.heldNoteTolerance;heldNotes.disabled=AppState.media.editing;}
   const spikeFilter=document.getElementById('filter-hex-spikes');
+  const semitoneFilter=document.getElementById('filter-hex-semitones');
   const rangeFilter=document.getElementById('filter-score-range');
   const bendRanges=document.getElementById('allow-written-bend-ranges');
   if(bendRanges){bendRanges.checked=AppState.allowWrittenBendRanges;bendRanges.disabled=AppState.media.editing;}
@@ -887,6 +899,7 @@ function renderTrainerUi() {
     const control=document.getElementById(id);
     if(control)control.disabled=multi;
   }
+  if(semitoneFilter){semitoneFilter.checked=AppState.filterHexSemitones;semitoneFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
   if(spikeFilter){spikeFilter.checked=AppState.filterHexSpikes;spikeFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
   syncPracticeMenuSummary(AppState);
   const latencyInput = document.getElementById('midi-latency-ms');
@@ -1061,6 +1074,7 @@ async function bootstrap() {
   AppState.extraStringTolerance=preferences.extraStringTolerance;
   AppState.heldNoteTolerance=preferences.heldNoteTolerance;
   AppState.filterHexSpikes=preferences.filterHexSpikes;
+  AppState.filterHexSemitones=preferences.filterHexSemitones;
   AppState.filterScoreRange=preferences.filterScoreRange;
   AppState.allowWrittenBendRanges=preferences.allowWrittenBendRanges;
   const displayPreferences=readDisplayPreferences();

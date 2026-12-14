@@ -79,6 +79,27 @@ test('capture is opt-in, bounded, restarts cleanly, and records duplicate held a
   stopMidiCapture();assert.equal(captureMidiEvent(note),null);
 });
 
+test('Realtime reports preserve attack timing and strum decisions for live checks',()=>{
+  const {mode,playbackSpeed,trainer,filterHexSemitones}=AppState;
+  try {
+    Object.assign(AppState,{mode:'realtime',playbackSpeed:0.75,trainer:{...trainer,latencyMs:12},filterHexSemitones:true});
+    startMidiCapture();
+    for(const decision of [{earlyAfterMute:true,deltaMs:-40},{replacedHeld:true,deltaMs:90}]){
+      const note=normalizeMidiMessage({data:[0x90,64,80],timeStamp:performance.now()});
+      const row=captureMidiEvent(note,{accepted:true});
+      captureMidiOutcome(row,{type:'correct',eventId:null,midi:64,...decision});
+      const saved=midiCaptureReport().events.at(-1);
+      assert.equal(saved.filterHexSemitones,true);
+      assert.equal(saved.playbackSpeed,0.75);
+      assert.equal(saved.latencyMs,12);
+      for(const [key,value] of Object.entries(decision))assert.equal(saved.grading[key],value);
+    }
+  } finally {
+    stopMidiCapture();
+    Object.assign(AppState,{mode,playbackSpeed,trainer,filterHexSemitones});
+  }
+});
+
 test('capture retains written bend policy and acceptance evidence without changing raw MIDI',()=>{
   const saved={allowWrittenBendRanges:AppState.allowWrittenBendRanges,mode:AppState.mode,expectedEvents:AppState.expectedEvents,waitTrainer:AppState.waitTrainer};
   try {

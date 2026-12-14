@@ -1,4 +1,21 @@
 import {TimingDefaults} from './practice-timing.js';
+export const RETRIGGER_MS=30;
+const RELEASE_GAP_MS=15;
+function identicalChord(a,b,hex){
+  const signature=slots=>slots.map(s=>hex?s.midi+':'+s.string:String(s.midi)).sort().join('|');
+  return a.length===b.length && signature(a)===signature(b);
+}
+
+// Keep a quick re-trigger as a playable pitch. By itself it is weak evidence
+// for borrowing the rest of the previous chord, even on several strings.
+export function rapidChordRepeat(prior,record,release,note,at,hex){
+  if(!release || !prior || record.slots.length<2 || release.midi!==note.midi ||
+      release.rawMidi!==(note.rawMidi??note.midi) || at<release.end ||
+      at-release.end>RELEASE_GAP_MS || at-release.start>RETRIGGER_MS)return false;
+  return prior.slots.every(s=>s.hit) && prior.slots.some(s=>s.evidence==='attack' &&
+    s.midi===note.midi && s.channel===note.channel && s.hitAt===release.start) &&
+    identicalChord(prior.slots,record.slots,hex);
+}
 export function chordSettleAt(burst,window,together) {
   return together?burst.at+window:Math.max(burst.at+window,burst.lastAt+TimingDefaults.chordGroupingMs);
 }
@@ -21,8 +38,7 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
       event.isPercussive || previous.isPercussive || record.slots.length<2 ||
       !prior.slots.every(s=>s.hit) || prior.slots.length!==record.slots.length)return null;
   if(hex && (event.stringCount!==6 || previous.stringCount!==6 || [...record.slots,...prior.slots].some(s=>!Number.isInteger(s.string)||s.string<1||s.string>6)))return null;
-  const signature=slots=>slots.map(s=>hex?s.midi+':'+s.string:String(s.midi)).sort().join('|');
-  if(signature(record.slots)!==signature(prior.slots))return null;
+  if(!identicalChord(record.slots,prior.slots,hex))return null;
   const pending=record.slots.filter(s=>!s.hit && !s.missed),burst=record.burst;
   const window=realtime||chordMode==='together'?chordWindowMs:Math.min(200,chordWindowMs);
   if(!pending.length || (!ringingBeforeRake && pending.length>limit) || !burst || burst.wrong ||
@@ -34,6 +50,7 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
     (s.evidence==='attack' || extended && s.heldRefresh));
   if(!extended && fresh.length!==record.slots.length-pending.length ||
       !fresh.length || hex && new Set(fresh.map(s=>latest(s).channel)).size!==fresh.length)return null;
+  if(!realtime && fresh.every(s=>s.attackInput?.rapidRepeat && !s.heldRefresh))return null;
   const comping=ringingBeforeRake && !realtime && extended && !event.practiceBreakBefore &&
     !record.partial && !record.wrongNotes.length && pending.length===3 && fresh.length===1 &&
     fresh[0].evidence==='attack' && fresh[0].hitAt>=burst.at && event.notes.length===4 &&
@@ -43,7 +60,7 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   // attack can confirm what was sounding at the beginning of the stroke.
   const release=comping && hex && burst.releasedTone && !next?.practiceBreakBefore &&
     !next?.isPercussive && events[index+2]?.isPercussive && !events[index+2].practiceBreakBefore &&
-    signature(records[index+1].slots)===signature(record.slots) ? burst.releasedTone : null;
+    identicalChord(records[index+1].slots,record.slots,hex) ? burst.releasedTone : null;
   if(pending.length>limit && !release)return null;
   const supports=[];
   let missing=null,usedRelease=false;

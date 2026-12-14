@@ -1,5 +1,75 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## MIDI investigation and replay results
+
+December 14, 2026. [Implementation notes](ARCHITECTURE.md#midi-strums-and-repeated-chords) · [Player guide](../README.md#practice-and-midi-input-tolerance) · [Live checks](#next-live-midi-checks)
+
+**Private research materials.** The detailed investigation and replay results are in `MIDI replay findings 2026-12-14.md` in the owner's local Guitar Trainer research folder under Documents/ChatGPT. That report describes the original experiments. The tables below cover the implemented changes. The owner's own play tests are also available for analysis. There are 49 original *Guitar Trainer MIDI and feedback report* text captures in the owner's private chat attachments. All were recorded in Wait, with 42 Fishman Hex takes and seven older Poly loopback takes. The loopback name alone cannot identify the converter.
+
+The private companion `Replay MIDI 2026-12-14.mjs` beside the report indexes those specific attachments. Run it with Node from the project root, optionally with `--details` for per-take times. It depends on local retention of those attachments and the matching GP5 and GPX scores in Downloads. No personal captures, attachment identifiers, scores or device data are included here. Keep new labelled reports privately with the research materials.
+
+**Method.** Rechecked 51,739 raw messages against the current MIDI interpretation, with no type, channel, pitch or string discrepancies. Replayed 4,282 accepted attacks and the corresponding releases and pitch-wheel events with original timestamps, recorded channel decisions, held duplicates excluded and a simulated 5 ms Wait clock. Used the first practice track of *The Life of a Fool* and *Christmas Time Is Here*, starting at the recorded target. The comparison uses standardized settings. The original performances followed an older cursor. A later penalty after the paths diverge cannot establish the player's intent.
+
+### Wait results
+
+Compare with `4af00d4`. The 29 November 30 Fishman takes cover the first eight strokes of *The Life of a Fool*. Replays used One at a time, 200 ms, Two held notes, All unwritten strings, both X options, written range, Hex spikes and written bend ranges on, ±12 semitones and brief filtering off. Each row changes one setting from the updated setup. Completing the bar includes retries and partial credit. A smaller penalty count can also reflect forgiven real mistakes.
+
+| Fishman Hex Wait | Penalties | Cursor advances | Reached all 8 of 8 strokes |
+| --- | ---: | ---: | ---: |
+| Before | 20 | 213 | 19/29 |
+| Updated, original settings | 20 | 213 | 19/29 |
+| Forgive quick one-fret corrections | 14 | 213 | 19/29 |
+| Ignore brief errors at 30 ms | 10 | 213 | 19/29 |
+| Ignore brief errors at 60 ms | 8 | 213 | 19/29 |
+| One held note | 32 | 163 | 2/29 |
+| Three held notes | 20 | 214 | 19/29 |
+| Both X options off | 23 | 203 | 14/29 |
+| Discard velocity ≤20 in replay only | 17 | 211 | 18/29 |
+
+The optional one-fret rule removed six penalties in five takes (30%) with all 29 cursor sequences, seven partials and 111 held credits unchanged. The wrong pitches lasted 5.9–17 ms before a stronger correct pitch arrived 9.9–21 ms from the first onset. Some could be real slips, so this option starts off. The 30 ms filter already covered all six. Combining them still gave ten penalties. Both final normal takes reached eight. All four owner-labelled muted substitutions kept Wait on the overdue chord until a later pitched stroke. To locate them privately, look for November 30 at 21:48:47 UTC (stroke two) and 23:17:52, 23:18:19 and 23:18:41 UTC (stroke six).
+
+The original study reported 215 advances with Three held notes. The new repeated-chord guard reduced this to 214 in the 21:18:13 UTC take. The number of finished bars stayed the same. This take would be useful for future review of aggressive held-note settings.
+
+| October tests | Hex advances / penalties (13 takes) | Poly advances / penalties (7 takes) |
+| --- | ---: | ---: |
+| Before | 531 / 300 | 115 / 199 |
+| Updated, original settings | 531 / 296 | 115 / 199 |
+| Ignore brief errors at 30 ms | 531 / 287 | 115 / 159 |
+| Ignore brief errors at 60 ms | 531 / 255 | 115 / 115 |
+| Discard velocity ≤20 in replay only | 445 / 452 | 104 / 199 |
+
+The October comparison used the same Hex setup. Poly ran without the X options or range filtering. The one-fret switch had no effect here. At the original settings the new repeated-chord guard changed one of 49 progressions. On October 16 at 23:10:31 UTC, C and E fired again after only 16–17 ms. The fifth Am7 waited for a separate stroke at 6,189 ms instead of advancing at 5,190 ms. In Poly, a single take contributed 132 of 199 penalties and the 30 ms filter changed one take's held timing despite identical total advances.
+
+**Decision on quiet notes.** Keep soft required notes eligible. The velocity trial removed only Note Ons of 20 or less and retained all releases. Poly lost 11 advances for no reduction in penalties. October Hex lost 86. Try the existing duration filter at 30 ms for distracting brief errors. Keep brief filtering off for a baseline and when checking fast mistakes.
+
+### Simulated Realtime results
+
+Nine November Wait takes had eight groups separated by at least 110 ms between attacks and a separate Wait completion in each. Replayed both X → Am7 pairs per take on a synthetic 268 ms beat interval at full speed, zero latency adjustment, All unwritten strings and written range on. Preserved within-stroke message spacing. The counts exclude the X. No actual Realtime recordings were available.
+
+| Fishman Hex simulation | Chord pitches credited | Full chords | Extra penalties |
+| --- | ---: | ---: | ---: |
+| Before, on time | 70/72 | 17/18 | 7 |
+| Before, 40 ms early | 18/72 | 0/18 | 2 |
+| Updated, on time | 70/72 | 17/18 | 7 |
+| Updated, 40 ms early | 70/72 | 17/18 | 7 |
+
+The early strums now receive the same treatment as the on-time controls, including five additional penalties previously absorbed by the X. Check whether any are unwanted live. In synthetic repeated Am7 tests with the top E 90 ms behind the bass, the old score varied between 89% and 100% across five grading-clock offsets. All five now score 100% in both modes. A wrong F, an extra repeat and separate Hex unisons remain distinguishable.
+
+**Independent reference for future work.** [Guitar-TECHS](https://guitar-techs.github.io/) and its [Zenodo dataset](https://zenodo.org/records/14963133) provide Fishman TriplePlay Connect examples. The original investigation checked 56 chord and ten technique MIDI files (9,597 attacks). The quick one-semitone replacement pattern appeared 27 times in 18 chord files from one player and zero times in the other player's chord files or the technique set. These annotations may be edited. Use the paired audio to investigate possible squeak or overtone sources before extending the rule. MIDI alone cannot establish their cause.
+
+Automated coverage includes `tests/midi-strums.test.js`, the capture and preference suites and the isolated Chrome checks for MIDI settings, tolerance defaults, capture and Realtime windows. A replaced held note keeps written vibrato treatment across clock offsets. The settings guide opens with keyboard or pointer, closes with Escape or Close and leaves choices intact at desktop and phone widths. The Node suite with Playwright available passed 1,192 tests with nine skips and no failures. Browser MIDI was synthetic. Physical acceptance is pending.
+
+### Next live MIDI checks
+
+Refresh the app and load *The Life of a Fool*. Start a fresh **Settings → MIDI & practice diagnostics → Start recording** before each pass. Play the first bar straight through without following a stalled cursor or retrying. Pause and choose **Stop → Save text report** after each. Label the converter and intentional variation. Leave brief filtering off for all four.
+
+1. **Fishman Hex Realtime, normal.** Two held notes. Turn on **Forgive quick one-fret corrections** in Realtime for both Hex passes. Let Am7 ring and strum naturally after both written Xs. Check for missed chord starts or a false extra E.
+2. **Fishman Hex Realtime, wrong F.** On the second Am7, play fret 6 on the B string instead of fret 5 and let it ring. Expect a wrong note.
+3. **Preferred Poly converter, Wait, normal.** Use One at a time, 200 ms and Two held notes. Play Am7, Am7, X, Am7, Am7, Am7, X, Am7. Check for one advance per stroke.
+4. **Poly Wait, extra mute.** Mute stroke six instead of Am7, keeping the written X on seven. Wait should still need the missing chord. The final pitched stroke can move it again.
+
+For an unexplained recurring sound, a short clean audio sample paired with its MIDI report would help. The trainer captures MIDI only.
+
 ## Recovering generated practice scores
 
 Run `node --test tests/pdf-scan-layout.test.js tests/pdf-scan-octaves.test.js`. Retry only after a layout failure. Require increasing integer labels starting at 1 and ending at the detected box count, at least 80% coverage, no gap longer than two measures, matching page breaks and widths within 14%. Check cancellation, scan reuse, original downloads, saving and offline reopen. Never infer missing notes or grade by marker count.

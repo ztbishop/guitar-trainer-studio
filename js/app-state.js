@@ -26,6 +26,7 @@ export const AppState = {
   extraStringTolerance: 'internal',
   heldNoteTolerance: 'two',
   filterHexSpikes: true,
+  filterHexSemitones: false,
   countInOnPlay: true,
   countInAfterBreak: false,
   filterScoreRange: false,

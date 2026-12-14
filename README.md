@@ -399,20 +399,23 @@ Wait and Realtime grade the selected parts together. Play shared pitches once wh
 
 **More → Audio → Play practice tracks** controls the selected parts. **Play backing tracks** controls the rest. Parts sharing a MIDI channel still share its mixer controls.
 
-**Check MIDI input tolerance during setup**, especially if tracking causes unexpected errors or repeated chords stall. MIDI guitars and conversion software can report extra or lingering notes; these settings help balance comfortable practice against how strictly mistakes are counted. They do not replace correct device/channel setup.
+Open **Practice → MIDI input tolerance → ⓘ Starting points** for setup tips. Play a familiar bar once normally and once with a deliberate wrong note. Change one setting at a time and check that you can still spot the mistake.
+
+For repeated chords, start with **Two held notes**. In Realtime, a fresh attack can replace credit for a ringing note. After a muted strum (X), release the strings cleanly so the next chord can register even if you start a little early. In Wait, very fast repeats from the pickup alone cannot use ringing notes to finish another identical chord.
 
 - **Held notes** helps recognize repeated identical chords while allowing some tones to keep ringing.
 - **Allow written bend ranges** accepts each marked note's base pitch or bend/pre-bend/whammy range, without grading technique accuracy.
 - **Ignore extra chord strings (Hex)** can forgive selected unwritten strings in chords. It does not supply missing required pitches.
 - **Filter confirmed tracking spikes (Hex)** filters specific MIDI sequences that indicate tracking artifacts.
+- **Forgive quick one-fret corrections (Hex)** starts off. Try it for strummed chords if a wrong fret flashes just before the correct one. The first note must release quickly and the stronger correct note must arrive on the same string within 25 ms. Leave it off to catch real slips that follow this pattern.
 - **Ignore notes outside written fret range** uses the written shape as a guide, not your actual hand position.
 - **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes.
 
 With a Fishman or TriplePlay input in Hex Wait, first use selects **All unwritten strings**, **Two held notes**, both X options, the written-fret-range filter, the Hex tracking-spike filter and written bend ranges. Other setups start with Two held notes, Skipped strings only for Hex, spike filtering and written bends enabled, and both X options and the fret-range filter off. Brief-error filtering starts off with a 30 ms threshold and the bend range starts at ±12 semitones. You can change each setting. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Previously saved settings take priority.
 
-Change one option at a time and compare both comfortable playing and deliberate mistakes. More tolerance can also hide genuine mistakes. Two held notes verifies fewer reattacks than One, skipped-string tolerance forgives some real extra-string mistakes, and written-range filtering can omit distant wrong pitches. Brief-note filtering at 60 ms, for example, also forgives real wrong notes shorter than 60 ms. Correct required notes still count immediately.
+For quiet fingerpicking or fast melodies, keep brief filtering off initially. Soft notes can be intentional. If squeaks or short extra notes cause distracting errors, try **Ignore brief off-target notes** at **30 ms** in either Hex or Poly. It checks the duration of wrong notes and lets correct notes count immediately, even when played softly. It can hide a real quick mistake. For strict chord drills, turn off held notes, extra-string forgiveness, written-range filtering and both X options.
 
-The maintainer's current preferred setup is Two held notes, Skipped strings only, tracking-spike filtering on, written-range filtering on, and brief off-target filtering on at 60 ms. This is an optional starting point for tracking-prone setups, not a requirement or the app defaults. Brief filtering and duration save separately for each MIDI input; the other tolerance choices save as general practice preferences in this browser. Changing a tolerance option pauses practice and clears results. Realtime timing adjustment helps when your MIDI notes arrive late.
+The maintainer's preferred setup for a tracking-prone input is Two held notes, Skipped strings only, tracking-spike filtering on, written-range filtering on, and brief off-target filtering on at 60 ms. This more forgiving setup can also hide real wrong notes shorter than 60 ms. Brief filtering and duration save separately for each MIDI input. Changing a tolerance option pauses practice and clears results. Realtime timing adjustment helps when your MIDI notes arrive late.
 
 ### Tempo and Loop
 

@@ -320,7 +320,25 @@
         </div>
         <details class="practice-input-filters practice-tuning">
           <summary><span id="practice-filters-title">MIDI input tolerance</span><span id="practice-tolerance-summary" class="practice-setting-summary"></span></summary>
-          <p class="field-help practice-filter-intro">Strum the whole chord as usual. These settings help when MIDI misses a note or picks up an extra string. Changing a setting pauses practice and clears its results.</p>
+          <div class="practice-filter-header">
+            <p class="field-help practice-filter-intro">Strum the whole chord as usual. These settings help when MIDI misses a note or picks up an extra string. Changing a setting pauses practice and clears its results.</p>
+            <button type="button" id="midi-guide-open" aria-haspopup="dialog" aria-controls="midi-guide"><span aria-hidden="true">ⓘ</span> Starting points</button>
+          </div>
+          <dialog id="midi-guide" aria-labelledby="midi-guide-title">
+            <form method="dialog">
+              <h2 id="midi-guide-title">MIDI starting points</h2>
+              <button type="submit" autofocus>Close</button>
+            </form>
+            <p>Start with <strong>Two held notes</strong> and brief filtering off. Play a familiar bar, then try one deliberate mistake. Change one setting at a time.</p>
+            <h3>Jazz chords and muted strums</h3>
+            <p>For Fishman Hex in Wait, try <strong>All unwritten strings</strong>, both X options, tracking spikes and written fret range. X means a muted strum. The X options let Wait move on with a missed note. Turn them off to require every pitch.</p>
+            <h3>Poly or a standard guitar converter</h3>
+            <p>Try <strong>Wait → One at a time</strong> with an even strum. If quick extra notes turn red, try <strong>Ignore brief off-target notes</strong> at 30 ms. This can hide fast mistakes. Poly cannot identify the string you played.</p>
+            <h3>Single notes and precise picking</h3>
+            <p>Set held notes to <strong>Off</strong> to require a fresh attack for every chord tone. Turn off extra-string and fret-range filtering to see stray pitches. Leave written bend ranges on for expressive lead parts.</p>
+            <h3>Quick wrong frets in Hex chords</h3>
+            <p>Try <strong>Forgive quick one-fret corrections</strong> if the right note arrives immediately after a wrong fret on the same string. Leave it off to catch those mistakes.</p>
+          </dialog>
           <div class="practice-filter-option">
             <label class="toggle-row" for="allow-written-bend-ranges"><input id="allow-written-bend-ranges" type="checkbox" checked aria-describedby="written-bend-help" /><span>Allow written bend ranges</span></label>
             <p id="written-bend-help" class="field-help">Accepts the written base pitch or any pitch in its marked bend, pre-bend or whammy range, including chord notes. Does not grade technique accuracy.</p>
@@ -355,6 +373,10 @@
           <div class="practice-filter-option">
             <label class="toggle-row" for="filter-hex-spikes"><input id="filter-hex-spikes" type="checkbox" checked aria-describedby="spike-filter-help" /><span>Filter confirmed tracking spikes <small>Hex only</small></span></label>
             <p id="spike-filter-help" class="field-help">Filters confirmed false starts and soft-note retriggers on the same string.</p>
+          </div>
+          <div class="practice-filter-option">
+            <label class="toggle-row" for="filter-hex-semitones"><input id="filter-hex-semitones" type="checkbox" aria-describedby="semitone-filter-help" /><span>Forgive quick one-fret corrections <small>Hex only</small></span></label>
+            <p id="semitone-filter-help" class="field-help">In chords, forgives a brief wrong fret followed within 25 ms by a stronger correct note on the same string. Can hide real slips.</p>
           </div>
           <div class="practice-filter-option">
             <label class="toggle-row" for="filter-score-range"><input id="filter-score-range" type="checkbox" aria-describedby="range-filter-help" /><span>Ignore notes outside written fret range</span></label>
