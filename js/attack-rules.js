@@ -3,8 +3,19 @@ import {validBendRange} from './bend-matching.js';
 export function attackSlots(event,hex,hit) {
   if(event.isPercussive)return [{midi:null,string:null,noteIds:event.notes.map(n=>n.id),channel:null,hit,missed:false}];
   const slots=new Map();
+  // Different parts may double the same pitch on different strings. Match
+  // those unisons once, retaining distinct Hex strings within each part.
+  const parts=hex && event.mixedTracks ? new Map() : null;
   for(const note of event.notes) {
-    const key=hex?`${note.midi}:${note.string??''}`:String(note.midi);
+    let string=note.string??'';
+    if(parts) {
+      const partPitch=`${note.trackId}:${note.midi}`;
+      if(!parts.has(partPitch))parts.set(partPitch,new Map());
+      const strings=parts.get(partPitch);
+      if(!strings.has(string))strings.set(string,strings.size);
+      string=strings.get(string);
+    }
+    const key=hex?`${note.midi}:${string}`:String(note.midi);
     if(!slots.has(key))slots.set(key,{midi:note.midi,string:note.string,noteIds:[],channel:null,hit,missed:false,
       ...(validBendRange(note.bendRange,note.midi)?{bendRange:{...note.bendRange}}:{}),hasVibrato:Boolean(note.hasVibrato)});
     const slot=slots.get(key);

@@ -12,6 +12,8 @@ import {fingerprint} from './library-store.js';
 import {TRACK_VIEW_MODES,selectedScoreTracks,validTrackIds,restoreTrackVisibility,saveTrackVisibility,rememberTrackNames} from './track-visibility.js';
 import {scoreColors} from './appearance.js';
 import { AppState } from './app-state.js';
+import {practiceTrackIds,restorePracticeTracks,savePracticeTracks,setPracticeTracks} from './practice-tracks.js';
+import {syncExtraPracticeTracks} from './practice-menu.js';
 import { buildPlaybackTimeline, getPracticeEvents, isPlaybackOnlyNote, tickToTimeMs, timeMsToTick } from './score-playback.js';
 import { audibleDelayMs, createMetronomeClock } from './metronome-clock.js';
 import { wrongFretGeometry } from './tab-feedback.js';
@@ -877,7 +879,10 @@ function setTransportEnabled(enabled) {
 }
 
 function updatePracticeControlsEnabled(enabled) {
-  if (ui?.practiceTrackSelectEl) ui.practiceTrackSelectEl.disabled = !enabled;
+  if (ui?.practiceTrackSelectEl) {
+    ui.practiceTrackSelectEl.disabled = !enabled;
+    for (const box of document.querySelectorAll('#practice-extra-tracks input')) box.disabled=!enabled;
+  }
   if (ui?.playSelectedTrackToggleEl) ui.playSelectedTrackToggleEl.disabled = !enabled;
   if (ui?.playOtherTracksToggleEl) ui.playOtherTracksToggleEl.disabled = !enabled;
   for(const mode of ui?.viewModeRadios || [])mode.disabled = !enabled;
@@ -910,11 +915,11 @@ function getTrackById(trackId) {
 // Read-only notation metadata for companion PDF matching, requested only for the
 // selected part. Never feed printed pitch or display time back to the trainer.
 export function pdfWrittenPart(trackId) {
-  const track=getTrackById(trackId);
-  if (!track) return null;
+  const tracks=String(trackId).split(',').map(getTrackById);
+  if (tracks.some(track=>!track)) return null;
   const bars=AppState.score.masterBars.map(()=>[]);
   const beats=new Map();
-  for (const staff of track.staves) for (const bar of staff.bars) {
+  for (const track of tracks) for (const staff of track.staves) for (const bar of staff.bars) {
     for (const voice of bar.voices) for (const beat of voice.beats) {
       const info={offset:beat.displayStart, duration:beat.displayDuration, grace:!!beat.graceType,
         notes:beat.notes.filter(n=>!n.isDead && !n.isTieDestination && !isPlaybackOnlyNote(n) && Number.isFinite(n.realValue)).map(n=>({
@@ -924,7 +929,7 @@ export function pdfWrittenPart(trackId) {
       bars[bar.index].push(info);
     }
   }
-  return {name:track.name,beats,bars};
+  return {name:tracks.map(track=>track.name).join(' + '),beats,bars};
 }
 
 function normalizeLabel(value) {
@@ -978,6 +983,7 @@ function buildTrackMeta(track) {
 
 function syncPracticeTrackSelect() {
   if (!ui?.practiceTrackSelectEl) return;
+  syncExtraPracticeTracks(AppState);
   ui.practiceTrackSelectEl.innerHTML = '';
 
   if (!AppState.tracks.length) {
@@ -997,7 +1003,7 @@ function syncPracticeTrackSelect() {
   });
 
   ui.practiceTrackSelectEl.value = String(AppState.practiceTrackId ?? '');
-  ui.practiceTrackSelectEl.disabled = false;
+  ui.practiceTrackSelectEl.disabled = !AppState.playerReady;
 }
 
 function syncViewModeSelect() {
@@ -1019,7 +1025,7 @@ function renderTrackList() {
   AppState.tracks.forEach((track, index) => {
     const item = document.createElement('li');
     const trackId = getTrackId(track, index);
-    const isPractice = String(AppState.practiceTrackId) === trackId;
+    const isPractice = practiceTrackIds(AppState).includes(trackId);
     item.className = `track-item${isPractice ? ' is-practice' : ''}`;
 
     let playState = 'Muted';
@@ -1065,17 +1071,6 @@ function detectAlphaTabGlobal() {
   return alphaTabGlobal;
 }
 
-function setDefaultTrackState() {
-  if (!AppState.tracks.length) {
-    AppState.practiceTrackId = null;
-    AppState.playbackTrackIds = [];
-    return;
-  }
-
-  AppState.practiceTrackId = getTrackId(AppState.tracks[0], 0);
-  AppState.playbackTrackIds = AppState.tracks.slice(1).map((track, index) => getTrackId(track, index + 1));
-}
-
 function getRenderedTracks() {
   return selectedScoreTracks(AppState);
 }
@@ -1093,11 +1088,12 @@ function applyTrackRenderState() {
 function applyTrackPlaybackStateInternal() {
   if (!alphaTabApi || !AppState.tracks.length) return false;
 
+  const practicing=new Set(practiceTrackIds(AppState));
   // Each channel group receives its final state directly; do not briefly
   // unmute other groups during live volume edits.
   for(const group of playbackGroups(AppState.tracks)) {
     const settings=AppState.audio.tracks[group.id] ?? {volumePercent:100,muted:false};
-    const shouldPlay=group.tracks.some(track=>String(track.index)===String(AppState.practiceTrackId) ? AppState.playSelectedTrack : AppState.playOtherTracks);
+    const shouldPlay=group.tracks.some(track=>practicing.has(String(track.index)) ? AppState.playSelectedTrack : AppState.playOtherTracks);
     alphaTabApi.changeTrackMute(group.tracks, settings.muted || !shouldPlay);
     alphaTabApi.changeTrackVolume?.(group.tracks,settings.volumePercent/100);
   }
@@ -1314,7 +1310,7 @@ function bindPlayer(wrapperEl,prepared=null) {
     AppState.timePositionMs = 0;
     AppState.pitchOffsetSemitones = 0;
 
-    setDefaultTrackState();
+    restorePracticeTracks(AppState);
     rememberTrackNames(AppState.tracks);
     restoreTrackVisibility(AppState);
     if(applyScoreLayout(getRenderedTracks()) || prepared)alphaTabApi.updateSettings();
@@ -1586,6 +1582,7 @@ async function prepareReplacement(score,source,generation,beforeReplace) {
       viewMode:AppState.viewMode,scoreHasChordDiagrams:hasChordDiagramData(score),
       ui:{...AppState.ui,autoScroll:false}};
     rememberTrackNames(tracks);
+    restorePracticeTracks(state);
     restoreTrackVisibility(state);
     const selected=selectedScoreTracks(state);
     const chords=chordDiagramDefaultsFor(score);
@@ -1775,7 +1772,7 @@ export async function loadScoreFile(file, beforeReplace) {
 // Display-only intent: no mixer calls, trainer synchronization, seek or pause.
 export function applyVisibleTracks(mode,ids=AppState.customTrackIds) {
   if(!alphaTabApi || !AppState.playerReady || !TRACK_VIEW_MODES.includes(mode))return false;
-  if(mode==='custom' && ids===AppState.customTrackIds && !AppState.customTrackSelectionSet)ids=[String(AppState.practiceTrackId)];
+  if(mode==='custom' && ids===AppState.customTrackIds && !AppState.customTrackSelectionSet)ids=practiceTrackIds(AppState);
   const selected=validTrackIds(ids,AppState.tracks);
   if(mode==='custom' && !selected.length)return false;
   AppState.viewMode=mode;AppState.customTrackIds=selected;
@@ -1818,16 +1815,16 @@ export function applyPlaybackPitchOffset(semitones) {
   return true;
 }
 
-export function applyPlaybackTrackState({ practiceTrackId, playSelectedTrack = AppState.playSelectedTrack, playOtherTracks = AppState.playOtherTracks, viewMode = AppState.viewMode } = {}) {
-  if (practiceTrackId != null) {
-    AppState.practiceTrackId = String(practiceTrackId);
+export function applyPlaybackTrackState({ practiceTrackId, additionalPracticeTrackIds, playSelectedTrack = AppState.playSelectedTrack, playOtherTracks = AppState.playOtherTracks, viewMode = AppState.viewMode } = {}) {
+  if (practiceTrackId != null || additionalPracticeTrackIds != null) {
+    const primary=practiceTrackId ?? AppState.practiceTrackId;
+    const extras=additionalPracticeTrackIds ?? (String(primary)===AppState.practiceTrackId?AppState.additionalPracticeTrackIds:[]);
+    if (!setPracticeTracks(AppState,primary,extras)) return false;
+    savePracticeTracks(AppState);
   }
   AppState.playSelectedTrack = Boolean(playSelectedTrack);
   AppState.playOtherTracks = Boolean(playOtherTracks);
   AppState.viewMode = TRACK_VIEW_MODES.includes(viewMode) ? viewMode : 'practice-only';
-  AppState.playbackTrackIds = AppState.tracks
-    .map((track, index) => getTrackId(track, index))
-    .filter((trackId) => trackId !== String(AppState.practiceTrackId));
 
   return applyTrackState();
 }

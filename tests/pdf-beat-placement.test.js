@@ -91,6 +91,43 @@ test('an isolated chord needs independent print evidence before the automatic gu
   assert.ok(Math.abs(20+(strip.start+strip.end)*180-100)<.01);
 });
 
+test('two selected parts share onsets and use timing alone when the PDF has only one staff',()=>{
+  const measures=[{measureNumber:1,playbackMeasureIndex:0,startTick:0,endTick:100}];
+  const events=[[0,'0',64],[0,'1',43],[0,'2',72],[50,'1',45]].map(([startTick,trackId,midi])=>({
+    playbackMeasureIndex:0,startTick,endTick:startTick+50,trackId,notes:[{midi,attack:true}]
+  }));
+  const attacks=guitarBeatRows({measures,events},'0,1').get(1);
+  assert.deepEqual(attacks,[{start:0,end:.5,pitches:[43,64]},{start:.5,end:1,pitches:[45]}]);
+  const bar={paired:true,width:360,pageWidth:400,points:[
+    {x:80,start:0,notes:[{x:80,staff:0,pitch:30,midi:64,bottom:30}]},
+    {x:200,start:.5,notes:[{x:200,staff:1,pitch:19,midi:45,bottom:18}]}
+  ]};
+  const p=page(),glyphs=[{text:'\uE0A4',x:100/400,y:108/300},{text:'\uE0A4',x:220/400,y:216/300}];
+  assert.equal(printedBeatPositions(p,box,attacks,glyphs,bar),null);
+  p.staves[1]={...p.staves[1],lines:5,bottom:222};
+  const matches=printedBeatPositions(p,box,attacks,glyphs,bar);
+  assert(matches.get(0) && matches.get(.5));
+  assert.equal(printedBeatPositions(p,box,attacks,glyphs.slice(0,1),bar),null);
+  assert.equal(printedBeatPositions(p,box,attacks,glyphs),null);
+});
+
+test('a solo part uses its own staff and pitch when both treble and bass are printed',()=>{
+  const p=page();
+  p.staves[1]={...p.staves[1],lines:5,bottom:222};
+  const measures=[{measureNumber:1,playbackMeasureIndex:0,startTick:0,endTick:100}];
+  const events=['0','1'].map(trackId=>({playbackMeasureIndex:0,startTick:0,endTick:100,trackId,
+    notes:[{midi:trackId==='0'?64:43,attack:true}]}));
+  const glyphs=[108,222].map(y=>({text:'\uE0A4',x:100/400,y:y/300}));
+  for (const staff of [0,1]) {
+    const attacks=guitarBeatRows({measures,events},String(staff),null,true).get(1);
+    const note={x:80,staff,pitch:staff?18:30,midi:staff?43:64,bottom:staff?18:30};
+    const bar={paired:true,width:360,pageWidth:400,points:[{x:80,start:0,notes:[note]}]};
+    assert(printedBeatPositions(p,box,attacks,glyphs,bar)?.get(0));
+    assert.equal(printedBeatPositions(p,box,attacks,[glyphs[1-staff]],bar),null);
+    assert.equal(printedBeatPositions(p,box,[{...attacks[0],pitches:[65]}],glyphs,bar),null);
+  }
+});
+
 test('group chords on the selected track and share only compatible repeat visits',()=>{
   const measures=[0,1].map(i=>({playbackMeasureIndex:i,measureNumber:i+1,startTick:i*100,endTick:i*100+100}));
   const timeline={measures,events:measures.flatMap((v,i)=>[

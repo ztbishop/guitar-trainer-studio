@@ -630,11 +630,18 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
   return timeline;
 }
 
+export function practiceRepeatIssue(timeline, trackId) {
+  if (!timeline?.similePracticeIssues?.length) return;
+  const ids=String(trackId).split(',');
+  return timeline.similePracticeIssues.find(issue=>ids.includes(issue.trackId));
+}
+
 export function getPracticeEvents(timeline, trackId) {
-  if (!timeline || timeline.similePracticeIssues?.some(issue=>issue.trackId===String(trackId))) return [];
+  if (!timeline || practiceRepeatIssue(timeline,trackId)) return [];
+  const selected = new Set(String(trackId).split(','));
   const groups = new Map();
   for (const event of timeline.events) {
-    if (event.trackId !== String(trackId) || event.grace) continue;
+    if (!selected.has(event.trackId) || event.grace) continue;
     // Keep the full sounding timeline for audio, ties and repeat timing.
     // Only visible principal attacks open a grading slot or stop Wait for Me.
     const attacks = event.notes.filter(note=>note.attack && !note.playbackOnly);
@@ -649,7 +656,16 @@ export function getPracticeEvents(timeline, trackId) {
       group.graceStartTick=Math.min(group.graceStartTick??Infinity,event.graceStartTick);
       group.graceStartTimeMs=tickToTimeMs(timeline,group.graceStartTick);
     }
-    group.notes.push(...attacks); group.beatIds.push(event.sourceBeatId);
+    // Keep every written note for staff feedback. Track and staff belong to
+    // each note when several parts share a target, never to the first voice.
+    if (selected.size > 1) {
+      for (const note of attacks) group.notes.push({...note,trackId:event.trackId,staffIndex:event.staffIndex});
+      if (event.trackId !== group.trackId) {
+        group.mixedTracks=true;
+        group.stringCount=0; // No shared six-string layout for Hex noise filtering.
+      }
+    } else group.notes.push(...attacks);
+    group.beatIds.push(event.sourceBeatId);
     group.endTick = Math.max(group.endTick,event.endTick);
   }
   const events = [...groups.values()].sort((a,b)=>a.startTick-b.startTick);

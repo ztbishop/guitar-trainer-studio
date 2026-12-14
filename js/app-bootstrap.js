@@ -3,6 +3,7 @@ import {initTrackVisibilityControls} from './track-visibility-controls.js';
 import {applyVisibleTracks} from './alphatab-host.js';
 import {applyAppearance} from './appearance.js';
 import {initBriefErrorControls} from './brief-error-controls.js';
+import {practiceTrackKey} from './practice-tracks.js';
 import {syncPracticeMenuSummary} from './practice-menu.js';
 import {clearPracticeReview,showMidiConnection,showPracticeOverview} from './practice-overview.js';
 import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
@@ -93,7 +94,8 @@ let renderKeyboard;
 const fretboardHeldNotes=new FretboardHeldNotes();
 
 function fretboardBeatList() {
-  return fretboardBeats(AppState.playbackTimeline,AppState.practiceTrackId,AppState.practiceLoop.enabled?AppState.practiceLoop.range:null);
+  const track=fretboardControls?.instrument()==='keyboard'?practiceTrackKey(AppState):AppState.practiceTrackId;
+  return fretboardBeats(AppState.playbackTimeline,track,AppState.practiceLoop.enabled?AppState.practiceLoop.range:null);
 }
 
 function stepFretboard(direction) {
@@ -121,7 +123,7 @@ function savePracticePreferences(state){toleranceProfiles.save(state);}
 function configureWaitSession({preserveReview=false}={}) {
   if(!preserveReview)clearPracticeReview();
   toleranceProfiles?.sync(AppState);
-  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.tracks.find((track,index)=>String(track.index??index)===String(AppState.practiceTrackId))?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
+  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
 }
 
 function projectedPracticeLoop(loop) {
@@ -214,10 +216,7 @@ function syncTrainerFoundation({preserveReview=false}={}) {
   fretboardBrowseTick=null;
   const track=selectedPracticeTrack();
   fretboardControls?.setTrack(track,needsKeyboardOffer(track,AppState.playbackTimeline,AppState.practiceTrackId));
-  buildExpectedEventsFromPracticeTrack({
-    tracks: AppState.tracks,
-    practiceTrackId: AppState.practiceTrackId,
-  });
+  buildExpectedEventsFromPracticeTrack();
   configureWaitSession({preserveReview});
   updateActiveTargetsFromPlayback(AppState.tickPosition);
   renderTrainerUi();
@@ -589,18 +588,31 @@ function wirePracticeControls(closeMenus) {
   const playSelectedTrackToggle = document.getElementById('play-selected-track-toggle');
   const playOtherTracksToggle = document.getElementById('play-other-tracks-toggle');
 
-  function applyFromUi() {
-    const previousTrack = AppState.practiceTrackId;
+  const extraList = document.getElementById('practice-extra-list');
+  function changePracticeTracks(extras) {
+    // A new combination has different attacks. End the old attempt before
+    // changing the rendered tracks, but keep the playback position and loop.
+    waitController.stop();
+    pauseWaitTransport();
+    clearActiveMidiNotes();
     applyPlaybackTrackState({
-      practiceTrackId: practiceTrackSelect?.value || AppState.practiceTrackId,
+      practiceTrackId:practiceTrackSelect.value,
+      additionalPracticeTrackIds:extras,
+    });
+    syncTrainerFoundation();
+  }
+  practiceTrackSelect?.addEventListener('change', () => changePracticeTracks([]));
+  extraList?.addEventListener('change', () => {
+    changePracticeTracks([...extraList.querySelectorAll('input:checked')].map(box=>box.value));
+  });
+
+  function applyFromUi() {
+    applyPlaybackTrackState({
       playSelectedTrack: Boolean(playSelectedTrackToggle?.checked),
       playOtherTracks: Boolean(playOtherTracksToggle?.checked),
     });
-    if (previousTrack !== AppState.practiceTrackId) syncTrainerFoundation();
-    else renderTrainerUi();
+    renderTrainerUi();
   }
-
-  practiceTrackSelect?.addEventListener('change', applyFromUi);
   playSelectedTrackToggle?.addEventListener('change', applyFromUi);
   playOtherTracksToggle?.addEventListener('change', applyFromUi);
 }
@@ -815,8 +827,14 @@ function renderPracticeFretboard(trainer) {
     renderKeyboard?.(keyboardFeedback(fretboardEvent,browsing?{}:states,held,trainer.liveWrongNotes??[]));
     return;
   }
-  const contextEvents=fretboardContext(beats,fretboardEvent,AppState.ui.fretboardView,{loop:AppState.practiceLoop.enabled});
-  const instrument=fingeringControls?.projection(fretboardEvent,contextEvents) ?? {track:selectedPracticeTrack(),currentEvent:fretboardEvent,contextEvents};
+  // A fretboard has one tuning. Only the main track supplies its positions.
+  let currentEvent=fretboardEvent;
+  if (currentEvent && !browseEvent && AppState.additionalPracticeTrackIds.length) {
+    const notes=currentEvent.notes.filter(note=>note.trackId===AppState.practiceTrackId);
+    currentEvent={...currentEvent,notes,staffIndex:notes[0]?.staffIndex??0};
+  }
+  const contextEvents=fretboardContext(beats,currentEvent,AppState.ui.fretboardView,{loop:AppState.practiceLoop.enabled});
+  const instrument=fingeringControls?.projection(currentEvent,contextEvents) ?? {track:selectedPracticeTrack(),currentEvent,contextEvents};
   renderFretboard(buildFretboardModel({...instrument,noScore:!AppState.score,labelMode:AppState.ui.fretboardLabels,showAlternatePositions:AppState.ui.showAlternatePositions,noteStates:!browsing && trainer.currentEvent?trainer.noteStates:{},
     activeNotes:fretboardHeldNotes.visible([...AppState.midi.activeNotes.values()],trainer).map(n=>{
       const projected=AppState.mode==='wait' && AppState.inputMode==='hex-6ch'?waitController.pitchState.interpret(n):n;
@@ -861,7 +879,12 @@ function renderTrainerUi() {
   const rangeFilter=document.getElementById('filter-score-range');
   const bendRanges=document.getElementById('allow-written-bend-ranges');
   if(bendRanges){bendRanges.checked=AppState.allowWrittenBendRanges;bendRanges.disabled=AppState.media.editing;}
-  if(rangeFilter){rangeFilter.checked=AppState.filterScoreRange;rangeFilter.disabled=AppState.media.editing;}
+  const multi=AppState.additionalPracticeTrackIds.length>0;
+  if(rangeFilter){rangeFilter.checked=AppState.filterScoreRange;rangeFilter.disabled=multi || AppState.media.editing;}
+  for (const id of ['show-tab-mistakes','infer-poly-mistakes']) {
+    const control=document.getElementById(id);
+    if(control)control.disabled=multi;
+  }
   if(spikeFilter){spikeFilter.checked=AppState.filterHexSpikes;spikeFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
   syncPracticeMenuSummary(AppState);
   const latencyInput = document.getElementById('midi-latency-ms');
@@ -879,16 +902,16 @@ function renderTrainerUi() {
   const practiceTrainer = AppState.mode==='wait' ? (AppState.waitTrainer||AppState.trainer) : AppState.trainer;
   const trainer=AppState.media.editing?{...practiceTrainer,currentEvent:null,noteStates:{},history:[],passHistory:[],liveWrongNotes:[],lastFeedback:null,sessionStarted:false,sessionCompleted:false,results:null,matchState:'idle',status:'Editing sync · Scoring paused',summary:'Close the sync editor to resume graded practice.'}:practiceTrainer;
   const tabStatus=document.getElementById('tab-feedback-status');
-  if(tabStatus) {tabStatus.hidden=!AppState.ui.showTabMistakes;tabStatus.textContent=AppState.inputMode==='hex-6ch'?'Fret feedback interprets received MIDI pitches using the selected Hex layout; physical frets are not verified.':AppState.ui.inferPolyMistakes?'Fret numbers are inferred on expected strings, not detected positions.':'Enable non-hex fret inference to show unambiguous estimated frets.';}
+  if(tabStatus) {tabStatus.hidden=!AppState.ui.showTabMistakes;tabStatus.textContent=multi?'Practice a single track to see incorrect fret numbers.':AppState.inputMode==='hex-6ch'?'Fret feedback interprets received MIDI pitches using the selected Hex layout; physical frets are not verified.':AppState.ui.inferPolyMistakes?'Fret numbers are inferred on expected strings, not detected positions.':'Enable non-hex fret inference to show unambiguous estimated frets.';}
   const live=AppState.mode==='wait'?trainer.active && trainer.phase!=='paused':AppState.isPlaying && !trainer.sessionCompleted;
   const {events,history,correctEvents}=scoreFeedbackWindow(AppState.expectedEvents,trainer,live,AppState.tickPosition,AppState.playbackTimeline?.measures);
   const marks=buildNotationMarks(events,trainer.currentEvent,trainer.noteStates,correctEvents);
   marks.push(...buildWrongPitchMarks(events,trainer.currentEvent,history,trainer.liveWrongNotes));
   marks.push(...buildTabErrorTargets(events,trainer.currentEvent,history,
     {liveWrongNotes:trainer.liveWrongNotes,inputMode:AppState.inputMode,noteStates:trainer.noteStates,mode:AppState.mode}));
-  if(AppState.inputMode==='single-channel')marks.push(...buildPolyMistakeMarks({events,currentEvent:trainer.currentEvent,
+  if(!multi && AppState.inputMode==='single-channel')marks.push(...buildPolyMistakeMarks({events,currentEvent:trainer.currentEvent,
     history,liveWrongNotes:trainer.liveWrongNotes,noteStates:trainer.noteStates,mode:AppState.mode,enabled:AppState.ui.inferPolyMistakes}));
-  if(AppState.ui.showTabMistakes) {
+  if(AppState.ui.showTabMistakes && !multi) {
     const track=selectedPracticeTrack();
     marks.push(...buildWrongFretMarks({track,events,currentEvent:trainer.currentEvent,history,
       liveWrongNotes:trainer.liveWrongNotes,inputMode:AppState.inputMode,mode:AppState.mode}));

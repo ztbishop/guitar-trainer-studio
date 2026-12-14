@@ -35,7 +35,7 @@ const {createAppServer}=require('../local-web-server.cjs');
           await page.locator('#btn-practice').click();
           await page.locator('.practice-input-filters > summary').click();
           assert(await page.locator('#practice-tolerance-summary').textContent().then(s=>s.includes('Held notes: Two')));
-          assert.match(await page.locator('.practice-filter-intro').textContent(),/tracking causes unexpected errors/);
+          assert.match(await page.locator('.practice-filter-intro').textContent(),/MIDI misses a note or picks up an extra string/);
           assert.match(await page.locator('#poly-estimate-help').textContent(),/not detected fingering/);
           assert(await page.locator('#practice-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1),`Practice overflow ${width}`);
           await page.keyboard.press('Escape');

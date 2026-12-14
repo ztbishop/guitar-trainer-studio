@@ -22,7 +22,7 @@ function columns(entries, span, whole) {
 export function buildPdfIndex(timeline, trackId, written, mapping) {
   const whole=4*timeline.ticksPerQuarter;
   const buckets=timeline.measures.map(()=>[]);
-  // Use the entire track even while a short loop is selected.
+  // Include every selected part even while a short loop is selected.
   for (const e of getPracticeEvents(timeline,trackId)) {
     const visit=timeline.measures[e.playbackMeasureIndex];
     if (!visit || e.isPercussive) continue;
@@ -33,9 +33,10 @@ export function buildPdfIndex(timeline, trackId, written, mapping) {
   }
   // Older PDF anchors included playback-only attacks. Reconstruct that exact
   // signature for affected bars without adding any stops to the active index.
+  const selected=new Set(String(trackId).split(','));
   const hidden=new Map();
   for (const e of timeline.events) {
-    if (e.trackId!==String(trackId)) continue;
+    if (!selected.has(e.trackId)) continue;
     const notes=e.notes.filter(n=>(n.playbackOnly && n.attack || n.recoveredTie) && !n.isDead && !written.beats.get(n.sourceBeatId)?.grace);
     if (!notes.length) continue;
     const i=e.playbackMeasureIndex, offset=written.beats.get(notes[0].sourceBeatId)?.offset;

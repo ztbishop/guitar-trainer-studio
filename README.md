@@ -192,7 +192,7 @@ Use **More → Display → Notation zoom** for the digital score and the **PDF z
 
 For a companion PDF, **Scores → PDF → Space above staff** controls how much of the page stays visible above the highlighted measure when Auto-scroll follows it. **Standard** leaves room for chord names and diagrams. Choose **Extra** for taller markings or **Compact** to see more of the music below. The browser remembers your choice for each PDF. On a short screen, the highlighted measure gets priority.
 
-During playback, a blue strip above the box marks the current beat or chord. For a single-part MusicXML or MXL file with printed note positions, the horizontal guide checks the rhythm and note spacing against the PDF. When they agree, it centers the strip on each new note or chord, including unevenly spaced passages. With **Measure box and beat line** checked, this happens automatically after you accept the measure boxes. A single chord can anchor the beat line when its printed position is verified.
+During playback, a blue strip above the box marks the current beat or chord. For a MusicXML or MXL file with printed note positions, the horizontal guide checks rhythm and spacing against the PDF. With two aligned single-staff parts on two printed staves, the guides can follow either staff alone or both together. For other combined layouts the horizontal guide uses timing unless you supply positions. When the score and PDF agree, the guide centers the strip on each new note or chord, including unevenly spaced passages. With **Measure box** and **Beat line and feedback** checked, this happens automatically after you accept the measure boxes. A single chord can anchor the beat line when its printed position is verified.
 
 For other scores, image-only pages and custom repeat maps, the trainer can check the five-line notation inside each box. It uses printed noteheads when the selected track matches. It ignores six-line TAB and keeps the usual timing guide wherever the match is uncertain. You do not need Audiveris for the beat line.
 
@@ -229,7 +229,9 @@ To review Audiveris results, open a **matching digital score and PDF** and choos
 
 In **Edit note positions**, compare the selected chord with the print. Click its position to move the vertical line. Use **Next missing** for gaps. **Auto-advance after filling a gap** moves to the next missing position when you fill a gap by clicking the print or choosing **Use suggestion**. Moving an existing mark, using the slider and filling the final gap keep the selection in place. A confirmation above **Save positions** shows which attack changed and how many gaps remain. With **Show suggestions automatically** also on, the next suggestion appears if one is available. Both start off. Check the alignment even where a line is already present. Place notes from left to right. If a position would cross another line, the editor keeps the previous position and shows which attack conflicts. You can clear an uncertain spot and save with gaps. **Save positions** accepts the draft. Cancel discards it. Return with **Scores → PDF → Edit note positions… → Review saved positions** without running recognition again.
 
-Under **Practice markers**, switch **Measure box and beat line** and **Precise note cursor** on or off independently. **Clear boxes…** removes only the measure rectangles. To remove just the cursor positions, choose **Edit note positions… → Clear saved positions…**. Check **Precise note cursor** again to resume automatic placement. Boxes are shared, while positions belong to the selected practice track. The cursor skips gaps and incompatible repeat visits. On combined systems the cursor follows standard notation above the TAB. To see fret numbers on the fretboard, use **Use attached TAB PDF** separately.
+When a PDF includes different accompaniment or leaves out a part, check that the printed measures line up with the score. In **Scores → PDF → Practice markers**, keep **Measure box** on and turn off **Beat line and feedback** and **Precise note cursor**. That hides the beat and the green and red strips, including paused results. Grades and saved positions stay intact.
+
+The measure box and beat settings belong to this PDF and score. **Clear boxes…** removes only the measure rectangles. To remove just the cursor positions, choose **Edit note positions… → Clear saved positions…**. Check **Precise note cursor** again to resume automatic placement. Boxes are shared. Each solo track and each combination of practice tracks has its own saved note positions and cursor switch. The cursor skips gaps and incompatible repeat visits. On combined systems the cursor follows standard notation above the TAB. To see fret numbers on the fretboard, use **Use attached TAB PDF** separately.
 
 These highlight tools leave the open score's notes, timing and repeats alone.
 
@@ -307,7 +309,7 @@ Choose **Retry from start** or **Retry loop** to play again with a fresh grade a
 
 Choose a passage to cue it, then press **Play** when ready. The mode and current tempo stay the same. Choosing a suggestion ends active Speed Trainer progression. You can adjust the temporary range without losing your saved loop. In **Loop**, choose **Save this loop** to keep the new selection or **Return to previous loop** to undo it. Reopening the score also discards temporary changes.
 
-New History entries can reopen suggestions when the original score and practice track are loaded. Older entries remain summaries.
+New History entries can reopen suggestions when the original score and same set of practice tracks are loaded. Older entries remain summaries.
 
 Choose a measure or adjust a loop to try again. **Previous results** keeps the last breakdown visible while you prepare. Your next attempt starts with a fresh grade. Playing again, clearing the attempt, switching scores or changing practice modes clears the previous breakdown. On smaller screens, **Practice** also shows your mode, tempo and loop.
 
@@ -373,7 +375,13 @@ Some toolbar items move into **More** when the window is narrow.
 
 **Allow one missing note after X** applies to the first chord after a written muted strum. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait and save independently in this browser.
 
-Practice selects one track and the practice mode. **Check MIDI input tolerance during setup**, especially if tracking causes unexpected errors or repeated chords stall. MIDI guitars and conversion software can report extra or lingering notes; these settings help balance comfortable practice against how strictly mistakes are counted. They do not replace correct device/channel setup.
+In **Practice**, choose a **Main practice track**. For separate treble and bass tracks, expand **Practice additional tracks** and check the other part. When one piano track already contains both staves, it includes both automatically. Additional tracks appear only for scores with another pitched part.
+
+Wait and Realtime grade the selected parts together. Play shared pitches once when they start together. Changing parts pauses practice and starts a new attempt. Choosing a different main track clears the extra choices. This browser remembers the selection by score file. The keyboard follows all selected parts. The fretboard, fingering tools and recording alignment use the main track. Fret range filtering and incorrect fret numbers resume when you return to a single track.
+
+**More → Audio → Play practice tracks** controls the selected parts. **Play backing tracks** controls the rest. Parts sharing a MIDI channel still share its mixer controls.
+
+**Check MIDI input tolerance during setup**, especially if tracking causes unexpected errors or repeated chords stall. MIDI guitars and conversion software can report extra or lingering notes; these settings help balance comfortable practice against how strictly mistakes are counted. They do not replace correct device/channel setup.
 
 - **Held notes** helps recognize repeated identical chords while allowing some tones to keep ringing.
 - **Allow written bend ranges** accepts each marked note's base pitch or bend/pre-bend/whammy range, without grading technique accuracy.
@@ -418,11 +426,11 @@ To make the keyboard your usual view, open the **gear on the instrument panel** 
 
 Use **×** on the instrument panel to give the score more room. Choose **Show fretboard** or **Show keyboard** at the bottom right of the score to bring the panel back with the same settings. The shortcut stays hidden while you mark PDF measures or edit recording sync. You can also switch the panel on or off under **More → Display → Show fretboard or keyboard**.
 
-All 88 keys from A0 to C8 fit across the panel. The keyboard shows the selected track’s practice pitches with blue outlines, correct pitches with green checks, and wrong attacks with red crosses. Purple dots show held input without a grade. Note names appear on marked keys or together along the bottom on narrow screens.
+All 88 keys from A0 to C8 fit across the panel. The keyboard shows practice pitches from all selected tracks with blue outlines, correct pitches with green checks, and wrong attacks with red crosses. Purple dots show held input without a grade. Note names appear on marked keys or together along the bottom on narrow screens.
 
 Choose **Display → Appearance** for **Light** (the default white page), **Soft Light** (a very light gray page) or **Dark** (soft-white notation on charcoal). Your choice returns across visits and score loads. After updating the app, reload the browser to load the latest appearance styles; the local launcher can keep running. Practice feedback keeps the same meanings in each appearance. Printing and Save as PDF use black notation on white regardless of your screen choice.
 
-Display controls zoom, measure highlighting, auto-scroll, full screen on Play, chord diagrams, visible tracks and the instrument panel. Under **Visible tracks**, choose **Practice track only**, **All tracks**, or **Custom**. Custom opens a checkbox list: select your guitar track and **Chords**, for example, to see them together with aligned measures. At least one track must remain selected. The practice track is marked in the list, but you can hide it without changing which track is graded. Visible tracks do not change audio mute or playback settings.
+Display controls zoom, measure highlighting, auto-scroll, full screen on Play, chord diagrams, visible tracks and the instrument panel. Under **Visible tracks**, choose **Practice tracks only**, **All tracks**, or **Custom**. Custom opens a checkbox list: select your guitar track and **Chords**, for example, to see them together with aligned measures. At least one track must remain selected. You can hide a solo track without changing the grading. When practicing several parts, the selected parts stay visible together even in Custom. Visible tracks do not change audio mute or playback settings.
 
 The app remembers your viewing mode and custom choices for each song in this browser and website address, even if you rename the same file. An edited or different file is treated as another song. These choices are display preferences and are not included in library backups. Changing your practice track does not change a saved Custom selection.
 

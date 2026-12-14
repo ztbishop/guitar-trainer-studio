@@ -2,7 +2,8 @@ import {matchPrintedPitches} from './pdf-pitch-match.js';
 
 // Read only printed positions from the original part. The player still owns
 // the clock and decides which attacks are active on each visit.
-export function readXmlBeats(bars,pageWidth) {
+export function readXmlBeats(bars,pageWidth,printStaff=null) {
+  const paired=printStaff!==null;
   let divisions=1, transpose=0;
   const clefs=new Map();
   return bars.map(bar=>{
@@ -65,17 +66,62 @@ export function readXmlBeats(bars,pageWidth) {
       if (!group.has(time)) group.set(time,{x,notes:[]});
       const column=group.get(time);
       column.x=Math.min(column.x,x);
-      column.notes.push({x,staff,pitch,midi,sounding:midi+transpose,y,bottom:clefs.get(staff)});
+      column.notes.push({x,staff:printStaff ?? staff,pitch,midi,sounding:midi+transpose,y,bottom:clefs.get(staff)});
     }
-    if(!usable || !(duration>0) || (!columns.size && !continuations.size) || columns.size>64) return null;
+    if(!usable || !(duration>0) || (!paired && !columns.size && !continuations.size) || columns.size>64) return null;
     const points=Array.from(columns,([time,column])=>({start:time/duration,...column})).sort((a,b)=>a.start-b.start);
     const playbackOnly=Array.from(hidden,([time,pitches])=>({start:time/duration,pitches}))
       .filter(h=>!points.some(p=>Math.abs(p.start-h.start)<.001));
     // A simultaneous fresh attack owns the cursor, even on the other staff.
     const ties=Array.from(continuations).filter(([time])=>!columns.has(time))
       .map(([time,column])=>({start:time/duration,...column})).sort((a,b)=>a.start-b.start);
-    return {width,pageWidth,points,playbackOnly,ties};
+    return {width,pageWidth,duration,points,playbackOnly,ties,paired};
   });
+}
+
+// Two separate one-staff parts can describe the same printed grand staff.
+// Require aligned part IDs, bar spans and widths before combining coordinates.
+// More complex arrangements keep timing, manual positions and measure boxes.
+export function pairedXmlBeats(root,writtenCount,pageWidth) {
+  const parts=Array.from(root.children).filter(el=>el.localName==='part');
+  const ids=Array.from(root.querySelectorAll('part-list > score-part'),el=>el.getAttribute('id'));
+  if (parts.length!==2 || ids.length!==2 || ids[0]===ids[1]) return null;
+  const voices=[];
+  for (const [i,part] of parts.entries()) {
+    const bars=Array.from(part.children).filter(el=>el.localName==='measure');
+    if (!ids[i] || ids[i]!==part.getAttribute('id') || bars.length!==writtenCount ||
+        part.querySelector('multiple-rest') ||
+        Array.from(part.querySelectorAll('staves, note > staff')).some(el=>Number(el.textContent)!==1)) return null;
+    // A full rest in one part must not discard verified positions in the other.
+    voices.push(readXmlBeats(bars,pageWidth,i));
+  }
+  const combined=voices[0].map((upper,index)=>{
+    const lower=voices[1][index];
+    if (!upper || !lower || upper.width!==lower.width || Math.abs(upper.duration-lower.duration)>1e-6) return null;
+    function merge(key) {
+      const columns=new Map();
+      for (const bar of [upper,lower]) for (const point of bar[key]) {
+        const time=Math.round(point.start*1e8);
+        if (!columns.has(time)) columns.set(time,{start:point.start,x:point.x,notes:[]});
+        const column=columns.get(time);
+        column.x=Math.min(column.x,point.x);
+        column.notes.push(...point.notes);
+      }
+      return [...columns.values()].sort((a,b)=>a.start-b.start);
+    }
+    const points=merge('points');
+    const isolated=p=>!points.some(a=>Math.abs(a.start-p.start)<.001);
+    const ties=merge('ties').filter(isolated);
+    if (points.length>64 || (!points.length && !ties.length)) return null;
+    return {paired:true,width:upper.width,pageWidth,points,ties,
+      playbackOnly:[...upper.playbackOnly,...lower.playbackOnly].filter(isolated)};
+  });
+  // A solo practice part can still have a second staff printed beside it.
+  // Keep its own attacks and ties at their original printed staff index.
+  const selections=new Map([['0,1',combined]]);
+  voices.forEach((bars,i)=>selections.set(String(i),bars.map((bar,j)=>
+    combined[j] && (bar.points.length || bar.ties.length) ? bar : null)));
+  return selections;
 }
 
 function printUnit(box,{width,pageWidth}) {
@@ -106,9 +152,10 @@ export function xmlBeatStrips(box,glyphs,attacks,bar,raster) {
   if (!unit) return null;
   if (raster && points.every(p=>p.notes?.length)) {
     const matches=matchPrintedPitches(box,bar,attacks,unit,glyphs ?? [],raster);
+    if (bar.paired) return matches?.map(strip=>strip?.estimated ? null : strip) ?? null;
     if (matches!==undefined) return matches;
   }
-  if(!glyphs?.length || attacks.length!==points.length) return null;
+  if(bar.paired || !glyphs?.length || attacks.length!==points.length) return null;
   const heads=glyphs.filter(g=>/^[\uE0A2-\uE0A4]$/u.test(g.text) &&
     g.x>box.x && g.x<right && g.y>=box.y && g.y<=box.y+box.h);
   const centers=[], estimated=[];

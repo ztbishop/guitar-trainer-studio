@@ -5,8 +5,16 @@ const record=x=>x && typeof x==='object' && !Array.isArray(x);
 
 export function validPdfMarkers(data) {
   if (!record(data) || typeof data.showBoxes!=='boolean' || !record(data.tracks)) return false;
-  for (const [track,part] of Object.entries(data.tracks)) {
-    if (!/^(0|[1-9]\d*)$/.test(track) || !record(part) || typeof part.enabled!=='boolean' || !record(part.anchors)) return false;
+  if (data.showBeats!==undefined && typeof data.showBeats!=='boolean') return false;
+  if (data.groups!==undefined && !record(data.groups)) return false;
+  for (const id of Object.keys(data.tracks)) if (!/^(0|[1-9]\d*)$/.test(id)) return false;
+  for (const key of Object.keys(data.groups ?? {})) {
+    const ids=key.split(',');
+    if (ids.length<2 || ids.some((id,i)=>!/^(0|[1-9]\d*)$/.test(id) ||
+        !Number.isSafeInteger(Number(id)) || i>0 && Number(id)<=Number(ids[i-1]))) return false;
+  }
+  for (const part of [...Object.values(data.tracks),...Object.values(data.groups ?? {})]) {
+    if (!record(part) || typeof part.enabled!=='boolean' || !record(part.anchors)) return false;
     for (const [number,a] of Object.entries(part.anchors)) {
       if (!/^[1-9]\d*$/.test(number) || !record(a) || !Number.isSafeInteger(a.source) || a.source<1 ||
           typeof a.signature!=='string' || !a.signature || typeof a.needsReview!=='boolean' ||

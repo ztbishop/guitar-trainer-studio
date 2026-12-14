@@ -10,6 +10,7 @@ export const AppState = {
   audio: { masterPercent: 100, mediaPercent: 100, tracks: {} },
   tracks: [],
   practiceTrackId: null,
+  additionalPracticeTrackIds: [],
   playbackTrackIds: [],
   playSelectedTrack: true,
   playOtherTracks: true,

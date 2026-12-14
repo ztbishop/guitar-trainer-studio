@@ -102,7 +102,7 @@ export function initFretboardControls(onChange,onStep) {
   get('fretboard-previous').addEventListener('click',()=>onStep(-1));
   get('fretboard-next').addEventListener('click',()=>onStep(1));
   let displayedInstrument;
-  return {setTrack,sync({previous=false,next=false,hasPositions=false}={}) {
+  return {setTrack,instrument,sync({previous=false,next=false,hasPositions=false}={}) {
     const view=instrument();
     const hideOffer=view!=='fretboard' || !canOffer || hasPositions;
     const hideNote=!temporaryKeyboard;

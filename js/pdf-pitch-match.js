@@ -32,6 +32,7 @@ export function matchPrintedPitches(box,bar,attacks,unit,glyphs,page) {
   const {width,height}=page, right=box.x+box.w;
   const staves=page.staves.filter(s=>s.lines===5 && s.top>=box.y*height-1 &&
     s.bottom<=(box.y+box.h)*height+1 && s.left<=box.x*width+2*s.gap && s.right>=right*width-2*s.gap);
+  if (bar.paired && staves.length!==2) return null;
   if (!staves.length || staves.length>2 || staves.some(s=>s.gap<6 || s.gap>32)) return;
   const clefs=glyphs.filter(g=>/^[\uE050\uE05C\uE062]$/u.test(g.text));
   if (!clefs.length && !bar.points.some(p=>p.notes.some(n=>Number.isFinite(n.bottom)))) return;
@@ -50,6 +51,7 @@ export function matchPrintedPitches(box,bar,attacks,unit,glyphs,page) {
       compatible=true;
       const predicted=project(note.x);
       for (const [i,staff] of staves.entries()) {
+        if (bar.paired && i!==note.staff) continue;
         const bottom=printedBottom(clefs,staff,predicted,height) ?? (i===note.staff ? note.bottom : undefined);
         if (!Number.isFinite(bottom)) continue;
         let step=note.pitch-bottom;

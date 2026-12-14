@@ -1,5 +1,13 @@
 # Guitar Trainer Studio architecture
 
+## Multi-part practice
+
+`js/practice-tracks.js` restores the main track and additional pitched parts by score fingerprint in `gts.practiceParts.<SHA-256>`. Main-track ordering is retained for guitar tuning, fingering and recording alignment. A numeric, sorted key identifies the practiced set in history, suggestions and PDF markers. Existing solo keys remain valid. Normal loading and prepared replacements restore the same selection before choosing rendered tracks. Practice-only shows all practiced parts. While several parts are active, Custom includes them without overwriting the saved solo visibility list.
+
+`getPracticeEvents` groups selected attacks at the same playback tick. Each note keeps its source ID, track and staff. Both modes use the same pitch requirements for a shared unison. Distinct strings within one part retain the existing Hex behavior. No single fret range or inferred wrong fret applies across several parts. The audio mixer still groups tracks sharing channels. The keyboard reads the whole selection and the fretboard projects the main track.
+
+The digital highlight preference is global under `gts.practicePreferences.feedback.highlightCurrentMeasure`. PDF measure visibility and `showBeats` are per score/PDF pair. Saved positions and cursor visibility are separate for solos in `markers.tracks` and combinations in `markers.groups`. The XML matcher can compare one or both aligned parts with two printed staves. A different part count or conflicting placement keeps the measure map and timing fallback. [Checks](DEV-NOTES.md#multi-part-practice-and-pdf-feedback)
+
 ## Optional ornaments and measure shading
 
 `alphatab-host.js` reads MusicXML trill metadata with `musicxml-repair.js` and keeps it beside cross-voice links for the loaded score. Combined tracks fall back to native metadata because original part indices may change. `score-playback.js` keeps grace beats in the native timeline, attaches their pitches to the principal, and excludes those beats from graded attacks. The PDF guide and attack mapper skip the same grace beats. Native guitar bends keep their own rules.
@@ -613,7 +621,7 @@ alphatab-host.js:seekMediaTime now preserves an active transport when either Rea
 
 ## Custom visible tracks — 2026-11-02
 
-Visible tracks now supports practice-only/all-tracks/custom independently of practiceTrackId and audio gates/mixer state. track-visibility.js owns pure selectedScoreTracks/validTrackIds projections in source order, narrow provider-label normalization, retained original names in a WeakMap (originalTrackNames), and per-song localStorage under gts.trackVisibility.<SHA-256>. Only mode and selected track IDs are saved. Names/short names on the parsed display model are projected once; original byte paths and original-name metadata remain intact. No chord, note, rhythm, timing or MIDI data is copied between tracks.
+Visible tracks supports practice-only/all-tracks/custom independently of audio. The [multi-part selection](#multi-part-practice) sets the minimum visible set when combining parts. track-visibility.js owns pure selectedScoreTracks/validTrackIds projections in source order, narrow provider-label normalization, retained original names in a WeakMap (originalTrackNames), and per-song localStorage under gts.trackVisibility.<SHA-256>. Only mode and selected track IDs are saved. Names/short names on the parsed display model are projected once; original byte paths and original-name metadata remain intact. No chord, note, rhythm, timing or MIDI data is copied between tracks.
 
 alphatab-host.js computes the existing library-store fingerprint from original bytes before native load, with scoreLoadGeneration checks after hashing and before load. Hash failure permits session-only display. Successful scoreLoaded restores validated visibility after default practice-track initialization, before playerReady applies the native track render. A saved Custom set does not select the practice track. Missing/invalid IDs fall back to the practice track; first Custom use starts with the current practice track. Global gts.displayPreferences retains the legacy practice-only/all-tracks fallback for unseen songs; Custom itself is song-specific. Browser storage errors do not break score loading. Preferences are browser-origin-local and excluded from library backup/export.
 
@@ -1431,7 +1439,7 @@ Library, mixer/output and Media & Sync were future destinations and are now impl
 
 ### `js/practice-engine.js`
 - Owns trainer correctness logic, scoring, and active-target management.
-- Reads expected note events from the selected practice track only.
+- Reads expected note events from the selected practice tracks.
 - Consumes normalized MIDI input and playback position updates.
 
 ### `js/score-playback.js`
@@ -1514,7 +1522,7 @@ Library, mixer/output and Media & Sync were future destinations and are now impl
 1. User loads a score.
 2. `alphatab-host.js` loads the file and exposes track data.
 3. `app-state.js` stores available tracks and the current practice/playback selections.
-4. `toolbar-ui.js` lets the user choose a single practice track and optional playback tracks.
+4. Practice selects a main track and optional additional pitched tracks. Audio selects playback independently.
 5. `alphatab-host.js` mutes/unmutes tracks and forwards playback position updates.
 6. `score-playback.js` normalizes the generated timeline; `practice-engine.js` selects expected events for the configured practice scope.
 7. `midi-router.js` emits normalized user input events.

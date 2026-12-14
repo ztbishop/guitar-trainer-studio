@@ -137,11 +137,12 @@
             </div>
             <fieldset id="pdf-marker-controls" hidden>
               <legend>Practice markers</legend>
-              <label><input id="pdf-show-boxes" type="checkbox" aria-describedby="pdf-beat-help"> Measure box and beat line</label>
+              <label><input id="pdf-show-boxes" type="checkbox" aria-describedby="pdf-beat-help"> Measure box</label>
               <button id="pdf-clear-boxes" type="button" title="Keep note positions and repeat mappings">Clear boxes…</button>
+              <label><input id="pdf-show-beats" type="checkbox" aria-describedby="pdf-beat-help" checked> Beat line and feedback</label>
               <label title="Follow matched notes in marked measures. Saved positions take priority."><input id="pdf-show-notes" type="checkbox" aria-describedby="pdf-beat-help"> Precise note cursor</label>
               <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Adjust note positions…</button>
-              <small id="pdf-beat-help">Both guides work automatically in marked measures. The cursor skips unmatched notes.</small>
+              <small id="pdf-beat-help">If the PDF has different parts, leave only Measure box on. The cursor skips unmatched notes.</small>
             </fieldset>
             <button id="pdf-create-score" type="button">Create practice score from PDF…</button>
             <input id="pdf-create-file" type="file" accept=".pdf,application/pdf" hidden>
@@ -254,13 +255,20 @@
         <div class="popup-card practice-setup">
           <div class="form-grid form-grid--practice">
             <label class="field-group" for="practice-track-select">
-              <span class="field-label">Track to practice</span>
+              <span class="field-label">Main practice track</span>
               <select id="practice-track-select" disabled>
                 <option value="">Load a score first</option>
               </select>
             </label>
           </div>
 
+          <details id="practice-extra-tracks" hidden>
+            <summary>Practice additional tracks</summary>
+            <div id="practice-extra-list"></div>
+            <p class="field-help">Play the checked parts with the main track. Shared pitches need one strike. The keyboard shows all parts. The fretboard follows the main track.</p>
+            <p class="field-help">Changing parts starts a new attempt. The score remembers your selection. Choosing a new main track clears the extras.</p>
+            <p class="field-help">Fret range filtering and incorrect fret numbers are available for single-track practice.</p>
+          </details>
           <fieldset class="menu-radio-group practice-mode-options"><legend>Practice mode</legend>
             <label><input type="radio" name="practice-mode" value="realtime" checked /><span><strong>Realtime</strong> — follow the tempo</span></label>
             <label><input type="radio" name="practice-mode" value="wait" /><span><strong>Wait for Me</strong> — advance after correct notes</span></label>
@@ -490,7 +498,7 @@
             <label class="toggle-row" for="play-selected-track-toggle">
               <input id="play-selected-track-toggle" type="checkbox" checked disabled />
               <span class="toggle-row-text">
-                <span class="toggle-row-title">Play practice track</span>
+                <span class="toggle-row-title">Play practice tracks</span>
               </span>
             </label>
 
@@ -537,12 +545,12 @@
         </div>
         <div class="popup-card">
           <fieldset class="menu-radio-group"><legend>Visible tracks</legend>
-            <label><input id="view-practice-only" type="radio" name="view-mode" value="practice-only" checked disabled /><span>Practice track only</span></label>
+            <label><input id="view-practice-only" type="radio" name="view-mode" value="practice-only" checked disabled /><span>Practice tracks only</span></label>
             <label><input id="view-all-tracks" type="radio" name="view-mode" value="all-tracks" disabled /><span>All tracks</span></label>
             <label><input id="view-custom-tracks" type="radio" name="view-mode" value="custom" disabled /><span>Custom</span></label>
           </fieldset>
           <div id="custom-track-selection" hidden>
-            <p class="field-help">Choose at least one track to show. This does not change your practice track or audio. Choices are remembered for this song.</p>
+            <p class="field-help">Choose tracks to show without changing practice or audio. When practicing several parts, they all stay visible. Choices are remembered for this song.</p>
             <div id="custom-track-list" role="group" aria-label="Custom visible tracks"></div>
           </div>
           <div class="popup-card-title">Instrument view</div>
@@ -574,6 +582,7 @@
         <li>Choose View → Side by side to practice with notation and the printed PDF together. Drag the divider to resize the panes. Use PDF zoom under the page and More → Display for notation zoom. Auto-scroll follows the current music in each pane.</li>
         <li>If your MIDI plays a passage twice and the PDF prints it once, use Scores → PDF → Map repeats and endings. Select the first and last playback visits and the first printed measure, then choose Map range. Map the following passage too if its numbering has shifted. After clicking a repeated box, use Score visit in the PDF menu to choose a pass.</li>
       </ul>
+      <p>In Practice, pick the main track and expand Practice additional tracks to play other parts with it. Both staves of a single piano track are already included. Use Measure box alone under Scores → PDF if the printed parts differ.</p>
       <p>Practice controls score feedback. More → Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions. Open More → Audio to adjust volumes or choose a track sound while synth playback is paused. Choose Score instrument to restore the original sound.</p>
       <p>Tracking errors can make correctly played notes appear wrong or remain unrecognized. Review your MIDI setup and Practice → MIDI input tolerance. If the visuals are distracting, turn off Tab feedback highlights, Incorrect fret numbers or Estimate incorrect frets (Poly) under Practice → Score feedback. Hiding feedback changes neither grading nor Wait progression and does not fix missing detections.</p>
       <p>Using Fishman TriplePlay or MIDI Guitar 3? Check pickup sensitivity or interface input gain and the tracking gate first. Conversion can add or miss notes, especially with complex chords from ordinary guitar audio. Try a slower, even rake in Wait → One at a time; Together still requires attacks within its chord window. <a href="./README.html#getting-clean-midi-from-a-standard-guitar" target="_blank" rel="noopener">MIDI options and clean-input setup</a>.</p>

@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Multi-part practice and PDF feedback
+
+December 13, 2026. [Multi-part practice](../tests/run-multipart-practice-browser.cjs) covered separate treble and bass staves, a shared pitch, backing audio, changing parts during an attempt, restoring a selection by score, and digital measure shading across scores. Wait and Realtime each expected six strikes at five onsets. [Grading checks](../tests/multi-part-grading.test.js) included repeated playback, Poly and Hex input and a silent attempt.
+
+On a generated two-staff PDF, the automatic guides followed 2 of 2 treble onsets, 3 of 3 bass onsets and 4 of 4 combined onsets. With bass omitted from the print, the precise cursor skipped the unmatched note. These small examples do not establish accuracy on other arrangements. [PDF checks](../tests/run-pdf-beat-placement-browser.cjs) cover separate saved positions, measure-only viewing and paused feedback. Turn off **Beat line and feedback** and **Precise note cursor** if the PDF only agrees at measure boundaries.
+
+Node passed 1,132 tests with nine skips. Isolated Chrome checks passed for multi-part practice, practice history, tolerance defaults, score display, keyboard options, menus, PDF beat placement and companion PDFs. History and keyboard checks timed out during concurrent runs and passed individually without code changes. Physical MIDI hardware, a tablet and Audiveris were not exercised.
+
 ## Instrument shortcut and Display settings
 
 December 13, 2026. The instrument panel’s × and the lower-right **Show fretboard** or **Show keyboard** button share the existing Display switch. The toolbar now uses its 1060 px threshold for Tempo and Loop regardless of the instrument. **More → Display → Highlight current measure** keeps the saved choice and the separate PDF settings.

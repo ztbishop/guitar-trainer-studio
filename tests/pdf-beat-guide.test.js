@@ -52,6 +52,22 @@ test('PDF beat geometry caps at the barline and uses grouped heads only as corro
   assert.equal(beatInset(box, [clef,{x:.15,y:.2,text:'\uE4E5'},first,run]), 0);
 });
 
+test('a fresh attack in the added part replaces a tie, and dropping the part restores the solo guide',()=>{
+  const visit={measureNumber:1,playbackMeasureIndex:0,startTick:0,endTick:1920};
+  const tied={...chord,notes:[{attack:false,attackNoteId:'origin'}]};
+  const other={...chord,trackId:'1',notes:[{attack:true}],endTick:480};
+  const state={practiceTrackId:'0',playbackTimeline:{measures:[visit],events:[tied,other]},
+    expectedEvents:[],ui:{showNotationFeedback:true}};
+  const guide=createPdfBeatGuide(state,{updateBeatGuide(){}},()=>null);
+  const current=()=>guide.sync({history:[]},visit,20,null,null,true);
+  assert(current().tieOnly);
+  state.additionalPracticeTrackIds=['1'];
+  assert.equal(current().tieOnly,false);
+  assert.equal(current().endTick,480);
+  state.additionalPracticeTrackIds=[];
+  assert(current().tieOnly);
+});
+
 test('Only linked ties with no fresh attacks across all voices can continue a PDF cursor',()=>{
   const visit={measureNumber:1,playbackMeasureIndex:0,startTick:0,endTick:1920};
   const tied={...chord,notes:[{attack:false,attackNoteId:'original-note'}]};

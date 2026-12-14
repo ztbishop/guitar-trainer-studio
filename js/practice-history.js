@@ -1,16 +1,20 @@
 // Persist summaries and bounded review ranges, never score bytes or raw MIDI.
+import {practiceTrackIds,practiceTrackKey} from './practice-tracks.js';
 import {HISTORY_KEY as KEY,HISTORY_LIMIT as LIMIT,readHistory} from './practice-history-data.js';
 import {historicalSuggestions,matchesPracticeTrack,renderSuggestions} from './practice-suggestions.js';
 const shortText=value=>String(value??'').trim().slice(0,160);
 
 function historyRow(state,results) {
-  const {score,currentScoreFile,mode,tracks,practiceTrackId,practiceLoop}=state;
-  const track=tracks.find((item,index)=>String(item.index??index)===String(practiceTrackId));
+  const {score,currentScoreFile,mode,tracks,practiceLoop}=state;
+  const names=practiceTrackIds(state).map(id=>{
+    const track=tracks.find((item,index)=>String(item.index??index)===id);
+    return shortText(track?.name) || 'Track '+(Number(id)+1);
+  });
   const title=shortText(score.title);
   const {correct,wrong,missed,accuracy}=results;
   return {at:Date.now(),mode,correct,wrong,missed,accuracy,
     title:title && !/^untitled(?: song)?$/i.test(title)?title:shortText(currentScoreFile?.fileName)||'Untitled score',
-    track:shortText(track?.name) || 'Track '+(Number(practiceTrackId)+1),speed:Math.round(state.playbackSpeed*100),
+    track:shortText(names.join(' + ')),speed:Math.round(state.playbackSpeed*100),
     loop:practiceLoop.enabled?(practiceLoop.startIndex+1)+'–'+(practiceLoop.endIndex+1):''};
 }
 
@@ -97,8 +101,9 @@ export function initPracticeHistory(state,select) {
   });
   let track,timeline,score;
   return ()=>{
-    const changed=track!==state.practiceTrackId || timeline!==state.playbackTimeline || score!==state.score;
-    track=state.practiceTrackId;timeline=state.playbackTimeline;score=state.score;
+    const key=practiceTrackKey(state);
+    const changed=track!==key || timeline!==state.playbackTimeline || score!==state.score;
+    track=key;timeline=state.playbackTimeline;score=state.score;
     if(history.record(state) || changed)render();
   };
 }

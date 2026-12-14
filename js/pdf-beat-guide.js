@@ -1,3 +1,4 @@
+import {practiceTrackKey} from './practice-tracks.js';
 import {printedBoxForVisit} from './pdf-box-review.js';
 
 export function beatSegment(event, visit) {
@@ -83,12 +84,14 @@ export function createPdfBeatGuide(state, reader, liveColor, savedHead) {
   }
 
   function sync(trainer, visit, tick, mapping, loop, playing, follow) {
-    if (timeline !== state.playbackTimeline || track !== state.practiceTrackId) {
+    const selection = practiceTrackKey(state);
+    if (timeline !== state.playbackTimeline || track !== selection) {
       timeline = state.playbackTimeline;
-      track = state.practiceTrackId;
+      track = selection;
+      const selected = new Set(track?.split(','));
       byVisit = new Map();
       for (const event of timeline?.events ?? []) {
-        if (event.trackId !== String(track)) continue;
+        if (!selected.has(event.trackId)) continue;
         if (!byVisit.has(event.playbackMeasureIndex)) byVisit.set(event.playbackMeasureIndex, []);
         byVisit.get(event.playbackMeasureIndex).push(event);
       }

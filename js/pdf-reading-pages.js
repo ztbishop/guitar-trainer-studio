@@ -233,7 +233,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     if (!visible || width <= visible) return;
     if (rect.width > visible && cursor?.isConnected && active===number)
       rect=cursor.getBoundingClientRect();
-    else if (rect.width > visible && activeMark && activeSegment?.number === number)
+    else if (rect.width > visible && activeMark && activeSegment?.number === number && !root.classList.contains('hide-beat-guide'))
       rect = activeMark.getBoundingClientRect();
     if (rect.left < frame.left || rect.right > frame.left + visible)
       scroll.scrollLeft += rect.left - frame.left - Math.min(8, Math.max(0,visible - rect.width));
@@ -339,7 +339,8 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     if (!box) lastHead=null;
     activeMark = box ? paintBeat(box, segment, true) : null;
     activeSegment = segment;
-    if (follow && !cursor?.isConnected && activeMark && width > scroll.clientWidth && box.offsetWidth > scroll.clientWidth)
+    if (follow && !cursor?.isConnected && activeMark && !root.classList.contains('hide-beat-guide') &&
+        width > scroll.clientWidth && box.offsetWidth > scroll.clientWidth)
       revealHorizontal(box.getBoundingClientRect(), scroll.getBoundingClientRect(), segment.number);
   }
   return {clear, load, resize, populate, updateCursor, clearNoteCursor, updateMatchedCursor, update, revealMeasure, jump, placeEditor, updateBeatGuide};

@@ -1,4 +1,4 @@
-import {readXmlBeats} from './pdf-xml-beats.js';
+import {readXmlBeats,pairedXmlBeats} from './pdf-xml-beats.js';
 
 // Compare the written layout with the scan in print order. Only the initial
 // draft can receive corrections. Numbering, saving and playback stay separate.
@@ -25,7 +25,8 @@ export function parseScanLayout(xml,writtenCount) {
     if(pages.length>1 || pages[0].length>1 || pages[0][0].widths.every(w=>w>0)) {
       const beats=root.querySelectorAll('part').length===1 && part.querySelector('note[default-x]')
         ? readXmlBeats(bars,pageWidth) : null;
-      return {pages,pageWidth,beats};
+      const pair=beats ? null : pairedXmlBeats(root,writtenCount,pageWidth);
+      return {pages,pageWidth,beats,pair};
     }
   }
   return null;

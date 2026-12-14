@@ -15,7 +15,7 @@ export function historySummary(row) {
   const {at,mode,correct,wrong,missed,accuracy,title,track,speed,loop,scoreHash,trackId,steps,suggestions}=row;
   const summary={at,mode,correct,wrong,missed,accuracy,title,track,speed,loop};
   if(typeof scoreHash==='string' && /^[a-f0-9]{64}$/.test(scoreHash) &&
-      typeof trackId==='string' && /^\d{1,12}$/.test(trackId) &&
+      typeof trackId==='string' && trackId.length<=4096 && /^\d{1,12}(,\d{1,12})*$/.test(trackId) &&
       Array.isArray(suggestions) && suggestions.length>0 && suggestions.length<=3 &&
       suggestions.every(range=>range && validPassage(range,steps))) {
     Object.assign(summary,{scoreHash,trackId,steps,suggestions:suggestions.map(({startIndex,endIndex})=>({startIndex,endIndex}))});

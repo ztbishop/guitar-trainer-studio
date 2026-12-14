@@ -5,7 +5,8 @@
 import {outsideRecordingScore} from './media-score-range.js';
 import { AppState } from './app-state.js';
 import { midiToNoteName } from './note-utils.js';
-import { getPracticeEvents, tickToTimeMs } from './score-playback.js';
+import { getPracticeEvents, practiceRepeatIssue, tickToTimeMs } from './score-playback.js';
+import { practiceTrackIds, practiceTrackKey } from './practice-tracks.js';
 import { RealtimeSession } from './realtime-session.js';
 import { eventsInRange } from './practice-range.js';
 import { noteStatesFromRecords } from './practice-visuals.js';
@@ -30,7 +31,9 @@ export function resetRealtimeSession(reason = 'reset', tick = AppState.tickPosit
     allowWrittenBendRanges:AppState.allowWrittenBendRanges,
     ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,
     pitchBendRange:AppState.midi.pitchBendRange,
-    rangeStaves:AppState.tracks.find((track,index)=>String(track.index??index)===String(AppState.practiceTrackId))?.staves??[],
+    // One part's fret range cannot constrain a different instrument.
+    rangeStaves:practiceTrackIds(AppState).length>1 ? [] :
+      AppState.tracks.find((track,index)=>getTrackId(track,index)===String(AppState.practiceTrackId))?.staves??[],
   });
   lastPracticePosition=practicePlanPosition(AppState);
   // A held native cursor sits just before the preceding musical endpoint.
@@ -283,16 +286,18 @@ function findEventIndexAtTick(tickPosition) {
 }
 
 function repeatPracticeNotice(timeline,trackId) {
-  const issue=timeline?.similePracticeIssues?.find(issue=>issue.trackId===String(trackId));
-  return issue ? {status:'This track’s repeat-bar notation needs an expanded practice score',
+  const issue=practiceRepeatIssue(timeline,trackId);
+  const name=issue && String(trackId).includes(',') ? 'Track '+(Number(issue.trackId)+1) : 'This track';
+  return issue ? {status:name+'’s repeat-bar notation needs an expanded practice score',
     summary:`Repeat bar ${issue.measureNumber} cannot be verified for practice${issue.reason ? ": "+issue.reason : ""}. Use a Soundslice practice score or an expanded Guitar Pro score.`} : null;
 }
 
-export function buildExpectedEventsFromPracticeTrack({ tracks = AppState.tracks, practiceTrackId = AppState.practiceTrackId, timeline = AppState.playbackTimeline } = {}) {
-  const trackIndex = tracks.findIndex((track,index)=>getTrackId(track,index) === String(practiceTrackId));
-  const track = tracks[trackIndex];
+export function buildExpectedEventsFromPracticeTrack({ tracks = AppState.tracks, practiceTrackId = practiceTrackKey(AppState), timeline = AppState.playbackTimeline } = {}) {
+  const selected = new Set(String(practiceTrackId).split(','));
+  const names = tracks.flatMap((track,index)=>selected.has(getTrackId(track,index))
+    ? [track.name?.trim() || `Track ${index + 1}`] : []);
 
-  if (!track) {
+  if (!names.length) {
     AppState.expectedEvents = [];
     resetRealtimeSession('track-change');
     AppState.activeTargets = [];
@@ -308,7 +313,7 @@ export function buildExpectedEventsFromPracticeTrack({ tracks = AppState.tracks,
   }
 
   const expectedEvents = eventsInRange(getPracticeEvents(timeline, practiceTrackId), AppState.practiceLoop.range);
-  const trackName = track.name?.trim() || `Track ${trackIndex + 1}`;
+  const trackName = names.join(' + ');
   AppState.expectedEvents = expectedEvents;
   resetRealtimeSession('score-or-track-change');
   AppState.activeTargets = expectedEvents.length ? [expectedEvents[0]] : [];
@@ -319,7 +324,7 @@ export function buildExpectedEventsFromPracticeTrack({ tracks = AppState.tracks,
       currentEventIndex: -1,
       currentEvent: null,
       matchState: 'idle',
-      status: notice?.status ?? (timeline ? 'No playable note attacks found on the selected track' : 'Preparing score playback timeline…'),
+      status: notice?.status ?? (timeline ? 'No playable note attacks found on the selected '+(names.length>1?'tracks':'track') : 'Preparing score playback timeline…'),
       summary: notice?.summary ?? (timeline ? `${trackName} • no playable attacks` : 'Waiting for alphaTab playback data'),
       awaitingReleaseForEventId: null,
     });
@@ -341,7 +346,7 @@ export function buildExpectedEventsFromPracticeTrack({ tracks = AppState.tracks,
 export function updateActiveTargetsFromPlayback(position, publishedStats) {
   const tickPosition = Number.isFinite(position) ? position : 0;
   if (!AppState.expectedEvents.length) {
-    const notice=repeatPracticeNotice(AppState.playbackTimeline,AppState.practiceTrackId);
+    const notice=repeatPracticeNotice(AppState.playbackTimeline,practiceTrackKey(AppState));
     AppState.activeTargets = [];
     setTrainerState({
       currentEventIndex: -1,
@@ -365,8 +370,8 @@ export function refreshTrainerMatchState(position = AppState.tickPosition, publi
     setTrainerState({matchState:'idle',status:'Listen only',summary:'Grading off for this score',detectedPitches:getFilteredActivePitches()});
     return 'idle';
   }
-  const notice=repeatPracticeNotice(AppState.playbackTimeline,AppState.practiceTrackId);
-  if(!AppState.expectedEvents.length && notice) {
+  const notice=!AppState.expectedEvents.length && repeatPracticeNotice(AppState.playbackTimeline,practiceTrackKey(AppState));
+  if(notice) {
     setTrainerState({...notice,matchState:'idle',awaitingReleaseForEventId:null});
     return null;
   }

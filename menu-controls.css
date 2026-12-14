@@ -458,7 +458,10 @@
 
 .library-backup-warning { margin: 8px 2px; }
 
-#custom-track-list { max-height: 20rem; overflow-y: auto; }
+#practice-extra-tracks { grid-column: 1 / -1; min-width: 0; }
+#practice-extra-tracks summary { cursor: pointer; font-weight: 600; padding: .5rem 0; }
+#practice-extra-list .toggle-row span { min-width: 0; overflow-wrap: anywhere; }
+#practice-extra-list, #custom-track-list { max-height: 20rem; overflow-y: auto; }
 #custom-track-list .toggle-row { min-height: 44px; }
 #custom-track-list .toggle-row span { min-width: 0; overflow-wrap: anywhere; }
 /* Grow only the content ceiling on tall desktops; short lists and laptops keep

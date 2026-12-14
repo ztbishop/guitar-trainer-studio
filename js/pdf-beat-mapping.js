@@ -2,14 +2,15 @@ import {xmlBeatStrips} from './pdf-xml-beats.js';
 import {printedBoxForVisit} from './pdf-box-review.js';
 import {guitarNotePosition, locateBeatStrips} from './pdf-beat-placement.js';
 
-// Use the whole selected track, including visits outside a practice loop.
+// Use every selected part, including visits outside a practice loop.
 // The reader handles printed ties separately from graded attacks.
-export function guitarBeatRows(timeline, track, mapping) {
+export function guitarBeatRows(timeline, track, mapping, paired=false) {
   const rows=new Map();
   if (!timeline || track==null) return rows;
+  const selected=new Set(String(track).split(','));
   const visits=timeline.measures.map(()=>new Map());
   for (const event of timeline.events) {
-    if (event.trackId!==String(track) || event.isRest || event.grace) continue;
+    if (!selected.has(event.trackId) || event.isRest || event.grace) continue;
     const index=event.playbackMeasureIndex, beats=visits[index];
     if (!beats) continue;
     const {startTick,endTick}=timeline.measures[index];
@@ -38,9 +39,11 @@ export function guitarBeatRows(timeline, track, mapping) {
       rows.set(number,null);
       continue;
     }
-    const attacks=Array.from(beats,([start,{pitches,end}])=>({
-      start, end, notes:[...pitches].sort((a,b)=>a-b).map(guitarNotePosition)
-    })).sort((a,b)=>a.start-b.start);
+    const attacks=Array.from(beats,([start,{pitches,end}])=>{
+      const sorted=[...pitches].sort((a,b)=>a-b);
+      if (selected.size>1) return {start,end,pitches:sorted};
+      return {start,end,notes:sorted.map(guitarNotePosition),...(paired && {pitches:sorted})};
+    }).sort((a,b)=>a.start-b.start);
     if (rows.has(number) && JSON.stringify(rows.get(number))!==JSON.stringify(attacks)) rows.set(number,null);
     else rows.set(number,attacks);
   }
@@ -48,6 +51,10 @@ export function guitarBeatRows(timeline, track, mapping) {
 }
 
 export function printedBeatPositions(page, box, attacks, glyphs, bar) {
-  const strips=xmlBeatStrips(box,glyphs,attacks,bar,page) ?? locateBeatStrips(page,box,attacks);
+  // Never project several parts onto one presumed guitar staff. Without
+  // verified print coordinates keep the horizontal timing guide instead.
+  const columns=attacks[0]?.pitches ? attacks.map(a=>({...a,pitches:new Set(a.pitches)})) : attacks;
+  const strips=xmlBeatStrips(box,glyphs,columns,bar,page) ??
+    (attacks[0]?.notes ? locateBeatStrips(page,box,attacks) : null);
   return strips ? new Map(attacks.map(({start},i)=>[start,strips[i]])) : null;
 }

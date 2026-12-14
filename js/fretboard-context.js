@@ -9,7 +9,8 @@ export function fretboardBeats(timeline, trackId, range=null) {
   const cached=selections.get(events),track=String(trackId);
   if(cached && cached.track===track && cached.start===range?.startTick && cached.end===range?.endTick)
     return cached.beats;
-  const beats=events.filter(event=>event.trackId===track &&
+  const selected=new Set(track.split(','));
+  const beats=events.filter(event=>selected.has(event.trackId) &&
     (!range || event.startTick>=range.startTick-1 && event.startTick<range.endTick));
   selections.set(events,{track,start:range?.startTick,end:range?.endTick,beats});
   return beats;

@@ -16,6 +16,11 @@ module.exports=async function checkXmlBeats(page){
     const layout=body=>parseScanLayout('<score-partwise><defaults><page-layout><page-width>1000</page-width>'+
       '</page-layout></defaults>'+body+'</score-partwise>',1);
     const bar=layout(part).beats[0];
+    const duet=(second,track='0,1')=>layout('<part-list><score-part id="P1"/><score-part id="P2"/></part-list>'+part+
+      '<part id="P2"><measure width="400">'+second+'</measure></part>').pair.get(track)[0];
+    const rest='<note><rest/><duration>4</duration></note>';
+    const together=duet(note(94)+note(168));
+    const silent=duet(rest);
     const attacks=[.25,.5,.75].map(start=>({start}));
     // Include a brace on the left. One printed center is offset by two tenths.
     const box={x:.085,w:.415,y:.1,h:.2};
@@ -94,6 +99,9 @@ module.exports=async function checkXmlBeats(page){
       }),
       ordered:strips.every((s,i)=>!i||s.start>=strips[i-1].end),
       multi:layout(part+part).beats,
+      parts:together.points.map(p=>[p.start,...new Set(p.notes.map(n=>n.staff))]),
+      solo:['0','1'].map(id=>duet(note(94)+note(168),id).points.map(p=>[p.start,p.notes[0].staff])),
+      silence:silent.points.map(p=>p.start),differentDuration:duet(note(94)),
       ambiguous:xmlBeatStrips(box,glyphs.slice(1),attacks,bar),
       wrongRow:xmlBeatStrips({...box,y:.5},glyphs,attacks,bar),
       wrongTime:xmlBeatStrips(box,glyphs,[{start:0},...attacks.slice(1)],bar),
@@ -106,6 +114,8 @@ module.exports=async function checkXmlBeats(page){
     hidden:[[0,60]],reopened:[true,true,true,'saved'],
     clefChange:[true,true,true,false],wrongAccidental:null,wrongHeight:null,
     original:{t:50000000,x:.23,candidates:[.4]},enabled:false,
+    solo:[[[.25,0],[.5,0],[.75,0]],[[0,1],[.5,1]]],
+    parts:[[0,1],[.25,0],[.5,0,1],[.75,0]],silence:[.25,.5,.75],differentDuration:null,
     centers:[202,274,400],ordered:true,multi:null,ambiguous:null,
     wrongRow:null,wrongTime:null,wrongWidth:null,imageOnly:null});
 };

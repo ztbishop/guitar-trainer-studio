@@ -1,3 +1,4 @@
+import {practiceTrackKey} from './practice-tracks.js';
 import {fingerprint} from './library-store.js';
 import {printedMeasure} from './printed-measure.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
@@ -105,8 +106,15 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       if((!proposals || (scoreReview && !scoreReview.correcting)) && !drag && !find.disabled && !sheet.querySelector(':active'))goPage(number,false);
     } else {page=number;pageSelect.value=String(number);}
   },message,!recording);
+  function selectedLayout() {
+    if (visitMapping || !printLayout) return null;
+    const track=practiceTrackKey(state);
+    const beats=state.tracks.length===2 && printLayout.pair?.get(track);
+    if (beats) return {...printLayout,beats};
+    return track?.includes(',') ? null : printLayout;
+  }
   const positions = recording ? null : initPdfPositions(state,reader,{
-    ...positionTools, message, populate, layout:()=>visitMapping ? null : printLayout,
+    ...positionTools, message, populate, layout:selectedLayout,
     current:()=>({pdf,boxes,editing,page,generation,file:attachedFile,mapping:visitMapping,
       number:editing ? Number(measure.value) || 1 : current ?? 1}),
     pause(){closeMenu();positionTools.pause();},
@@ -125,13 +133,17 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   const beatGuide = recording ? null : createPdfBeatGuide(state,reader,liveBeatColor,positions.savedHead);
   let beatSource, printLayout;
   function populate() {
-    const {playbackTimeline:timeline,practiceTrackId:track}=state;
+    const timeline=state.playbackTimeline, track=practiceTrackKey(state), layout=selectedLayout();
     if (!recording && pdf && (beatSource?.timeline!==timeline || beatSource?.track!==track ||
         beatSource?.mapping!==visitMapping)) {
-      beatSource={timeline,track,mapping:visitMapping,rows:guitarBeatRows(timeline,track,visitMapping)};
+      if (beatSource && beatSource.track!==track) {
+        clearVisitSelection();
+        current=undefined;
+      }
+      beatSource={timeline,track,mapping:visitMapping,rows:guitarBeatRows(timeline,track,visitMapping,!!layout?.pair)};
     }
     reader.populate(boxes,boxElement,n=>printedMeasure(state.score,n),positions?.anchors(),beatSource?.rows,
-      visitMapping ? null : printLayout?.beats);
+      layout?.beats);
   }
   function extendNumbers(last) {
     while(measure.length<last) {

@@ -1,5 +1,10 @@
 # Guitar Trainer Studio status and to-do
 
+## Multi-part practice and PDF feedback, December 13, 2026
+
+- [x] Practice several pitched tracks together, remember the selection per score and show the selected staves. Keep PDF measure highlighting available independently of beat and mistake marks. [Node and Chrome checks](DEV-NOTES.md#multi-part-practice-and-pdf-feedback) include separate accompaniment and a part missing from the PDF.
+- [ ] Check combined parts with a physical MIDI instrument and a published full score, including a shared pitch, independent backing playback and a PDF with different accompaniment.
+
 ## Display and instrument controls, December 13, 2026
 
 - [x] Move **Highlight current measure** into **More → Display**. Offer **Show fretboard** or **Show keyboard** at the bottom right when the instrument panel is closed. [Chrome checks](DEV-NOTES.md#instrument-shortcut-and-display-settings) cover keyboard access, touch emulation, fullscreen, narrow PDF layouts and saved preferences.

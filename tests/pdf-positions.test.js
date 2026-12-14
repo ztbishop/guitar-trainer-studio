@@ -65,6 +65,22 @@ test('PDF chord times use the written pickup fraction, selected track and actual
   assert.deepEqual(timeline,before);
 });
 
+test('combined PDF columns include all selected pitches and reject a saved solo anchor',()=>{
+  const {timeline,written}=example();
+  const combined=buildPdfIndex(timeline,'0,1',written,null);
+  assert.equal(combined.score[0].signature,'0=38,57,66|50000000=54');
+  assert.equal(combined.score[0].attacks.length,2);
+  const visit=timeline.measures[2];
+  assert.equal(pointAt(combined,{1:anchor},visit,1,960),undefined);
+  const duet={...anchor,signature:combined.score[0].signature};
+  assert.equal(pointAt(combined,{1:duet},visit,1,960).x,.25);
+  assert(validPdfMarkers({...markers,showBeats:false,groups:{'0,1':{enabled:true,anchors:{1:duet}}}}));
+  assert(!validPdfMarkers({...markers,showBeats:1}));
+  for (const id of ['0','0,1,1','1,0','0,01','0,x'])
+    assert(!validPdfMarkers({...markers,groups:{[id]:markers.tracks[0]}}));
+  assert(!validPdfMarkers({...markers,groups:{'0,1':{enabled:true,anchors:{1:{}}}}}));
+});
+
 test('expanded repeats require equivalent attacks, and unmapping removes the cursor',()=>{
   for (const [pitch,source] of [[54,1],[55,null]]) {
     const {timeline,written}=example(pitch);
@@ -99,7 +115,8 @@ test('candidate previews respect adjacent positions without changing stored gaps
 test('mixed v5 backup restores score PDF, MusicXML TAB, markers, repeat visits and recording together',async()=>{
   const bytes=Uint8Array.of(7),hash=await fingerprint(bytes);
   const pdf={fileName:'score.pdf',hash,boxes:{1:box},mapping:[1,1,null],
-    markers:{...markers,tracks:{...markers.tracks,1:{enabled:true,anchors:{}}}}};
+    markers:{...markers,showBeats:false,tracks:{...markers.tracks,1:{enabled:true,anchors:{}}},
+      groups:{'0,1':{enabled:true,anchors:{1:anchor}}}}};
   const fingering={kind:'pdf',hash,tuning:'drop-d'};
   const score={id:'a',title:'Guitar',bytes:Uint8Array.of(9),fileName:'guitar.mxl',pdf,fingering};
   const recording={id:'b',title:'Recording',fileName:'score.pdf',bytes,

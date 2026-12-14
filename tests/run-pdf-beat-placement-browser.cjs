@@ -133,7 +133,16 @@ async function fixture(page,tie=false) {
     assert.ok(shift!==null && shift<.1,'The active measure border must not move a matched strip');
     await checkPosition(294);
     await tools();
+    const showBeats=el('#pdf-show-beats');
+    await showBeats.uncheck();
+    await notes.uncheck();
+    assert(await el('button.pdf-box.current').isVisible());
+    assert.equal(await el('.pdf-beat-mark:visible').count(),0);
+    assert.equal(await cursor.count(),0);
+    await notes.check();
+    await checkPosition(294);
     await el('#pdf-show-boxes').uncheck();
+    assert(await showBeats.isDisabled());
     assert(await el(mark).isHidden());
     await checkPosition(294);
     await notes.uncheck();
@@ -166,6 +175,8 @@ async function fixture(page,tie=false) {
     await checkPosition(300);
     await tools();
     await el('#pdf-show-boxes').check();
+    assert(!await showBeats.isChecked(),'Beat feedback choice survives a score reload');
+    await showBeats.check();
     await checkStrip(300);
     await notes.uncheck();
     await checkStrip(300);
@@ -179,6 +190,12 @@ async function fixture(page,tie=false) {
     await el('#play-pause-button').click();
     await checkStrip(300,'.pdf-beat-mark.wrong:not(.live)');
     await tools();
+    const grade=await page.evaluate(()=>s.waitTrainer.results);
+    await showBeats.uncheck();
+    assert.equal(await el('.pdf-beat-mark:visible').count(),0);
+    await showBeats.check();
+    await checkStrip(300,'.pdf-beat-mark.wrong:not(.live)');
+    assert.deepEqual(await page.evaluate(()=>s.waitTrainer.results),grade);
     page.once('dialog',d=>d.accept());
     await el('#pdf-resume-positions').click();
     await el('#pdf-clear-notes').click();

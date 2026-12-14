@@ -1,5 +1,6 @@
 // Read-only projections for the toolbar and Practice. Results always come
 // from the active trainer, including its own rules for misses and retries.
+import {practiceTrackKey,practiceTrackIds} from './practice-tracks.js';
 import {midiToNoteName} from './note-utils.js';
 import {practiceReview,renderSuggestions} from './practice-suggestions.js';
 
@@ -70,8 +71,9 @@ export function showPracticeOverview(state,trainer,live,tempoSummary,select) {
 
   const results=document.getElementById('practice-results');
   const graded=state.score && !listening && !state.media.editing;
+  const key=practiceTrackKey(state);
   if(reviewContext && (!graded || reviewContext.score!==state.score ||
-      reviewContext.track!==state.practiceTrackId || reviewContext.mode!==state.mode))clearPracticeReview();
+      reviewContext.track!==key || reviewContext.mode!==state.mode))clearPracticeReview();
   const started=graded && trainer.sessionStarted && trainer.results;
   const percent=listening?'Off':started && trainer.results.accuracy!=null ? trainer.results.accuracy+'%' : '—';
   label('toolbar-score-value',percent);
@@ -107,7 +109,8 @@ export function showPracticeOverview(state,trainer,live,tempoSummary,select) {
   const totals=previous?reviewContext.totals:{
     percent,correct:started?trainer.results.correct:0,wrong:started?trainer.results.wrong:0,
     missed:started?trainer.results.missed:0,
-    context:['Track '+(Number(state.practiceTrackId)+1),mode,tempoSummary,showLoop && 'Loop'+range].filter(Boolean).join(' · '),
+    context:[state.additionalPracticeTrackIds?.length ?
+      'Tracks '+practiceTrackIds(state).map(id=>Number(id)+1).join(' + ') : 'Track '+(Number(state.practiceTrackId)+1),mode,tempoSummary,showLoop && 'Loop'+range].filter(Boolean).join(' · '),
   };
   label('practice-result-score',totals.percent);
   label('practice-result-context',totals.context);
@@ -119,7 +122,7 @@ export function showPracticeOverview(state,trainer,live,tempoSummary,select) {
   if(paintedReview && paintedReview.events===expectedEvents && paintedReview.history===trainer.history &&
     paintedReview.notes===trainer.noteStates && paintedReview.passes===trainer.passHistory)return;
   paintedReview={events:expectedEvents,history:trainer.history,notes:trainer.noteStates,passes:trainer.passHistory};
-  if(hasGrade)reviewContext={score:state.score,track:state.practiceTrackId,mode:state.mode,totals};
+  if(hasGrade)reviewContext={score:state.score,track:key,mode:state.mode,totals};
   const {measures,suggestions}=practiceReview(expectedEvents,trainer,state.playbackTimeline?.measures.length??0);
   renderSuggestions(document.getElementById('result-suggestions'),suggestions,select);
   label('practice-result-measures',measures.length?'Measures to review · '+measures.join(', '):'');

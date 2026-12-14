@@ -1,3 +1,4 @@
+import {practiceTrackKey} from './practice-tracks.js';
 // Read published feedback only. Visits are positions in the performed score,
 // so a mistake on the second pass never sends the player back to the first.
 export function validPassage({startIndex,endIndex}={},steps) {
@@ -42,12 +43,12 @@ export function historicalSuggestions(state,trainer,previousPass) {
   const feedback=previousPass ? {history:trainer.passHistory.slice(-events.length)
     .filter(record=>record.pass===trainer.pass-1)} : trainer;
   const {suggestions}=practiceReview(events,feedback,steps);
-  return suggestions.length?{scoreHash,trackId:String(state.practiceTrackId),steps,suggestions}:{};
+  return suggestions.length?{scoreHash,trackId:practiceTrackKey(state),steps,suggestions}:{};
 }
 
 export function matchesPracticeTrack(state,row) {
   return Boolean(row.scoreHash && row.scoreHash===state.currentScoreFile?.hash &&
-    row.trackId===String(state.practiceTrackId) && row.steps===state.playbackTimeline?.measures.length);
+    row.trackId===practiceTrackKey(state) && row.steps===state.playbackTimeline?.measures.length);
 }
 
 export function renderSuggestions(container,ranges,select,disabled=false) {
