@@ -10,9 +10,19 @@ The private companion `Replay MIDI 2026-12-14.mjs` beside the report indexes tho
 
 **Method.** Rechecked 51,739 raw messages against the current MIDI interpretation, with no type, channel, pitch or string discrepancies. Replayed 4,282 accepted attacks and the corresponding releases and pitch-wheel events with original timestamps, recorded channel decisions, held duplicates excluded and a simulated 5 ms Wait clock. Used the first practice track of *The Life of a Fool* and *Christmas Time Is Here*, starting at the recorded target. The comparison uses standardized settings. The original performances followed an older cursor. A later penalty after the paths diverge cannot establish the player's intent.
 
+### Hex Wait follow-up on five disputed fret marks
+
+December 14, 2026. The private reports `MIDI checks against playing notes 2026-12-14.md`, `Thumb strum investigation 2026-12-14.md` and `Five Hex fret marks 2026-12-14.md` are beside the original research. These use the player's comments and retained fret marks. A single mark can represent several MIDI attacks. The original 18 disputed marks had fallen to 13 before this follow-up. Eight came from thumb strumming. Of the other five, one cleared with this fix, leaving 12 of 18 overall. The recordings establish what MIDI sent. They cannot prove the physical fret or the player's intent.
+
+The earlier isolated chord-to-X test ended the Am7 on low A. In the full November 30 replay, collected pitches let the chord finish 50 ms earlier. The low A at message 93 then released and repeated 29 ms after onset, outside the ordinary guard. Message 97 incorrectly satisfied X. Hex Wait now keeps that pair and message 99 with the chord. The next stroke at 111 satisfies X and the open E at 119 stays with that stroke. All eight steps still finish. A very fast separate muted stroke with the same retrigger pattern could still need another attack.
+
+Compared with `05bb4cb`, only this take changed in 49 Wait replays at the standardized settings. In the first bar of the 29 November reports, penalties fell from 20 to 18 with brief filtering off. Only one of those two penalties was a player-disputed fret mark. The other 48 takes retained their progression and penalties. The acknowledged wrong fret remained red, and all four deliberate muted substitutions still required a pitched follow-up. Changing the replay clock from 5 ms to 1 or 10 ms preserved these checks. The tests in `tests/muted-attacks.test.js` cover early completion, separate attacks and the time limits. Live Fishman acceptance is pending.
+
+The duration setting at 50 ms clears another disputed mark but also clears a simulated 49.9 ms wrong bass note and a penalty on a deliberate mute. At 80 ms it clears a second disputed mark and loses all the mute penalties, though the cursor still waits. Leave the duration default off. Reassigning a previously credited chord pitch on a later bend also produced extra mistakes downstream. No changes to pitch interpretation, settings or Poly.
+
 ### Wait results
 
-Compare with `4af00d4`. The 29 November 30 Fishman takes cover the first eight strokes of *The Life of a Fool*. Replays used One at a time, 200 ms, Two held notes, All unwritten strings, both X options, written range, Hex spikes and written bend ranges on, ±12 semitones and brief filtering off. Each row changes one setting from the updated setup. Completing the bar includes retries and partial credit. A smaller penalty count can also reflect forgiven real mistakes.
+The original comparison below used `4af00d4` and `05bb4cb` before the Hex follow-up above. The 29 November 30 Fishman takes cover the first eight strokes of *The Life of a Fool*. Replays used One at a time, 200 ms, Two held notes, All unwritten strings, both X options, written range, Hex spikes and written bend ranges on, ±12 semitones and brief filtering off. Each row changes one setting from the updated setup. Completing the bar includes retries and partial credit. A smaller penalty count can also reflect forgiven real mistakes.
 
 | Fishman Hex Wait | Penalties | Cursor advances | Reached all 8 of 8 strokes |
 | --- | ---: | ---: | ---: |

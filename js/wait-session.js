@@ -3,7 +3,7 @@ import {briefErrorMs} from './brief-error-filter.js';
 import {inferPolyExpectedNoteIds} from './poly-feedback.js';
 import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {TimingDefaults} from './practice-timing.js';
-import {chordSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,RETRIGGER_MS} from './wait-chord-gesture.js';
+import {chordSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,chordTailBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
 import {MidiPitchState,PITCH_SETTLE_MS} from './midi-pitch.js';
 import {outsideScoreRange} from './score-range-filter.js';
 import {spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset} from './hex-tracking-spikes.js';
@@ -35,6 +35,7 @@ export class WaitSession {
   }
   clearInputEvidence(){
     this.held.clear();this.releases.clear();this.pitch.reset();this.pitchAttacks.clear();
+    if(this.tail){delete this.tail.lastTone;delete this.tail.repeatUntil;}
     this.bendGestures.clear();this.spikeCandidates.clear();this.singlePrecursors.clear();
   }
   releaseKey(note){return this.hex?note.channel:note.channel+':'+note.midi;}
@@ -106,7 +107,7 @@ export class WaitSession {
     }
     const rapid=release && this.heldNoteTolerance!=='off' && !this.events[index].practiceBreakBefore &&
       rapidChordRepeat(this.records[index-1],this.records[index],release,played,at,this.hex);
-    const feedback=this.grade(index,rapid?{...played,rapidRepeat:true}:played,at);
+    const feedback=this.grade(index,rapid?{...played,rapidRepeat:true}:played,at,false,release);
     if(this.hex && (this.filterHexSpikes || this.filterHexSemitones) && feedback) {
       const record=this.records[index];
       const correction=confirmedSpike(candidate,played,feedback,record,index,at,this.events[index],this);
@@ -171,7 +172,7 @@ export class WaitSession {
     }
     return changed;
   }
-  grade(index,note,at,correcting=false) {
+  grade(index,note,at,correcting=false,release=null) {
     const record=this.records[index];if(!record || record.skipped) return null;
     const event=this.events[index],key=this.hex?`${note.channel}:${note.midi}`:String(note.midi);
     if (!correcting && !event.isPercussive && !matchesRecord(record,note,this.allowWrittenBendRanges)) {
@@ -192,8 +193,7 @@ export class WaitSession {
       // of the preceding chord can therefore spend the X on the very same stroke.
       // Measure from chord completion, even if Collect started much earlier.
       if(event.isPercussive && this.tail?.index===index-1 && !this.tail.percussive) {
-        const elapsed=at-this.tail.lastAt;
-        if(elapsed>=0 && elapsed<Math.min(TimingDefaults.chordGroupingMs,this.tail.window))
+        if(chordTailBeforeRake(this.tail,note,at,release,this.hex))
           return {type:'ignored-strum-tail',eventId:this.records[index-1].eventId,midi:note.midi,complete:false};
         this.tail=null;
       }

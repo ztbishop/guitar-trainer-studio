@@ -6,15 +6,42 @@ function identicalChord(a,b,hex){
   return a.length===b.length && signature(a)===signature(b);
 }
 
+function rapidReattack(release,note,at){
+  return release && release.midi===note.midi && release.rawMidi===(note.rawMidi??note.midi) &&
+    at>=release.end && at-release.end<=RELEASE_GAP_MS && at-release.start<=RETRIGGER_MS;
+}
 // Keep a quick re-trigger as a playable pitch. By itself it is weak evidence
 // for borrowing the rest of the previous chord, even on several strings.
 export function rapidChordRepeat(prior,record,release,note,at,hex){
-  if(!release || !prior || record.slots.length<2 || release.midi!==note.midi ||
-      release.rawMidi!==(note.rawMidi??note.midi) || at<release.end ||
-      at-release.end>RELEASE_GAP_MS || at-release.start>RETRIGGER_MS)return false;
+  if(!prior || record.slots.length<2 || !rapidReattack(release,note,at))return false;
   return prior.slots.every(s=>s.hit) && prior.slots.some(s=>s.evidence==='attack' &&
     s.midi===note.midi && s.channel===note.channel && s.hitAt===release.start) &&
     identicalChord(prior.slots,record.slots,hex);
+}
+// Collect can finish on the first string of a retry. A later string may
+// sound twice across the chord-to-X boundary. Extend once from that string's
+// first attack, never from the repeat or subsequent extra strings.
+export function chordTailBeforeRake(tail,note,at,release,hex){
+  const gap=Math.min(TimingDefaults.chordGroupingMs,tail.window);
+  const elapsed=at-tail.lastAt;
+  if(!Number.isFinite(elapsed) || elapsed<0)return false;
+  if(elapsed<gap){
+    if(hex){
+      const channel=note.channel,identity=String(channel);
+      // A third attack cannot start another pair from an in-window repeat.
+      tail.lastTone=Number.isInteger(channel) && !tail.seen.has(identity) &&
+        tail.pitches.has(note.midi)?{channel,at}:null;
+      tail.seen.add(identity);
+    }
+    return true;
+  }
+  if(tail.repeatUntil!==undefined)return at<tail.repeatUntil;
+  if(hex && tail.lastTone && tail.lastTone.channel===note.channel &&
+      release?.start===tail.lastTone.at && rapidReattack(release,note,at)){
+    tail.repeatUntil=release.start+gap;
+    return at<tail.repeatUntil;
+  }
+  return false;
 }
 export function chordSettleAt(burst,window,together) {
   return together?burst.at+window:Math.max(burst.at+window,burst.lastAt+TimingDefaults.chordGroupingMs);

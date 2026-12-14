@@ -113,6 +113,84 @@ for(const {name,finish,release,tail} of [
   assert.equal(c.session.stats().wrong,0);
 });
 
+// In the full replay the previous attempt has already supplied low A.
+// This upstroke completes on high E, 50 ms before the low A retrigger pair.
+function retryBeforeX({hex=true,windowMs=200}={}){
+  const c=new WaitController({acquire(){},hold(){},pause(){},release(){},finish(){}});
+  c.configure([event('Am7'),{...event('X'),isPercussive:true},event('next')],
+    1440,hex,false,{mode:'collect',windowMs,extraStringTolerance:'all'});
+  c.start();
+  for(const [midi,string,at] of [[55,4,0],[60,3,500],[45,6,1300]]){
+    c.noteOn(note(midi,at,string));
+    c.noteOn({...note(midi,at+300,string),type:'note-off'});
+  }
+  c.noteOn(note(64,2400,2));
+  assert.equal(c.index,1);
+  return c;
+}
+
+test('Hex Wait keeps a released low A retrigger and the last extra string with an early-completed upstroke',()=>{
+  const c=retryBeforeX();
+  for(const [midi,offset,string] of [[60,20,3],[55,38,4],[45,50,6]])
+    assert.equal(c.noteOn(note(midi,2400+offset,string)).type,'ignored-strum-tail');
+  c.noteOn({...note(45,2472,6),type:'note-off'});
+  for(const [midi,at,string] of [[45,2479,6],[49,2497,5]]){
+    assert.equal(c.noteOn(note(midi,at,string)).type,'ignored-strum-tail');
+    assert.equal(c.index,1);
+  }
+  assert.equal(c.noteOn(note(49,3055,6)).complete,true);
+  assert.equal(c.noteOn(note(40,3083,6)).type,'ignored-strum-tail');
+  assert.equal(c.index,2);
+  assert.equal(c.session.stats().wrong,0);
+  assert.equal(c.noteOn(note(40,3500,6)).type,'wrong');
+  assert.equal(c.session.stats().wrong,1);
+});
+
+test('a separate X remains immediate unless the last chord tone rapidly repeats after release',()=>{
+  for(const kind of ['Poly','no release','other pitch','other channel','unwritten pitch','late onset','late release gap','pause','intervening string']){
+    const c=retryBeforeX({hex:kind!=='Poly'});
+    const pitch=kind==='unwritten pitch'?46:45;
+    c.noteOn(note(pitch,2450,6));
+    if(kind==='intervening string')c.noteOn(note(49,2453,5));
+    if(kind!=='no release')c.noteOn({...note(pitch,kind==='late release gap'?2460:2472,6),type:'note-off'});
+    if(kind==='pause')c.session.clearInputEvidence();
+    const attack=note(kind==='other pitch'?46:pitch,kind==='late onset'?2481:2479,kind==='other channel'?5:6);
+    assert.equal(c.noteOn(attack).complete,true,kind);
+    assert.equal(c.index,2,kind);
+  }
+});
+
+test('the Hex retrigger extension uses the shorter window, ends on its boundary and cannot chain',()=>{
+  for(const windowMs of [50,200]){
+    const c=retryBeforeX({windowMs});
+    const end=2440+Math.min(60,windowMs);
+    c.noteOn(note(45,2440,6));
+    c.noteOn({...note(45,2455,6),type:'note-off'});
+    assert.equal(c.noteOn(note(45,2470,6)).type,'ignored-strum-tail');
+    c.noteOn({...note(45,2486,6),type:'note-off'});
+    assert.equal(c.noteOn(note(45,end,6)).complete,true);
+    assert.equal(c.index,2);
+  }
+});
+
+test('a Hex repeat entirely inside the normal guard leaves the original X boundary intact',()=>{
+  const c=retryBeforeX();
+  c.noteOn(note(45,2420,6));
+  c.noteOn({...note(45,2442,6),type:'note-off'});
+  assert.equal(c.noteOn(note(45,2449,6)).type,'ignored-strum-tail');
+  assert.equal(c.noteOn(note(49,2460,5)).complete,true);
+});
+
+test('a third attack cannot extend X protection from a previous retrigger',()=>{
+  const c=retryBeforeX();
+  for(const [start,end] of [[2420,2442],[2449,2464]]){
+    assert.equal(c.noteOn(note(45,start,6)).type,'ignored-strum-tail');
+    c.noteOn({...note(45,end,6),type:'note-off'});
+  }
+  assert.equal(c.noteOn(note(45,2472,6)).complete,true);
+  assert.equal(c.index,2);
+});
+
 test('after a chord, elapsed time alone never spends an X; captured Poly attacks advance it once',()=>{
   // Local chord transitions reconstructed from the two software reports.
   // The reports identify the incoming attack, but not the player's pick stroke.
