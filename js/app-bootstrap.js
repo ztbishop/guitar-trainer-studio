@@ -516,7 +516,7 @@ function wirePracticeControls(closeMenus) {
   document.getElementById('midi-guide-open')?.addEventListener('click',()=>{
     const guide=document.getElementById('midi-guide');
     guide.showModal();
-    guide.scrollTop=0;
+    guide.querySelector('.midi-guide-scroll').scrollTop=0;
   });
   const bendRanges=document.getElementById('allow-written-bend-ranges');
   bendRanges?.addEventListener('change',()=>{

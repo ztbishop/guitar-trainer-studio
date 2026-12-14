@@ -32,22 +32,41 @@ const {createAppServer}=require('../local-web-server.cjs');
         assert.equal(await page.locator('#infer-poly-mistakes').isChecked(),!returning);
       }
       if(!returning) {
-        for(const width of [1440,390]) {
-          await page.setViewportSize({width,height:900});
+        for(const [width,height] of [[1440,900],[390,844],[320,568]]) {
+          await page.setViewportSize({width,height});
           await page.locator('#btn-practice').click();
-          await page.locator('.practice-input-filters > summary').click();
+          const filters=page.locator('.practice-input-filters');
+          assert(!await filters.evaluate(el=>el.open));
           assert(await page.locator('#practice-tolerance-summary').textContent().then(s=>s.includes('Held notes: Two')));
-          assert.match(await page.locator('.practice-filter-intro').textContent(),/MIDI misses a note or picks up an extra string/);
-          const guide=page.locator('#midi-guide'), opener=page.locator('#midi-guide-open');
+          const guide=page.locator('#midi-guide'), opener=page.getByRole('button',{name:'Info about MIDI input tolerance'});
+          const body=guide.locator('.midi-guide-scroll');
           const before=await page.evaluate(()=>localStorage.getItem('gts.practicePreferences'));
+          assert(await opener.isVisible());
           await opener.focus();await page.keyboard.press('Enter');
           assert(await guide.isVisible());
           assert(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.offsetHeight<=innerHeight));
+          assert(await body.evaluate(el=>el.scrollWidth<=el.clientWidth+1),`Guide overflow ${width}`);
+          assert.deepEqual(await guide.getByRole('columnheader').allTextContents(),['Starting points','Comping','Soloing']);
+          const labels=await filters.locator('.practice-filter-option > label').allTextContents();
+          const rows=await guide.getByRole('rowheader').allTextContents();
+          assert.equal(rows.length,labels.length);
+          labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
+          assert.match(rows.at(-1),/30 ms minimum error duration/);
+          assert.deepEqual(await guide.locator('tbody tr').nth(3).locator('td').allTextContents(),['Two notes','Off']);
+          assert.equal(await guide.locator('input,select').count(),0);
+          await body.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+          assert(await guide.getByRole('button',{name:'Close'}).evaluate(el=>el.getBoundingClientRect().top>=0));
           await page.keyboard.press('Escape');
           await guide.waitFor({state:'hidden'});
           assert(await opener.evaluate(el=>document.activeElement===el));
-          await opener.click();await guide.getByRole('button',{name:'Close'}).click();
+          assert(!await filters.evaluate(el=>el.open));
+          await page.locator('.practice-input-filters > summary').click();
+          assert.match(await page.locator('.practice-filter-intro').textContent(),/MIDI misses a note or picks up an extra string/);
+          await opener.click();
+          assert.equal(await body.evaluate(el=>el.scrollTop),0);
+          await guide.getByRole('button',{name:'Close'}).click();
           assert(!await guide.isVisible());
+          assert(await filters.evaluate(el=>el.open));
           assert(await page.locator('#practice-popup').isVisible());
           assert.equal(await page.evaluate(()=>localStorage.getItem('gts.practicePreferences')),before);
           assert.match(await page.locator('#poly-estimate-help').textContent(),/not detected fingering/);
@@ -70,6 +89,6 @@ const {createAppServer}=require('../local-web-server.cjs');
       assert.equal(await page.locator('#held-note-tolerance').inputValue(),returning?'one':'two');
       assert.deepEqual(errors,[]);await context.close();
     }
-    console.log('PASS: written bend ranges default on for fresh/earlier profiles and explicit off persists; fresh Two/Skipped defaults; saved One/Off and feedback off retained across reload; spike/range/brief defaults unchanged; desktop/phone Practice/Help guidance without overflow or page errors.');
+    console.log('PASS: Tolerance defaults and saved choices persist. Info compares comping and soloing for each setting, opens from either disclosure state and keeps focus and layout intact at three viewport sizes.');
   } finally {if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -399,7 +399,9 @@ Wait and Realtime grade the selected parts together. Play shared pitches once wh
 
 **More → Audio → Play practice tracks** controls the selected parts. **Play backing tracks** controls the rest. Parts sharing a MIDI channel still share its mixer controls.
 
-Open **Practice → MIDI input tolerance → ⓘ Starting points** for setup tips. Play a familiar bar once normally and once with a deliberate wrong note. Change one setting at a time and check that you can still spot the mistake.
+Open **Practice** and click **ⓘ Info** beside **MIDI input tolerance**. The guide explains each setting and compares suggested starting points for comping and soloing. You can read it with the controls collapsed. It leaves your settings and practice results alone.
+
+For comping, let two notes ring into repeated chords and try both X options in Wait. For soloing or strict chord drills, turn off held notes, both X options and extra-string forgiveness. Leave written bend ranges on for expressive lead parts. Try a familiar bar once normally and once with a deliberate wrong note to check that you can still spot the mistake.
 
 For repeated chords, start with **Two held notes**. In Realtime, a fresh attack can replace credit for a ringing note. After a muted strum (X), release the strings cleanly so the next chord can register even if you start a little early. In Wait, very fast repeats from the pickup alone cannot use ringing notes to finish another identical chord.
 

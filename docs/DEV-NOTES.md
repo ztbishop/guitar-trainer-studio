@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## MIDI tolerance Info
+
+December 14, 2026. **Practice → ⓘ Info** beside **MIDI input tolerance** opens the existing guide even when the controls are collapsed. Each row follows the menu order, explains a setting and compares comping with soloing. The guide also covers the minimum error duration, Poly input and strict chord practice. These are suggestions only. No presets, grading changes or new defaults.
+
+`tests/run-tolerance-defaults-browser.cjs` checks the guide against the live settings labels in isolated Chrome at 1440, 390 and 320 pixels wide. It checks opening from either disclosure state, Escape and Close, keyboard focus, scroll reset, overflow and saved preferences. This help-only change requires no new MIDI performance.
+
 ## MIDI investigation and replay results
 
 December 14, 2026. [Implementation notes](ARCHITECTURE.md#midi-strums-and-repeated-chords) · [Player guide](../README.md#practice-and-midi-input-tolerance) · [Live checks](#next-live-midi-checks)
