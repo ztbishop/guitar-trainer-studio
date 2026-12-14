@@ -1,5 +1,6 @@
 import {practiceTrackKey} from './practice-tracks.js';
 import {fingerprint} from './library-store.js';
+import {readScoreSelection} from './score-drop.js';
 import {printedMeasure} from './printed-measure.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
 import {parseScanLayout, findScanHint, markScanIssue, revealScanIssue} from './pdf-scan-hints.js';
@@ -70,7 +71,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   const pageSelect = byId('page'), measure = byId('measure'), mark = byId('map'), target = byId('target');
   const toolbar=byId('toolbar'), readingControls=byId('reading-controls');
   const scrollSpace=byId('scroll-space');
-  const forget=byId('forget');
+  const forget=byId('forget'), cleanup=byId('cleanup');
   const pageLabel=pageSelect.closest('label');
   if(readingControls)readingControls.append(byId('position'));
   const native = document.getElementById('alphatab-wrapper');
@@ -583,6 +584,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     positions.sync();
     const canAttach = Boolean(state.currentScoreFile && state.playbackTimeline?.measures.length);
     if (attach.disabled === canAttach) attach.disabled = !canAttach;
+    if (cleanup.disabled !== state.media.editing) cleanup.disabled = state.media.editing;
     display(pdf && !state.media.editing ? mode : null);
     const shown = !view.hidden;
     const canForget=Boolean(pdf && !state.media.editing);
@@ -679,7 +681,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       printLayout=layout;
       key=storageKey;boxes=mapping;
       visitMapping=null;loopRange=undefined;repeatControls?.reset();
-      attachedFile=libraryFile;attachedHash=libraryFile?hash:null;
+      attachedFile=libraryFile ?? selected;attachedHash=libraryFile?hash:null;
       if (scrollSpace) {
         scrollSpace.value='standard';
         try {
@@ -692,6 +694,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       measure.replaceChildren();
       if(recording) {
         view.hidden=false;
+        cleanup.hidden=false;
         recording.opened(hash,selected.name,boxes,selected);
         saveBoxes();
       } else {
@@ -842,7 +845,33 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     byId('start-order').onclick=()=>{closeMenu();setEditing(true);sync();repeatControls.open();};
   }
   attach.onclick = () => file.click();
-  file.onchange = () => { const selected = file.files[0]; file.value = ''; if (selected) open(selected); };
+  async function attachSelection(files,cleanPdf=false) {
+    const version=generation;
+    try {
+      const selected=await readScoreSelection(files,cleanPdf);
+      if (!selected || version!==generation) return;
+      if (cleanPdf) {
+        if (selected===attachedFile) return window.alert('No page adjustments were made. The original PDF and its markings are still in use.');
+        const warning=recording
+          ? 'Set up the measure boxes and recording taps again. Saved timing stays with the old PDF.'
+          : 'Redo the measure boxes, note positions and repeat mappings. The copy has no embedded text for TAB fingering.';
+        if (!window.confirm('Replace “'+attachedFile.name+'” with the cleaned copy?\n\n'+warning+
+            '\n\nYour original file stays unchanged. Use Save to Library to keep the new copy.')) return;
+      }
+      await open(selected);
+    } catch (error) {
+      if (version===generation) alert(error?.message || 'Could not prepare those pages.');
+    }
+  }
+  file.onchange = () => {
+    const files=Array.from(file.files);
+    file.value='';
+    if (files.length) void attachSelection(files);
+  };
+  cleanup.onclick = () => {
+    if (attachedFile) void attachSelection([attachedFile],true);
+    else byId('cleanup-file')?.click();
+  };
   new ResizeObserver(renderPage).observe(scroll);
   function revealAtTick(tick) {
     if(!view.hidden && !editing && state.ui.autoScroll)

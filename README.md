@@ -60,7 +60,7 @@ Keep using it. Open this folder, start Live Server for `index.html`, and use `lo
 
 ## Your first practice session
 
-On the **Guitar Trainer Studio** welcome screen, choose **Try a demo** to open *First notes* or **Open score or PDF** to choose a file. You can also drag a supported score into the empty notation area. **Set up MIDI guitar** opens the input settings. **Quick start** opens a short walkthrough.
+On the **Guitar Trainer Studio** welcome screen, choose **Try a demo** to open *First notes* or **Open File** to choose a file. You can also drag a supported score into the empty notation area. **Set up MIDI guitar** opens the input settings. **Quick start** opens a short walkthrough.
 
 For a first listen without a grade, open **Practice**, select **Realtime**, turn on **Listen only**, then press **Listen**.
 
@@ -119,7 +119,7 @@ For **Wait mode or pitch grading**, use a digital score that tells the trainer w
 - For **standard notation exported from notation software**, try Pianomi for a MusicXML export. It is designed for piano scores. If you use it for guitar, check the sounding octave against a known note. [Pianomi PDF to MusicXML](https://pianomi.app/tools/pdf-to-musicxml/)
 - For **scanned standard notation**, Audiveris can recognize the page locally. Review and correct the result in its editor, then export MusicXML. [Audiveris](https://github.com/Audiveris/audiveris)
 
-Open the GP5 or MusicXML directly with **Scores → Open File**. A separate MIDI file is optional. Compare playback with the print, especially where a bass note sustains under faster notes or a repeat changes the playing order. To read the original page during practice, choose **Scores → PDF → Attach PDF…**.
+Open the GP5 or MusicXML directly with **Scores → Open File**. A separate MIDI file is optional. Compare playback with the print, especially where a bass note sustains under faster notes or a repeat changes the playing order. To read the original page during practice, choose **Scores → PDF → Attach PDF or images…**.
 
 For **ungraded play-along with a recording**, open the PDF, choose **PDF + recording** and sync its measures to your audio or video. [Practice with a printed PDF](#practice-with-a-printed-pdf)
 
@@ -131,13 +131,22 @@ Choose **Save to Library** to remember the companion file reference and part wit
 
 ### Use an attached TAB PDF for MIDI or MusicXML fretboard positions (prototype)
 
-1. Open the MIDI or MusicXML (including MXL) and select the guitar part in **Practice**. Choose **Scores → PDF → Attach PDF…** and open the matching digital TAB. You can skip marking measure boxes for this feature.
+1. Open the MIDI or MusicXML (including MXL) and select the guitar part in **Practice**. Choose **Scores → PDF → Attach PDF or images…** and open the matching digital TAB. You can skip marking measure boxes for this feature.
 2. Open **Scores → Fingering score**, select the printed **TAB PDF tuning** (Standard or Drop D), and click **Use attached TAB PDF**. Check the count of matched notes and chords. If very few match, check the part, tuning and sounding octave.
 3. Practice in **Fretboard** view. Each matched chord shows the printed strings and frets. The digital score supplies the timing and grades. **Save to Library** remembers the choice and tuning with the attached PDF.
 
 The prototype reads embedded fret numbers on six-line guitar TAB. It checks complete chords in sequence and leaves uncertain attacks blank. Image-only scans, capo arrangements and other tunings are outside this prototype. With MIDI you can also select **Attach Guitar Pro file…** for those scores or when you want greater coverage.
 
 If the TAB shows the same pitch on two strings and the MIDI has one note at that pitch, the fretboard shows both written positions. Playing the pitch once gives credit for that MIDI note and lights both targets. Wait still requires the other pitches in the chord.
+
+### Photos and scans
+
+1. Open the matching digital score. Under **Scores → PDF**, choose **Attach PDF or images…** and select one or more PNG, JPEG or WebP pages. You can also paste a screenshot or drop images onto the score. If you open images first, choose a matching score after review or use the desktop recognition option.
+2. For a tilted or faint PDF, choose **Clean up scanned PDF…**. This reviews the attached file or opens a picker when there is no attachment. Open a clean digital PDF normally to keep its embedded music and text.
+3. Compare **Original** and **PDF preview**. Drag the four corners onto the paper edges or use the arrow keys. Adjust rotation and **Boost contrast** as needed. **Reset to original** turns off corrections for that page. **Auto cleanup** tries them again. Drag pages into order or use **Up** and **Down**. Pages you skip get automatic cleanup.
+4. Choose **Use PDF**. Canceling leaves the attachment alone. If nothing changed, the original PDF and its markings stay in use. Changes create an image-only copy. Confirm replacement, then mark measures, note positions and repeats on the new pages. For **PDF + recording**, tap the downbeats again. A prepared image has no embedded fret numbers for the TAB fingering tool.
+
+Processing stays in the browser. Automatic leveling looks for staff lines within 12° of horizontal. A dark background around all four edges helps the crop detector. Contrast correction converts to grayscale. Curved pages, glare and missing strokes may require a clearer photo. New copies have a 3,200-pixel limit on the long edge and a 100 MB file limit. Use smaller batches for long books.
 
 ### Practice with a printed PDF
 
@@ -166,7 +175,7 @@ You can also reopen the same two files to restore the taps and any reviewed pass
 
 Use a PDF with any playable score for the original page layout. With MIDI or MusicXML, a digital TAB PDF can also supply fretboard positions under **Fingering score**.
 
-1. Open the playable score, then choose **Scores → PDF → Attach PDF…**. For a lesson with a downloadable PDF, select the saved PDF from your device.
+1. Open the playable score, then choose **Scores → PDF → Attach PDF or images…**. For a lesson with a downloadable PDF, select the saved PDF from your device.
 2. Choose **Find boxes in score** to preview the whole PDF. Scroll or jump to any page. If a box needs work, choose **Correct this page**, make your edits, then choose **Review whole score**. Later pages renumber automatically unless you set their **First measure** explicitly. **Use score boxes** saves all pages in one click. **Cancel** discards the draft. Existing markings are kept unless you edit them. **Find on this page** can replace the markings on one page.
 3. Choose **Done marking** to practice with the full reading area. Click a mapped measure to pause there. After clicking, use **Scores → PDF → Jump to** to choose a note or chord within that measure. The blue box follows the current measure. When Loop is on, a light gray shade marks measures outside its range. Unmarked measures still play and grade.
 4. To edit again, choose **Scores → PDF → Mark measures**. Drag the blue **↔** handle between touching boxes to move their shared barline. You can also focus it and use the arrow keys. Moving the start of measure 5 widens or narrows measure 4 and adjusts measure 5. Measure 6 stays put. The handle stops before either box collapses. For an isolated box, choose its measure and redraw it.
@@ -243,7 +252,7 @@ These highlight tools leave the open score's notes, timing and repeats alone.
 
 Use this when you have a PDF with **standard notation** and no matching digital score. Install Audiveris and use the desktop launcher as described above. The website and Live Server still support pairing a digital score and PDF, or playing along with a recording.
 
-1. Open the PDF and choose **Create practice score**, or use **Scores → PDF → Create practice score from PDF…**. On clearly paired pages the trainer hides six-line TAB in a temporary copy for recognition. The original PDF stays intact. To scan the whole page instead, open the PDF through **Open File** and clear **Ignore paired TAB during recognition**.
+1. Open the PDF and choose **Create practice score**, or use **Scores → PDF → Create practice score…**. On clearly paired pages the trainer hides six-line TAB in a temporary copy for recognition. The original PDF stays intact. To scan the whole page instead, open the PDF through **Open File** and clear **Ignore paired TAB during recognition**.
 2. Choose the movement and its starting PDF page if prompted. Pick the notation part you play. Check the first sounding notes. Guitar normally sounds one octave below written treble notation. Choose **As recognized** if the scan already has the correct octave.
 3. Check written measures, playback visits including repeats, and timing warnings. Use **Save Audiveris MXL** to keep the original export for corrections. Cancel leaves your current score in place.
 4. For digital six-line TAB with readable fret numbers, optionally choose **Standard tuning** or **Drop D** under **Match printed TAB**. This adds matching string and fret positions to the fretboard. TAB alone cannot supply the practice score or repair missed notes, rhythms or repeats.
@@ -254,7 +263,7 @@ Compare playback against the print before relying on Wait or grading, especially
 ### Managing saved scores
 
 - **Open File** opens a score for this session. It does not save it automatically.
-- To replace an open score, choose **Open File**. For a standalone PDF, choose **Open File** and select the PDF. To attach one to your digital score, use **Scores → PDF → Attach PDF**.
+- To replace an open score, choose **Open File**. For a standalone PDF, choose **Open File** and select the PDF. To attach one to your digital score, use **Scores → PDF → Attach PDF or images…**.
 - **Save to Library** keeps a browser copy of the open score.
 - With the recording loaded, choose **Save to Library** to save its source and current sync points together. Choose it again after editing to update the same score. Opening the library score reloads its recording and selected timing profile. For a local file the trainer remembers the file handle when available. Browsers that supply only the file keep a device-local copy on save, which uses browser storage. Online recordings reopen from the saved URL.
 - If the recording is unavailable, choose **Reconnect recording** beside the score. A moved or renamed local copy can restore the saved points when its contents match. For a changed URL, confirm that it plays the same performance. Unresolved drafts can be exported from the reviewer.

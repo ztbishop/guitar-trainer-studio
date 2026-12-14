@@ -1,5 +1,9 @@
 # Guitar Trainer Studio architecture
 
+## Image import and cleanup
+
+`js/score-images.js` prepares image batches and explicitly selected scans locally. It loads the dialog in `js/score-image-review.js` and pixel processing in `js/score-image-cleanup.js` on demand. Ordinary PDFs bypass cleanup. An unchanged PDF retains its original bytes. Changed pages use the approved corner coordinates, rotation and contrast settings to make a single image-only PDF for the existing reader, library or optional desktop conversion. No score timing or marker format changes. The PDF + recording room uses the same attachment path and binds taps to the resulting PDF. [Checks](DEV-NOTES.md#images-and-scanned-pdfs)
+
 ## Synth sound bank
 
 `audio-controls.js` restores `gts.synthSoundFont` and saves successful changes. Standard uses bundled Sonivox. The original Playground GeneralUser GS 2.0.3 file is a separate local asset loaded on demand. `alphatab-host.js` caches the bytes for the page and loads them into each synth, including a prepared score and the synth recreated after leaving a recording. On a paused score, the host reloads the existing synth MIDI after the new bank is ready so alphaTab replays the instrument and drum selections against the new presets. The mixer path restores the sync map, channel mix, pitch, loop range and paused position. It waits for the range and final seek acknowledgements and suppresses the worker's intermediate resets in the practice controllers. The host-scheduled Wait and count-in click uses its prerecorded sample.

@@ -104,7 +104,7 @@
         <div class="scores-library-actions" aria-label="Score library actions">
           <label class="file-picker scores-action-button" for="score-file-input">
             <span class="button-like">Open File</span>
-            <input id="score-file-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi,audio/midi,audio/x-midi,.pdf,application/pdf" />
+            <input id="score-file-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi,audio/midi,audio/x-midi,.pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple />
           </label>
           <button id="library-save" type="button" disabled>Save to Library</button>
           <button id="fingering-tools-button" type="button" popovertarget="fingering-tools" hidden>Fingering score ▾</button>
@@ -121,7 +121,9 @@
           </div>
           <button type="button" popovertarget="score-pdf-tools">PDF <span aria-hidden="true">▾</span></button>
           <div id="score-pdf-tools" class="score-action-list" popover>
-            <button id="pdf-attach" type="button" disabled>Attach PDF…</button>
+            <button id="pdf-attach" type="button" disabled>Attach PDF or images…</button>
+            <button id="pdf-cleanup" type="button" title="Review the attached scan or choose a PDF to clean up">Clean up scanned PDF…</button>
+            <input id="pdf-cleanup-file" type="file" accept=".pdf,application/pdf" hidden>
             <div id="pdf-reading-controls" hidden>
               <span id="pdf-target"></span>
               <label>Space above staff
@@ -144,8 +146,8 @@
               <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Adjust note positions…</button>
               <small id="pdf-beat-help">If the PDF has different parts, leave only Measure box on. The cursor skips unmatched notes.</small>
             </fieldset>
-            <button id="pdf-create-score" type="button">Create practice score from PDF…</button>
-            <input id="pdf-create-file" type="file" accept=".pdf,application/pdf" hidden>
+            <button id="pdf-create-score" type="button" title="Recognize a PDF or images with Audiveris">Create practice score…</button>
+            <input id="pdf-create-file" type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>
             <button id="open-pdf-recording" type="button">PDF + recording…</button>
             <button id="pdf-forget" type="button" hidden disabled title="Clear boxes, note positions for all tracks and repeat mappings for this score and PDF">Reset all PDF markings…</button>
             <button id="score-print" type="button" disabled>Print / Save PDF…</button>
@@ -155,7 +157,7 @@
             <button id="library-backup" type="button">Backup Library</button>
             <button id="library-restore" type="button">Import Library (Merge)</button>
           </div>
-          <input id="pdf-file" type="file" accept=".pdf,application/pdf" hidden />
+          <input id="pdf-file" type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden />
         </div>
         <p class="field-help library-backup-warning">Back up this browser’s scores, sync points and loops. Full backups include personal practice history. Folder exports omit it.</p>
         <input id="library-import-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi" multiple hidden />
@@ -580,8 +582,10 @@
       <p><strong>Guitar recognition requires MIDI input, not standard guitar audio.</strong> The app does not listen to your microphone/audio interface or convert audio to MIDI. Use a MIDI guitar system such as Fishman TriplePlay, or separate conversion software such as MIDI Guitar 3, then select its MIDI input in Settings. Scores and playback work without MIDI; grading and Wait progression need it.</p>
       <h3>PDFs and score layout</h3>
       <ul class="menu-help-list">
+        <li>Open, drop or paste PNG, JPEG or WebP pages. Check the order, crop and rotation in the preview, then choose <strong>Use PDF</strong> to continue.</li>
+        <li>For an existing scan, choose <strong>Scores → PDF → Clean up scanned PDF</strong>. Review the attached PDF or choose a file if none is attached. The image copy needs its own measure boxes, note positions and timing. Open digital PDFs directly to keep their embedded text.</li>
         <li>For a PDF and a recording alone, open the PDF from Scores → Open File. Review the detected boxes, open your audio or video, then tap measure starts during playback. Add a tap where the highlight drifts. Select the first and last measures and choose Loop section. Tempo changes playback speed.</li>
-        <li>With a Guitar Pro, MusicXML or MIDI score, choose Scores → PDF → Attach PDF, then Find boxes in score. Scroll through the preview. Choose Correct this page for edits, then Review whole score to return. Use score boxes saves all pages and returns to reading. Click a measure to seek, then use Scores → PDF → Jump to for a specific note. Gray shading shows measures outside the active loop.</li>
+        <li>With a Guitar Pro, MusicXML or MIDI score, choose Scores → PDF → Attach PDF or images, then Find boxes in score. Scroll through the preview. Choose Correct this page for edits, then Review whole score to return. Use score boxes saves all pages and returns to reading. Click a measure to seek, then use Scores → PDF → Jump to for a specific note. Gray shading shows measures outside the active loop.</li>
         <li>More → Display → Score layout remembers how you read notation and tab. <strong>Fit to window</strong> (default) wraps measures to fit the screen. <strong>Book mode (use score line breaks)</strong> keeps the score’s measures grouped by line, centers short lines, and lets wide lines scroll sideways. Scores without saved line breaks use Fit to window.</li>
         <li>More → Display → Note spacing adjusts the space between notes in notation and tab. Choose Compact for tighter spacing, Normal for the original spacing (default), or Roomy for more reading space. With file line breaks, short rows are centered. Wide rows scroll sideways at measure boundaries during playback.</li>
         <li><strong>Single line</strong> shows every measure in one horizontal row. With Auto-scroll on, the cursor moves through the measure while the row stays still. The row scrolls when playback enters a measure that reaches the edge of the view or falls outside it. Turn Auto-scroll off to browse sideways yourself.</li>
@@ -829,11 +833,11 @@
             <h1 class="score-empty-title"><span>Guitar Trainer Studio</span>Start practicing</h1>
             <p class="score-empty-intro">Open a score or play along with a demo.</p>
             <div class="score-start-actions">
-              <button id="start-open" type="button">Open score or PDF</button>
+              <button id="start-open" type="button" title="Choose a score, PDF or page images">Open File</button>
               <button id="start-demo" type="button">Try a demo</button>
             </div>
             <p id="start-demo-status" role="status"></p>
-            <p class="score-empty-copy">Drop a Guitar Pro, MusicXML, MIDI or PDF file here.<br />Find your library in <strong>Scores</strong> or sync a PDF to audio or video.</p>
+            <p class="score-empty-copy">Drop a Guitar Pro, MusicXML, MIDI or PDF file here.<br />Drop or paste PNG, JPEG or WebP pages. Find your library in <strong>Scores</strong>.</p>
             <p class="score-empty-detail">Practicing piano? Try <a href="https://pianotrainerstudio.com/">Piano Trainer Studio</a>.</p>
             <section id="start-recent" hidden aria-labelledby="start-recent-title">
               <h2 id="start-recent-title">Recently opened</h2>

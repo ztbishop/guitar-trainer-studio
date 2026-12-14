@@ -1,5 +1,16 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Images and scanned PDFs
+
+December 14, 2026. Isolated Chrome checks with the same score files in both trainers.
+
+- The original *Clair de Lune* retained 72 boxes and all 773 checked automatic note starts. The violin arrangement retained 72 boxes with 278 violin, 730 piano and 773 combined starts shown in each trainer.
+- Both Arirang editions retained all 145 boxes. On the eight-page tablature edition, independent reference positions matched 1,695 of 1,695 Piano starts and 1,693 of 1,694 Guitar starts. The previously unmatched Guitar start remains. On the six-page image-only edition, the no-change cleanup path returned the original file byte for byte.
+- First pages of solo *Clair de Lune* and Arirang with TAB were rendered as PNG, JPEG tilted 1° and faded WebP tilted −2°. Each import produced 17 and 23 boxes respectively. A separately prepared 1° scanned PDF of each page went from zero detected boxes to 17 and 23 after cleanup. These checks count measure boxes. They do not establish perfect note recognition in photos.
+- The tests exposed two problems. A printed frame could look like the edge of a page. Cropping now requires darker material outside all four edges. Re-encoding a level image-only PDF reduced precise cursor coverage, so a review with no effective edits keeps the original file.
+
+`node --test tests/score-image-cleanup.mjs` exercises real Canvas sampling in Chrome. `node tests/run-score-drop-browser.cjs` covers drop, paste guards, multi-page import, reviewing an unchanged attachment and declining an edited replacement. Opening a first-page PNG of *Clair de Lune* through local Audiveris produced a 17-measure practice score and attached one page. Recognition accuracy was not graded. Isolated Chrome also checked saving the original and cleaned recording pairs with separate taps. [Workflow](../README.md#photos-and-scans)
+
 ## Synth sound bank
 
 December 14, 2026. **More → Audio** offers **Standard (Sonivox)** and **High quality (GeneralUser GS 2.0.3)**. Standard is the first-use choice. Both banks ship in the ZIP. The browser requests the 9,126,642-byte High quality bank when selected or when restoring that preference. The site serves the file with the app. The pinned bank and its license are recorded in the [third-party notices](LICENSING.md#generaluser-gs-203).

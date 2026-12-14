@@ -8,7 +8,8 @@
 </head>
 <body class="pdf-recording">
   <header><h1>PDF + recording</h1>
-    <button id="pdf-attach" type="button">Open PDF…</button><input id="pdf-file" type="file" accept=".pdf,application/pdf" hidden>
+    <button id="pdf-attach" type="button">Open PDF or images…</button><input id="pdf-file" type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>
+    <button id="pdf-cleanup" type="button" hidden>Clean up scanned PDF…</button>
     <label><input id="auto-find" type="checkbox" checked> Find measure boxes on open</label>
     <button id="choose-media" type="button">Open audio or video…</button><input id="recording-file" type="file" accept="audio/*,video/*" hidden>
     <button id="reopen-media" type="button" hidden>Allow saved recording access</button>
@@ -20,7 +21,7 @@
   <p id="pdf-attach-status" role="status" hidden></p>
   <main>
     <section id="paper" aria-label="Printed score">
-      <p>Open a PDF to find its measure boxes.</p>
+      <p>Open a PDF or images to find measure boxes.</p>
       <section id="pdf-view" aria-label="Printed PDF" hidden></section>
     </section>
     <aside aria-label="Recording and timing">
@@ -66,7 +67,7 @@
         <div class="line"><label>From <select id="loop-first"></select></label><label>Through <select id="loop-last"></select></label>
           <button id="loop" aria-pressed="false">Loop section</button></div>
       </fieldset>
-      <p id="status" role="status">Open a PDF and a local audio or video file to start.</p>
+      <p id="status" role="status">Open a PDF or images and a local audio or video file to start.</p>
     </aside>
   </main>
   <script type="module" src="js/pdf-recording.js"></script>

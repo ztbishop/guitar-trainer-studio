@@ -1,5 +1,10 @@
 # Guitar Trainer Studio status and to-do
 
+## Image pages, December 14, 2026
+
+- [x] Import images, review scans and keep untouched PDFs and recording taps intact. [Browser results](DEV-NOTES.md#images-and-scanned-pdfs)
+- [ ] Check phone photos of bowed pages and uneven lighting on physical touch devices. Current checks use simulated tilt, shadows and perspective.
+
 ## Synth sound bank, December 14, 2026
 
 - [x] Offer Standard (Sonivox) and optional High quality (GeneralUser GS 2.0.3) under **More → Audio**. Keep Standard as the first-use default and remember successful changes. Include both banks in the ZIP for offline use.

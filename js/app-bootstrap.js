@@ -13,7 +13,7 @@ import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 
 import { pdfWrittenPart, initAlphaTab, loadScoreFile as loadNativeScoreFile, play, stop, applyPlaybackTrackState, acquireWaitTransport, holdWaitAtTick, pauseWaitTransport, releaseWaitTransport, finishWaitTransport, setPlaybackSpeed, setMetronomeVolume, applyPracticeLoop, startCountIn } from './alphatab-host.js';
 import {desktopSetup} from './pdf-desktop-analysis.js';
-import { initScoreDrop } from './score-drop.js';
+import { initScoreDrop, readScoreSelection } from './score-drop.js';
 import {canTrainSpeed,finishSpeedTrainingPass} from './speed-trainer.js';
 import { AppState } from './app-state.js';
 import { WaitController } from './wait-controller.js';
@@ -351,11 +351,6 @@ function wireFilePicker(closeMenu) {
     },isolateTab);
   }
   document.getElementById('pdf-create-score').onclick=()=>{closeMenu();pdfInput.click();};
-  pdfInput.onchange=()=>{
-    const pdf=pdfInput.files[0];
-    pdfInput.value='';
-    if (pdf) createPractice(pdf);
-  };
   function offerPdf(pdf) {
     closeMenu();
     const score=AppState.currentScoreFile;
@@ -393,29 +388,34 @@ function wireFilePicker(closeMenu) {
         const scoreFile=matching.files[0];
         matching.onchange=matching.oncancel=null;
         matching.value='';
-        if (scoreFile) void openFile(scoreFile,pdf);
+        if (scoreFile) void openFiles([scoreFile],{companion:pdf});
       };
       matching.click();
     };
     choice.showModal();
   }
-  async function openFile(file,companion=null) {
+  async function openFiles(files,{companion=null,recognize=false,cleanPdf=false}={}) {
+    const score=AppState.currentScoreFile;
     try {
-      if(/\.pdf$/i.test(file.name) || file.type==='application/pdf')offerPdf(file);
+      const file=await readScoreSelection(files,cleanPdf);
+      if (!file || score!==AppState.currentScoreFile) return;
+      if (recognize) createPractice(file);
+      else if(/\.pdf$/i.test(file.name) || file.type==='application/pdf')offerPdf(file);
       else await loadScoreFile(file,{companion});
     } catch (error) {
       console.error('Could not load score file.', error);
       alert(error?.message || 'Could not load that score file. Check the browser console for details.');
     }
   }
-  fileInput.addEventListener('change', (event) => {
-    const file = event.target.files[0];
-    // Selecting the same file again must fire change and offer pairing again.
-    event.target.value = '';
-    if (file) void openFile(file);
-  });
+  for (const [input,options] of [[fileInput], [pdfInput,{recognize:true}], [document.getElementById('pdf-cleanup-file'),{cleanPdf:true}]]) {
+    input.addEventListener('change', () => {
+      const files=Array.from(input.files);
+      input.value='';
+      if (files.length) void openFiles(files,options);
+    });
+  }
   document.getElementById('start-open').addEventListener('click',()=>fileInput.click());
-  initScoreDrop(openFile, () => !AppState.score && !pendingOpen);
+  initScoreDrop(openFiles, () => !AppState.score && !pendingOpen, () => !pendingOpen);
   return openRecordingRoom;
 }
 

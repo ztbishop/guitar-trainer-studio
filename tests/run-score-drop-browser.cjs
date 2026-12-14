@@ -25,6 +25,22 @@ const {createAppServer} = require('../local-web-server.cjs');
     await fs.writeFile(midi, Buffer.from('4d546864000000060000000100604d54726b0000000c00903c6060803c0000ff2f00','hex'));
     await fs.writeFile(xml, '<score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note></measure></part></score-partwise>');
     for (const file of [pdf, audio, unknown, invalidMidi]) await fs.writeFile(file, 'unused');
+    const png = path.join(dir, 'page-1.png'), jpg = path.join(dir, 'page-2.jpg');
+    await page.setContent('<svg width="640" height="150"><path d="M20 40h600 M20 48h600 M20 56h600 M20 64h600 M20 72h600 M20 40v32 M320 40v32 M620 40v32" fill="none" stroke="black"/></svg>');
+    await page.screenshot({path:png});
+    await page.screenshot({path:jpg});
+    const scan = {name:'exercise.pdf', mimeType:'application/pdf', buffer:await page.pdf()};
+    const review = page.locator('dialog.score-image-review');
+    const action = name => review.locator('[data-field="'+name+'"]');
+    const pasteImage = selector => page.evaluate(async selector => {
+      const canvas = document.createElement('canvas');
+      const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/webp'));
+      const clipboardData = new DataTransfer();
+      clipboardData.items.add(new File([blob],'paste.webp',{type:'image/webp'}));
+      const paste = new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true});
+      document.querySelector(selector).dispatchEvent(paste);
+      return paste.defaultPrevented;
+    },selector);
     const notice = page.locator('#score-drop-notice');
     async function openEmpty() {
       await page.goto(home);
@@ -35,9 +51,14 @@ const {createAppServer} = require('../local-web-server.cjs');
     async function drop(files, selector = '#alphatab-wrapper') {
       const box = await page.locator(selector).boundingBox();
       const point = {x:box.x + box.width/2, y:box.y + box.height/2};
+      // The protocol response can precede the page's drop handler on a busy machine.
+      await page.evaluate(() => {
+        window.dropComplete = new Promise(resolve => document.addEventListener('drop', () => resolve(true), {once:true}));
+      });
       for (const type of ['dragEnter', 'dragOver', 'drop']) {
         await client.send('Input.dispatchDragEvent', {type, ...point, data:{items:[], files, dragOperationsMask:1}});
       }
+      await page.evaluate(() => window.dropComplete);
     }
     async function assertLoaded(file) {
       await page.waitForFunction(filename => testState.playerReady && testState.currentScoreFile?.fileName === filename, path.basename(file));
@@ -49,10 +70,28 @@ const {createAppServer} = require('../local-web-server.cjs');
     assert.equal(await page.locator('#pdf-open-choice button').first().getAttribute('value'),'score');
     assert.match(await page.locator('#pdf-open-choice [value=create]').textContent(),/experimental/i);
     assert.equal(await page.locator('#pdf-open-choice [value=attach]').isVisible(),false);
+    assert.equal(await pasteImage('body'),false,'paste does not interrupt a modal');
     await page.locator('#pdf-open-choice [value=cancel]').click();
+    assert.equal(await pasteImage('#library-search'),false,'paste leaves text fields alone');
+    assert.equal(await pasteImage('body'),true);
+    await action('result').locator('canvas').waitFor();
+    await action('cancel').click();
+    await review.waitFor({state:'detached'});
+    await drop([jpg,png]);
+    await action('result').locator('canvas').waitFor();
+    assert.deepEqual(await action('pages').locator('button').evaluateAll(buttons=>buttons.map(b=>b.title)),['page-2.jpg','page-1.png']);
+    await action('down').click();
+    assert.equal(await action('pages').locator('button').first().getAttribute('title'),'page-1.png');
+    await action('build').click();
+    await page.locator('#pdf-open-choice [value=cancel]').click();
+    await page.locator('#pdf-cleanup-file').setInputFiles(scan);
+    await action('warning').waitFor();
+    await action('result').locator('canvas').waitFor();
+    await action('cancel').click();
+    await review.waitFor({state:'detached'});
     for (const [files, expected] of [
       [[audio], 'recording'], [[unknown], 'Guitar Pro'],
-      [[midi, gp], 'one score file']
+      [[midi, gp], 'one score file'], [[png, gp], 'one score file'], [[pdf, jpg], 'one score file']
     ]) {
       await drop(files);
       assert.ok((await notice.innerText()).includes(expected));
@@ -76,6 +115,38 @@ const {createAppServer} = require('../local-web-server.cjs');
     }
     await page.locator('#score-file-input').setInputFiles(gp);
     await assertLoaded(gp);
+    await drop([png,jpg]);
+    await action('build').click();
+    await page.locator('#pdf-open-choice [value=attach]').click();
+    const pageCount = () => page.locator('#pdf-page option').count();
+    await page.locator('#pdf-page option').nth(1).waitFor({state:'attached'});
+    await page.locator('#btn-scores').click();
+    await page.locator('button[popovertarget=score-pdf-tools]').click();
+    await page.locator('#pdf-cleanup').click();
+    await action('warning').waitFor();
+    await action('reset').click();
+    const unchanged = page.waitForEvent('dialog').then(async dialog => {
+      const message = dialog.message();
+      await dialog.accept();
+      return message;
+    });
+    await action('build').click();
+    assert.match(await unchanged,/No page adjustments/);
+    assert.equal(await pageCount(),2,'unchanged scan keeps the attachment');
+    await page.locator('#pdf-cleanup').evaluate(button=>button.click());
+    await action('remove').click();
+    const replacement = page.waitForEvent('dialog').then(async dialog => {
+      const message = dialog.message();
+      await dialog.dismiss();
+      return message;
+    });
+    await action('build').click();
+    assert.match(await replacement,/measure boxes.*note positions/);
+    assert.equal(await pageCount(),2,'declining replacement keeps both pages');
+    await page.locator('#pdf-file').setInputFiles(png);
+    await action('build').click();
+    await page.waitForFunction(()=>document.querySelector('#pdf-page').length===1);
+    await assertLoaded(gp);
     assert.equal(await page.evaluate(() => testState.isPlaying), false);
     assert.equal(await page.evaluate(async () => {
       const {LibraryStore} = await import('./js/library-store.js');
@@ -84,7 +155,11 @@ const {createAppServer} = require('../local-web-server.cjs');
     await page.setViewportSize({width:390, height:844});
     await openEmpty();
     assert.ok(await page.locator('#score-empty-state a').isVisible());
-    console.log('Chrome score drops passed for Guitar Pro, MIDI and MusicXML, rejected drops, loaded-score protection and picker replacement.');
+    await page.locator('#score-file-input').setInputFiles([png,jpg]);
+    await action('result').locator('canvas').waitFor();
+    assert(await review.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+    await action('cancel').click();
+    console.log('Passed digital score drops, image pages, protected paste, scan review, replacement cancellation and phone picker.');
   } finally {
     await browser?.close();
     server.close();
