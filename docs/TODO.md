@@ -1,5 +1,10 @@
 # Guitar Trainer Studio status and to-do
 
+## PDF ensemble practice
+
+- [x] Group connected ensemble staves into one box per written measure. [Scanner checks](DEV-NOTES.md#ensemble-measure-scanning) cover the violin and piano arrangement, unlabeled staves, independent rows and TAB.
+- [ ] Investigate precise positioning across three printed staves. Compare the active part’s attacks with the whole score, including reduced staff sizes, unison notes, ties, double bars and missing accompaniment. Verify other editions before enabling automatic placement. [Three-staff checks](DEV-NOTES.md#ensemble-measure-scanning)
+
 ## Visible tracks, December 13, 2026
 
 - [x] Keep every practice track visible, including a single active track and older Custom views. Other tracks can be hidden. [Regression checks](DEV-NOTES.md#visible-practice-tracks) cover selection changes and library reloads.

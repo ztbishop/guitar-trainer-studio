@@ -200,6 +200,8 @@ Opening a MIDI invokes `js/midi-score-import.js` on demand. The standalone webms
 
 Both PDF workflows load `pdf-measure-detection.js` on demand. Discovery rasterizes one page at a time at a bounded resolution independent of display zoom. The detector compares strokes on notation and TAB. On two five-line staves, it prefers barlines spanning the gap and checks separated strokes for note stems. Two distinct connecting bars can identify a pair without its left brace. Detection uses no digital measure count.
 
+For three or more five-line staves the scanner follows a continuous opening stroke, checks for another shared vertical stroke and uses the adjacent pair with the most connecting bars. Interior dividers require support on every staff. Boxes span the group in print order. The scanner leaves attached notation and TAB pairs on the previous path. Instrument names and practice assignments are irrelevant to this geometry.
+
 `pdf-scan-hints.js` compares the whole-score draft with page breaks, system breaks and widths from one complete part in the original MusicXML. The companion reads MXL through the existing bounded extractor. It retains matching PDF edges and only proposes joins or splits when the remaining dividers agree, with at least one confirmed interior divider on that page. Pages with saved markings stay untouched. The first unresolved mismatch gets an advisory marker. Page scans, excerpts and PDF + recording bypass this comparison.
 
 `js/pdf-scan-review.js` prepares both drafts once and handles comparison, change markers and navigation. Manual edits keep the selected draft. The companion applies the same numbering checks and explicit acceptance path to either version. Markers and alternative drafts stay out of saved data.

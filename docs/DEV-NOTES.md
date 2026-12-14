@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Ensemble measure scanning
+
+In isolated Chrome profiles the eight-page violin and piano arrangement of *Clair de Lune* went from 63 boxes to 72 across 28 systems. The page totals were 14, 11, 8, 6, 8, 9, 11 and 5. All 44 internal dividers were within one pixel of a printed piano barline on a 1440 px raster. Removing non-music text from a disposable PDF copy left every box unchanged. Against the preceding commit, the six-page solo edition and four fixture PDFs (repeat, excerpts, piano entrances and wide measure) retained identical coordinates.
+
+The three-staff cursor check used simulated attacks and the center of a corresponding PDF notehead, allowing half its width. The shipped guide uses timing estimates and has no automatic precise positions for this arrangement. Independent MusicXML and PDF checks counted 278 violin, 730 piano and 773 combined attack times, excluding tie continuations and grace notes. This is a separate limitation from measure detection.
+
+In separate browser-only trials, the active instrument supplied the target attacks and the full score supplied supporting evidence at shared times. Match by written staff order, pitch and onset, accounting for scaled staves and the right edge of a double bar. With the matching MXL, the cursor and simulated feedback centers landed within half a printed notehead of a corresponding attack at every tested start, even with the PDF labels removed. This result covers one aligned edition. The trials are outside the application and do not establish accuracy for missing, reordered or differently engraved parts.
+
 ## Full-width practice keyboard
 
 December 13, 2026. The arrows and gear share the resize row with a dark close button. The keyboard fills the remaining width and height, including when the player drags the panel taller. Fretboard and recording controls retain their existing layout.
