@@ -9,6 +9,29 @@
 .fretboard-panel .panel-content { padding-right:34px; }
 #fretboard-container { max-height:none; }
 .fretboard-panel { padding-top:12px; padding-bottom:4px; }
+/* Keep the instrument controls above the outer keys in both keyboard views.
+   The resize handle shares this row, behind the buttons. */
+.fretboard-panel:has(> #keyboard-content:not([hidden])) { padding:36px 0 0; }
+.fretboard-panel:has(> #keyboard-content:not([hidden])) > .fretboard-tools {
+  top:2px; left:4px; flex-direction:row;
+}
+.fretboard-panel:has(> #keyboard-content:not([hidden])) > .panel-resizer { height:36px; }
+.fretboard-panel:has(> #keyboard-content:not([hidden])) > .panel-resizer::after {
+  /* Leave room for three 32px buttons, their gaps and a small gutter on either side. */
+  top:calc(50% - 2px); left:50%; transform:translateX(-50%);
+  width:min(30%, max(44px, 100% - 232px));
+}
+.fretboard-panel:has(> #keyboard-content:not([hidden])) > #fretboard-close {
+  top:2px; right:4px; width:32px; min-width:32px; height:32px; min-height:32px;
+  border:1px solid rgba(255,255,255,.45); border-radius:8px;
+  color:white; background:rgba(10,14,19,.78); box-shadow:none;
+}
+.fretboard-panel:has(> #keyboard-content:not([hidden])) > #fretboard-close:is(:hover,:focus) {
+  background:rgb(10,14,19); transform:none;
+}
+.fretboard-panel:has(> #keyboard-content:not([hidden])) :is(#fretboard-close,.fretboard-tools > button):focus-visible {
+  outline-offset:0;
+}
 /* Keep live input rings visible when a track has tuning but no written frets.
    Where there is no neck to draw, the offer replaces the generic tuning hint. */
 .fretboard-panel:has(> .track-keyboard-offer:not([hidden])) {

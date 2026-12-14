@@ -58,6 +58,21 @@ async function checkOffer(page) {
     assert.equal(await saved(),'fretboard');
     assert.equal(await keyboard.locator('.piano-key').count(),88);
   };
+  const checkKeyboardLayout=async()=>{
+    await keyboard.scrollIntoViewIfNeeded();
+    assert(await keyboard.evaluate(el=>{
+      const panel=el.closest('#fretboard-container'),frame=panel.getBoundingClientRect(),keys=el.getBoundingClientRect();
+      const first=el.firstElementChild.getBoundingClientRect(),last=el.lastElementChild.getBoundingClientRect();
+      const controls=panel.querySelectorAll('.fretboard-tools > button,#fretboard-close,.panel-resizer');
+      return Math.abs(first.left-frame.left-panel.clientLeft)<1 &&
+        Math.abs(last.right-first.left-panel.clientWidth)<1 && Math.abs(keys.bottom-frame.bottom+1)<1 &&
+        keys.height>=80 && [...controls].every(control=>{
+          const r=control.getBoundingClientRect();
+          return r.bottom<=keys.top && r.left>=frame.left && r.right<=frame.right &&
+            control.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        });
+    }),'the keys fill the panel and every control is reachable above them');
+  };
   const target=pitch=>keyboard.locator('[data-target][data-midi="'+pitch+'"]').waitFor();
   const init=async()=>{
     await page.waitForSelector('#fretboard-settings');
@@ -93,6 +108,7 @@ async function checkOffer(page) {
   }
   await button.press('Space');
   await temporary();
+  await checkKeyboardLayout();
   assert(await page.evaluate(()=>document.activeElement.id==='fretboard-settings' && !s.isPlaying));
   await target(60);
   await click('fretboard-next');
@@ -121,6 +137,7 @@ async function checkOffer(page) {
   assert(!await toggle.isVisible());
   assert(await close.evaluate(el=>el===document.activeElement));
   await temporary();
+  await checkKeyboardLayout();
   await click('btn-more');
   await page.locator('#more-tempo-label').waitFor();
   assert.match(await page.textContent('#more-tempo-label'),/100% · \d+ BPM/);
@@ -191,6 +208,13 @@ async function checkOffer(page) {
   assert.equal(await instrument.inputValue(),'fretboard');
   await choose('keyboard');
   assert.equal(await saved(),'keyboard');
+  await checkKeyboardLayout();
+  const resize=page.locator('#fretboard-container .panel-resizer');
+  const startHeight=await keyboard.evaluate(el=>el.clientHeight);
+  await resize.press('ArrowUp');
+  assert.equal(await keyboard.evaluate(el=>el.clientHeight),startHeight+10);
+  await checkKeyboardLayout();
+  await resize.press('Home');
   await page.reload();
   await init();
   await load(guitar);

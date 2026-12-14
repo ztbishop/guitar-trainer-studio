@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Full-width practice keyboard
+
+December 13, 2026. The arrows and gear share the resize row with a dark close button. The keyboard fills the remaining width and height, including when the player drags the panel taller. Fretboard and recording controls retain their existing layout.
+
+Isolated Chrome checks with the violin and piano arrangement of *Clair de Lune* covered 320, 390, 844 and 1420 px widths, dragging, keyboard resizing, reset, close and restore. The keyboard offer test covers temporary and saved views and simulated MIDI feedback. It timed out on a Wait target during concurrent runs and passed independently. The welcome layout, fretboard and media UI checks also passed at desktop and phone sizes. Hardware MIDI and physical touch input remain untested.
+
 ## Visible practice tracks
 
 December 13, 2026. Custom previously protected only multi-part practice. It now includes and locks every active practice track. The stored per-song selection remains available when a track leaves practice. The existing Practice tracks only and All tracks modes are unchanged.

@@ -426,7 +426,7 @@ To make the keyboard your usual view, open the **gear on the instrument panel** 
 
 Use **×** on the instrument panel to give the score more room. Choose **Show fretboard** or **Show keyboard** at the bottom right of the score to bring the panel back with the same settings. The shortcut stays hidden while you mark PDF measures or edit recording sync. You can also switch the panel on or off under **More → Display → Show fretboard or keyboard**.
 
-All 88 keys from A0 to C8 fit across the panel. The keyboard shows practice pitches from all selected tracks with blue outlines, correct pitches with green checks, and wrong attacks with red crosses. Purple dots show held input without a grade. Note names appear on marked keys or together along the bottom on narrow screens.
+All 88 keys from A0 to C8 fill the panel width. The beat arrows, settings gear, resize handle and **×** sit above the keys. The keyboard shows practice pitches from all selected tracks with blue outlines, correct pitches with green checks, and wrong attacks with red crosses. Purple dots show held input without a grade. Note names appear on marked keys or together along the bottom on narrow screens.
 
 Choose **Display → Appearance** for **Light** (the default white page), **Soft Light** (a very light gray page) or **Dark** (soft-white notation on charcoal). Your choice returns across visits and score loads. After updating the app, reload the browser to load the latest appearance styles; the local launcher can keep running. Practice feedback keeps the same meanings in each appearance. Printing and Save as PDF use black notation on white regardless of your screen choice.
 

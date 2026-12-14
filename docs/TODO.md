@@ -126,7 +126,7 @@ Guitar grading, PDF companions, MIDI import, Auto-sync and library recovery are 
 - [x] Choose a bundled synth sound for a melodic track in Audio and restore the score's original instrument changes.
 - [x] Allow Fill gaps on a continuous performance with unmatched opening or closing measures, and identify the estimated ends in the editor.
 - [x] Offer a remembered Fretboard or Keyboard view and verify pitch feedback on the Arirang MIDI with both companion PDF editions.
-- [x] Fit the full practice keyboard across desktop and phone panels.
+- [x] Fit the full practice keyboard across desktop and phone panels. [Keyboard layout checks](DEV-NOTES.md#full-width-practice-keyboard) cover edge keys, resizing and access to the controls.
 - [x] Review a full PDF scan across page boundaries and accept all pages together.
 - [x] Map a range of playback visits to existing printed boxes for repeats, alternate endings and coda jumps. Remember custom repeat mappings with the PDF and its score.
 - [x] Save a library score’s loaded recording and sync profiles together and reconnect a moved recording.
