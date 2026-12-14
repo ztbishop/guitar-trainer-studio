@@ -2,9 +2,11 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 ## MIDI tolerance Info
 
-December 14, 2026. **Practice → ⓘ Info** beside **MIDI input tolerance** opens the existing guide even when the controls are collapsed. Each row follows the menu order, explains a setting and compares comping with soloing. The guide also covers the minimum error duration, Poly input and strict chord practice. These are suggestions only. No presets, grading changes or new defaults.
+December 14, 2026. **Practice → ⓘ Info** beside **MIDI input tolerance** now offers [General, Comping and Soloing](../README.md#practice-and-midi-input-tolerance). Apply changes the available settings together, pauses practice and clears current results. Opening the guide and reapplying a match preserve the attempt. This supersedes the earlier read-only comparison. First-use defaults and grading rules are unchanged.
 
-`tests/run-tolerance-defaults-browser.cjs` checks the guide against the live settings labels in isolated Chrome at 1440, 390 and 320 pixels wide. It checks opening from either disclosure state, Escape and Close, keyboard focus, scroll reset, overflow and saved preferences. This help-only change requires no new MIDI performance.
+The menu and popup show actual matches or **Custom** after manual edits. Poly Realtime can match General and Comping simultaneously, since the differences depend on Hex or Wait. Preserve unavailable controls, the separate Fishman Hex Wait preferences and the saved minimum error duration. All presets switch brief filtering off for the selected device. [Implementation notes](ARCHITECTURE.md#midi-strums-and-repeated-chords)
+
+`tests/tolerance-presets.test.js` covers availability, manual changes and switching profiles. The full suite passed with 1,201 tests and nine skips. `tests/run-tolerance-defaults-browser.cjs` passed in isolated Chrome at 1440, 390 and 320 pixels wide. It checks keyboard access, scrolling, the three buttons, manual changes and saved choices. Simulated Fishman and Poly checks verified profile separation and the saved 65 ms duration after disabling the brief filter. Physical verification is still open. On the next normal practice session, check the highlight after switching modes or reconnecting. No special recording is needed.
 
 ## MIDI investigation and replay results
 

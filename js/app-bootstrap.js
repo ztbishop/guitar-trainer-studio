@@ -5,7 +5,7 @@ import {applyVisibleTracks} from './alphatab-host.js';
 import {applyAppearance} from './appearance.js';
 import {initBriefErrorControls} from './brief-error-controls.js';
 import {practiceTrackKey} from './practice-tracks.js';
-import {syncPracticeMenuSummary} from './practice-menu.js';
+import {initToleranceGuide,syncPracticeMenuSummary} from './practice-menu.js';
 import {clearPracticeReview,showMidiConnection,showPracticeOverview} from './practice-overview.js';
 import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 // app-bootstrap.js
@@ -513,10 +513,17 @@ function wirePracticeControls(closeMenus) {
     clearActiveMidiNotes();configureWaitSession();renderTrainerUi();
   });
   chordControls.sync();
-  document.getElementById('midi-guide-open')?.addEventListener('click',()=>{
-    const guide=document.getElementById('midi-guide');
-    guide.showModal();
-    guide.querySelector('.midi-guide-scroll').scrollTop=0;
+  initToleranceGuide(AppState,({practice,disableBrief})=>{
+    waitController.stop();pauseWaitTransport();clearActiveMidiNotes(false);
+    if(Object.keys(practice).length){
+      Object.assign(AppState,practice);
+      savePracticePreferences(AppState);
+    }
+    if(disableBrief){
+      AppState.midi.ignoreBriefErrors=false;
+      saveActiveMidiSettings();
+    }
+    resetRealtimeSession('input-tolerance');configureWaitSession();renderMidiUi();renderTrainerUi();
   });
   const bendRanges=document.getElementById('allow-written-bend-ranges');
   bendRanges?.addEventListener('change',()=>{

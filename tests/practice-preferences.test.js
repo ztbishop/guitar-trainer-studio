@@ -106,13 +106,13 @@ test('tolerance summary counts written bends in both input modes without countin
   const summary={textContent:''},doc={getElementById:()=>summary};
   const state={...readPracticePreferences(storage()),inputMode:'single-channel',midi:{activeInputId:'',ignoreBriefErrors:false}};
   syncPracticeMenuSummary(state,doc);
-  assert.equal(summary.textContent,'Held notes: Two · 1 option enabled · Hex options unavailable');
+  assert.equal(summary.textContent,'General / Comping · Held notes: Two · 1 option enabled · Hex options unavailable');
   state.inputMode='hex-6ch';syncPracticeMenuSummary(state,doc);
-  assert.equal(summary.textContent,'Held notes: Two · 3 options enabled');
+  assert.equal(summary.textContent,'General · Held notes: Two · 3 options enabled');
   state.allowWrittenBendRanges=false;syncPracticeMenuSummary(state,doc);
-  assert.equal(summary.textContent,'Held notes: Two · 2 options enabled');
+  assert.equal(summary.textContent,'Custom · Held notes: Two · 2 options enabled');
   state.inputMode='single-channel';state.midi.ignoreBriefErrors=true;syncPracticeMenuSummary(state,doc);
-  assert.equal(summary.textContent,'Held notes: Two · 0 options enabled · Hex options unavailable');
+  assert.equal(summary.textContent,'Custom · Held notes: Two · 0 options enabled · Hex options unavailable');
   state.midi.activeInputId='guitar';state.allowWrittenBendRanges=true;state.filterScoreRange=true;syncPracticeMenuSummary(state,doc);
-  assert.equal(summary.textContent,'Held notes: Two · 3 options enabled · Hex options unavailable');
+  assert.equal(summary.textContent,'Custom · Held notes: Two · 3 options enabled · Hex options unavailable');
 });

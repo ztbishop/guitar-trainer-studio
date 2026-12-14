@@ -5,7 +5,7 @@
 - [x] Recheck the five remaining disputed Hex marks outside the thumb passage. Keep a rapid low A repeat with its chord when Wait finishes early. [Replay and controls](DEV-NOTES.md#hex-wait-follow-up-on-five-disputed-fret-marks)
 - [ ] On the next Fishman Hex Wait pass of bar one, check that the Am7 upstroke leaves X pending and that the following muted stroke advances once. Watch for a separate fast X being swallowed.
 - [x] Separate released X strokes from early chords in Realtime, accept fresh attacks over held credit and guard repeated Wait chords in Hex and Poly. Add the optional Hex one-fret correction and diagnostics. [Investigation, private replay materials and results](DEV-NOTES.md#midi-investigation-and-replay-results)
-- [x] Put **ⓘ Info** beside MIDI input tolerance and explain each setting with comping and soloing recommendations. [Guide checks](DEV-NOTES.md#midi-tolerance-info)
+- [x] Add General, Comping and Soloing to **MIDI input tolerance → ⓘ Info** with Apply buttons, matching columns and a Custom indicator. [Preset checks](DEV-NOTES.md#midi-tolerance-info)
 - [ ] Review four live reports from the first bar of *The Life of a Fool*. Compare a normal Fishman Hex Realtime pass with a sustained wrong F on chord two, then a normal Poly Wait pass with a muted stroke six. Leave the new checkbox off by default while evaluating real slips. [Recording instructions](DEV-NOTES.md#next-live-midi-checks)
 
 ## Generated practice scores, December 14, 2026

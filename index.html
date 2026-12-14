@@ -327,64 +327,61 @@
           </button>
           <dialog id="midi-guide" aria-labelledby="midi-guide-title">
             <form method="dialog">
-              <h2 id="midi-guide-title">MIDI input tolerance</h2>
+              <div>
+                <h2 id="midi-guide-title">MIDI input tolerance</h2>
+                <p id="midi-guide-current" role="status"></p>
+              </div>
               <button type="submit" autofocus>Close</button>
             </form>
-            <div class="midi-guide-scroll" tabindex="0" role="region" aria-label="Recommended MIDI settings">
-              <table aria-label="Suggested starting points by playing style">
+            <div class="midi-guide-scroll" tabindex="0" role="region" aria-label="MIDI tolerance presets">
+              <table aria-label="MIDI settings by playing style">
                 <thead>
-                  <tr><th scope="col">Starting points</th><th scope="col">Comping</th><th scope="col">Soloing</th></tr>
+                  <tr><th scope="col">Setting</th></tr>
                 </thead>
                 <tbody>
-                  <tr>
+                  <tr data-setting="allowWrittenBendRanges">
                     <th scope="row">Allow written bend ranges
                       <span>Accepts any pitch within a marked bend or whammy range.</span></th>
-                    <td>On</td><td>On</td>
                   </tr>
-                  <tr>
+                  <tr data-setting="ringingBeforeRake">
                     <th scope="row">Count ringing notes before X <small>Wait only</small>
                       <span>Lets ringing notes help on a repeat before a muted strum (X). Set held notes to Two or Three.</span></th>
-                    <td>On</td><td>Off</td>
                   </tr>
-                  <tr>
+                  <tr data-setting="partialAfterRake">
                     <th scope="row">Allow one missing note after X <small>Wait only</small>
                       <span>After a mute, three correct notes in a four-note chord can earn partial credit. A wrong note blocks it.</span></th>
-                    <td>On</td><td>Off</td>
                   </tr>
-                  <tr>
+                  <tr data-setting="heldNoteTolerance">
                     <th scope="row">Allow held notes in repeated chords
                       <span>Lets notes ring into a repeat. Strike at least one again.</span></th>
-                    <td>Two notes</td><td>Off</td>
                   </tr>
-                  <tr>
+                  <tr data-setting="extraStringTolerance">
                     <th scope="row">Ignore extra chord strings <small>Hex only</small>
                       <span>Skipped covers gaps in a chord. All includes outer strings.</span></th>
-                    <td>All unwritten strings</td><td>Off</td>
                   </tr>
-                  <tr>
+                  <tr data-setting="filterHexSpikes">
                     <th scope="row">Filter confirmed tracking spikes <small>Hex only</small>
                       <span>Filters false starts and repeat signals from one string.</span></th>
-                    <td>On</td><td>On</td>
                   </tr>
-                  <tr>
+                  <tr data-setting="filterHexSemitones">
                     <th scope="row">Forgive quick one-fret corrections <small>Hex only</small>
                       <span>Forgives a brief wrong fret if a stronger correct chord note follows on that string. Can hide slips.</span></th>
-                    <td>Off</td><td>Off</td>
                   </tr>
-                  <tr>
+                  <tr data-setting="filterScoreRange">
                     <th scope="row">Ignore notes outside written fret range
                       <span>Ignores notes over five frets outside the written shape. Open strings still count.</span></th>
-                    <td>On in Hex</td><td>Off</td>
                   </tr>
-                  <tr>
+                  <tr data-setting="ignoreBriefErrors">
                     <th scope="row">Ignore brief off-target notes
                       <span>Try a 30 ms minimum error duration for squeaks. Shorter mistakes also disappear.</span></th>
-                    <td>Off</td><td>Off</td>
                   </tr>
                 </tbody>
+                <tfoot>
+                  <tr><td id="midi-apply-note"></td></tr>
+                </tfoot>
               </table>
-              <p><strong>Using Poly?</strong> Skip the Hex options and start with fret range off. For uneven strums in Wait, try <strong>One at a time</strong>.</p>
-              <p><strong>Practicing clean chords?</strong> Use the Soloing column to require fresh notes.</p>
+              <p><strong>General</strong> suits mixed playing. Try <strong>Comping</strong> for rhythm guitar or <strong>Soloing</strong> for melodies and strict chord drills.</p>
+              <p>Only available settings change. Poly skips Hex options and uses no fret filter. You can adjust individual settings after applying.</p>
             </div>
           </dialog>
           <details class="practice-input-filters practice-tuning">

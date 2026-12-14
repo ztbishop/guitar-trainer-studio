@@ -399,9 +399,17 @@ Wait and Realtime grade the selected parts together. Play shared pitches once wh
 
 **More → Audio → Play practice tracks** controls the selected parts. **Play backing tracks** controls the rest. Parts sharing a MIDI channel still share its mixer controls.
 
-Open **Practice** and click **ⓘ Info** beside **MIDI input tolerance**. The guide explains each setting and compares suggested starting points for comping and soloing. You can read it with the controls collapsed. It leaves your settings and practice results alone.
+Open **Practice** and click **ⓘ Info** beside **MIDI input tolerance**. You can open the guide while the controls are collapsed. Click **Apply** under a preset to switch. **Changing presets pauses practice and clears the current results.** Opening the guide or choosing a preset that already matches leaves your attempt alone.
 
-For comping, let two notes ring into repeated chords and try both X options in Wait. For soloing or strict chord drills, turn off held notes, both X options and extra-string forgiveness. Leave written bend ranges on for expressive lead parts. Try a familiar bar once normally and once with a deliberate wrong note to check that you can still spot the mistake.
+| Preset | Good for | Held notes | Extra chord strings in Hex | Both X options in Wait | Written fret range |
+| --- | --- | --- | --- | --- | --- |
+| **General** | Mixed playing and learning a song | Two | Skipped strings only | Off | Off |
+| **Comping** | Rhythm guitar, repeated chords and muted strums | Two | All unwritten strings | On | On in Hex |
+| **Soloing** | Melodies, scales and strict chord drills | Off | Off | Off | Off |
+
+All three allow written bend ranges and filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
+
+The highlighted column matches your current settings. Adjust any control to fine-tune the result. **Custom** appears when no preset matches. Poly skips string-specific options and uses fret filtering off. Realtime leaves both Wait-only X options alone. In Poly Realtime, General and Comping give the same settings, so both can be highlighted. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
 
 For repeated chords, start with **Two held notes**. In Realtime, a fresh attack can replace credit for a ringing note. After a muted strum (X), release the strings cleanly so the next chord can register even if you start a little early. In Wait, very fast repeats from the pickup alone cannot use ringing notes to finish another identical chord.
 

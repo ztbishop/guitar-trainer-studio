@@ -1,4 +1,5 @@
 // Small browser preferences only; no session results, transport or native API calls.
+import {tolerancePresets} from './tolerance-presets.js';
 export const PRACTICE_PREFERENCES_KEY = 'gts.practicePreferences';
 const feedbackDefaults = {
   highlightCurrentMeasure: false,
@@ -9,8 +10,7 @@ const feedbackDefaults = {
 };
 export const FEEDBACK_PREFERENCE_KEYS = Object.keys(feedbackDefaults);
 
-const fishmanDefaults = {extraStringTolerance:'all', heldNoteTolerance:'two', ringingBeforeRake:true,
-  partialAfterRake:true, filterScoreRange:true, filterHexSpikes:true, filterHexSemitones:false, allowWrittenBendRanges:true};
+const fishmanDefaults = tolerancePresets.Comping;
 
 // Old versions saved all these fields together. A saved false may be an
 // intentional stricter choice, so migrate every valid stored field.
@@ -48,7 +48,8 @@ export function createToleranceProfiles(generalPreferences, storage) {
 }
 
 export function readPracticePreferences(storage) {
-  const defaults = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true, countInAfterBreak:false, mode: 'realtime', feedback: {...feedbackDefaults}, waitChord: {mode: 'collect', windowMs: 200}, extraStringTolerance: 'internal', heldNoteTolerance:'two', filterHexSpikes:true, filterHexSemitones:false, filterScoreRange:false, allowWrittenBendRanges:true};
+  const defaults = {...tolerancePresets.General, countInOnPlay:true, countInAfterBreak:false, mode: 'realtime',
+    feedback:{...feedbackDefaults}, waitChord:{mode:'collect',windowMs:200}};
   try {
     storage ??= globalThis.window?.localStorage;
     const saved = JSON.parse(storage?.getItem(PRACTICE_PREFERENCES_KEY) ?? 'null');

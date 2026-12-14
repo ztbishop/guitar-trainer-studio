@@ -2,6 +2,106 @@
 const {chromium}=require(process.env.GTS_PLAYWRIGHT_MODULE || 'playwright');
 const assert=require('node:assert/strict');
 const {createAppServer}=require('../local-web-server.cjs');
+
+async function checkPresetSwitching(browser,base){
+  const context=await browser.newContext({viewport:{width:390,height:844}});
+  await context.addInitScript(()=>{
+    const input={id:'test-hex',manufacturer:'Fishman',name:'TriplePlay',type:'input',state:'connected',
+      addEventListener(){},removeEventListener(){}};
+    Object.defineProperty(navigator,'requestMIDIAccess',{value:async()=>({inputs:new Map([[input.id,input]])})});
+    if(localStorage.getItem('gts.midiDevices'))return;
+    localStorage.setItem('gts.midiDevices',JSON.stringify({version:1,lastInput:input,profiles:[{device:input,
+      settings:{inputMode:'hex-6ch',hexChannelBase:6,hexChannelReverse:true,pitchBendRange:24,latencyMs:25,minErrorMs:65}}]}));
+  });
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const guide=page.locator('#midi-guide'),open=page.locator('#midi-guide-open');
+  const button=name=>guide.getByRole('button',{name:'Apply '+name});
+  const active=()=>guide.locator('thead th[aria-current=true]').allTextContents();
+  const settings=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gts.midiDevices')).profiles[0].settings);
+  const practice=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gts.practicePreferences')));
+  const firstLoad=async()=>{
+    await page.locator('#fretboard-content svg').waitFor();
+    await page.waitForFunction(()=>document.getElementById('midi-input-select').value==='test-hex');
+    await page.locator('#btn-practice').click();
+  };
+  await page.goto(base);
+  await firstLoad();
+  const device=await settings();
+  await page.locator('input[name=practice-mode][value=wait]').check();
+  await open.click();
+  assert.deepEqual(await active(),['Comping']);
+  const previous=await practice();
+  // A matching preset must not reset even when activated via keyboard.
+  const attempt=await page.evaluateHandle(async()=>(await import('./js/app-state.js')).AppState.waitTrainer);
+  await button('Comping').focus();await page.keyboard.press('Enter');
+  assert(await page.evaluate(async prior=>(await import('./js/app-state.js')).AppState.waitTrainer===prior,attempt));
+  await button('Soloing').click();
+  assert(await page.evaluate(async prior=>(await import('./js/app-state.js')).AppState.waitTrainer!==prior,attempt));
+  await attempt.dispose();
+  assert.deepEqual(await active(),['Soloing']);
+  assert.equal(await page.locator('#held-note-tolerance').inputValue(),'off');
+  assert(!(await page.locator('#partial-after-rake').isChecked()));
+  assert(!(await page.locator('#ringing-before-rake').isChecked()));
+  assert.equal(await page.locator('#extra-string-tolerance').inputValue(),'off');
+  assert(!(await page.locator('#filter-score-range').isChecked()));
+  const saved=await practice();
+  assert.deepEqual({...saved,fishmanHexWait:null},{...previous,fishmanHexWait:null});
+  assert.equal(saved.fishmanHexWait.heldNoteTolerance,'off');
+  assert(await button('Soloing').evaluate(el=>el===document.activeElement));
+  await page.keyboard.press('Escape');
+  assert(await open.evaluate(el=>el===document.activeElement));
+  assert(await page.locator('#practice-popup').isVisible());
+  await page.reload();await firstLoad();await open.click();
+  assert.deepEqual(await active(),['Soloing']);
+  await button('Comping').focus();await page.keyboard.press('Enter');
+  assert.deepEqual(await active(),['Comping']);
+  assert(await page.locator('#partial-after-rake').isChecked());
+  assert(await page.locator('#ringing-before-rake').isChecked());
+  assert(await page.locator('#filter-score-range').isChecked());
+  await page.keyboard.press('Escape');
+  await page.locator('.practice-input-filters > summary').click();
+  await page.locator('#ignore-brief-errors').check();
+  await page.locator('#filter-hex-semitones').check();
+  assert.match(await page.locator('#practice-tolerance-summary').textContent(),/^Custom/);
+  await open.click();
+  assert.deepEqual(await active(),[]);
+  assert.match(await page.locator('#midi-guide-current').textContent(),/Custom/);
+  await button('General').click();
+  assert.deepEqual(await active(),['General']);
+  assert(!(await page.locator('#filter-hex-semitones').isChecked()));
+  assert(!(await page.locator('#ignore-brief-errors').isChecked()));
+  assert.equal(await page.locator('#extra-string-tolerance').inputValue(),'internal');
+  assert.equal(await page.locator('#held-note-tolerance').inputValue(),'two');
+  assert.deepEqual(await settings(),device);
+  await page.keyboard.press('Escape');
+  await page.locator('input[name=practice-mode][value=realtime]').check();
+  await open.click();
+  assert.deepEqual(await active(),['General']);
+  await button('Comping').click();
+  assert.deepEqual(await active(),['Comping']);
+  assert.equal((await practice()).partialAfterRake,false);
+  assert.equal((await practice()).fishmanHexWait.extraStringTolerance,'internal');
+  assert.equal((await practice()).extraStringTolerance,'all');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.locator('#btn-options').click();
+  await page.locator('input[name=midi-input-mode][value=single-channel]').check();
+  await page.keyboard.press('Escape');
+  await page.locator('#btn-practice').click();
+  await open.click();
+  assert.deepEqual(await active(),[]); // Fret filtering from the Hex comping choice is still on.
+  await button('Soloing').click();
+  assert.deepEqual(await active(),['Soloing']);
+  assert.equal((await practice()).extraStringTolerance,'all');
+  assert.equal((await practice()).filterScoreRange,false);
+  await button('General').click();
+  assert.deepEqual(await active(),['General','Comping']);
+  assert.equal((await practice()).extraStringTolerance,'all');
+  assert.deepEqual(errors,[]);
+  await context.close();
+}
+
 (async()=>{
   const server=createAppServer();let browser;
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -46,13 +146,22 @@ const {createAppServer}=require('../local-web-server.cjs');
           assert(await guide.isVisible());
           assert(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.offsetHeight<=innerHeight));
           assert(await body.evaluate(el=>el.scrollWidth<=el.clientWidth+1),`Guide overflow ${width}`);
-          assert.deepEqual(await guide.getByRole('columnheader').allTextContents(),['Starting points','Comping','Soloing']);
+          assert.deepEqual(await guide.locator('thead th').allTextContents(),['Setting','General','Comping','Soloing']);
           const labels=await filters.locator('.practice-filter-option > label').allTextContents();
           const rows=await guide.getByRole('rowheader').allTextContents();
           assert.equal(rows.length,labels.length);
           labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
           assert.match(rows.at(-1),/30 ms minimum error duration/);
-          assert.deepEqual(await guide.locator('tbody tr').nth(3).locator('td').allTextContents(),['Two notes','Off']);
+          assert.deepEqual(await guide.locator('tbody tr').nth(3).locator('td').allTextContents(),['Two notes','Two notes','Off']);
+          assert.deepEqual(await guide.locator('thead th[aria-current="true"]').allTextContents(),['General','Comping']);
+          for(const name of ['General','Comping','Soloing']){
+            const button=guide.getByRole('button',{name:'Apply '+name});
+            assert.equal(await button.isDisabled(),name!=='Soloing');
+            assert(await button.evaluate(el=>{
+              const bounds=el.getBoundingClientRect();
+              return bounds.left>=0 && bounds.right<=innerWidth && bounds.bottom<=innerHeight && bounds.height>=44;
+            }),`Apply ${name} outside the popup at ${width}`);
+          }
           assert.equal(await guide.locator('input,select').count(),0);
           await body.evaluate(el=>{el.scrollTop=el.scrollHeight;});
           assert(await guide.getByRole('button',{name:'Close'}).evaluate(el=>el.getBoundingClientRect().top>=0));
@@ -89,6 +198,7 @@ const {createAppServer}=require('../local-web-server.cjs');
       assert.equal(await page.locator('#held-note-tolerance').inputValue(),returning?'one':'two');
       assert.deepEqual(errors,[]);await context.close();
     }
-    console.log('PASS: Tolerance defaults and saved choices persist. Info compares comping and soloing for each setting, opens from either disclosure state and keeps focus and layout intact at three viewport sizes.');
+    await checkPresetSwitching(browser,base);
+    console.log('PASS: All three presets, Custom, device and profile persistence, keyboard access, both disclosure states and three viewport sizes.');
   } finally {if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
