@@ -26,7 +26,7 @@ import {planPositionAtTime,planTimeAtTick,validateTimingPlanDuration} from './ex
 import {effectiveChordDiagramPlacement} from './display-preferences.js';
 import {findNotationTabPairs,combineNotationTabPair} from './musicxml-pairing.js';
 import {chooseNotationTabPair,cancelNotationTabChoice} from './musicxml-pairing-controls.js';
-import {rebuildPairedMusicXml,readCrossVoiceTies,readXmlTrills} from './musicxml-repair.js';
+import {rebuildPairedMusicXml,readCrossVoiceTies,readXmlTrills,readTabDoublings} from './musicxml-repair.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
 import {scoreTargetForBeat} from './media-timeline.js';
 import {ScoreDisplayProjection,usesFileLineBreaks} from './score-display.js';
@@ -1243,7 +1243,7 @@ const sourceNotation=new WeakMap();
 function xmlNotation(xml) {
   try {
     const root=typeof xml==='string' ? new DOMParser().parseFromString(xml,'application/xml').documentElement : xml;
-    return {crossVoiceTies:readCrossVoiceTies(root),xmlTrills:readXmlTrills(root)};
+    return {crossVoiceTies:readCrossVoiceTies(root),xmlTrills:readXmlTrills(root),tabDoublings:readTabDoublings(root)};
   } catch { return {}; }
 }
 
@@ -1759,7 +1759,7 @@ export async function loadScoreFile(file, beforeReplace) {
   if(AppState.currentScoreFile && (!input?.tracks?.length || !input.masterBars?.length))
     throw new Error('This file has no playable score. Your current score is still open.');
   const source={fileName:file.name,bytes,hash};
-  if (notation.crossVoiceTies?.length || notation.xmlTrills) sourceNotation.set(source,notation);
+  if (notation.crossVoiceTies?.length || notation.xmlTrills || notation.tabDoublings?.length) sourceNotation.set(source,notation);
   if(AppState.currentScoreFile)return prepareReplacement(input,source,generation,beforeReplace);
   if(beforeReplace && !await beforeReplace())return false;
   if(generation!==scoreLoadGeneration)return false;

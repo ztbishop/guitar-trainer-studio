@@ -486,7 +486,57 @@ function restoreCrossVoiceTies(timeline,nativeNotes,ties) {
   }
 }
 
-export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter = 960, score = null, midiFile = null, midiTypes = null, crossVoiceTies, xmlTrills } = {}) {
+// Corroborate the MusicXML pair against the native beats on this visit.
+// Occasionally a file declares an open string in one tuning and writes a
+// different pitch on both staves. Grade the agreed written pitch without
+// retuning any other frets, changing the player or removing either note ID.
+function restoreTabDoublings(timeline,nativeNotes,pairs) {
+  if (!pairs?.length) return;
+  const bars=new Map(),cells=new Map(), division=timeline.ticksPerQuarter;
+  for (const pair of pairs) {
+    if (!bars.has(pair.bar)) bars.set(pair.bar,[]);
+    bars.get(pair.bar).push(pair);
+  }
+  for (const event of timeline.events) {
+    if (!bars.has(event.measureNumber-1) || event.donorSourceBeatId || event.grace) continue;
+    for (const note of event.notes) {
+      if (note.isDead || note.playbackOnly) continue;
+      const native=nativeNotes.get(note.id),beat=native.beat;
+      if (beat.graceType || native.isPercussion || native.isHarmonic || native.bendPoints?.length) continue;
+      const key=[event.playbackMeasureIndex,event.trackId,beat.displayStart,beat.displayDuration].join(':');
+      if (!cells.has(key)) cells.set(key,[]);
+      cells.get(key).push({event,note});
+    }
+  }
+  for (const visit of timeline.measures) for (const p of bars.get(visit.measureNumber-1) ?? []) {
+    const start=p.start*division, duration=p.duration*division;
+    if (Math.abs(start-Math.round(start))>1e-6 || Math.abs(duration-Math.round(duration))>1e-6) continue;
+    const cell=cells.get([visit.playbackMeasureIndex,p.track,Math.round(start),Math.round(duration)].join(':'));
+    if (!cell) continue;
+    const staffs=cell.filter(({event,note})=>event.staffIndex===0 && !event.stringCount && note.midi===p.pitch);
+    if (staffs.length!==p.positions.length) continue;
+    const tabs=p.positions.map(({string,fret})=>{
+      const candidates=cell.filter(({event,note})=>event.staffIndex===1 && event.stringCount===6 &&
+        note.string===string && note.fret===fret);
+      if (candidates.length===1) return candidates[0];
+    });
+    if (tabs.some((tab,i)=>{
+      if (!tab || staffs[i].event.startTick!==tab.event.startTick ||
+          staffs[i].event.endTick!==tab.event.endTick || staffs[i].note.attack!==tab.note.attack) return true;
+      const {midi,fret}=tab.note;
+      // The only pitch override is a verified open string up to a tone away.
+      return midi!==p.pitch && (fret!==0 || midi!==p.positions[i].open || Math.abs(midi-p.pitch)>2);
+    })) continue;
+    for (const [i,{note}] of tabs.entries()) {
+      if (note.midi!==p.pitch) note.nativeMidi=note.midi;
+      note.midi=p.pitch;
+      note.noteName=midiToNoteName(p.pitch);
+      staffs[i].note.pairedString=note.string;
+    }
+  }
+}
+
+export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter = 960, score = null, midiFile = null, midiTypes = null, crossVoiceTies, xmlTrills, tabDoublings } = {}) {
   if (!tickCache?.masterBars?.length) return null;
   const timeline = { source: 'alphatab-playback', ticksPerQuarter, events: [], measures: [], tempoMap: [], endTick: 0 };
   const silence=nativeSilenceEvidence(tickCache,score??tickCache.masterBars[0].masterBar?.score,midiFile,midiTypes,ticksPerQuarter);
@@ -580,6 +630,7 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
     return {tick, bpm, timeMs:lastTime};
   });
   timeline.events = [...beatOccurrences.values()].sort((a,b) => a.startTick-b.startTick);
+  restoreTabDoublings(timeline,nativeNotes,tabDoublings);
   restoreCrossVoiceTies(timeline,nativeNotes,crossVoiceTies);
   // Preserve individual notes, including unisons on different strings and tie destinations.
   const latestNotes = new Map();

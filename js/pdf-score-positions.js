@@ -1,6 +1,8 @@
 import {readBeatGlyphs} from './pdf-beat-anchors.js';
+import {printedBeatPositions} from './pdf-beat-mapping.js';
+import {guitarNotePosition} from './pdf-beat-placement.js';
 import {xmlBeatStrips} from './pdf-xml-beats.js';
-import {restoreReviewedPositions} from './pdf-audiveris.js';
+import {restoreReviewedPositions,timeKey} from './pdf-audiveris.js';
 import {detectPdfPage, readPdfRaster, detectStaves as rasterStaves} from './pdf-measure-detection.js';
 
 export function scorePrint(pdf,layout,check) {
@@ -17,7 +19,7 @@ export function scorePrint(pdf,layout,check) {
 // have readable noteheads, and a failed render must leave review available.
 function printReader(pdf,beats,check) {
   let number, glyphs, raster;
-  return async (box,source,attacks)=>{
+  return async (box,source,attacks,played)=>{
     const bar=beats?.[source-1];
     if (!bar) return null;
     if (number!==box.page) {
@@ -32,6 +34,20 @@ function printReader(pdf,beats,check) {
         })).catch(()=>null);
       }
       check();
+    }
+    if (bar.tab && raster && attacks.every(a=>a.pitches?.size)) {
+      // Short or overfull measures need the performed duration. Reuse it
+      // only where every editor key and chord agrees. A grace delay can
+      // split a chord during playback, so keep written offsets in that case.
+      const targets=played && !played.some(p=>p.grace!=null) && attacks.map(a=>
+        played.find(p=>timeKey(p.start)===timeKey(a.start) &&
+          p.played?.length===a.pitches.size && p.played.every(n=>a.pitches.has(n))));
+      const sameClock=targets && targets.every(Boolean);
+      const columns=sameClock ? played : attacks.map(a=>({
+        ...a,played:[...a.pitches],notes:[...a.pitches].map(guitarNotePosition)
+      }));
+      const matches=printedBeatPositions(raster,box,columns,glyphs,bar);
+      return matches ? (sameClock ? targets : columns).map(a=>matches.get(a.start)) : null;
     }
     return xmlBeatStrips(box,glyphs,attacks,bar,raster);
   };
@@ -53,7 +69,7 @@ export async function scorePositions({pdf,boxes,beats,describe,check}) {
     if (!keys.length) continue;
     const strips=saved?.points.every(p=>p.x!==null) ? null : await read(box,source,keys.map((t,i)=>({
       start:t/1e8,pitches:info.pitches?.[i] ?? new Set(referenceNotes?.get(t)?.map(n=>n.midi))
-    })));
+    })),info.played);
     const points=keys.map((t,i)=>{
       const strip=strips?.[i], candidates=saved?.points[i].candidates;
       return {t,x:strip ? (strip.start+strip.end)/2 : null,...(candidates && {candidates:[...candidates]})};

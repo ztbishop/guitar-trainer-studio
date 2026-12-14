@@ -4,7 +4,7 @@ import {timeKey} from './pdf-audiveris.js';
 
 // One written column per chord. Keep the performed clock (swing, repeats, Wait)
 // separate from the MusicXML onset used for matching.
-function columns(entries, span, whole) {
+function columns(entries, span, whole, native=false) {
   const attacks=[], byTick=new Map();
   for (const {offset,notes,tick} of entries.sort((a,b)=>a.offset-b.offset)) {
     if (!notes.length || !(offset>=0 && offset<span)) continue;
@@ -12,7 +12,7 @@ function columns(entries, span, whole) {
     if (attacks.at(-1)?.key!==key) attacks.push({key,t:offset/whole,notes:[],pitches:new Set()});
     const group=attacks.at(-1);
     group.notes.push(...notes);
-    for (const n of notes) group.pitches.add(n.midi);
+    for (const n of notes) group.pitches.add(native ? n.nativeMidi ?? n.midi : n.midi);
     if (tick!=null) byTick.set(tick,attacks.length-1);
   }
   const signature=attacks.map(a=>a.key+'='+[...a.pitches].sort((a,b)=>a-b).join(',')).join('|');
@@ -46,7 +46,11 @@ export function buildPdfIndex(timeline, trackId, written, mapping) {
   const score=Array(written.bars.length), sources=new Map();
   const visits=timeline.measures.map((v,i)=>{
     const bar=columns(buckets[i],v.endTick-v.startTick,whole);
-    if (hidden.has(i)) bar.legacySignature=columns([...buckets[i],...hidden.get(i)],v.endTick-v.startTick,whole).signature;
+    // Before TAB reconciliation a second native pitch could appear in a
+    // saved signature. Verify that exact chord sequence on this same visit.
+    if (buckets[i].some(b=>b.notes.some(n=>n.nativeMidi!=null)))
+      bar.nativeSignature=columns([...buckets[i]],v.endTick-v.startTick,whole,true).signature;
+    if (hidden.has(i)) bar.legacySignature=columns([...buckets[i],...hidden.get(i)],v.endTick-v.startTick,whole,true).signature;
     score[v.measureNumber-1]??=bar;
     const number=printedBoxForVisit(v,mapping);
     if (number!=null) {
@@ -90,7 +94,8 @@ export function compatibleAnchor(index,number,anchor) {
 export function visibleAnchor(index,number,anchor) {
   if (compatibleAnchor(index,number,anchor)) return anchor;
   const source=index.sourceFor(number), bar=index.score[source-1];
-  if (!bar?.signature || anchor.source!==source || anchor.signature!==bar.legacySignature) return;
+  if (!bar?.signature || !anchor?.signature || anchor.source!==source ||
+      (anchor.signature!==bar.legacySignature && anchor.signature!==bar.nativeSignature)) return;
   const byTime=new Map(anchor.points.map(p=>[p.t,p]));
   const points=bar.attacks.map(a=>byTime.get(a.key));
   if (points.every(Boolean)) return {...anchor,signature:bar.signature,points};

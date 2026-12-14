@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Notation and TAB checks
+
+December 14, 2026. In isolated Chrome sessions, open the guitar MXL and matching PDF, accept the boxes, enable the precise cursor and leave saved marks empty. Compare each playback start against the corresponding upper notehead on the correct page and bar. The Chopin Nocturne improved from 459 to 555 of 555 centered placements, including nine split attacks after graces. The eight-page Arirang improved from 1,618 to 1,693 of 1,694 including repeats. Live, precise and feedback centers agreed for these matches. The review saved 546 and 1,314 editable columns respectively. The image-only Arirang covered 1,675 starts without an independent position reference.
+
+Arirang measure 75 contains nineteen sixteenths in 9/8. Its last note coincides with the following downbeat in the player. There is no separate verified position or feedback there. Both editions of *Clair de Lune* retained the same automatic placements, including the three practice selections for violin and piano.
+
+Wait advanced with one B3 in Chopin and one D2 and A3 chord in Arirang in both Poly and Hex using simulated MIDI. The latter file declares a standard low string while both staves specify D2 on open-string notes. All 155 extra E2 requirements disappeared, leaving the other pitches and event times intact. Hex kept the 19 genuine distinct-string unisons. Native audio may still reflect the source tuning. Physical MIDI and audio output remain unchecked.
+
+Run `node --test tests/*.test.js`, then the Chrome checks `tests/run-tab-doublings-browser.cjs`, `tests/run-pdf-beat-placement-browser.cjs`, `tests/run-pdf-companion-browser.cjs` and `tests/run-pdf-positions-browser.cjs --suggestions`. The [TAB tests](../tests/pdf-tab-beats.test.js) also reject wrong pitches, ambiguous digits and changed times.
+
 ## Ensemble measure scanning
 
 In isolated Chrome profiles the eight-page violin and piano arrangement of *Clair de Lune* went from 63 boxes to 72 across 28 systems. The page totals were 14, 11, 8, 6, 8, 9, 11 and 5. All 44 internal dividers were within one pixel of a printed piano barline on a 1440 px raster. Removing non-music text from a disposable PDF copy left every box unchanged. Against the preceding commit, the six-page solo edition and four fixture PDFs (repeat, excerpts, piano entrances and wide measure) retained identical coordinates.

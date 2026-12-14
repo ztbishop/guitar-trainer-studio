@@ -110,6 +110,56 @@ export function readCrossVoiceTies(root) {
   return result;
 }
 
+// Some MusicXML parts write the same music twice, once as ordinary notes
+// and again with explicit string/fret positions. Keep only exact, unique
+// pairs, retaining unisons on distinct strings.
+export function readTabDoublings(root) {
+  if (root?.localName!=='score-partwise' || !root.querySelector('staff-details')) return [];
+  const ids=children(child(root,'part-list') ?? root,'score-part').map(p=>p.getAttribute('id'));
+  const parts=children(root,'part'), pairs=[];
+  if (parts.length!==ids.length || new Set(ids).size!==ids.length) return pairs;
+  for (const [track,part] of parts.entries()) {
+    if (!ids[track] || ids[track]!==part.getAttribute('id')) continue;
+    const details=part.querySelector('staff-details[number="2"]');
+    if (!details || value(details,'staff-lines')!==6 || children(details,'staff-tuning').length!==6 ||
+        part.querySelector('staves')?.textContent.trim()!=='2' ||
+        part.querySelectorAll('staff-details[number="2"]').length!==1 ||
+        !(child(details,'staff-type')?.textContent.trim()==='alternate' ||
+          part.querySelector('clef[number="2"] > sign')?.textContent.trim()==='TAB')) continue;
+    const groups=new Map();
+    for (const n of describeMusicXmlPart(part,{skipGrace:true})) {
+      const el=n.node;
+      if (el.getAttribute('print-object')==='no' || child(el,'cue') ||
+          child(el,'notehead')?.textContent.trim()==='none' || el.querySelector('harmonic, bend') ||
+          !(n.start>=-1e-8 && n.duration>0 && Number.isInteger(n.pitch) && n.pitch>=0 && n.pitch<=127)) continue;
+      // Tuplets preceding a backup can leave a fractional rounding residue.
+      const key=[n.bar,Math.round(n.start*1e8),n.duration,n.pitch].join(':');
+      if (!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(n);
+    }
+    for (const notes of groups.values()) {
+      const staff=notes.filter(n=>value(n.node,'staff',1)===1);
+      const tab=notes.filter(n=>value(n.node,'staff')===2);
+      if (!staff.length || staff.length!==tab.length || notes.length!==staff.length*2 ||
+          notes.some(n=>n.stop!==staff[0].stop || n.begin!==staff[0].begin)) continue;
+      const positions=tab.map(n=>{
+        const tech=n.node.querySelector('notations > technical');
+        if (!tech || !child(tech,'fret')?.textContent.trim()) return;
+        const string=value(tech,'string'),fret=value(tech,'fret');
+        if (!Number.isInteger(string) || string<1 || string>6 || !Number.isInteger(fret) || fret<0) return;
+        const line=details.querySelector('staff-tuning[line="'+(7-string)+'"]');
+        if (!line) return;
+        const open=12*(value(line,'tuning-octave')+1)+tones[child(line,'tuning-step')?.textContent]+value(line,'tuning-alter');
+        if (Number.isInteger(open)) return {string,fret,open};
+      });
+      if (positions.some(p=>!p) || new Set(positions.map(p=>p.string)).size!==positions.length) continue;
+      const {bar,start,duration,pitch}=staff[0];
+      pairs.push({track,bar,start,duration,pitch,positions});
+    }
+  }
+  return pairs;
+}
+
 export function rebuildPairedMusicXml(document,pairs) {
   const copy=document.cloneNode(true),parts=children(copy.documentElement,'part');
   // Resolve original indices before any native tracks are removed/reindexed.

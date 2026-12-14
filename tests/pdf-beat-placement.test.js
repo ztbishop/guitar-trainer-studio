@@ -195,3 +195,65 @@ test('group chords on the selected track and share only compatible repeat visits
   timeline.events[0].donorSourceBeatId='3';
   assert.equal(guitarBeatRows(timeline,1,null).get(1),null);
 });
+
+function tabEvents(events,length=400) {
+  const timeline={ticksPerQuarter:100,
+    measures:[{playbackMeasureIndex:0,measureNumber:1,startTick:0,endTick:length}],
+    events:events.map(([startTick,endTick,pitches,grace])=>({
+      trackId:'1',playbackMeasureIndex:0,startTick,endTick,grace,
+      notes:pitches.map(midi=>({midi,attack:true}))
+    }))};
+  return guitarBeatRows(timeline,1,null).get(1);
+}
+
+function tabBar(chords,duration=4) {
+  const points=chords.map((pitches,i)=>{
+    const x=80+80*i;
+    const notes=pitches.flatMap(midi=>[0,1].map(staff=>({
+      x,staff,midi,sounding:midi,bottom:23,pitch:23+guitarNotePosition(midi).step
+    })));
+    return {start:i/chords.length,x,notes};
+  });
+  return {width:360,pageWidth:400,points,tab:true,duration};
+}
+
+test('a grace delay can share a verified written chord, never add a grace stop',()=>{
+  const p=page(), bar=tabBar([[52,55],[59]]);
+  const events=[[0,200,[52]],[0,25,[54],true],[25,200,[55]],[200,400,[59]]];
+  const glyphs=[[100,52],[100,55],[180,59]].map(([x,midi])=>({
+    x:x/p.width,y:(108-6*guitarNotePosition(midi).step)/p.height,text:'\uE0A4'
+  }));
+  const read=()=>printedBeatPositions(p,box,tabEvents(events),glyphs,bar);
+  const found=read();
+  assert.deepEqual([...found.keys()],[0,25/400,.5]);
+  assert.ok(found.get(0) && found.get(.5));
+  assert.deepEqual(found.get(0),found.get(25/400));
+  events[2][2]=[60];
+  assert.equal(read()?.get(25/400) ?? null,null,'mismatched delayed pitch');
+  events[2][2]=[55];
+  events.splice(1,1);
+  assert.equal(read()?.get(25/400) ?? null,null,'separate attack without a grace');
+});
+
+test('a single chord in a different engraving needs a unique multi-pitch match',()=>{
+  const p=page(), pitches=[52,55,59], bar=tabBar([pitches]);
+  bar.width=540;
+  const chord=x=>pitches.forEach(midi=>draw(p,x,108-6*guitarNotePosition(midi).step));
+  const read=()=>printedBeatPositions(p,box,tabEvents([[0,400,pitches]]),[],bar);
+  chord(100);
+  const strip=read().get(0);
+  assert.ok(Math.abs(20+(strip.start+strip.end)*180-100)<2);
+  chord(220);
+  assert.equal(read(),null,'an equally strong competing chord stays ambiguous');
+});
+
+test('a note at the next downbeat cannot receive an overfull measure marker',()=>{
+  const p=page(), bar=tabBar([[52],[55],[59],[60]]);
+  const row=tabEvents([52,55,59,60].map((midi,i)=>[100*i,100*i+100,[midi]]),300);
+  [100,143,181,232].forEach((x,i)=>draw(p,x,108-6*notes[i].notes[0].step));
+  const match=printedBeatPositions(p,box,row,[],bar);
+  assert.deepEqual([...match.values()].map(Boolean),[true,true,true,false]);
+  assert.equal(printedBeatPositions(p,box,row,[],{...bar,tab:false}),null);
+  bar.duration=3;
+  assert.equal(printedBeatPositions(p,box,row,[],bar),null,'require written rhythm agreement');
+});

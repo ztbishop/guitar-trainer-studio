@@ -7,7 +7,9 @@ export function attackSlots(event,hex,hit) {
   // those unisons once, retaining distinct Hex strings within each part.
   const parts=hex && event.mixedTracks ? new Map() : null;
   for(const note of event.notes) {
-    let string=note.string??'';
+    // A notation copy shares its verified TAB string for grading only.
+    const position=note.pairedString??note.string;
+    let string=position??'';
     if(parts) {
       const partPitch=`${note.trackId}:${note.midi}`;
       if(!parts.has(partPitch))parts.set(partPitch,new Map());
@@ -16,7 +18,7 @@ export function attackSlots(event,hex,hit) {
       string=strings.get(string);
     }
     const key=hex?`${note.midi}:${string}`:String(note.midi);
-    if(!slots.has(key))slots.set(key,{midi:note.midi,string:note.string,noteIds:[],channel:null,hit,missed:false,
+    if(!slots.has(key))slots.set(key,{midi:note.midi,string:position,noteIds:[],channel:null,hit,missed:false,
       ...(validBendRange(note.bendRange,note.midi)?{bendRange:{...note.bendRange}}:{}),hasVibrato:Boolean(note.hasVibrato)});
     const slot=slots.get(key);
     if(slot.noteIds.length && slot.bendRange) {

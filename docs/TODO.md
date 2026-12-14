@@ -6,7 +6,8 @@
 - [x] Follow either or both parts on three aligned printed staves, including a reduced upper staff and display-only ties. [Three-staff checks](DEV-NOTES.md#three-staff-beat-and-cursor-checks) cover one violin and piano edition with and without labels, including the incomplete tie links in measure 1.
 - [ ] Compare additional duet editions and scans, especially reordered or omitted parts. Confirm the guide falls back safely when the score and print disagree.
 
-- [ ] Investigate remaining automatic position gaps on notation with TAB and the measure 75 boundary event in Arirang. [Before and after checks](DEV-NOTES.md#solo-and-tab-comparisons) reproduced both on the preceding version.
+- [x] Match the upper notation, use verified fret numbers to fill gaps and grade duplicate TAB copies once. [Notation and TAB checks](DEV-NOTES.md#notation-and-tab-checks) include Poly and Hex input.
+- [ ] Investigate the overfull measure 75 in Arirang. The last note and the next downbeat [share one playback event](DEV-NOTES.md#notation-and-tab-checks). Check other editions before changing the playback clock.
 
 ## Visible tracks, December 13, 2026
 

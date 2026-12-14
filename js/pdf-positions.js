@@ -6,6 +6,7 @@ import {importPositions} from './pdf-audiveris.js';
 import {buildPdfIndex, visibleAnchor, pointAt, reviewPoints} from './pdf-attack-index.js';
 import {validPdfMarkers} from './pdf-markers.js';
 import {highlightReview} from './pdf-highlight-review.js';
+import {guitarBeatRows} from './pdf-beat-mapping.js';
 import {offerScorePositions, scorePrint} from './pdf-score-positions.js';
 import {matchingScan} from './pdf-practice-score.js';
 import {desktopAnalysis} from './pdf-desktop-analysis.js';
@@ -235,10 +236,12 @@ export function initPdfPositions(state, reader, context) {
     const {boxes,number,pdf,generation,editing}=context.current();
     const frames={...boxes};
     for (const [id,a] of Object.entries(usable)) frames[id]=a.box;
+    const beats=context.layout()?.beats;
     offerScorePositions(setup,{
-      boxes:frames, beats:context.layout()?.beats,
+      boxes:frames, beats,
       prepare(){
         const version=revision, {score,sourceFor}=getIndex();
+        const played=beats?.some(b=>b?.tab) ? guitarBeatRows(timeline,track,mapping) : null;
         return {pdf,valid(){
           const current=context.current();
           return version===revision && current.generation===generation && current.editing===editing &&
@@ -246,7 +249,7 @@ export function initPdfPositions(state, reader, context) {
         },describe(n){
           const source=sourceFor(n), bar=score[source-1];
           if (!bar || (part()?.anchors[n] && !usable[n])) return null;
-          return {source,keys:bar.attacks.map(a=>a.key),pitches:bar.attacks.map(a=>a.pitches),
+          return {source,played:played?.get(n),keys:bar.attacks.map(a=>a.key),pitches:bar.attacks.map(a=>a.pitches),
             signature:bar.signature,saved:usable[n]};
         }};
       },

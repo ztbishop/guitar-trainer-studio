@@ -1,4 +1,5 @@
 import {matchPrintedPitches} from './pdf-pitch-match.js';
+import {hasTabBelow,sameTabPitches} from './pdf-tab-beats.js';
 
 // Read only printed positions from the original part. The player still owns
 // the clock and decides which attacks are active on each visit.
@@ -6,6 +7,7 @@ export function readXmlBeats(bars,pageWidth,staffOffset=null) {
   const paired=staffOffset!==null;
   let divisions=1, transpose=0;
   const clefs=new Map();
+  const tabPart=!paired && hasTabBelow(bars[0]?.parentElement);
   return bars.map(bar=>{
     const width=Number(bar.getAttribute('width'));
     let cursor=0, onset=0, duration=0, usable=true;
@@ -54,7 +56,8 @@ export function readXmlBeats(bars,pageWidth,staffOffset=null) {
       }
       // MusicXML tenths locate the left edge. A standard head is about
       // twelve tenths wide. Keep the leading head of a staggered chord.
-      const x=Number(el.getAttribute('default-x'))+6;
+      const small=tabPart && el.querySelector('type')?.getAttribute('size')==='cue';
+      const x=Number(el.getAttribute('default-x'))+(small ? 4.2 : 6);
       if(!el.hasAttribute('default-x') || !(x>0 && x<width)) {
         if (!continuation) usable=false;
         continue;
@@ -66,7 +69,7 @@ export function readXmlBeats(bars,pageWidth,staffOffset=null) {
       if (!group.has(time)) group.set(time,{x,notes:[]});
       const column=group.get(time);
       column.x=Math.min(column.x,x);
-      column.notes.push({x,staff:(staffOffset ?? 0)+staff,pitch,midi,sounding:midi+transpose,y,bottom:clefs.get(staff)});
+      column.notes.push({x,...(small && {small}),staff:(staffOffset ?? 0)+staff,pitch,midi,sounding:midi+transpose,y,bottom:clefs.get(staff)});
     }
     if(!usable || !(duration>0) || (!paired && !columns.size && !continuations.size) || columns.size>64) return null;
     const points=Array.from(columns,([time,column])=>({start:time/duration,...column})).sort((a,b)=>a.start-b.start);
@@ -75,7 +78,8 @@ export function readXmlBeats(bars,pageWidth,staffOffset=null) {
     // A simultaneous fresh attack owns the cursor, even on the other staff.
     const ties=Array.from(continuations).filter(([time])=>!columns.has(time))
       .map(([time,column])=>({start:time/duration,...column})).sort((a,b)=>a.start-b.start);
-    return {width,pageWidth,duration,points,playbackOnly,ties,paired};
+    const tab=tabPart && points.length>0 && points.every(sameTabPitches);
+    return {width,pageWidth,duration,points,playbackOnly,ties,paired,tab};
   });
 }
 

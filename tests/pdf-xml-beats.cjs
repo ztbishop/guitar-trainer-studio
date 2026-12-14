@@ -16,6 +16,14 @@ module.exports=async function checkXmlBeats(page){
     const layout=body=>parseScanLayout('<score-partwise><defaults><page-layout><page-width>1000</page-width>'+
       '</page-layout></defaults>'+body+'</score-partwise>',1);
     const bar=layout(part).beats[0];
+    const pairedTab=(attributes,other='C')=>layout('<part id="P1"><measure width="400">'+
+      '<attributes><staves>2</staves>'+attributes+'</attributes>'+
+      note(94,'<staff>1</staff><type size="cue">quarter</type>')+
+      '<backup><duration>2</duration></backup>'+
+      note(94,'<staff>2</staff>').replace('<step>C','<step>'+other)+'</measure></part>').beats[0];
+    const tabClef='<clef number="2"><sign>TAB</sign></clef>';
+    const tuned='<staff-details number="2"><staff-lines>6</staff-lines><staff-tuning/></staff-details>';
+    const tab=pairedTab(tabClef);
     const duet=(second,track='0,1')=>layout('<part-list><score-part id="P1"/><score-part id="P2"/></part-list>'+part+
       '<part id="P2"><measure width="400">'+second+'</measure></part>').pair.get(track)[0];
     const rest='<note><rest/><duration>4</duration></note>';
@@ -96,6 +104,7 @@ module.exports=async function checkXmlBeats(page){
     rows[1].points[1].x=.6;
     rows[1].points[1].candidates.push(.7);
     return {
+      tab:[tab.tab,tab.points[0].notes[0].small,pairedTab(tuned).tab,pairedTab('').tab,pairedTab(tabClef,'D').tab],
       ties,mixed:bar.ties,missing:tieSpots(marks.filter(g=>g.x!==.274)),attacks:tied.points.map(p=>p.start),
       draft,reads,original:saved.points[1],enabled:rows[1].enabled,
       hidden:rolled.playbackOnly.map(h=>[h.start,...h.pitches]),
@@ -124,6 +133,7 @@ module.exports=async function checkXmlBeats(page){
     };
   });
   assert.deepEqual(result,{draft:[[202,274,400],[null,180,400],[null,null,null]],reads:3,estimated:[87500000],
+    tab:[true,true,true,false,false],
     ties:[[.5,274]],mixed:[],missing:[],attacks:[.25,.75],
     hidden:[[0,60]],reopened:[true,true,true,'saved'],
     clefChange:[true,true,true,false],wrongAccidental:null,wrongHeight:null,

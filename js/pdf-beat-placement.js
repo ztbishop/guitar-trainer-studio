@@ -10,14 +10,14 @@ export function guitarNotePosition(midi) {
 // Sample a slanted oval at each possible horizontal center. Ignore horizontal
 // staff and ledger lines. Compare the core and rim with the surrounding paper
 // so both solid and hollow heads stand out more than stems or beams.
-export function profile({pixels,width}, staff, step, first, size) {
+export function profile({pixels,width}, staff, step, first, size, scale=1) {
   const g = staff.gap, center = staff.bottom - step * g / 2;
   const samples = [[],[],[]];
   for (let y=Math.round(center-.82*g); y<=center+.82*g; y++) {
     const line = (y-staff.bottom)/g;
     if (Math.abs(line-Math.round(line)) < .115) continue;
     for (let u=Math.ceil(-.85*g); u<=.85*g; u++) {
-      const dx=u/g, dy=(y-center)/g;
+      const dx=u/(scale*g), dy=(y-center)/(scale*g);
       const r=(dx/.61)**2 + ((dy+.26*dx)/.46)**2;
       const group=r<.28 ? 0 : r<.88 ? 1 : r>1.48 && r<2.28 ? 2 : -1;
       if (group>=0) samples[group].push(y*width+u);
@@ -100,10 +100,39 @@ function sequence(attacks, getRow, left, right, gap, inset) {
   return path.reverse();
 }
 
+// Without neighboring attacks, require several distinct tones at one x
+// and a clear lead over any competing chord in the same measure.
+function isolatedChord(notes,getRow,first,size,left,right,gap) {
+  const rows=notes.map(({step,alternate})=>[step,alternate]
+    .filter(s=>s!=null).map(s=>getRow(0,s)));
+  if (rows.length<3 || rows.some(row=>row.some(p=>!p))) return null;
+  const scores=[];
+  let best=0, index;
+  for (let i=0;i<size;i++) {
+    const x=first+i;
+    if (x<left+gap || x>right-gap) continue;
+    let sum=0, strong=0;
+    for (const row of rows) {
+      const value=Math.max(row[0][i],row[1]?.[i] ?? 0);
+      sum+=value;
+      if (value>.45) strong++;
+    }
+    const score=sum/rows.length;
+    scores.push({x,score});
+    if (score>best && strong>=Math.max(3,Math.ceil(rows.length*2/3))) {
+      best=score;
+      index=x;
+    }
+  }
+  if (best<.46 || scores.some(p=>Math.abs(p.x-index)>=gap && p.score>=best-.16)) return null;
+  const center=index+.5-left, radius=.625*gap;
+  return [{start:(center-radius)/(right-left),end:(center+radius)/(right-left)}];
+}
+
 // box is page-relative. Attacks use measure fractions and zero-based notation
 // staff indices. A step is one diatonic step up from that staff's bottom line.
 export function locateBeatStrips(page, box, attacks, staffCount=1) {
-  if (!attacks || attacks.length<2 || attacks.length>64 ||
+  if (!attacks?.length || attacks.length>64 || (attacks.length===1 && !attacks[0].verifiedChord) ||
       attacks.some(({start,notes},i)=>!(start>=0 && start<1) || (i && start<=attacks[i-1].start) ||
         !notes?.length || notes.length>24)) return null;
   const {pixels,width,height,staves}=page;
@@ -129,6 +158,7 @@ export function locateBeatStrips(page, box, attacks, staffCount=1) {
     profiles.set(key,values);
     return values;
   }
+  if (attacks.length===1) return isolatedChord(attacks[0].notes,getRow,first,size,left,right,gap);
   const inset=(Math.abs(staff.left-left)<1.5*gap?7.8:1.5)*gap;
   const path=sequence(attacks,getRow,left,right,gap,inset);
   if (!path) return null;
@@ -137,7 +167,7 @@ export function locateBeatStrips(page, box, attacks, staffCount=1) {
   for (const values of profiles.values()) {
     for (let x=1;x<size-1;x++) {
       if (values[x]>.82 && values[x]>=values[x-1] && values[x]>values[x+1] &&
-          path.every((p,i)=>Math.abs(p.x-first-x)>gap*(attacks[i].notes.length>1?1.7:1.25))) return null;
+          path.every((p,i)=>Math.abs(p.x-first-x)>gap*(attacks[i].notes.length>1 || attacks[i].unison ? 1.7 : 1.25))) return null;
     }
   }
   for (let i=1;i<path.length;i++) {
