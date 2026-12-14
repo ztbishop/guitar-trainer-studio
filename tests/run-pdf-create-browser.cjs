@@ -68,6 +68,7 @@ const {createAppServer}=require('../local-web-server.cjs');
       await analysis('tuning').selectOption(tuning);
       await analysis('use').click();
       await review('save').waitFor();
+      assert.match(await review('recognized').textContent(),/digital score.*Side by side/);
       console.log('Review',await review('recognized').textContent(),await review('status').textContent());
       const stats=()=>page.evaluate(async()=>{
         const {AppState:s}=await import('/js/app-state.js');
@@ -125,6 +126,10 @@ const {createAppServer}=require('../local-web-server.cjs');
       const pick=page.waitForEvent('filechooser');
       await click('#pdf-create-score');
       await (await pick).setFiles(pdf);
+      await el(create).waitFor();
+      assert.equal(await el('#pdf-open-choice .pdf-alternatives a').count(),3);
+      await click(create);
+      assert.match(await el('#pdf-create-hint').textContent(),/skip measures.*Side by side/);
       await analysis('download').waitFor();
       await analysis('movements').selectOption('1');
       await analysis('use').waitFor();

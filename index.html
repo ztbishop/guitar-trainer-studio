@@ -31,6 +31,11 @@
         <button value="create" type="submit" aria-describedby="pdf-create-hint" disabled>Create practice score (experimental)</button>
         <p id="pdf-create-hint">Checking the local Audiveris launcher…</p>
         <label id="pdf-isolate-tab-label" hidden><input id="pdf-isolate-tab" type="checkbox" checked> Ignore paired TAB during recognition</label>
+        <details class="pdf-alternatives">
+          <summary>Other PDF converters</summary>
+          <p>Try <a href="https://pianomi.app/tools/pdf-to-musicxml/" target="_blank" rel="noopener noreferrer">Pianomi</a> for sheet music, <a href="https://musescore.org/" target="_blank" rel="noopener noreferrer">MuseScore Studio</a> for conversion and editing, or <a href="https://tabotter.com/pdf-to-guitar-pro/" target="_blank" rel="noopener noreferrer">TabOtter</a> for guitar TAB.</p>
+          <p>Some services may upload your PDF. Review the result, then open the MusicXML or Guitar Pro file here.</p>
+        </details>
         <a href="README.html#if-you-only-have-a-pdf" target="_blank" rel="noopener">I only have a PDF</a>
         <button value="cancel" type="submit" autofocus>Cancel</button>
       </form>
@@ -146,7 +151,7 @@
               <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Adjust note positions…</button>
               <small id="pdf-beat-help">If the PDF has different parts, leave only Measure box on. The cursor skips unmatched notes.</small>
             </fieldset>
-            <button id="pdf-create-score" type="button" title="Recognize a PDF or images with Audiveris">Create practice score…</button>
+            <button id="pdf-create-score" type="button" title="Audiveris can miss measures and misread notes. Check each passage before grading.">Create practice score (experimental)…</button>
             <input id="pdf-create-file" type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>
             <button id="open-pdf-recording" type="button">PDF + recording…</button>
             <button id="pdf-forget" type="button" hidden disabled title="Clear boxes, note positions for all tracks and repeat mappings for this score and PDF">Reset all PDF markings…</button>

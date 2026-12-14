@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Recovering generated practice scores
+
+Run `node --test tests/pdf-scan-layout.test.js tests/pdf-scan-octaves.test.js`. Retry only after a layout failure. Require increasing integer labels starting at 1 and ending at the detected box count, at least 80% coverage, no gap longer than two measures, matching page breaks and widths within 14%. Check cancellation, scan reuse, original downloads, saving and offline reopen. Never infer missing notes or grade by marker count.
+
+December 14, 2026. Chrome replayed six recorded Audiveris 5.11 exports for solo Clair de Lune, Arirang and Chopin. Clair de Lune opened with unfinished octave warnings at 33 and 53 and skipped measure numbers 30 and 31. Its draft covered 508 of 522 indexed positions. The full Chopin scan produced 230 of 236 positions with a pitchless lower part. For piano, select **As recognized** to check the untransposed octave. All previously usable drafts retained their markers. Independent digital score and PDF comparisons retained all 4,716 baseline events. These checks used saved exports without a fresh desktop scan or hardware.
+
 ## Checking gaps in generated cursor drafts
 
 Run `node --test tests/pdf-column-match.test.js` for ordering, conflicting and estimated centers, printable margins, unreadable pages and cancellation. Compare the same Audiveris export and original PDF before and after a change. Check every existing position and playback event, then cancel the first draft, reuse the scan, save and reopen offline.

@@ -1,4 +1,5 @@
 // Adapted for Guitar Trainer from Piano Trainer Studio 79aad91 (AGPL-3.0), 2026-12-12.
+import {ScanLayoutError, withScanLayout} from './pdf-generated-scan.js';
 import {match} from './pdf-column-match.js';
 import {recoverOmissions, projectColumns, refineColumns} from './pdf-omr-layout.js';
 
@@ -127,10 +128,15 @@ async function missingRowStarts(bars,pw,firstPage,readSystems) {
   return starts;
 }
 
-export async function importPositions(xml, {boxes, guide, fillGaps, score, first, firstPage, pages, sourceFor, readTabSystems, scanLayout}) {
+export async function importPositions(xml, options) {
   const doc = new DOMParser().parseFromString(xml,'application/xml');
   if (doc.querySelector('parsererror')) throw Error('The MXL does not contain readable MusicXML.');
-  const {bars:original,hasTab:paired,tabStaff,singleStaff} = notationLayout(doc);
+  const notation=notationLayout(doc);
+  return withScanLayout(doc,notation.bars,options,params=>readPositions(doc,notation,params));
+}
+
+async function readPositions(doc,notation,{boxes, guide, fillGaps, score, first, firstPage, pages, sourceFor, readTabSystems, scanLayout}) {
+  const {bars:original,hasTab:paired,tabStaff,singleStaff} = notation;
   const hasTab=paired || scanLayout==='paired';
   const recoveredBars=!hasTab && await recoverOmissions(original,boxes,first,score.length,guide);
   const bars=recoveredBars?.bars ?? original;
@@ -179,19 +185,19 @@ export async function importPositions(xml, {boxes, guide, fillGaps, score, first
     let box = boxes[number], clickBox;
     if (hasTab) tabSystems ??= await readSystems(page);
     if (!box) {
-      if (scanLayout==='manual') throw Error('This scan contains several parts. Mark measure boxes around your part before reusing the scan.');
+      if (scanLayout==='manual' || scanLayout==='upper') throw new ScanLayoutError('This scan contains several parts. Mark measure boxes around your part before reusing the scan.');
       const aspect = pages[page-1];
       let y = Math.max(0,(top-16)/ph), end = Math.min(1,(bottom+17)/ph);
       if (hasTab) {
         if (tabSystems.length!==systemCounts.get(page) || !tabSystems[systemIndex]) {
-          throw Error('Could not line up the notation above the TAB on page '+page+'. Use Find boxes or draw the measures on this page, then import the MXL again.');
+          throw new ScanLayoutError('Could not line up the notation above the TAB on page '+page+'. Use Find boxes or draw the measures on this page, then import the MXL again.');
         }
         ({y,end} = tabSystems[systemIndex]);
       }
       box = {page,x:left/pw,y,w:width/pw,h:end-y};
       if (hasTab) clickBox={...box,h:tabSystems[systemIndex].bottom-y};
       if (!(Math.abs(aspect/(pw/ph)-1)<0.035 && box.x>=0 && box.w>0 && box.x+box.w<=1.000001 && box.h>0)) {
-        throw Error('Mark the measure boxes on this PDF first. Its page layout could not be aligned with this export.');
+        throw new ScanLayoutError('Mark the measure boxes on this PDF first. Its page layout could not be aligned with this export.');
       }
     }
     left += width;

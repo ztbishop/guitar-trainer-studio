@@ -1593,6 +1593,15 @@ body.has-score .pdf-practice-hint { display:none; }
 #pdf-open-choice form { display:grid; grid-template-columns:1fr auto; gap:.35rem; align-items:center; }
 #pdf-open-choice form > :is(p,button:not([value="cancel"])) { grid-column:1/-1; }
 #pdf-open-choice a { color:inherit; }
+.pdf-alternatives { grid-column: 1 / -1; margin: .4rem 0; font-size: .93em; line-height: 1.4; }
+.pdf-alternatives summary { cursor: pointer; font-weight: 600; }
+.pdf-alternatives a { text-decoration: underline; color: inherit; }
+#pdf-open-choice .pdf-alternatives { margin-block: .1rem; }
+#pdf-open-choice form p { margin: .25rem 0; }
+#pdf-open-choice #pdf-create-hint { font-size: .94em; }
+#pdf-analysis button, #pdf-create-score { white-space: normal; height: auto; }
+#pdf-analysis [data-field="download"]:not([hidden]) { display: inline-block; color: inherit; margin: .5rem; text-decoration: underline; }
+#pdf-highlight-review [data-field="recognized"] { font-size: .92em; border-left: .22rem solid #c68623; padding-left: .65rem; line-height: 1.4; }
 #pdf-open-choice, #pdf-analysis, #pdf-highlight-review, #pdf-cursor-setup, #score-pdf-tools { background:var(--score-paper,#fff); }
 #pdf-highlight-review select { padding-right:2rem; max-width:100%; }
 #pdf-highlight-review h2:focus { outline:none; }

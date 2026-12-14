@@ -137,7 +137,7 @@ export function desktopAnalysis(dialog) {
     use.hidden = select.parentElement.hidden = help.hidden = true;
     use.disabled = select.disabled = false;
     dismiss.textContent = 'Cancel';
-    dialog.querySelector('h2').textContent = creation ? 'Create practice score from PDF' : 'Analyze PDF with Audiveris';
+    dialog.querySelector('h2').textContent = creation ? 'Create practice score (experimental)' : 'Analyze PDF with Audiveris';
     field('replace').hidden=!creation?.replacing;
     use.textContent = 'Review movement';
     progress.textContent = 'Checking the desktop launcher…';

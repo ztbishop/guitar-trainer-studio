@@ -2,6 +2,8 @@
 
 ## Generated practice scores, December 14, 2026
 
+- [x] Label practice generation experimental, flag incomplete scans and retry safe layout failures. Missing music still requires a corrected digital score. [Checks and limits](DEV-NOTES.md#recovering-generated-practice-scores)
+
 - [x] Check the printed page for missing cursor positions when creating a practice score or reusing its scan. [Regression results](DEV-NOTES.md#checking-gaps-in-generated-cursor-drafts)
 - [ ] Refresh the private Arirang page-one fixture for `tests/run-pdf-positions-browser.cjs`. The current export has 11 gaps and no suggestion on the first gap. The test expects 28 gaps and a suggestion. [Comparison](DEV-NOTES.md#checking-gaps-in-generated-cursor-drafts)
 

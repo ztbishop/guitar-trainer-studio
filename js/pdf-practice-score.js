@@ -1,6 +1,8 @@
 // PDF-first practice adapted from Piano Trainer Studio c86cd29 / 113494a.
 // Keep the chosen notation part's layout in the playable file. The fingerprint
 // travels with the score through Library and backup without storing a second scan.
+import {repairScanOctaves} from './pdf-scan-octaves.js';
+import {scanTimingWarning, followScore} from './pdf-generated-scan.js';
 import {fingerprint} from './library-store.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
 import {notationLayout} from './pdf-audiveris.js';
@@ -8,7 +10,7 @@ import {notationLayout} from './pdf-audiveris.js';
 export function matchingScan(score, hash) {
   if (!hash || !/\.musicxml$/i.test(score?.fileName) || !score.bytes) return null;
   const header=new TextDecoder().decode(score.bytes.subarray(0,128));
-  const match=/^<!--GTS-Audiveris-v1 ([0-9a-f]{64}) (single|paired|manual) ([1-9]\d*)-->/.exec(header);
+  const match=/^<!--GTS-Audiveris-v1 ([0-9a-f]{64}) (single|paired|manual|upper) ([1-9]\d*)-->/.exec(header);
   return match && match[1]===hash ? {layout:match[2],page:Number(match[3])} : null;
 }
 
@@ -22,26 +24,7 @@ export function quarterTempo(text,bpm) {
 }
 
 function timingWarnings(part) {
-  let divisions, meter, previous, jumps=0, tooLong=0;
-  for (const bar of part.querySelectorAll('measure')) {
-    const number=Number(bar.getAttribute('number'));
-    if (previous>0 && number>previous+1) jumps++;
-    previous=number;
-    const attributes=bar.querySelector('attributes');
-    divisions=Number(attributes?.querySelector('divisions')?.textContent) || divisions;
-    const time=attributes?.querySelector('time');
-    if (time) meter=4*Number(time.querySelector('beats')?.textContent)/Number(time.querySelector('beat-type')?.textContent);
-    if (!divisions || bar.getAttribute('implicit')==='yes') continue;
-    let clock=0;
-    for (const item of bar.children) {
-      if (item.localName==='note' && item.querySelector('chord, grace')) continue;
-      if (!['backup','forward','note'].includes(item.localName)) continue;
-      const length=Number(item.querySelector('duration')?.textContent) || 0;
-      clock+=item.localName==='backup' ? -length : length;
-      if (clock>(meter || 4)*divisions+.01) {tooLong++;break;}
-    }
-  }
-  const warnings=[];
+  const warnings=[scanTimingWarning(part)];
   for (const sound of part.querySelectorAll('sound[tempo]')) {
     const bpm=Number(sound.getAttribute('tempo'));
     if (bpm>=20 && bpm<=400) continue;
@@ -55,10 +38,7 @@ function timingWarnings(part) {
       mark.textContent=String(corrected);
     } else warnings.push('Unusual tempo of '+bpm+' BPM. Check playback speed.');
   }
-  if (!part.querySelector('time')) warnings.push('No time signature found. Playback assumes 4/4.');
-  if (tooLong) warnings.push(tooLong+(tooLong===1?' measure exceeds':' measures exceed')+' the expected length.');
-  if (jumps) warnings.push('Check for gaps in the printed measure numbers.');
-  return warnings.join(' ');
+  return warnings.filter(Boolean).join(' ');
 }
 
 function scanParts(xml) {
@@ -70,7 +50,15 @@ function scanParts(xml) {
   let layout=parts.length===1 ? 'single' : 'manual';
   if (parts.length===2) {
     try { if (notationLayout(doc).hasTab) layout='paired'; }
-    catch { /* Separate instrumental parts need their own measure boxes. */ }
+    catch {
+      // A blank lower part can have inconsistent layout metadata. Only the
+      // upper notation is playable. Require independent boxes for that case.
+      const upper=parts[0].querySelectorAll('measure'), lower=parts[1].querySelectorAll('measure');
+      if (parts[0].querySelector('note > pitch') && !parts[1].querySelector('pitch, unpitched') &&
+          upper.length===lower.length && [...upper].every((m,i)=>m.getAttribute('number')===lower[i].getAttribute('number'))) {
+        layout='upper';
+      }
+    }
   }
   const choices=[];
   for (const [index,part] of parts.entries()) {
@@ -82,7 +70,8 @@ function scanParts(xml) {
     if (clefs.includes('TAB') || clefs.includes('percussion')) continue;
     const title=entry.querySelector('part-name')?.textContent.trim() || 'Part';
     const transpose=part.querySelector('transpose, clef-octave-change');
-    choices.push({id,warning:timingWarnings(part),label:(index+1)+' · '+title,lower:!transpose && clefs[0]==='G'});
+    const multiStaff=[...part.querySelectorAll('staves')].some(n=>Number(n.textContent)>1);
+    choices.push({id,multiStaff,warning:timingWarnings(part),label:(index+1)+' · '+title,lower:!transpose && clefs[0]==='G'});
   }
   if (!choices.length) throw Error('No separate standard-notation part was found. TAB alone cannot supply a practice score.');
   return {doc,choices,layout};
@@ -132,13 +121,14 @@ export async function preparePracticeScore(dialog,pdf,mxl,signal,open,pages,isol
     extractMusicXmlFromMxl(mxl),pdf.arrayBuffer().then(fingerprint),import('./alphatab-host.js')
   ]);
   signal.throwIfAborted();
-  const scan=scanParts(xml);
+  const repaired=repairScanOctaves(xml);
+  const scan=scanParts(repaired.xml);
   if (isolated && scan.layout==='single') scan.layout='paired';
   part.replaceChildren(...scan.choices.map(c=>new Option(c.label,c.id)));
   part.disabled=scan.choices.length===1;
   tuning.value='off';
   progress.textContent=(isolated ? 'Scanned notation above TAB. ' : '')+
-    'Check the first notes, rhythm and repeats before grading. Only the selected part will open.';
+    'Check pitches, rhythm and repeats. Only the selected part will open. '+followScore;
   options.hidden=use.hidden=false;
   use.textContent='Open practice score';
   let file;
@@ -148,8 +138,10 @@ export async function preparePracticeScore(dialog,pdf,mxl,signal,open,pages,isol
     try {
       if (!page.checkValidity()) throw Error('Check the starting PDF page.');
       const choice=scan.choices[part.selectedIndex];
-      warning.hidden=!choice.warning;
-      warning.textContent=choice.warning+' Check the rhythm before grading.';
+      const octaveHint=choice.multiStaff && octave.value==='lower'
+        ? 'For piano, set Sounding pitch to “As recognized” to keep the written octave.' : '';
+      warning.textContent=[repaired.warning,choice.warning,octaveHint].filter(Boolean).join(' ');
+      warning.hidden=!warning.textContent;
       const bytes=practiceBytes(scan,choice,octave.value==='lower',hash,page.valueAsNumber);
       const result=previewPracticeScore(bytes);
       info.textContent=result.bars+' written measures · '+result.visits+' playback visits · '+result.attacks+' attacks. First sounding notes are '+result.first.join(' + ')+'.'+

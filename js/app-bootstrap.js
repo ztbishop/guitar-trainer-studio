@@ -1,3 +1,4 @@
+import {followScore,scanRisk} from './pdf-generated-scan.js';
 import {initPdfCompanion} from './pdf-companion.js';
 import {initTrackVisibilityControls} from './track-visibility-controls.js';
 import {applyVisibleTracks} from './alphatab-host.js';
@@ -368,9 +369,10 @@ function wireFilePicker(closeMenu) {
       isolate.parentElement.hidden=create.disabled;
       hint.textContent=create.disabled
         ? 'Requires the desktop launcher and Audiveris.'
-        : 'Recognize standard notation with Audiveris. Review pitches and repeats before grading.'+
+        : scanRisk+' '+followScore+
           (score?' Opening the result replaces your current score.':'');
     });
+    choice.querySelector('.pdf-alternatives').open=false;
     choice.returnValue='cancel';
     choice.onclose=()=>{
       check.abort();
@@ -399,8 +401,7 @@ function wireFilePicker(closeMenu) {
     try {
       const file=await readScoreSelection(files,cleanPdf);
       if (!file || score!==AppState.currentScoreFile) return;
-      if (recognize) createPractice(file);
-      else if(/\.pdf$/i.test(file.name) || file.type==='application/pdf')offerPdf(file);
+      if (recognize || /\.pdf$/i.test(file.name) || file.type==='application/pdf') offerPdf(file);
       else await loadScoreFile(file,{companion});
     } catch (error) {
       console.error('Could not load score file.', error);

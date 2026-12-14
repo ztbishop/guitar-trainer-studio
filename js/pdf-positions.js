@@ -2,6 +2,7 @@
 // Only explicitly accepted drafts can change the saved overlays.
 import {practiceTrackKey} from './practice-tracks.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
+import {followScore} from './pdf-generated-scan.js';
 import {importPositions} from './pdf-audiveris.js';
 import {buildPdfIndex, visibleAnchor, pointAt, reviewPoints} from './pdf-attack-index.js';
 import {validPdfMarkers} from './pdf-markers.js';
@@ -135,7 +136,7 @@ export function initPdfPositions(state, reader, context) {
     reader.updateMatchedCursor(number,start,follow);
   }
 
-  function show(rows, start, imported=false, skipped=0, summary) {
+  function show(rows, start, imported=false, skipped=0, summary, notice) {
     const source=getIndex(), version=revision, {pdf,boxes}=context.current();
     const beats=context.layout()?.beats;
     for (const row of rows) {
@@ -156,7 +157,7 @@ export function initPdfPositions(state, reader, context) {
     }
     const recognized=dialog.querySelector('[data-field="recognized"]');
     recognized.hidden=!scan;
-    recognized.textContent='Audiveris practice score. Check pitches, timing and repeats against the print. Moving a line only changes the cursor.'+(tabResult?' '+tabResult:'');
+    recognized.textContent=[notice,followScore,'Moving a marker only changes the cursor.',tabResult].filter(Boolean).join(' ');
     const title=(track.includes(',')?'Tracks ':'Track ')+track.split(',').map(id=>Number(id)+1).join(', ')+
       (source.name?' · '+source.name:'');
     dialog.querySelector('[data-field="track"]').textContent=title+
@@ -212,9 +213,10 @@ export function initPdfPositions(state, reader, context) {
         pages.push(viewport.width/viewport.height);
         check();
       }
-      const {rows,skipped}=await importPositions(xml,{score,sourceFor,boxes:frames,
+      const scanReview=scan && !file && !mapping ? {pdf,check} : null;
+      const {rows,skipped}=await importPositions(xml,{score,sourceFor,boxes:frames,scanReview,
         guide:!scan ? scorePrint(pdf,context.layout(),check) : null,
-        fillGaps:scan && !file && !mapping ? scanGapReader(pdf,context.layout(),check) : null,
+        fillGaps:scanReview ? scanGapReader(pdf,context.layout(),check) : null,
         first:file ? number : 1,firstPage:file ? page : scan.page,pages,scanLayout:file ? null : scan.layout,
         readTabSystems:async n=>{
           check();
@@ -222,7 +224,7 @@ export function initPdfPositions(state, reader, context) {
           return readPdfRaster(await pdf.getPage(n),notationAboveTab);
         }});
       check();
-      show(rows,number,true,skipped);
+      show(rows,number,true,skipped,undefined,scanReview?.warning);
     };
   }
   function setupStatus(text) {
@@ -286,7 +288,7 @@ export function initPdfPositions(state, reader, context) {
     catch (error) {
       if (version===revision && error.name!=='AbortError') {
         if (setup.open) setupStatus(error.message);
-        else context.message('Practice score is open. '+error.message+' '+tabResult);
+        else context.message('Practice score is open. '+error.message+' '+followScore+' '+tabResult);
       }
     }
   }
