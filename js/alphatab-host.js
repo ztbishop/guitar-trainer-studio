@@ -787,14 +787,31 @@ export function setTrackSound({id,program}) {
   const state=AppState.audio.tracks[id]??{volumePercent:100,muted:false};
   AppState.audio.tracks[id]={...state,program};
   applyMixerPrograms();
-  const time=alphaTabApi.timePosition,range=alphaTabApi.playbackRange;
-  mixerReload={time,loaded:false};
-  // Loading the MIDI also loads the selected SoundFont presets. The commands
-  // go to the same synth in order, including the final seek after its reset.
-  alphaTabApi.player.loadMidiFile(mixerMidi);
-  if(range)alphaTabApi.playbackRange=range;
-  alphaTabApi.timePosition=time;
+  void reloadMixerMidi();
   return true;
+}
+
+function finishMixerReload(restored) {
+  if(!mixerReload)return;
+  const {timeout,resolve}=mixerReload;
+  mixerReload=null;
+  clearTimeout(timeout);
+  resolve(restored);
+}
+
+function reloadMixerMidi(time=alphaTabApi.timePosition,range=alphaTabApi.playbackRange) {
+  return new Promise(resolve=>{
+    const timeout=setTimeout(()=>finishMixerReload(false),10000);
+    mixerReload={time,loaded:false,rangeRestored:false,timeout,resolve};
+    // Replaying bank and program events maps each channel to the current
+    // SoundFont. The worker processes the load, range, and final seek in order.
+    try {
+      alphaTabApi.player.loadMidiFile(mixerMidi);
+      alphaTabApi.updateSyncPoints();
+      alphaTabApi.playbackRange=range;
+      alphaTabApi.timePosition=time;
+    } catch {finishMixerReload(false);}
+  });
 }
 let pauseSeekPending = false;
 
@@ -919,12 +936,21 @@ export function setSynthSoundFont(choice) {
     !canChangeSoundFont() || mixerReload || cancelPreparation || pendingScoreFile)return false;
   const api=alphaTabApi;
   const waitForPlayback=AppState.playerReady;
+  if(waitForPlayback && !mixerMidi)return false;
   AppState.audio.changingSoundFont=true;
   AppState.audio.soundFontMessage=choice==='high' ? 'Loading High quality…' : 'Loading Standard…';
   setTransportEnabled(false);
   soundFontChange=(async()=>{
     try {
       await loadSynthSoundFont(api,choice,{waitForPlayback});
+      if(waitForPlayback) {
+        const {timePosition,playbackRange}=api;
+        if(!await reloadMixerMidi(timePosition,playbackRange)) {
+          await loadSynthSoundFont(api,AppState.audio.soundFont,{waitForPlayback});
+          await reloadMixerMidi(timePosition,playbackRange);
+          throw new Error('The paused synth position could not be restored.');
+        }
+      }
       AppState.audio.soundFont=choice;
       AppState.audio.soundFontMessage=choice==='high' ? 'High quality is ready.' : 'Standard is ready.';
       return true;
@@ -1412,7 +1438,7 @@ function bindPlayer(wrapperEl,prepared=null) {
     AppState.currentScoreFile=pendingScoreFile;
     pendingScoreFile=null;
     AppState.audio.tracks={};
-    mixerMidi=null;mixerEvents=null;mixerReload=null;
+    mixerMidi=null;mixerEvents=null;finishMixerReload(false);
     AppState.tracks = loadedScore?.tracks ?? [];
     scoreNoteLookup=new Map();notationMarks=[];clearNotationDrawing();
     for(const track of AppState.tracks)for(const staff of track.staves||[])for(const bar of staff.bars||[])
@@ -1451,7 +1477,7 @@ function bindPlayer(wrapperEl,prepared=null) {
   // midiLoad supplies the generated file for this exact traversal before player acknowledgement.
   const generatedMidi=new WeakMap();
   function midiLoad(file) {
-    mixerReload=null;
+    finishMixerReload(false);
     mixerMidi=file;
     mixerEvents=null;
     applyMixerPrograms();
@@ -1466,6 +1492,9 @@ function bindPlayer(wrapperEl,prepared=null) {
     if(AppState.media.preview)return;
     AppState.playbackTimeline=prepared?.timeline ?? playbackTimelineFor(api,AppState.score,generatedMidi.get(api.tickCache));
     hostCallbacks.onPlaybackTimelineChanged?.(AppState.playbackTimeline);
+  });
+  listen(api.playbackRangeChanged,()=>{
+    if(mixerReload?.loaded)mixerReload.rangeRestored=true;
   });
 
   listen(api.playerReady,() => {
@@ -1528,7 +1557,9 @@ function bindPlayer(wrapperEl,prepared=null) {
 
   listen(api.playerPositionChanged,(event) => {
     if(mixerReload) {
-      if(mixerReload.loaded && Math.abs(event.currentTime-mixerReload.time)<0.01)mixerReload=null;
+      // Wait for the range acknowledgement so the MIDI reset and a seek to
+      // the loop start cannot be mistaken for the final restored position.
+      if(mixerReload.rangeRestored && event.isSeek && Math.abs(event.currentTime-mixerReload.time)<0.01)finishMixerReload(true);
       return;
     }
     // A recreated synthesizer sends initial zero-position messages before its
@@ -1625,7 +1656,7 @@ function bindPlayer(wrapperEl,prepared=null) {
   // it through the synth. Let the font loader handle it once.
   listen(api.error,error => queueMicrotask(()=>{
     if(api!==alphaTabApi || soundFontErrors.has(error))return;
-    mixerReload=null;
+    if(mixerReload){finishMixerReload(false);return;}
     pendingScoreFile=null;
     hostCallbacks.onScoreLoadError?.(error);
     console.error('alphaTab error:', error);

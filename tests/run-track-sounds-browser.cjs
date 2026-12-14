@@ -2,6 +2,60 @@ const assert=require('node:assert/strict');
 const {chromium}=require(process.env.GTS_PLAYWRIGHT_MODULE || 'playwright');
 const {createAppServer}=require('../local-web-server.cjs');
 
+async function checkMidScoreBankSwitch(browser,url) {
+  const {nativeAlphaTab}=await import('./fretboard-fixtures.js');
+  const at=nativeAlphaTab(),parser=new at.importer.AlphaTexImporter();
+  const guitar=Array.from({length:16},(_,bar)=>bar<5?'0.1.4 2.1.4 0.1.4 2.1.4':'r.1').join(' | ');
+  const drums=Array(16).fill('snarehit.4 snarehit.4 snarehit.4 snarehit.4').join(' | ');
+  parser.initFromString(String.raw`\title "Bank switch resume" \tempo 240 \track "Guitar" \instrument 25 . ${guitar}
+    \track "Drums" \instrument percussion \articulation defaults . ${drums}`,new at.Settings());
+  const score=parser.readScore();
+  const buffer=Buffer.from(new at.exporter.Gp7Exporter().export(score,new at.Settings()));
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(()=>localStorage.setItem('gts.synthSoundFont','high'));
+  await page.goto(url);
+  await page.locator('#score-file-input').setInputFiles({name:'bank-switch.gp',mimeType:'application/octet-stream',buffer});
+  await page.waitForFunction(async()=>{
+    window.app=(await import('./js/app-state.js')).AppState;
+    window.api=(await import('./js/alphatab-host.js')).getAlphaTabApi();
+    return app.playerReady && app.tracks.length===2;
+  });
+  await page.evaluate(()=>{
+    const countIn=document.getElementById('count-in-on-play');
+    countIn.checked=false;
+    countIn.dispatchEvent(new Event('change'));
+    window.heardBlocks=0;
+    api.player.instance.worker.addEventListener('message',({data})=>{
+      if(data.cmd==='alphaSynth.output.addSamples' && data.samples.some(sample=>Math.abs(sample)>0.0001))heardBlocks++;
+    });
+  });
+  const play=page.locator('#play-pause-button');
+  const bank=page.getByLabel('Synth sound bank (quality)');
+  for(const [tick,choice,ready] of [[2200,'standard','Standard is ready.'],[4400,'high','High quality is ready.']]) {
+    await play.click();
+    await page.waitForFunction(tick=>app.isPlaying && app.tickPosition>=tick,tick);
+    await play.click();
+    await page.waitForFunction(()=>!app.isPlaying && api.player.state===0);
+    await page.locator('#btn-more').click();
+    await page.locator('[data-launch-panel="audio-popup"]').click();
+    const paused=await page.evaluate(()=>({tick:app.tickPosition,results:JSON.stringify(app.trainer.results)}));
+    await bank.selectOption(choice);
+    await page.locator('#synth-soundfont-status').filter({hasText:ready}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>({tick:app.tickPosition,results:JSON.stringify(app.trainer.results)})),paused);
+    await page.keyboard.press('Escape');
+  }
+  await play.click();
+  // The guitar drops out after bar five. The snare must keep sounding.
+  await page.waitForFunction(()=>app.isPlaying && app.tickPosition>=6*3840);
+  const start=await page.evaluate(()=>heardBlocks);
+  await page.waitForFunction(()=>app.isPlaying && app.tickPosition>=8*3840);
+  assert(await page.evaluate(start=>heardBlocks-start>10,start),'drums still produce audio after two paused bank changes');
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+
 (async()=>{
   const server=createAppServer();
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -99,9 +153,10 @@ const {createAppServer}=require('../local-web-server.cjs');
     assert.equal(await sound.locator('option').count(),129);
     assert(await page.evaluate(()=>timeline===app.playbackTimeline && grades===JSON.stringify(app.trainer.results) &&
       Math.abs(app.tickPosition-960)<=3 && api.isLooping && api.playbackRange.startTick===480 && api.playbackRange.endTick===2880));
-    assert.deepEqual(await page.evaluate(()=>({banks:decodedBanks,midiLoads:sent.length})),{banks:[9126642],midiLoads:4});
+    assert.deepEqual(await page.evaluate(()=>({banks:decodedBanks,midiLoads:sent.length})),{banks:[9126642],midiLoads:5});
+    assert.deepEqual(await page.evaluate(()=>[...new Set(sent.at(-1))]),[0]);
     await sound.selectOption('4');
-    await page.waitForFunction(()=>sent.length===5 && loaded>=5 && Math.abs(api.tickPosition-960)<=3);
+    await page.waitForFunction(()=>sent.length===6 && loaded>=6 && Math.abs(api.tickPosition-960)<=3);
     assert.deepEqual(await page.evaluate(()=>[...new Set(sent.at(-1))]),[4]);
     await page.evaluate(()=>{
       window.audioSamples=0;
@@ -151,8 +206,9 @@ const {createAppServer}=require('../local-web-server.cjs');
       const {AppState}=await import('./js/app-state.js');
       return AppState.playerReady && AppState.audio.soundFont==='high';
     });
+    await checkMidScoreBankSwitch(browser,`http://127.0.0.1:${server.address().port}`);
     assert.deepEqual(errors,[]);
-    console.log('PASS: responsive Audio menu, both native banks, failed download and retry, instrument overrides, retained practice state, subsequent playback, replacement and reload.');
+    console.log('PASS: both native banks, late drum audio after repeated paused switches, retained practice state, instrument overrides, retry, score replacement and reload.');
   } finally {
     await browser?.close();await new Promise(resolve=>server.close(resolve));
   }

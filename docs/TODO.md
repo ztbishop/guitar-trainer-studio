@@ -3,7 +3,8 @@
 ## Synth sound bank, December 14, 2026
 
 - [x] Offer Standard (Sonivox) and optional High quality (GeneralUser GS 2.0.3) under **More → Audio**. Keep Standard as the first-use default and remember successful changes. Include both banks in the ZIP for offline use.
-- [ ] Compare both banks by ear on a familiar score with several instruments and drums.
+- [x] Refresh instruments when changing banks mid-song. The Chrome reproduction checks drum audio beyond the guitar part and preserves the paused position and results.
+- [ ] Retest repeated bank changes on the owner's original score and audio setup.
 
 ## PDF ensemble practice
 
