@@ -143,7 +143,7 @@ If the TAB shows the same pitch on two strings and the MIDI has one note at that
 ### Photos and scans
 
 1. Open the matching digital score. Under **Scores → PDF**, choose **Attach PDF or images…** and select one or more PNG, JPEG or WebP pages. You can also paste a screenshot or drop images onto the score. If you open images first, choose a matching score after review or use the desktop recognition option.
-2. For a tilted or faint PDF, choose **Advanced PDF tools → Clean up scanned PDF…**. This reviews the attached file or opens a picker when there is no attachment. Open a clean digital PDF normally to keep its embedded music and text.
+2. For a tilted or faint PDF, choose **Scores → PDF → Clean up scanned PDF…**. This reviews the attached file or opens a picker when there is no attachment. Open a clean digital PDF normally to keep its embedded music and text.
 3. Compare **Original** and **PDF preview**. Drag the four corners onto the paper edges or use the arrow keys. Adjust rotation and **Boost contrast** as needed. **Reset to original** turns off corrections for that page. **Auto cleanup** tries them again. Drag pages into order or use **Up** and **Down**. Pages you skip get automatic cleanup.
 4. Choose **Use PDF**. Canceling leaves the attachment alone. If nothing changed, the original PDF and its markings stay in use. Changes create an image-only copy. Confirm replacement, then mark measures, note positions and repeats on the new pages. For **PDF + recording**, tap the downbeats again. A prepared image has no embedded fret numbers for the TAB fingering tool.
 
@@ -218,7 +218,7 @@ Choose **Scores → Save to Library** with the companion PDF attached. If you al
 
 Once the PDF is saved with the score, **measure boxes, saved note positions and repeat mappings save automatically**. They travel with a library backup. For a session opened directly from files, reattaching the same pair recalls its local markings and repeat mapping.
 
-To start over, choose **Scores → PDF → Reset all PDF markings…** and confirm the two filenames. This clears measure boxes, saved positions for every track and repeat mappings for that score and PDF. The PDF stays attached and opens on page 1 ready to draw or scan again.
+To start over, choose **Scores → PDF → Reset all PDF markings…** and confirm the two filenames. This clears measure boxes, saved positions for every track and repeat mappings for that score and PDF. The PDF stays attached on page 1. The menu stays open with **Mark measures** at the top. Choose it when you want to draw or scan again. Reopening a cleared pair keeps it in reading mode.
 
 ### Place notes without Audiveris
 
@@ -258,7 +258,7 @@ These highlight tools leave the open score's notes, timing and repeats alone.
 
 Use this when you have a PDF with **standard notation** and no matching digital score. Install Audiveris and use the desktop launcher as described above. The website and Live Server still support pairing a digital score and PDF, or playing along with a recording.
 
-1. Open the PDF and choose **Create practice score (experimental)**, or use **Scores → PDF → Advanced PDF tools → Create practice score (experimental)…**. On clearly paired pages the trainer hides six-line TAB in a temporary copy for recognition. The original PDF stays intact. To scan the whole page, clear **Ignore paired TAB during recognition**.
+1. Open the PDF and choose **Create practice score (experimental)**, or use **Scores → PDF → Create practice score (experimental)…**. On clearly paired pages the trainer hides six-line TAB in a temporary copy for recognition. The original PDF stays intact. To scan the whole page, clear **Ignore paired TAB during recognition**.
 2. Choose the movement and its starting PDF page if prompted. Pick the notation part you play. Check the first sounding notes. Guitar normally sounds one octave below written treble notation. Choose **As recognized** if the scan already has the correct octave.
 3. Check written measures, playback visits including repeats, and warnings about timing or unfinished octave markings. Use **Save Audiveris MXL** to keep the original export for corrections. Cancel leaves your current score in place.
 4. For digital six-line TAB with readable fret numbers, optionally choose **Standard tuning** or **Drop D** under **Match printed TAB**. This adds matching string and fret positions to the fretboard. TAB alone cannot supply the practice score or repair missed notes, rhythms or repeats.

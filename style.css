@@ -1546,9 +1546,8 @@ body.has-score .pdf-practice-hint { display:none; }
 #score-pdf-tools { width:min(29rem,calc(100vw - 12px)); padding:12px; gap:8px; }
 #score-pdf-tools button { white-space:normal; min-width:0; padding:6px 8px; }
 #score-pdf-tools legend { font-size:.9rem; font-weight:600; padding:0; }
-#pdf-advanced, #pdf-audiveris-options { border-top:1px solid var(--section-rule); }
-#pdf-advanced summary, #pdf-audiveris-options summary { cursor:pointer; padding:12px 2px; font-size:.9rem; font-weight:600; }
-#pdf-advanced button { width:100%; margin:0 0 4px; }
+#pdf-audiveris-options { border-top:1px solid var(--section-rule); }
+#pdf-audiveris-options summary { cursor:pointer; padding:12px 2px; font-size:.9rem; font-weight:600; }
 #pdf-clear-controls { border-block:1px solid var(--section-rule); padding-block:8px; }
 #pdf-forget { grid-column:1 / -1; }
 #pdf-clear-controls button:enabled { color:light-dark(#9a2929,#ffadad); }

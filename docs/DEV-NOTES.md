@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Consistent PDF menus and reset
+
+December 14, 2026. The owner reported that clearing markings started the measure editor and made **Mark measures** disappear. Both trainers now keep that action at the top of the PDF menu. The shared buttons use the same names and order. Scan cleanup and practice score creation are direct actions. Guitar adds PDF + recording and Print / Save PDF at the bottom.
+
+Both individual clears and the full reset leave the menu open. Reset keeps the PDF attached and returns to reading on page one. First attachment still opens setup. An empty saved map is recognized on reopen. Returning to Mark measures from a scan in progress keeps the review intact. Canceling a clear preserves the draft. Clearing saved positions still applies to the selected practice part in Guitar. Reset covers every part.
+
+Isolated Chrome checks covered direct controls, cancellation and confirmation, re-entry from notation and a pending review, cleared maps on reload, explicit marking after reset, and library and media persistence. Checked desktop and mobile layout, score drop and menu keyboard access. Guitar's Node suite passed with 1,207 passes and 10 skips. No live hardware or fresh Audiveris conversion was exercised.
+
 ## Finding PDF controls
 
 December 14, 2026. The owner found the clear commands hard to locate and the two descriptions beneath the marker checkboxes distracting. **Scores → PDF** now shows **Clear measure boxes…**, **Clear note positions…** and **Reset all PDF markings…** together. The first two keep repeat mappings. Clearing saved positions affects the current practice selection only. **Beat markers & feedback** hides automatic marks without deleting anything. The checkbox labels have hover and screen reader descriptions.

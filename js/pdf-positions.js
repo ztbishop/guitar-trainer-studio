@@ -46,23 +46,25 @@ export function initPdfPositions(state, reader, context) {
     const available=!!pdf && !!timeline && track!=null;
     el('marker-controls').hidden=!available || state.media.editing;
     const hasBoxes=Object.keys(boxes).length>0;
+    showBoxes.disabled=!hasBoxes;
     showBoxes.checked=saved.showBoxes;
     showBeats.disabled=!showBoxes.checked || !hasBoxes;
     showBeats.checked=!showBeats.disabled && saved.showBeats!==false;
     el('pages').classList.toggle('hide-beat-guide',!showBeats.checked);
     el('pages').classList.toggle('hide-measure-boxes',!showBoxes.checked);
-    clearBoxes.disabled=blocked || !hasBoxes;
+    clearBoxes.disabled=!hasBoxes;
     const canEdit=available && Object.keys(usable).length>0;
     showNotes.disabled=!available || (!canEdit && !hasBoxes);
     showNotes.checked=!showNotes.disabled && !!part()?.enabled;
     resume.textContent=canEdit?'Edit note positions…':'Add note positions…';
     el('cursor-heading').textContent=canEdit?'Edit note positions':'Add note positions';
     resume.disabled=blocked;
+    el('start-order').disabled=blocked;
     resume.title=blocked?'Finish reviewing measure boxes first.':'';
     el('edit-positions').hidden=!canEdit;
     el('reuse').hidden=!scan;
-    clearNotes.disabled=blocked || !available || !hasMarks(part());
-    el('forget').disabled=blocked || (!hasAny() && !hasBoxes && !mapping);
+    clearNotes.disabled=!available || !hasMarks(part());
+    el('forget').disabled=!hasAny() && !hasBoxes && !mapping;
   }
   function refresh() {
     revision++;
@@ -181,7 +183,7 @@ export function initPdfPositions(state, reader, context) {
         else anchors[number]={box,source,signature,points,needsReview};
       }
       parts()[track]={enabled:draft[0].enabled,anchors};
-      context.commit(true);
+      context.commit();
     },start,summary);
   }
   function editSaved() {
@@ -305,14 +307,16 @@ export function initPdfPositions(state, reader, context) {
   showBoxes.onchange=()=>{saved.showBoxes=showBoxes.checked; context.saveVisibility();};
   showBeats.onchange=()=>{saved.showBeats=showBeats.checked; context.saveVisibility();};
   clearNotes.onclick=()=>{
-    if (!confirm('Clear saved note positions for this practice selection? Measure boxes and repeat mappings will stay.')) return;
+    if (!context.confirmClear('Clear saved note positions for this practice selection?', 'Measure boxes and repeat mappings will stay.')) return;
     delete parts()[track];
     context.commit();
+    el('start-marking').focus({preventScroll:true});
   };
   clearBoxes.onclick=()=>{
-    if (!confirm('Clear all measure boxes? Note positions and repeat mappings will stay.')) return;
+    if (!context.confirmClear('Clear all measure boxes?', 'Saved note positions and repeat mappings will stay.')) return;
     context.clearBoxes();
     context.commit();
+    el('start-marking').focus({preventScroll:true});
   };
   reset();
   return {sync,refresh,reset,cursor,savedHead,hasAny,anchors:()=>usable,reuse,

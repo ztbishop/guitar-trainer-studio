@@ -82,6 +82,12 @@ async function fixture(page,tie=false) {
     await tools();
     assert(await notes.isEnabled());
     assert(!await notes.isChecked());
+    const menuActions=el('#score-pdf-tools button:visible');
+    assert.deepEqual(await menuActions.evaluateAll(nodes=>nodes.map(b=>b.id)),[
+      'pdf-start-marking','pdf-start-order','pdf-resume-positions',
+      'pdf-clear-boxes','pdf-clear-notes','pdf-forget','pdf-attach','pdf-cleanup','pdf-create-score',
+      'open-pdf-recording','score-print'
+    ]);
     assert.equal(await el('#score-pdf-tools #pdf-page, #pdf-marker-controls small:visible').count(),0);
     assert(await el('#pdf-show-beats').getAttribute('aria-description'));
     for(const id of ['clear-boxes','clear-notes','forget'])assert(await el('#pdf-'+id).isVisible());
@@ -228,6 +234,7 @@ async function fixture(page,tie=false) {
     assert(await notes.isChecked());
     page.once('dialog',d=>d.accept());
     await el('#pdf-clear-notes').click();
+    assert(await el('#pdf-start-marking').isVisible());
     assert(await notes.isEnabled() && !await notes.isChecked());
     assert.equal(await cursor.count(),0);
     await tools();
@@ -242,9 +249,38 @@ async function fixture(page,tie=false) {
     await el('#pdf-clear-boxes').click();
     assert.equal(await el('button.pdf-box').count(),0);
     assert(await showBeats.isDisabled());
+    assert(await el('#pdf-show-boxes').isDisabled());
+    assert(await el('#pdf-start-marking').isVisible());
+    assert(await el('#pdf-toolbar').isHidden());
     assert(await el('#pdf-forget').isDisabled());
     assert.deepEqual(await page.evaluate(()=>s.waitTrainer.results),grade);
     if(await el('#scores-panel').isVisible())await el('#btn-scores').click();
+    await page.reload();
+    await loadPair();
+    await el('#pdf-view .pdf-reading-page canvas').first().waitFor();
+    assert(await el('#pdf-toolbar').isHidden(),'Do not prompt to mark a deliberately cleared PDF again');
+    await tools();
+    await el('#pdf-start-marking').click();
+    await el('#pdf-find').waitFor();
+    await el('#pdf-find').click();
+    await el('#pdf-use-score').click();
+    await el('#pdf-view-button').click();
+    await el('#pdf-view-menu [data-view="notation"]').click();
+    await tools();
+    await el('#pdf-start-marking').click();
+    await el('#pdf-find').click();
+    await el('#pdf-use-score').waitFor();
+    await tools();
+    page.once('dialog',d=>d.dismiss());
+    await el('#pdf-forget').click();
+    assert(await el('#pdf-use-score').isVisible(),'Cancel keeps the scan under review');
+    page.once('dialog',d=>d.accept());
+    await el('#pdf-forget').click();
+    assert(await el('#pdf-toolbar').isHidden());
+    assert(await el('#pdf-start-marking').isVisible());
+    assert(await el('#pdf-forget').isDisabled());
+    await capture('cleared-menu');
+    await el('#btn-scores').click();
     // Two attacks, a tie destination and a rest. A mismatched printed
     // destination keeps the previous line without adding a practice target.
     const print=await browser.newPage();

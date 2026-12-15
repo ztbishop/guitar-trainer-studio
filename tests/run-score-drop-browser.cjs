@@ -122,7 +122,6 @@ const {createAppServer} = require('../local-web-server.cjs');
     await page.locator('#pdf-page option').nth(1).waitFor({state:'attached'});
     await page.locator('#btn-scores').click();
     await page.locator('button[popovertarget=score-pdf-tools]').click();
-    await page.locator('#pdf-advanced > summary').click();
     await page.locator('#pdf-cleanup').click();
     await action('warning').waitFor();
     await action('reset').click();

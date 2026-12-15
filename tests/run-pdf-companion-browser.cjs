@@ -85,6 +85,11 @@ function twoBarMidi() {
     await page.locator('#pdf-find').click();
     await page.locator('#pdf-use-score').waitFor();
     assert.match(await page.locator('#pdf-status').innerText(),/Page 2, row 1 .*missing divider before measure 3/);
+    // The same command returns to a pending review without restarting it.
+    await openPdfMenu();
+    assert(await page.locator('#pdf-start-order').isDisabled());
+    await page.locator('#pdf-start-marking').click();
+    assert(await page.locator('#pdf-use-score').isVisible());
     assert.ok(await page.locator('#pdf-use-score').isEnabled());
     await page.locator('#pdf-show-issue').click();
     assert.equal(await page.locator('#pdf-page').inputValue(),'2');
@@ -645,19 +650,23 @@ function twoBarMidi() {
     await fresh.waitForFunction(()=>document.querySelector('#media-status').textContent.includes('Saved alignment restored'));
     const profiles=await fresh.evaluate(async()=>new (await import('/js/library-store.js')).LibraryStore().listProfiles());
     assert.deepEqual(profiles[0].points,backup.mediaProfiles[0].points);
+    await fresh.locator('#btn-scores').click();
+    await fresh.locator('button[popovertarget="score-pdf-tools"]').click();
     const forget=async accept=>{
-      await fresh.locator('#btn-scores').click();
-      await fresh.locator('button[popovertarget="score-pdf-tools"]').click();
       fresh.once('dialog',dialog=>accept?dialog.accept():dialog.dismiss());
       assert(await fresh.locator('#pdf-forget').isVisible());
-      assert(!await fresh.locator('#pdf-advanced').evaluate(el=>el.open));
       await fresh.locator('#pdf-forget').click();
+      assert(await fresh.locator('#pdf-start-marking').isVisible());
+      assert(await fresh.locator('#pdf-toolbar').isHidden());
     };
     await forget(false);
     assert.equal(await fresh.locator('#pdf-pages button[data-measure]').count(),2);
-    await fresh.keyboard.press('Escape');
     await forget(true);
+    assert(await fresh.locator('#pdf-forget').isDisabled());
+    assert(await fresh.locator('#pdf-clear-boxes').isDisabled());
+    await fresh.locator('#pdf-start-marking').click();
     await fresh.locator('#pdf-find').waitFor();
+    assert.equal(await fresh.locator('#pdf-page').inputValue(),'1');
     assert.equal(await fresh.locator('#pdf-measure').inputValue(),'1');
     const cleared=await fresh.evaluate(async()=>new (await import('/js/library-store.js')).LibraryStore().backup());
     assert.deepEqual(cleared.scores[0].pdf.boxes,{});

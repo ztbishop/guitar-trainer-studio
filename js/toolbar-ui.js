@@ -97,7 +97,7 @@ export function initToolbar({ onIntent } = {}) {
       }
     });
     list.addEventListener('click', event => {
-      if (event.target.closest('button')) list.hidePopover();
+      if (event.target.closest('button') && !event.target.closest('#pdf-clear-controls')) list.hidePopover();
     });
   }
 

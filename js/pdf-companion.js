@@ -115,19 +115,23 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if (beats) return {...printLayout,beats};
     return track?.includes(',') ? null : printLayout;
   }
+  function confirmClear(question, details) {
+    if (!attachedFile || !window.confirm(question+'\n\n'+details+'\n\n'+state.currentScoreFile.fileName+'\n'+attachedFile.name)) return false;
+    if (mode==='notation') mode='pdf';
+    return true;
+  }
   const positions = recording ? null : initPdfPositions(state,reader,{
-    ...positionTools, message, populate, layout:selectedLayout,
+    ...positionTools, message, populate, layout:selectedLayout, confirmClear,
     current:()=>({pdf,boxes,editing,page,generation,file:attachedFile,mapping:visitMapping,
       number:editing ? Number(measure.value) || 1 : current ?? 1}),
     pause(){closeMenu();positionTools.pause();},
-    clearBoxes(){boxes={};},
+    clearBoxes(){boxes={};clearVisitSelection();},
     // Visibility does not change box geometry or break an active tie hold.
     saveVisibility(){saveBoxes();sync();},
-    commit(finish=false){
+    commit(){
       saveBoxes();
-      if (finish && editing) setEditing(false);
-      else if (!editing) populate();
-      else paintBoxes();
+      if (editing) setEditing(false);
+      else populate();
       current=undefined;
       sync();
     }
@@ -595,11 +599,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if (cleanup.disabled !== state.media.editing) cleanup.disabled = state.media.editing;
     display(pdf && !state.media.editing ? mode : null);
     const shown = !view.hidden;
-    const canClear=Boolean(pdf && !state.media.editing);
-    if(clearControls.hidden===canClear)clearControls.hidden=!canClear;
-    const showReadingControls=shown && !editing;
-    if(readingControls.hidden===showReadingControls)readingControls.hidden=!showReadingControls;
-    if(displayControls.hidden===showReadingControls)displayControls.hidden=!showReadingControls;
+    const showTools=Boolean(pdf && !state.media.editing);
+    if(readingControls.hidden===showTools)readingControls.hidden=displayControls.hidden=clearControls.hidden=!showTools;
     if (!pdf) return;
     const event = trainer?.currentEvent;
     const waiting = state.mode === 'wait';
@@ -660,8 +661,11 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       const loaded = await task.promise;
       if (version !== generation || score !== state.currentScoreFile) { await task.destroy(); return; }
       const storageKey=recording?'gts.pdf.recording.boxes.v1.'+hash:hash && 'gts.pdf.v1.'+score.hash+'.'+hash;
-      let mapping={};
-      try {mapping=JSON.parse(localStorage.getItem(storageKey)) || {};} catch { /* Session-only. */ }
+      let mapping;
+      try {mapping=JSON.parse(localStorage.getItem(storageKey));} catch { /* Session-only. */ }
+      // A deliberately empty map is still a known score/PDF pair.
+      const knownPair=savedBoxes!=null || mapping!=null;
+      mapping||={};
       if(savedBoxes)mapping=savedBoxes;
       else if(!recording && mapping.boxes){savedMapping=mapping.mapping;savedMarkers=mapping.markers;mapping=mapping.boxes;}
       const missedPages=[];
@@ -714,7 +718,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       }
       positions?.reset(savedMarkers,hash);
       mode = 'pdf'; updateAttachStatus(''); closeMenu();
-      setEditing(!Object.keys(boxes).length && !positions?.hasAny()); sync();
+      setEditing((recording || !knownPair) && !Object.keys(boxes).length && !positions?.hasAny()); sync();
       onDocumentChange?.({document:loaded,hash,fileName:selected.name});
       if(recording && Object.keys(boxes).length)message(Object.keys(boxes).length+' measure boxes across '+loaded.numPages+' pages. Choose Mark measures to review them.');
       if(missedPages.length)message('Check pages '+missedPages.join(', ')+'. No boxes found there. Use Mark measures to check numbering and draw any missing boxes.');
@@ -831,28 +835,31 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     };
     forget.onclick=()=>{
       if(!pdf || forget.disabled)return;
-      const count=Object.keys(boxes).length;
-      if(!window.confirm('Forget all '+count+' measure boxes, all tracks’ note positions and custom repeat mappings for this pair?\n\n'+state.currentScoreFile.fileName+'\n'+attachedFile.name))return;
-      closeMenu();
+      if(!confirmClear('Reset all PDF markings for this score and PDF?',
+        'This clears all measure boxes, note positions for all tracks and custom repeat mappings. The PDF stays attached.'))return;
+      beatGuide.clear();
       boxes={};visitMapping=null;loopRange=undefined;repeatControls.reset();
       positions.reset(null,attachedHash);
-      populate();
-      if (mode === 'notation') mode = 'pdf';
-      setEditing(true);
+      setEditing(false);
       measure.selectedIndex=0;
+      current=undefined;
       sync();
       goPage(1);
-      message('Markings cleared. Find boxes in the score or draw the first measure.');
       saveBoxes();
-      find.focus({preventScroll:true});
+      startMarking.focus({preventScroll:true});
     };
-    startMarking.onclick=()=>{
+    function showEditor(){
       closeMenu();
-      setEditing(true);
+      if(mode==='notation')mode='pdf';
+      // Reopening the toolbar must not discard a scan under review.
+      if(!editing)setEditing(true);
       sync();
-      mark.focus({preventScroll:true});
+    }
+    startMarking.onclick=()=>{
+      showEditor();
+      (mark.hidden ? pageSelect : mark).focus({preventScroll:true});
     };
-    byId('start-order').onclick=()=>{closeMenu();setEditing(true);sync();repeatControls.open();};
+    byId('start-order').onclick=()=>{showEditor();repeatControls.open();};
   }
   attach.onclick = () => file.click();
   async function attachSelection(files,cleanPdf=false) {

@@ -126,10 +126,6 @@
           </div>
           <button type="button" popovertarget="score-pdf-tools">PDF <span aria-hidden="true">▾</span></button>
           <div id="score-pdf-tools" class="score-action-list" popover>
-            <div class="pdf-actions">
-              <button id="pdf-attach" type="button" disabled>Attach PDF or images…</button>
-              <button id="open-pdf-recording" type="button">PDF + recording…</button>
-            </div>
             <div id="pdf-reading-controls" hidden>
               <div class="pdf-actions">
                 <button id="pdf-start-marking" type="button">Mark measures</button>
@@ -139,10 +135,10 @@
             </div>
             <fieldset id="pdf-marker-controls" hidden>
               <legend>Practice markers</legend>
+              <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Add note positions…</button>
               <label><input id="pdf-show-boxes" type="checkbox"> Measure box</label>
               <label title="Shows grades above the music. Pause to review mistakes. Dashed marks are approximate."><input id="pdf-show-beats" type="checkbox" aria-description="Shows grades above the music. Pause to review mistakes. Dashed marks are approximate."> Beat markers &amp; feedback</label>
               <label title="The vertical line follows matched notes."><input id="pdf-show-notes" type="checkbox" aria-description="The vertical line follows matched notes."> Precise note cursor</label>
-              <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Add note positions…</button>
             </fieldset>
             <div id="pdf-display-controls" hidden>
               <label>Space above staff
@@ -158,14 +154,17 @@
               <button id="pdf-clear-notes" type="button" disabled title="Clear saved positions for this practice selection only">Clear note positions…</button>
               <button id="pdf-forget" type="button" disabled title="Clear boxes, note positions for all tracks and repeat mappings for this score and PDF">Reset all PDF markings…</button>
             </div>
-            <button id="score-print" type="button" disabled>Print / Save PDF…</button>
-            <details id="pdf-advanced">
-              <summary>Advanced PDF tools</summary>
+            <button id="pdf-attach" type="button" disabled>Attach PDF or images…</button>
+            <div class="pdf-actions">
               <button id="pdf-cleanup" type="button" title="Review the attached scan or choose a PDF to clean up">Clean up scanned PDF…</button>
               <input id="pdf-cleanup-file" type="file" accept=".pdf,application/pdf" hidden>
               <button id="pdf-create-score" type="button" title="Audiveris can miss measures and misread notes. Check each passage before grading.">Create practice score (experimental)…</button>
               <input id="pdf-create-file" type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>
-            </details>
+            </div>
+            <div class="pdf-actions">
+              <button id="open-pdf-recording" type="button">PDF + recording…</button>
+              <button id="score-print" type="button" disabled>Print / Save PDF…</button>
+            </div>
           </div>
           <button type="button" popovertarget="score-library-tools">Library backup &amp; restore <span aria-hidden="true">▾</span></button>
           <div id="score-library-tools" class="score-action-list" popover>
@@ -688,7 +687,7 @@
       <details class="menu-section"><summary>PDFs and score layout</summary>
       <ul class="menu-help-list">
         <li>Open, drop or paste PNG, JPEG or WebP pages. Check the order, crop and rotation in the preview, then choose <strong>Use PDF</strong> to continue.</li>
-        <li>For an existing scan, choose <strong>Scores → PDF → Advanced PDF tools → Clean up scanned PDF</strong>. Review the attached PDF or choose a file if none is attached. The image copy needs its own measure boxes, note positions and timing. Open digital PDFs directly to keep their embedded text.</li>
+        <li>For an existing scan, choose <strong>Scores → PDF → Clean up scanned PDF</strong>. Review the attached PDF or choose a file if none is attached. The image copy needs its own measure boxes, note positions and timing. Open digital PDFs directly to keep their embedded text.</li>
         <li>For a PDF and a recording alone, open the PDF from Scores → Open File. Review the detected boxes, open your audio or video, then tap measure starts during playback. Add a tap where the highlight drifts. Select the first and last measures and choose Loop section. Tempo changes playback speed.</li>
         <li>With a Guitar Pro, MusicXML or MIDI score, choose Scores → PDF → Attach PDF or images, then Find boxes in score. Scroll through the preview. Choose Correct this page for edits, then Review whole score to return. Use score boxes saves all pages and returns to reading. Click a measure to seek, then use Scores → PDF → Jump to for a specific note. Gray shading shows measures outside the active loop.</li>
         <li>More → Display → Layout &amp; spacing → Score layout remembers how you read notation and tab. <strong>Fit to window</strong> (default) wraps measures to fit the screen. <strong>Book mode (use score line breaks)</strong> keeps the score’s measures grouped by line, centers short lines, and lets wide lines scroll sideways. Scores without saved line breaks use Fit to window.</li>
