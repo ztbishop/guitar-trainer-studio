@@ -185,6 +185,48 @@ for (const mode of ['wait','realtime']) test('PDF shows two visits live and revi
   trainer.sessionCompleted=true;sync(4,false);assert.deepEqual([...visible.keys()],[1,4,5]);
 });
 
+test('Realtime holds a tied chord during a rest in one voice until the last voice ends', () => {
+  const visit = {measureNumber:13,playbackMeasureIndex:0,startTick:0,endTick:4320};
+  const tied = {...chord,startTick:2880,notes:[{attack:false,attackNoteId:'origin'}]};
+  const rest = {...chord,startTick:3360,endTick:4320,isRest:true,notes:[]};
+  const events = [3360,3840,3600].map(endTick=>({...tied,endTick}));
+  events.push({...tied,endTick:4320,notes:[{playbackOnly:true}]},rest);
+  const state = {mode:'realtime',playbackTimeline:{measures:[visit],events},
+    practiceTrackId:'0',expectedEvents:[],ui:{showNotationFeedback:true}};
+  let active;
+  const guide = createPdfBeatGuide(state, {updateBeatGuide(results,segment){
+    assert.equal(results.size,0);
+    active=segment;
+  }}, ()=>assert.fail('a continuation has no grade'), ()=>assert.fail('ties and rests have no saved attack'));
+  const sync=tick=>guide.sync({history:[]},visit,tick,null,null,true);
+  for (const tick of [2880,3360,3600,3839]) {
+    assert.equal(sync(tick).tieOnly,true);
+    assert.deepEqual(active,{number:13,start:2880/4320,end:3360/4320,tieOnly:true,color:'active'});
+  }
+  assert.equal(sync(3840).isRest,true,'a genuine rest takes over immediately');
+  assert.equal(active.start,3360/4320);
+});
+
+test('Realtime keeps a saved position while another voice sustains under a grace note', () => {
+  const visit = {measureNumber:18,playbackMeasureIndex:0,startTick:0,endTick:4320};
+  const short = {...chord,startTick:1440,endTick:2040};
+  const long = {...short,endTick:2160,trackId:'1'};
+  const grace = {...short,startTick:2040,endTick:2160,grace:true};
+  const events = [short,long,grace];
+  const state = {mode:'realtime',playbackTimeline:{measures:[visit],events},
+    practiceTrackId:'0',additionalPracticeTrackIds:['1'],expectedEvents:[short],ui:{showNotationFeedback:true}};
+  const head = {x:.4,maxWidth:.2};
+  let active;
+  const guide = createPdfBeatGuide(state, {updateBeatGuide(results,segment){active=segment;}},
+    ()=> 'correct', (v,n,tick)=>tick===short.startTick ? head : null);
+  const sync=tick=>guide.sync({history:[]},visit,tick,null,null,true);
+  assert.equal(sync(2040).startTick,1440,'the cursor still looks up the original attack');
+  assert.deepEqual(active,{number:18,start:1440/4320,end:2040/4320,color:'correct',head});
+  assert.equal(sync(2160),null);
+  state.additionalPracticeTrackIds=[];
+  assert.equal(sync(2040),null,'a grace on its own supplies no position');
+});
+
 test('PDF uses one shortest segment per mixed-duration chord in Realtime and Wait', () => {
   const visit = {measureNumber:1,playbackMeasureIndex:0,startTick:0,endTick:1920};
   const long = {...chord, endTick:1920};

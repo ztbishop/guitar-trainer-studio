@@ -2,6 +2,8 @@
 
 ## PDF markers and menus
 
+- [x] Keep the PDF cursor and live guide on sustained chords in Realtime when a shorter voice ends. [Both Clair de Lune editions and guitar song checks](DEV-NOTES.md#pdf-cursor-during-sustained-notes)
+
 - [x] Recognize overprinted fret numbers and muted Xs in paired notation and TAB. Check isolated chords against the upper staff. [All of Me and regression checks](DEV-NOTES.md#overprinted-tab-in-companion-pdfs)
 
 - [x] Match the shared Piano and Guitar PDF controls, remove the two-item submenu, and keep Mark measures visible throughout setup and after clearing. [Reset and review checks](DEV-NOTES.md#consistent-pdf-menus-and-reset)

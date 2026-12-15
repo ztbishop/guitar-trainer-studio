@@ -222,7 +222,7 @@ To start over, choose **Scores → PDF → Reset all PDF markings…** and confi
 
 ### Place notes without Audiveris
 
-With a playable score and its PDF attached, mark the measures. Under **Scores → PDF → Practice markers**, enable **Measure box** and **Beat markers & feedback** for the horizontal marks. **Precise note cursor** adds a vertical line at matched notes and works independently. During Realtime playback, that line follows verified tied notes or holds until the next attack or rest. You can practice without saving any positions.
+With a playable score and its PDF attached, mark the measures. Under **Scores → PDF → Practice markers**, enable **Measure box** and **Beat markers & feedback** for the horizontal marks. **Precise note cursor** adds a vertical line at matched notes and works independently. During Realtime playback, the line follows verified ties and stays on a chord while one voice continues, even when another voice rests. A new note takes priority. A full rest clears the line. If the automatic positions look right, skip **Add note positions**. Save a review to keep manual corrections or filled gaps.
 
 Choose **Scores → PDF → Add note positions…**, or **Edit note positions…** if you already saved marks. These tools work with all supported playable score formats. A PDF paired only with a recording uses measure taps instead.
 

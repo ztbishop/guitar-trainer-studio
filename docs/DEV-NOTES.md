@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## PDF cursor during sustained notes
+
+December 14, 2026. The owner confirmed the updated *All of Me* PDF looked good, then reported a disappearing cursor in *Clair de Lune* in Piano Trainer. Reproduced with the violin ignored and saved positions in the eight-page arrangement. Piano now holds the line while the practiced chord sounds through inactive or hidden entries. The owner subsequently checked piano and violin and said both looked good.
+
+Guitar had a separate cause. The end of the shortest voice in a chord also ended the live marker even when another selected voice still sounded. Keep the shortest span for feedback width and use the longest simultaneous voice for the live display. A later note takes over permanently. True rests still clear the precise line. No changes to grading, MIDI, playback timing or saved points.
+
+Compared the current display against `69cb28f` in isolated Chrome at event starts and endings. In *Clair de Lune*, the solo score recovered the held positions in measures 13 and 18. The violin and piano arrangement recovered measure 13 with piano selected, and 13, 18 and 70 with both parts selected. No previous attack position changed. No cursor was held through a full rest. The 172 checks in *All of Me* and 494 in *The Life of a Fool* were identical before and after, including the existing unplaced Xs.
+
+Syntax checks and the PDF beat placement browser test passed. The full Node run had 1,212 passes, 10 skips and no failures. These checks covered the digital playback timeline. No physical guitar or MIDI device was used for this update.
+
 ## Overprinted TAB in companion PDFs
 
 December 14, 2026. The owner saw unexpected marks above the staff and many gaps in **Add note positions** on *All of Me*. The live preview found 12 of 72 pitched starts. It was canceled without saving. The PDF draws the first 8 twice at the same height, about 0.085 mm apart. Identical pairs of fret numbers and Xs looked like conflicting entries on a string. The problem also affected measures without muted strokes. When matching failed, the guide used dashed timing estimates.

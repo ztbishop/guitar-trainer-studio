@@ -21,6 +21,9 @@ function beatsByOnset(events) {
     if (!beat || (beat.isRest && !isRest)) {
       beats.set(startTick, {startTick, endTick, isRest});
     } else if (beat.isRest === isRest) {
+      // Keep the shortest beat for strip geometry, but let the cursor and
+      // live strip stay on the chord while another voice still sounds.
+      if (!isRest) beat.displayEndTick = Math.max(beat.displayEndTick ?? beat.endTick, endTick);
       beat.endTick = Math.min(beat.endTick, endTick);
     }
     // Keep unlinked continuations distinct from fresh attacks. Any new
@@ -38,7 +41,10 @@ function beatsByOnset(events) {
     const beat = ordered[index];
     // A later note takes over from a sustaining voice. Rests in other voices can coexist.
     beat.endTick = Math.min(beat.endTick, beat.isRest ? ordered[index + 1]?.startTick ?? Infinity : nextNote);
-    if (!beat.isRest) nextNote = beat.startTick;
+    if (!beat.isRest) {
+      if (beat.displayEndTick != null) beat.displayEndTick = Math.min(beat.displayEndTick, nextNote);
+      nextNote = beat.startTick;
+    }
   }
   return beats;
 }
@@ -47,7 +53,7 @@ export function playbackBeat(events, tick) {
   let current = null;
   for (const event of events ?? []) {
     if (event.startTick > tick) break;
-    if (tick < event.endTick && (!current || current.isRest || !event.isRest)) current = event;
+    if (tick < (event.displayEndTick ?? event.endTick) && (!current || current.isRest || !event.isRest)) current = event;
   }
   return current;
 }
