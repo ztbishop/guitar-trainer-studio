@@ -70,6 +70,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   const file = byId('file'), attach = byId('attach'), attachStatus = byId('attach-status');
   const pageSelect = byId('page'), measure = byId('measure'), mark = byId('map'), target = byId('target');
   const toolbar=byId('toolbar'), readingControls=byId('reading-controls');
+  const displayControls=byId('display-controls');
   const scrollSpace=byId('scroll-space');
   const forget=byId('forget'), cleanup=byId('cleanup');
   const pageLabel=pageSelect.closest('label');
@@ -549,7 +550,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     editing = value;
     if(readingControls) {
       if(editing)toolbar.prepend(pageLabel);
-      else readingControls.insertBefore(pageLabel,byId('position'));
+      else displayControls.insertBefore(pageLabel,displayControls.querySelector('label'));
       toolbar.hidden=!editing;
     }
     endReview();clearVisitSelection();byId('order').open=false;
@@ -591,6 +592,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(forget.hidden===canForget)forget.hidden=!canForget;
     const showReadingControls=shown && !editing;
     if(readingControls.hidden===showReadingControls)readingControls.hidden=!showReadingControls;
+    if(displayControls.hidden===showReadingControls)displayControls.hidden=!showReadingControls;
     if (!pdf) return;
     const event = trainer?.currentEvent;
     const waiting = state.mode === 'wait';

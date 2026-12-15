@@ -67,7 +67,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     };
     const cursor=async saved=>{
       await tools();
-      assert.equal(await el('#pdf-resume-positions').textContent(),saved?'Edit note positions…':'Adjust note positions…');
+      assert.equal(await el('#pdf-resume-positions').textContent(),saved?'Edit note positions…':'Add note positions…');
       assert.equal(await el('#pdf-show-notes').isDisabled(),!saved);
       assert(await el('#score-pdf-tools').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
       await click('#pdf-resume-positions');
@@ -246,6 +246,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     await click('#stop-button');
     await tools();
     page.on('dialog',d=>d.accept());
+    await click('#pdf-advanced > summary');
     await click('#pdf-clear-boxes');
     assert.equal(await el('button.pdf-box').count(),0);
     await el('.pdf-note-cursor').waitFor();

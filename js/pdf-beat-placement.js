@@ -207,3 +207,20 @@ export function adjustedBeatStrip(width,match) {
   const radius=Math.min(width/2,limit/2,x,1-x);
   return radius>0 ? {start:x-radius,end:x+radius} : null;
 }
+
+// Keep a timing estimate compact, even for a whole note. Neighbouring
+// matches give a better estimate for e.g. a muted stroke in a swung bar.
+// Never feed the result back to the cursor, saved points or grading.
+export function approximateBeatStrip({width,inset=0,strips},{start,end}) {
+  let left=0, right=1, x0=inset, x1=1;
+  for (const [time,strip] of strips ?? []) {
+    if (!strip || strip.estimated) continue;
+    const x=(strip.start+strip.end)/2;
+    if (time<start && time>=left) {left=time;x0=x;}
+    if (time>start && time<=right) {right=time;x1=x;}
+  }
+  const x=x1>x0 ? x0+(x1-x0)*(start-left)/(right-left) : inset+(1-inset)*start;
+  const span=Math.min(width,(end-start)*(1-inset));
+  const edge=Math.max(0,Math.min(1-span,x-span/2));
+  return {start:edge,end:edge+span};
+}

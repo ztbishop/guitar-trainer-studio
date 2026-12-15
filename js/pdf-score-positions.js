@@ -42,7 +42,18 @@ function printReader(pdf,beats,check) {
   const readPage=pageReader(pdf,check);
   return async (box,source,attacks,played)=>{
     const bar=beats?.[source-1];
-    if (!bar) return null;
+    // Guitar Pro, MIDI and XML without print spacing still have a playable
+    // part. Use the same five-line staff evidence as live playback. Never
+    // promote timed placeholders, unmapped visits or ambiguous part matches.
+    if (!bar) {
+      const pitched=played?.filter(a=>a.notes?.length);
+      if (!pitched?.length || pitched.length!==attacks.length ||
+          !pitched.every((p,i)=>p.played?.length===attacks[i].pitches?.size &&
+            p.played.every(m=>attacks[i].pitches.has(m)))) return null;
+      const {glyphs,raster}=await readPage(box.page);
+      const matches=raster && printedBeatPositions(raster,box,played,glyphs);
+      return matches ? pitched.map(p=>matches.get(p.start)) : null;
+    }
     const {glyphs,raster}=await readPage(box.page);
     if (bar.tab && raster && attacks.every(a=>a.pitches?.size)) {
       // Short or overfull measures need the performed duration. Reuse it
@@ -88,9 +99,9 @@ export function scanGapReader(pdf,layout,check) {
   };
 }
 
-// Only the active player's written attacks define cursor stops. Printed
-// MusicXML spacing can supply x coordinates, never add or remove a stop.
-export async function scorePositions({pdf,boxes,beats,describe,check}) {
+// Only the active player's written attacks define cursor stops. Page
+// evidence can supply x coordinates, never add or remove a stop.
+export async function scorePositions({pdf,boxes,beats,describe,check,manual=false}) {
   const rows=[], read=printReader(pdf,beats,check);
   let kept=0, placed=0, estimates=0, skipped=0;
   for (const [id,box] of Object.entries(boxes)) {
@@ -102,7 +113,7 @@ export async function scorePositions({pdf,boxes,beats,describe,check}) {
       continue;
     }
     if (!keys.length) continue;
-    const strips=saved?.points.every(p=>p.x!==null) ? null : await read(box,source,keys.map((t,i)=>({
+    const strips=manual || saved?.points.every(p=>p.x!==null) ? null : await read(box,source,keys.map((t,i)=>({
       start:t/1e8,pitches:info.pitches?.[i] ?? new Set(referenceNotes?.get(t)?.map(n=>n.midi))
     })),info.played);
     const points=keys.map((t,i)=>{
@@ -128,42 +139,42 @@ export async function scorePositions({pdf,boxes,beats,describe,check}) {
   if (!rows.length) throw Error('No notes to mark in these boxes. Check the measure numbers and repeat mapping.');
   const added=placed-kept;
   const summary=[
-    added ? 'MusicXML suggested '+added+' '+(added===1?'position':'positions')+
+    manual ? 'Click a note or chord to place its marker.' :
+    added ? 'Found '+added+' '+(added===1?'position':'positions')+
       (estimates?' ('+estimates+' estimated)':'')+'.' :
-      kept ? 'No new matches.' : 'Place notes manually.',
+      kept ? 'No new matches.' : 'No clear matches. Click the printed notes or chords to place them.',
     kept ? 'Kept '+kept+' saved.' : '',
     skipped ? 'Skipped '+skipped+' incompatible '+(skipped===1?'box.':'boxes.') : ''
   ].filter(Boolean).join(' ');
   return {rows,summary};
 }
 
-// One optional action in cursor setup. Closing or reopening the dialog
-// invalidates any outstanding PDF text read, including for the same score.
+// Closing or reopening the dialog invalidates any outstanding PDF read.
 export function offerScorePositions(setup,{boxes,beats,prepare,review}) {
   const button=setup.querySelector('#pdf-from-score'), status=setup.querySelector('#pdf-cursor-status');
-  const available=Object.keys(boxes).length>0, automatic=beats?.some(Boolean);
+  const hand=setup.querySelector('#pdf-manual');
+  const available=Object.keys(boxes).length>0;
   const actions=setup.querySelectorAll('button:not(#pdf-close-setup, #pdf-cursor-close)');
   const busy=value=>{ for (const action of actions) action.inert=value; };
   busy(false);
   status.hidden=true;
-  button.disabled=!available;
-  button.textContent=automatic ? 'Place notes from score…' : 'Place notes manually…';
+  button.disabled=hand.disabled=!available;
+  setup.querySelector('#pdf-audiveris-options').open=!available;
   setup.querySelector('#pdf-cursor-help').textContent=!available
-    ? 'Mark measures first to place the vertical note cursor, or let Audiveris find measures and notes together.'
-    : automatic
-      ? 'Match MusicXML notes to this PDF, then review or click to fill gaps. Saved marks stay in place.'
-      : 'Click notes or chords in marked measures to place the vertical cursor. You can save a few at a time.';
-  button.onclick=async function start() {
+    ? 'Choose Mark measures → Find boxes in score, then Use score boxes. Audiveris can also find measures and notes together.'
+    : 'Find notes and chords on the printed staff, then review the matches and fill gaps. Your saved positions stay in place.';
+  async function start(event) {
+    const manual=event.currentTarget===hand;
     const active=()=>setup.open && button.onclick===start;
     busy(true);
-    status.textContent='Preparing note positions…';
+    status.textContent=manual?'Preparing note positions…':'Looking for printed notes…';
     status.hidden=false;
     try {
-      const {describe,pdf,valid}=prepare();
+      const {describe,pdf,valid}=prepare(manual);
       const check=()=>{
         if (!active() || !valid()) throw Error('The score or markings changed. Reopen cursor setup.');
       };
-      const result=await scorePositions({pdf,boxes,beats,describe,check});
+      const result=await scorePositions({pdf,boxes,beats,describe,check,manual});
       check();
       review(result);
     } catch (error) {
@@ -171,5 +182,6 @@ export function offerScorePositions(setup,{boxes,beats,prepare,review}) {
     } finally {
       if (button.onclick===start) busy(false);
     }
-  };
+  }
+  button.onclick=hand.onclick=start;
 }

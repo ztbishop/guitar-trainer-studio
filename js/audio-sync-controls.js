@@ -100,7 +100,7 @@ const button = (label,handler) => {
 export function createAudioSuggestions({after,context,playhead,preview,review}) {
   const panel = document.createElement('details');
   panel.id = 'media-audio-suggestions'; panel.className = 'sync-editor-help';
-  const title = document.createElement('summary'); title.textContent = 'Suggest sync points from audio';
+  const title = document.createElement('summary'); title.textContent = 'Review takes from audio';
   const help = document.createElement('p'), status = document.createElement('p');
   help.className = status.className = 'field-help'; status.setAttribute('role','status');
   const rows = document.createElement('div');

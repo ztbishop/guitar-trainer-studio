@@ -133,7 +133,7 @@ function twoBarMidi() {
     const cursorSetup=async()=>{
       await openPdfMenu();
       await page.locator('#pdf-resume-positions').click();
-      await page.locator('#pdf-from-score').click();
+      await page.locator('#pdf-manual').click();
       await page.locator('#pdf-highlight-review').waitFor();
     };
     const field=name=>page.locator('#pdf-highlight-review [data-field="'+name+'"]');
@@ -424,6 +424,8 @@ function twoBarMidi() {
     const fallbackGuide=page.locator('#pdf-pages [data-measure="1"] .pdf-beat-mark.live');
     await fallbackGuide.waitFor();
     const fallback=await fallbackGuide.evaluate(mark=>({
+      width:mark.getBoundingClientRect().width/mark.parentElement.getBoundingClientRect().width,
+      outline:getComputedStyle(mark).outlineStyle,
       inset:getComputedStyle(mark.parentElement).getPropertyValue('--pdf-beat-inset'),
       height:mark.getBoundingClientRect().height,
       background:getComputedStyle(mark).backgroundColor
@@ -431,6 +433,8 @@ function twoBarMidi() {
     // Subpixel scroll positions can produce a 13.999996px DOMRect in Chrome.
     assert.ok(Math.abs(fallback.height-14)<.01);
     assert.equal(fallback.inset,'');
+    assert.ok(fallback.width>0 && fallback.width<.1,'unmatched beats have compact markers');
+    assert.equal(fallback.outline,'dashed');
     assert.equal(fallback.background,'rgba(14, 86, 157, 0.23)');
     await page.waitForFunction(() => document.querySelector('#pdf-page').value === '2' && document.querySelector('#pdf-pages .current'));
     await page.locator('#play-pause-button').click();
@@ -643,6 +647,7 @@ function twoBarMidi() {
       await fresh.locator('#btn-scores').click();
       await fresh.locator('button[popovertarget="score-pdf-tools"]').click();
       fresh.once('dialog',dialog=>accept?dialog.accept():dialog.dismiss());
+      if(await fresh.locator('#pdf-forget').isHidden())await fresh.locator('#pdf-advanced > summary').click();
       await fresh.locator('#pdf-forget').click();
     };
     await forget(false);

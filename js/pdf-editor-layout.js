@@ -35,14 +35,20 @@ export function mountPdfEditor(view, companion=false) {
           </div>
           ${companion ? `
           <dialog id="pdf-cursor-setup" aria-labelledby="pdf-cursor-heading" aria-describedby="pdf-cursor-help">
-            <h2 id="pdf-cursor-heading">Precise note cursor</h2>
+            <h2 id="pdf-cursor-heading">Add note positions</h2>
             <p id="pdf-cursor-help"></p>
             <button id="pdf-edit-positions" type="button" hidden>Review saved positions</button>
-            <button id="pdf-from-score" type="button">Place notes from score…</button>
-            <button id="pdf-analyze" type="button">Analyze PDF with Audiveris</button>
+            <div class="pdf-actions">
+              <button id="pdf-from-score" type="button">Find notes automatically</button>
+              <button id="pdf-manual" type="button">Place manually…</button>
+            </div>
             <button id="pdf-reuse" type="button" hidden>Use existing scan</button>
-            <button id="pdf-import-positions" type="button">Import Audiveris MXL…</button>
-            <input id="pdf-position-file" type="file" accept=".mxl" hidden>
+            <details id="pdf-audiveris-options">
+              <summary>Audiveris options</summary>
+              <button id="pdf-analyze" type="button">Analyze PDF with Audiveris</button>
+              <button id="pdf-import-positions" type="button">Import Audiveris MXL…</button>
+              <input id="pdf-position-file" type="file" accept=".mxl" hidden>
+            </details>
             <button id="pdf-clear-notes" type="button" hidden>Clear saved positions…</button>
             <p id="pdf-cursor-status" role="status" hidden></p>
             <button id="pdf-cursor-close" type="button">Close</button>

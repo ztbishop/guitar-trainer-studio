@@ -73,6 +73,13 @@ async function openMappedPage(page) {
     await page.locator('[data-launch-panel="display-popup"]').press('Space');
     assert(await focused('#appearance'));
     await page.locator('#appearance').selectOption('dark');
+    assert(await page.isVisible('#score-zoom') && await page.isVisible('#show-fretboard'));
+    assert(await page.isHidden('#score-layout') && await page.isHidden('#view-custom-tracks'));
+    await page.locator('#display-layout > summary').press('Space');
+    await page.selectOption('#note-spacing','roomy');
+    assert.match(await page.textContent('#display-layout-summary'),/Roomy/);
+    await page.selectOption('#note-spacing','normal');
+    await page.locator('#display-layout > summary').press('Space');
     await escape();
     assert(await focused('#btn-more'));
     assert.equal(await outline('#btn-more'),'solid');
@@ -121,8 +128,37 @@ async function openMappedPage(page) {
     assert(await focused('#btn-more'),'resizing still returns focus to a visible trigger');
     await page.setViewportSize({width:1280,height:844});
     await page.click('#btn-options');
+    assert(await page.isHidden('#midi-capture-start'));
+    await page.click('#midi-capture > summary');
     await assertReadable('#midi-capture-report');
+    await page.click('#midi-capture-start');
+    await page.click('#midi-capture > summary');
+    assert.equal(await page.innerText('#midi-capture-summary'),'Recording');
+    await page.click('#midi-capture > summary');
+    await page.click('#midi-capture-stop');
+    assert.equal(await page.innerText('#midi-capture-summary'),'Report ready');
+    await page.click('#midi-capture-clear');
+    assert.equal(await page.innerText('#midi-capture-summary'),'');
+    assert(await page.isHidden('#midi-debug-toggle'),'Technical diagnostics stay separate from recording');
     await escape();
+    for(const width of [320,390,1280]){
+      await page.setViewportSize({width,height:720});
+      const fits=async selector=>assert(await page.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+1),
+        selector+' fits horizontally at '+width);
+      for(const name of ['display','audio','help']){
+        await page.click('#btn-more');
+        await page.click('[data-launch-panel="'+name+'-popup"]');
+        const selector='#'+name+'-popup';
+        if(name==='help')assert(await page.locator('#help-popup a[href="./README.html"]').isVisible());
+        await fits(selector);
+        const sections=page.locator(selector+' .menu-section > summary');
+        for(const heading of await sections.all())await heading.click();
+        await fits(selector);
+        for(const heading of await sections.all())await heading.click();
+        await escape();
+      }
+    }
+    await page.setViewportSize({width:1280,height:844});
     await page.click('#fretboard-close');
     const restore=page.locator('#btn-instrument-toggle');
     await restore.waitFor();
@@ -198,7 +234,7 @@ async function openMappedPage(page) {
     await other.hover();
     assert.equal(await fill(other),'rgba(0, 0, 0, 0)');
     assert.equal(await fill(active),'rgba(61, 164, 226, 0.14)');
-    assert.equal(await page.locator('#pdf-resume-positions').textContent(),'Adjust note positions…');
+    assert.equal(await page.locator('#pdf-resume-positions').textContent(),'Add note positions…');
     // The notation preference is independent of the printed measure box in all views.
     await page.click('#pdf-view-button');
     await page.click('#pdf-view-menu [data-view="split"]');

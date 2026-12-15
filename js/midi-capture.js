@@ -173,9 +173,14 @@ export function initMidiCaptureControls(refreshView=()=>{}){
     mark=document.getElementById('midi-capture-mark'),copy=document.getElementById('midi-capture-copy'),
     save=document.getElementById('midi-capture-save'),status=document.getElementById('midi-capture-status'),report=document.getElementById('midi-capture-report');
   const clear=document.getElementById('midi-capture-clear');
+  const summary=document.getElementById('midi-capture-summary');
   let previewRevision=-1,manualFull=false;
   const sync=()=>{const s=captureStatus();start.disabled=s.recording;stop.disabled=!s.recording;mark.disabled=!s.recording || snapshots.length>=100;
     copy.disabled=save.disabled=!startedAt;if(clear)clear.disabled=!startedAt;
+    if(summary){
+      const label=s.recording?'Recording':startedAt?'Report ready':'';
+      if(summary.textContent!==label)summary.textContent=label;
+    }
     status.textContent=`${s.recording?'Recording':s.reason||'Ready'} • ${s.count} MIDI messages • ${snapshots.length} snapshots`;
     if(!s.recording && previewRevision!==revision && !manualFull){report.value=midiCapturePreview();previewRevision=revision;}};
   listeners.push(sync);

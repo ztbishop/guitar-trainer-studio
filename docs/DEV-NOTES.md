@@ -1,5 +1,31 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## PDF markers and menus
+
+December 14, 2026. The long feedback bars were timing intervals drawn when a printed position was missing. The reader now draws a short dashed estimate there. A solid marker follows a saved or matched position. **Beat markers & feedback** explains the blue current beat and green and red results above measures. Pause or finish for the full mistake history. The precise vertical cursor remains independent.
+
+**Scores → PDF → Add note positions…** becomes **Edit note positions…** once positions exist. Offer **Find notes automatically** and **Place manually…** directly. Keep Audiveris available separately. For any playable score with matching mapped measures, use written spacing when present and try the printed staff when it is absent. Keep existing corrections, leave unresolved gaps open for review and commit the draft only on **Save positions**. Standalone PDFs with audio have no score notes to match.
+
+### Detailed investigation and replay results
+
+Checked the owner's *The Life of a Fool* GP5 and matching PDF in an isolated browser. Muted strokes occurred in 63 of 64 measures and blocked the previous pitch comparison. Counting a chord as one pitched start, the previous automatic reader matched 0 of 368. Ignoring muted-only columns for the staff pitch comparison recovered 271. Checking whole measures against the printed TAB supplied the remaining 97. Saved all 368 and repeated the search, which retained them all.
+
+| Printed starts | Matched | Approximate |
+| --- | ---: | ---: |
+| Pitched notes and chords | 368 | 0 |
+| Muted strokes | 117 | 8 |
+| Total | 485 | 8 |
+
+All starts matched in 60 of 64 measures. Of 485 matches, 467 were within two PDF points of their printed fret column. The largest difference was about 4.43 points. Visual inspection of measure 14 showed a staggered chord with its notehead left of the TAB center. In measure 6, both muted strokes and all six pitched starts aligned after saving. These figures measure coverage and relative placement in one edition. They do not establish that every match is correct.
+
+Separately replayed 49 owner Wait recordings (42 Hex, 7 Poly) with General, Chords and Soloing. Grading results matched the previous build for every preset. No changes to MIDI filtering or grading. The recordings and music remain outside the repository.
+
+### Checks and follow-up
+
+- Guitar regression suite passed with 1,207 passing, 10 skipped and no failures. Browser checks covered PDF beat placement and companion reading, score drop and position suggestions. A MIDI example placed all four unevenly spaced starts. Checked manual review, ties, paused mistakes, independent switches and saved gaps.
+- Checked menu access, library sizing, backup and catalog, score display, multipart practice, track sounds, guide demos, media groups and MIDI settings in Chrome. Included desktop and phone widths and dark mode. Volume controls come first. Display groups related choices. Media Sync names the loaded item. Settings separates recording from diagnostics. Library selection, import and backup have distinct actions.
+- Pending owner checks include a tablet, a fresh Audiveris run and reading markers during live playing. [Active checklist](TODO.md#pdf-markers-and-menus)
+
 ## Practice menu and Chords preset
 
 December 14, 2026. [Player guide](../README.md#practice-and-midi-input-tolerance) · [Implementation notes](ARCHITECTURE.md#practice-menu-and-presets)

@@ -124,6 +124,7 @@ const {createAppServer}=require('../local-web-server.cjs');
       installed=multiple=true;
       await tools();
       const pick=page.waitForEvent('filechooser');
+      await click('#pdf-advanced > summary');
       await click('#pdf-create-score');
       await (await pick).setFiles(pdf);
       await el(create).waitFor();

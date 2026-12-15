@@ -33,6 +33,15 @@ function wav() {
     await change('media-show-editor',true);
     await page.locator('#media-file').setInputFiles({name:'group-alignment.wav',mimeType:'audio/wav',buffer:wav()});
     await page.waitForFunction(()=>syncGroupState.media.preview && syncGroupState.playerReady && !document.querySelector('#media-add-point').disabled);
+    await page.locator('[data-launch-panel="media-popup"]').click();
+    assert.equal(await page.innerText('#media-loaded-name'),'group-alignment.wav');
+    assert(await page.isVisible('#media-unload') && !await page.isVisible('#media-layout'));
+    assert.equal(await page.locator('#media-extra-tools #media-unload').count(),0);
+    await page.click('#media-view-options > summary');
+    assert(await page.isVisible('#media-layout'));
+    await page.keyboard.press('Escape');
+    assert(await page.isVisible('#media-auto-sync') && await page.isVisible('#media-add-point'));
+    assert.equal(await page.innerText('#media-audio-suggestions > summary'),'Review takes from audio');
     await page.locator('#media-zoom-fit').click();
     const times=()=>page.evaluate(()=>syncGroupState.media.points.map(p=>p.millisecondOffset));
     const expectTimes=async(expected,label)=>assert.deepEqual(await times(),expected,label);

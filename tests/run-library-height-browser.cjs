@@ -15,7 +15,7 @@ const assert=require('node:assert/strict');
   });
   const short=await sizes();assert(short.scores.height<450,'empty list stays compact');
   async function checkDropdowns(){
-    const labels=['PDF','Library tools'];
+    const labels=['PDF','Library backup & restore'];
     if(await page.locator('#fingering-tools-button').isVisible()) labels.push('Fingering score ▾');
     for(const name of labels){
       const button=page.getByRole('button',{name,exact:true});

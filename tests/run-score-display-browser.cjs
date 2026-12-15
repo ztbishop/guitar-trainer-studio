@@ -107,6 +107,7 @@ const {createAppServer}=require('../local-web-server.cjs');
       return {practice:displayState.practiceTrackId,tick:displayApi.tickPosition,audio:JSON.stringify(displayState.audio)};
     });
     await page.evaluate(()=>document.querySelector('[data-launch-panel="display-popup"]').click());
+    await page.locator('#display-tracks > summary').click();
     await page.locator('#view-custom-tracks').check();
     const beforeCustomRender=await page.evaluate(()=>displayRenders);
     await page.locator('#custom-track-list input[value="1"]').check();

@@ -32,7 +32,6 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   get('point-tools').before(get('selection'));
   get('remove-point').before(get('add-point'));
   get('move-help').before(get('nudge-left'),get('nudge-right'));
-  get('extra-tools').append(get('unload'));
   get('popup').firstElementChild.append(get('extra-tools'));
   get('extra-tools').before(get('paste-sync'));
   get('timeline').parentElement.before(get('zoom-toolbar'));
@@ -309,6 +308,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     get('editor').hidden=!showEditor;document.body.classList.toggle('media-editor-visible',showEditor);
     updateSaveStatus();
     get('layout').value=layout;get('show-player').checked=showPlayer;get('show-editor').checked=showEditor;
+    get('view-summary').textContent=showPlayer?get('layout').selectedOptions[0].text:'Video hidden';
     get('edit-sync').setAttribute('aria-expanded',String(showEditor));
     document.querySelectorAll('[data-open-media-editor]').forEach(button=>button.setAttribute('aria-expanded',String(showEditor)));
     renderPoints();
@@ -323,6 +323,9 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }
   function sync() {
     suggestions.sync();
+    get('loaded').hidden=!source;
+    get('loaded-name').textContent=source?.label || '';
+    get('profile-summary').textContent=get('profile-select').selectedOptions[0]?.text || 'New profile';
     editMeasures.hidden=Boolean(draftTiming || !audioPlan(timingPlan?.plan));editMeasures.disabled=busy;
     switchAlignment.hidden=Boolean(draftTiming || (!alternateAlignment && !audioPlan(timingPlan?.plan)));
     switchAlignment.disabled=busy || !AppState.playerReady || Boolean(recordingError);

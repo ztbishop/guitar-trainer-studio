@@ -109,7 +109,8 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     for(const kind of ['folders','scores']) {
       const button=get(`library-manage-${kind}`);
       button.disabled=busy || (kind==='scores' && activeFolderId==='__demos__') || (!managing[kind] && !snapshot[kind].length);
-      button.textContent=managing[kind]?'Done':'Manage';
+      button.textContent=managing[kind]?'Done':'Select';
+      button.setAttribute('aria-label',managing[kind]?'Done selecting '+kind:'Select '+kind);
       button.setAttribute('aria-pressed',String(managing[kind]));
       for(const action of get(`library-${kind}-bulk`).querySelectorAll('button'))
         action.disabled=busy || (action.dataset.needsSelection==='true' && !selected[kind].size);

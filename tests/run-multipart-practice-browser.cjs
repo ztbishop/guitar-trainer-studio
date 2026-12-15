@@ -101,7 +101,9 @@ function fixture() {
     assert.deepEqual(staves.map(t=>t.index),[0,1]);
     assert(staves[0].y<staves[1].y,'The selected staves should occupy separate rows on the digital score');
     await panel('display');
+    await el('display-tracks').locator('summary').click();
     await el('view-custom-tracks').check();
+    assert.equal(await el('display-tracks-summary').textContent(),'Custom');
     const visible=id=>el('custom-track-list').locator('input[value="'+id+'"]');
     for(const id of ['0','1'])assert(await visible(id).isChecked() && await visible(id).isDisabled());
     await visible('2').check();

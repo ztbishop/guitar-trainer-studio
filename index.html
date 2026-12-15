@@ -126,11 +126,29 @@
           </div>
           <button type="button" popovertarget="score-pdf-tools">PDF <span aria-hidden="true">▾</span></button>
           <div id="score-pdf-tools" class="score-action-list" popover>
-            <button id="pdf-attach" type="button" disabled>Attach PDF or images…</button>
-            <button id="pdf-cleanup" type="button" title="Review the attached scan or choose a PDF to clean up">Clean up scanned PDF…</button>
-            <input id="pdf-cleanup-file" type="file" accept=".pdf,application/pdf" hidden>
+            <div class="pdf-actions">
+              <button id="pdf-attach" type="button" disabled>Attach PDF or images…</button>
+              <button id="open-pdf-recording" type="button">PDF + recording…</button>
+            </div>
             <div id="pdf-reading-controls" hidden>
-              <span id="pdf-target"></span>
+              <div class="pdf-section-title">Measures <span id="pdf-target"></span></div>
+              <div class="pdf-actions">
+                <button id="pdf-start-marking" type="button">Mark measures</button>
+                <button id="pdf-start-order" type="button">Map repeats and endings</button>
+              </div>
+              <label id="pdf-pass-label" hidden>Score visit <select id="pdf-pass"></select></label>
+            </div>
+            <fieldset id="pdf-marker-controls" hidden>
+              <legend>Practice markers</legend>
+              <label><input id="pdf-show-boxes" type="checkbox"> Measure box</label>
+              <label><input id="pdf-show-beats" type="checkbox" aria-describedby="pdf-beat-help"> Beat markers &amp; feedback</label>
+              <small id="pdf-beat-help">Shows correct and missed notes above the music. Pause to review mistakes throughout your attempt. Dashed marks are approximate.</small>
+              <label><input id="pdf-show-notes" type="checkbox" aria-describedby="pdf-note-help"> Precise note cursor</label>
+              <small id="pdf-note-help">The vertical line follows matched notes automatically.</small>
+              <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Add note positions…</button>
+            </fieldset>
+            <div id="pdf-display-controls" hidden>
+              <div class="pdf-section-title">Display</div>
               <label>Space above staff
                 <select id="pdf-scroll-space">
                   <option value="compact">Compact</option>
@@ -138,26 +156,19 @@
                   <option value="extra">Extra</option>
                 </select>
               </label>
-              <button id="pdf-start-marking" type="button">Mark measures</button>
-              <button id="pdf-start-order" type="button">Map repeats and endings</button>
-              <label id="pdf-pass-label" hidden>Score visit <select id="pdf-pass"></select></label>
             </div>
-            <fieldset id="pdf-marker-controls" hidden>
-              <legend>Practice markers</legend>
-              <label><input id="pdf-show-boxes" type="checkbox" aria-describedby="pdf-beat-help"> Measure box</label>
-              <button id="pdf-clear-boxes" type="button" title="Keep note positions and repeat mappings">Clear boxes…</button>
-              <label><input id="pdf-show-beats" type="checkbox" aria-describedby="pdf-beat-help" checked> Beat line and feedback</label>
-              <label title="Follow matched notes in marked measures. Saved positions take priority."><input id="pdf-show-notes" type="checkbox" aria-describedby="pdf-beat-help"> Precise note cursor</label>
-              <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Adjust note positions…</button>
-              <small id="pdf-beat-help">If the PDF has different parts, leave only Measure box on. The cursor skips unmatched notes.</small>
-            </fieldset>
-            <button id="pdf-create-score" type="button" title="Audiveris can miss measures and misread notes. Check each passage before grading.">Create practice score (experimental)…</button>
-            <input id="pdf-create-file" type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>
-            <button id="open-pdf-recording" type="button">PDF + recording…</button>
-            <button id="pdf-forget" type="button" hidden disabled title="Clear boxes, note positions for all tracks and repeat mappings for this score and PDF">Reset all PDF markings…</button>
             <button id="score-print" type="button" disabled>Print / Save PDF…</button>
+            <details id="pdf-advanced">
+              <summary>Advanced PDF tools</summary>
+              <button id="pdf-cleanup" type="button" title="Review the attached scan or choose a PDF to clean up">Clean up scanned PDF…</button>
+              <input id="pdf-cleanup-file" type="file" accept=".pdf,application/pdf" hidden>
+              <button id="pdf-create-score" type="button" title="Audiveris can miss measures and misread notes. Check each passage before grading.">Create practice score (experimental)…</button>
+              <input id="pdf-create-file" type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>
+              <button id="pdf-clear-boxes" type="button" hidden title="Keep note positions and repeat mappings">Clear boxes…</button>
+              <button id="pdf-forget" type="button" hidden disabled title="Clear boxes, note positions for all tracks and repeat mappings for this score and PDF">Reset all PDF markings…</button>
+            </details>
           </div>
-          <button type="button" popovertarget="score-library-tools">Library tools <span aria-hidden="true">▾</span></button>
+          <button type="button" popovertarget="score-library-tools">Library backup &amp; restore <span aria-hidden="true">▾</span></button>
           <div id="score-library-tools" class="score-action-list" popover>
             <button id="library-backup" type="button">Backup Library</button>
             <button id="library-restore" type="button">Import Library (Merge)</button>
@@ -176,7 +187,7 @@
             <div class="library-pane-heading">
               <h3 id="library-folders-heading">Folders</h3>
               <button id="library-new-folder" type="button">New Folder</button>
-              <button id="library-manage-folders" type="button" aria-pressed="false">Manage</button>
+              <button id="library-manage-folders" type="button" aria-pressed="false" aria-label="Select folders">Select</button>
             </div>
             <div id="library-folders-bulk" class="library-bulk-toolbar" hidden></div>
             <div id="library-folder-list" class="library-folder-list" aria-label="Score folders"></div>
@@ -189,8 +200,8 @@
               </div>
               <div class="library-scores-actions">
               <div class="library-search-row"><input id="library-search" type="search" aria-label="Search title or filename" placeholder="Search title or filename" /></div>
-              <button id="library-import" type="button">Add File(s)</button>
-              <button id="library-manage-scores" type="button" aria-pressed="false">Manage</button>
+              <button id="library-import" type="button">Import to library…</button>
+              <button id="library-manage-scores" type="button" aria-pressed="false" aria-label="Select scores">Select</button>
               </div>
             </div>
             <div id="library-scores-bulk" class="library-bulk-toolbar" hidden></div>
@@ -579,21 +590,32 @@
       </div>
     </section>
 
-    <section id="audio-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true"><div class="menu-content"><h2>Audio</h2><h3>Score playback</h3>          <div class="toggle-grid">
-            <label class="toggle-row" for="play-selected-track-toggle">
-              <input id="play-selected-track-toggle" type="checkbox" checked disabled />
-              <span class="toggle-row-text">
-                <span class="toggle-row-title">Play practice tracks</span>
-              </span>
-            </label>
+    <section id="audio-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true">
+      <div class="menu-content">
+        <h2>Audio</h2>
+        <div class="menu-row"><label for="master-volume">Synth master volume (%)</label><input id="master-volume" type="range" min="0" max="100" step="1" value="100" /><div class="menu-number"><input id="master-volume-number" aria-label="Synth master volume percent" type="number" min="0" max="100" step="1" value="100" /></div></div>
+        <div class="menu-row"><label for="media-volume">Synced media volume (%)</label><input id="media-volume" type="range" min="0" max="100" step="1" value="100" /><div class="menu-number"><input id="media-volume-number" aria-label="Synced media volume percent" type="number" min="0" max="100" step="1" value="100" /></div></div>
+        <div class="toggle-grid" role="group" aria-label="Score playback">
+          <label class="toggle-row" for="play-selected-track-toggle">
+            <input id="play-selected-track-toggle" type="checkbox" checked disabled />
+            <span class="toggle-row-text">
+              <span class="toggle-row-title">Play practice tracks</span>
+            </span>
+          </label>
 
-            <label class="toggle-row" for="play-other-tracks-toggle">
-              <input id="play-other-tracks-toggle" type="checkbox" checked disabled />
-              <span class="toggle-row-text">
-                <span class="toggle-row-title">Play backing tracks</span>
-              </span>
-            </label>
-          </div><hr />
+          <label class="toggle-row" for="play-other-tracks-toggle">
+            <input id="play-other-tracks-toggle" type="checkbox" checked disabled />
+            <span class="toggle-row-text">
+              <span class="toggle-row-title">Play backing tracks</span>
+            </span>
+          </label>
+        </div>
+        <details id="track-sounds" class="menu-section">
+          <summary>Track sounds, volume &amp; mute</summary>
+          <div id="track-mixer"></div>
+        </details>
+        <details id="synth-options" class="menu-section">
+          <summary>Synth options <span class="menu-status">Sound bank &amp; pitch</span></summary>
           <label class="field-group" for="synth-soundfont"><span class="field-label">Synth sound bank (quality)</span>
             <select id="synth-soundfont" aria-describedby="synth-soundfont-status" disabled>
               <option value="standard">Standard (Sonivox)</option>
@@ -601,22 +623,14 @@
             </select>
           </label>
           <p id="synth-soundfont-status" class="field-help" role="status">Preparing synth sounds…</p>
-          <div class="menu-row"><label for="master-volume">Synth master volume (%)</label><input id="master-volume" type="range" min="0" max="100" step="1" value="100" /><div class="menu-number"><input id="master-volume-number" aria-label="Synth master volume percent" type="number" min="0" max="100" step="1" value="100" /></div></div>
-
-          <div class="menu-row"><label for="media-volume">Synced media volume (%)</label><input id="media-volume" type="range" min="0" max="100" step="1" value="100" /><div class="menu-number"><input id="media-volume-number" aria-label="Synced media volume percent" type="number" min="0" max="100" step="1" value="100" /></div></div>
-
           <fieldset id="playback-pitch-controls" disabled><legend>Synth playback pitch</legend><div class="pitch-offset-row"><label for="playback-pitch-semitones">Semitones</label><input id="playback-pitch-semitones" type="number" min="-12" max="12" step="1" value="0" /><button id="reset-playback-pitch" type="button" aria-label="Reset pitch to written pitch">Reset</button></div></fieldset><p id="pitch-offset-status" class="field-help" role="status"></p>
-          <details><summary>Track sounds, volume &amp; mute</summary><div id="track-mixer"></div></details>
-          </div></section>
+        </details>
+      </div>
+    </section>
 
     <section id="display-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true">
-      <div class="panel-header compact-header">
-        <div>
-          <div class="panel-kicker">Display</div>
-          <h2>Display</h2>
-        </div>
-      </div>
-      <div class="popup-panel-grid ">
+      <div class="panel-header compact-header"><h2>Display</h2></div>
+      <div class="popup-panel-grid">
         <div class="popup-card">
           <label class="field-group"><span class="field-label">Appearance</span><select id="appearance"><option value="light">Light</option><option value="soft-light">Soft Light</option><option value="dark">Dark</option></select></label>
           <div class="menu-row">
@@ -626,34 +640,43 @@
           </div>
           <label class="field-group"><span class="field-label">Score display</span><select id="score-display" aria-describedby="score-display-help"><option value="score-default">Score Default</option><option value="both">Notation + Tab</option><option value="tab">Tab Only</option><option value="notation">Notation Only</option></select></label>
           <p id="score-display-help" class="field-help"></p>
-          <label class="field-group"><span class="field-label">Score layout</span><select id="score-layout"><option value="fit">Fit to window</option><option value="single">Single line</option><option value="file">Book mode (use score line breaks)</option></select></label>
-          <label class="field-group"><span class="field-label">Note spacing</span><select id="note-spacing"><option value="compact">Compact</option><option value="normal" selected>Normal</option><option value="roomy">Roomy</option></select></label>
-          <label class="field-group"><span class="field-label">Tab rhythm</span><select id="tab-rhythm" disabled><option value="automatic">Automatic</option><option value="show">Show</option><option value="hide">Hide</option></select></label>
-          <label class="toggle-row" for="highlight-current-measure" title="Shade the current measure in notation and tab. PDF markers are separate."><input id="highlight-current-measure" type="checkbox" /><span>Highlight current measure</span></label>
-          <label class="toggle-row"><input id="score-auto-scroll" type="checkbox" checked /><span>Auto-scroll during playback</span></label>
-          <label class="toggle-row"><input id="fullscreen-on-play" type="checkbox" /><span>Full screen on Play</span></label>
-          <label class="field-group"><span class="field-label">Chord diagrams</span><select id="chord-diagram-placement" aria-describedby="chord-diagram-help"><option value="score-default">Score Default</option><option value="above-chord">Above Chord</option><option value="top-of-score">Top of Score</option><option value="off">Off</option></select></label>
-          <p id="chord-diagram-help" class="field-help"></p>
+          <div class="display-toggles">
+            <label class="toggle-row"><input id="score-auto-scroll" type="checkbox" checked /><span>Auto-scroll during playback</span></label>
+            <label class="toggle-row" for="highlight-current-measure" title="Shade the current measure in notation and tab. PDF markers are separate."><input id="highlight-current-measure" type="checkbox" /><span>Highlight current measure</span></label>
+            <label class="toggle-row" for="show-fretboard"><input id="show-fretboard" type="checkbox" /><span>Show fretboard or keyboard</span></label>
+            <label class="toggle-row"><input id="fullscreen-on-play" type="checkbox" /><span>Full screen on Play</span></label>
+          </div>
         </div>
-        <div class="popup-card">
-          <fieldset class="menu-radio-group"><legend>Visible tracks</legend>
+        <details id="display-tracks" class="menu-section">
+          <summary>Visible tracks <span id="display-tracks-summary" class="menu-status"></span></summary>
+          <div class="menu-radio-group" role="radiogroup" aria-label="Visible tracks">
             <label><input id="view-practice-only" type="radio" name="view-mode" value="practice-only" checked disabled /><span>Practice tracks only</span></label>
             <label><input id="view-all-tracks" type="radio" name="view-mode" value="all-tracks" disabled /><span>All tracks</span></label>
             <label><input id="view-custom-tracks" type="radio" name="view-mode" value="custom" disabled /><span>Custom</span></label>
-          </fieldset>
+          </div>
           <div id="custom-track-selection" hidden>
             <p class="field-help">Practice tracks stay visible. Show or hide other tracks without changing grading or audio. Choices are saved for this song.</p>
             <div id="custom-track-list" role="group" aria-label="Custom visible tracks"></div>
           </div>
-          <div class="popup-card-title">Instrument view</div>
-          <label class="toggle-row" for="show-fretboard"><input id="show-fretboard" type="checkbox" /><span>Show fretboard or keyboard</span></label>
-        </div>
+        </details>
+        <details id="display-layout" class="menu-section">
+          <summary>Layout &amp; spacing <span id="display-layout-summary" class="menu-status"></span></summary>
+          <label class="field-group"><span class="field-label">Score layout</span><select id="score-layout"><option value="fit">Fit to window</option><option value="single">Single line</option><option value="file">Book mode (use score line breaks)</option></select></label>
+          <label class="field-group"><span class="field-label">Note spacing</span><select id="note-spacing"><option value="compact">Compact</option><option value="normal" selected>Normal</option><option value="roomy">Roomy</option></select></label>
+        </details>
+        <details id="display-tab" class="menu-section">
+          <summary>Tab rhythm &amp; chord diagrams <span id="display-tab-summary" class="menu-status"></span></summary>
+          <label class="field-group"><span class="field-label">Tab rhythm</span><select id="tab-rhythm" disabled><option value="automatic">Automatic</option><option value="show">Show</option><option value="hide">Hide</option></select></label>
+          <label class="field-group"><span class="field-label">Chord diagrams</span><select id="chord-diagram-placement" aria-describedby="chord-diagram-help"><option value="score-default">Score Default</option><option value="above-chord">Above Chord</option><option value="top-of-score">Top of Score</option><option value="off">Off</option></select></label>
+          <p id="chord-diagram-help" class="field-help"></p>
+        </details>
       </div>
     </section>
 
     <section id="help-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true"><div class="menu-content">
       <h2>Help &amp; Guide</h2>
       <h3 id="quick-start" tabindex="-1">Quick start</h3>
+      <a href="./README.html" target="_blank" rel="noopener">Open full guide — setup, settings and finding music</a>
       <ol class="menu-help-list">
         <li>Choose <strong>Try a demo</strong> to open First notes, or open your own score from <strong>Scores</strong>.</li>
         <li>In <strong>Practice</strong>, pick a guitar track. You can listen without a MIDI guitar using Realtime → Listen only.</li>
@@ -663,41 +686,52 @@
         <li>Open the status button beside Settings for <strong>Practice results</strong>. Pause or finish, choose a passage under <strong>Loop to review</strong>, then press Play. The Loop menu lets you save this temporary range or return to your previous loop. <strong>History</strong> keeps up to 50 completed attempts with MIDI input.</li>
       </ol>
       <p><strong>Guitar recognition requires MIDI input, not standard guitar audio.</strong> The app does not listen to your microphone/audio interface or convert audio to MIDI. Use a MIDI guitar system such as Fishman TriplePlay, or separate conversion software such as MIDI Guitar 3, then select its MIDI input in Settings. Scores and playback work without MIDI; grading and Wait progression need it.</p>
-      <h3>PDFs and score layout</h3>
+      <details class="menu-section"><summary>PDFs and score layout</summary>
       <ul class="menu-help-list">
         <li>Open, drop or paste PNG, JPEG or WebP pages. Check the order, crop and rotation in the preview, then choose <strong>Use PDF</strong> to continue.</li>
-        <li>For an existing scan, choose <strong>Scores → PDF → Clean up scanned PDF</strong>. Review the attached PDF or choose a file if none is attached. The image copy needs its own measure boxes, note positions and timing. Open digital PDFs directly to keep their embedded text.</li>
+        <li>For an existing scan, choose <strong>Scores → PDF → Advanced PDF tools → Clean up scanned PDF</strong>. Review the attached PDF or choose a file if none is attached. The image copy needs its own measure boxes, note positions and timing. Open digital PDFs directly to keep their embedded text.</li>
         <li>For a PDF and a recording alone, open the PDF from Scores → Open File. Review the detected boxes, open your audio or video, then tap measure starts during playback. Add a tap where the highlight drifts. Select the first and last measures and choose Loop section. Tempo changes playback speed.</li>
         <li>With a Guitar Pro, MusicXML or MIDI score, choose Scores → PDF → Attach PDF or images, then Find boxes in score. Scroll through the preview. Choose Correct this page for edits, then Review whole score to return. Use score boxes saves all pages and returns to reading. Click a measure to seek, then use Scores → PDF → Jump to for a specific note. Gray shading shows measures outside the active loop.</li>
-        <li>More → Display → Score layout remembers how you read notation and tab. <strong>Fit to window</strong> (default) wraps measures to fit the screen. <strong>Book mode (use score line breaks)</strong> keeps the score’s measures grouped by line, centers short lines, and lets wide lines scroll sideways. Scores without saved line breaks use Fit to window.</li>
-        <li>More → Display → Note spacing adjusts the space between notes in notation and tab. Choose Compact for tighter spacing, Normal for the original spacing (default), or Roomy for more reading space. With file line breaks, short rows are centered. Wide rows scroll sideways at measure boundaries during playback.</li>
+        <li>More → Display → Layout &amp; spacing → Score layout remembers how you read notation and tab. <strong>Fit to window</strong> (default) wraps measures to fit the screen. <strong>Book mode (use score line breaks)</strong> keeps the score’s measures grouped by line, centers short lines, and lets wide lines scroll sideways. Scores without saved line breaks use Fit to window.</li>
+        <li>More → Display → Layout &amp; spacing → Note spacing adjusts the space between notes in notation and tab. Choose Compact for tighter spacing, Normal for the original spacing (default), or Roomy for more reading space. With file line breaks, short rows are centered. Wide rows scroll sideways at measure boundaries during playback.</li>
         <li><strong>Single line</strong> shows every measure in one horizontal row. With Auto-scroll on, the cursor moves through the measure while the row stays still. The row scrolls when playback enters a measure that reaches the edge of the view or falls outside it. Turn Auto-scroll off to browse sideways yourself.</li>
-        <li>After saving measure boxes, enable Precise note cursor under Scores → PDF to follow matched notes automatically. To review or correct the positions, choose Adjust note positions, or Edit note positions if you have saved marks. Audiveris is optional.</li>
+        <li>Under Scores → PDF, Beat markers &amp; feedback shows your results above the music. Pause to review mistakes. Dashed marks are approximate. Precise note cursor follows matched notes vertically.</li>
+        <li>After marking measures, choose Add note positions or Edit note positions. Use Find notes automatically with any playable score, or Place manually to click the printed notes. Review before saving. Audiveris is optional.</li>
         <li>Choose View → Side by side to practice with notation and the printed PDF together. Drag the divider to resize the panes. Use PDF zoom under the page and More → Display for notation zoom. Auto-scroll follows the current music in each pane.</li>
         <li>If your MIDI plays a passage twice and the PDF prints it once, use Scores → PDF → Map repeats and endings. Select the first and last playback visits and the first printed measure, then choose Map range. Map the following passage too if its numbering has shifted. After clicking a repeated box, use Score visit in the PDF menu to choose a pass.</li>
       </ul>
+      </details>
+      <details class="menu-section"><summary>Practice and display</summary>
       <p>In Practice, choose a main track and open Parts to play other tracks with it. Both staves of a single piano track are already included. Use Measure box alone under Scores → PDF if the printed parts differ.</p>
       <p>Practice controls score feedback. More → Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions. Open More → Audio to adjust volumes or choose a track sound while synth playback is paused. Choose Score instrument to restore the original sound.</p>
+      </details>
+      <details class="menu-section"><summary>MIDI setup and troubleshooting</summary>
       <p>Tracking errors can make correctly played notes appear wrong or remain unrecognized. Review your MIDI setup and open Presets beside Practice → MIDI tolerance to compare General, Chords and Soloing. If the visuals are distracting, turn off Tab highlights, Incorrect fret numbers or Estimate incorrect frets (Poly) under Practice → Score feedback. Hiding feedback changes neither grading nor Wait progression and does not fix missing detections.</p>
       <p>Using Fishman TriplePlay or MIDI Guitar 3? Check pickup sensitivity or interface input gain and the tracking gate first. Conversion can add or miss notes, especially with complex chords from ordinary guitar audio. Try a slower, even rake in Wait → One at a time; Together still requires attacks within its chord window. <a href="./README.html#getting-clean-midi-from-a-standard-guitar" target="_blank" rel="noopener">MIDI options and clean-input setup</a>.</p>
       <p class="field-help">Both MIDI modes grade pitch; Poly fret estimates are guidance, not detected positions. Left-handed display does not reverse MIDI channels. Back up your browser score library from Scores.</p>
-      <a href="./README.html" target="_blank" rel="noopener">Open full guide — setup, settings and finding music</a>
+      </details>
       <p><a href="https://github.com/ztbishop/guitar-trainer-studio/releases" target="_blank" rel="noopener">Downloads &amp; releases</a> — view published versions on GitHub. See the full guide for local update steps and the current project ZIP.</p>
       <p><a href="README.html#license-and-source" target="_blank" rel="noopener">License &amp; Source</a> — copyright © 2026 ztbishop and contributors. Free software under AGPL v3 or later, with separately licensed components. You may redistribute it under the applicable licenses; provided without warranty.</p>
     </div></section>
 
     <section id="media-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true"><div class="menu-content">
-      <h2>Media &amp; Sync</h2>
-      <p class="field-help">Choose the playback source here. Main Play/Pause and Tempo control it. With the sync editor closed, Realtime grades either source and Wait stays silent. Opening the editor pauses scoring and enables audible preview in either mode.</p>
-      <div id="media-source-card" class="popup-card media-source-card"><div class="popup-card-title">Recording</div>
+      <h2>Media Sync</h2>
+      <p class="field-help">Choose a recording, then use Auto-sync or add sync points manually in the editor. Finish editing to resume graded practice.</p>
+      <div id="media-source-card" class="popup-card media-source-card">
+      <div id="media-loaded" class="media-actions" hidden>
+        <strong id="media-loaded-name"></strong>
+        <button id="media-unload" type="button" disabled>Unload recording</button>
+      </div>
       <label class="field-group"><span class="field-label">Recording source</span><select id="media-source-kind"><option value="local">Local audio / video</option><option value="url">Audio / video URL</option><option value="youtube">YouTube video</option><option value="embedded">Score's embedded backing audio</option></select></label>
       <div id="media-local-controls"><button id="media-choose-file" type="button">Choose audio / video</button><input id="media-file" type="file" accept="audio/*,video/*,.mp3,.wav,.ogg,.m4a,.mp4,.webm" hidden /></div>
       <div id="media-link-controls" hidden><label class="field-group"><span class="field-label">Media link</span><input id="media-url" type="url" placeholder="https://…" /></label><button id="media-load-link" type="button">Load link</button><details class="menu-future"><summary>Supported links</summary><p class="field-help">Use a direct audio/video URL or a YouTube video link. A lesson webpage/share link may not expose a playable file. YouTube loads its online player only when requested.</p></details></div>
       <div id="media-embedded-controls" hidden><button id="media-load-embedded" type="button">Load embedded audio</button></div>
-      <div id="media-mode-controls" class="media-actions" aria-label="Playback source"><span>Playback:</span><button id="media-practice" type="button" aria-pressed="true" title="Use synthesized score audio with the main Play button">Synth audio</button><button id="media-listen" type="button" aria-pressed="false" title="Use this recording with the main Play button and Tempo percentage; grading is paused while editing sync" disabled>Recording</button><button id="media-unload" type="button" disabled>Unload recording</button></div>
+      <div id="media-mode-controls" class="media-actions" aria-label="Playback source"><span>Playback:</span><button id="media-practice" type="button" aria-pressed="true" title="Use synthesized score audio with the main Play button">Synth audio</button><button id="media-listen" type="button" aria-pressed="false" title="Use this recording with the main Play button and Tempo percentage; grading is paused while editing sync" disabled>Recording</button></div>
       <p id="media-status" role="status" class="field-help">Load a score, then choose a recording.</p>
       </div>
-      <div class="popup-card media-view-card"><div class="popup-card-title">Video &amp; editor layout</div>
+      <details id="media-view-options" class="menu-section">
+        <summary>Video &amp; editor layout <span id="media-view-summary" class="menu-status"></span></summary>
+        <div class="media-view-card">
       <label class="field-group"><span class="field-label">Video placement</span><select id="media-layout"><option value="above">Above score</option><option value="below">Below score</option><option value="left">Left of score</option><option value="right">Right of score</option></select></label>
       <p class="field-help">Choose Left or Right for side-by-side. Drag the divider to resize; narrow screens stack automatically.</p>
       <p id="media-float-help" class="field-help">Float video is available for local video and direct video URLs when supported by your browser.</p>
@@ -707,12 +741,15 @@
       <button id="media-reset-layout" type="button">Reset panel sizes</button>
       <p class="field-help">Drag panel dividers to resize. Sizes and visibility are remembered. Closing a panel hides it without unloading your work.</p>
       </div>
-      <details open><summary>Profile name &amp; saved profiles</summary><div class="media-profile-controls">
+      </details>
+      <details id="media-profiles" class="menu-section">
+        <summary>Saved profiles <span id="media-profile-summary" class="menu-status"></span></summary>
+        <div class="media-profile-controls">
         <div id="media-profile-toolbar" class="media-actions"><label class="field-group"><span class="field-label">Profile for this score</span><select id="media-profile-select"><option value="">New profile</option></select></label><label class="field-group"><span class="field-label">Profile name</span><input id="media-profile-name" maxlength="240" placeholder="Lesson performance" /></label><button id="media-save-profile" type="button" disabled>Save profile</button><span id="media-dirty" role="status"></span></div>
         <div class="media-actions"><button id="media-delete-profile" type="button" disabled>Delete profile</button></div>
         <details><summary>Manage all profiles</summary><label class="field-group"><span class="field-label">Search profiles</span><input id="media-profile-search" type="search" placeholder="Profile, score or recording" /></label><p id="media-profile-storage" class="field-help"></p><div id="media-profile-list" class="media-profile-list"></div></details>
         <details id="media-profile-transfer"><summary>Transfer sync profiles only</summary>
-          <p class="field-help">Scores → Library tools → Backup Library already includes all saved sync profiles. Use these controls to transfer profiles separately.</p>
+          <p class="field-help">Scores → Library backup &amp; restore → Backup Library already includes all saved sync profiles. Use these controls to transfer profiles separately.</p>
           <div class="media-actions"><button id="media-export-profile" type="button" disabled>Export profiles</button><button id="media-import-profile" type="button">Import profiles</button></div>
           <input id="media-profile-file" type="file" accept=".json" hidden />
         </details>
@@ -789,17 +826,10 @@
           </details>
         </div>
 
-        <details id="lesson-import-settings" class="popup-card">
-          <summary>Lesson imports</summary>
-          <label class="menu-option"><input id="lesson-import-auto" type="checkbox" checked aria-describedby="lesson-import-auto-help" /><span>Import helper lessons automatically</span></label>
-          <p id="lesson-import-auto-help" class="field-help">Skip the import review when you send a lesson. This replaces the open score and unsaved alignment. Local recordings still require choosing a file. Nothing plays or saves automatically. Remembered in this browser.</p>
-        </details>
-
-        <details class="popup-card menu-debug"><summary>MIDI &amp; practice diagnostics</summary>
+        <details id="midi-capture" class="menu-section">
+          <summary>Record MIDI &amp; feedback <span class="menu-status" id="midi-capture-summary"></span></summary>
           <div class="menu-content">
-            <div class="settings-midi-diagnostics"><span id="midi-support-status">Checking MIDI support...</span><span id="midi-status-pill" class="help-text">Waiting for MIDI…</span></div>
-            <h3>Record MIDI and feedback</h3>
-            <p class="muted">Start before a short passage. When unexpected feedback appears, pause practice, mark the screenshot, and stop. Copy or save the complete report when finished. Recording does not filter notes or change grading.</p>
+            <p class="muted">Start before a short passage. If the feedback looks wrong, pause practice, mark the screenshot and stop recording. Recording leaves grading unchanged.</p>
             <div class="menu-action-row">
               <button id="midi-capture-start" type="button">Start recording</button>
               <button id="midi-capture-stop" type="button">Stop</button>
@@ -811,8 +841,11 @@
             <p id="midi-capture-status" class="muted" role="status"></p>
             <label for="midi-capture-report">Recording preview (Copy / Save includes the full report)</label>
             <textarea id="midi-capture-report" readonly rows="9" placeholder="Stop recording to show a short preview here."></textarea>
-            <p class="muted">Only a short preview is displayed. Copy / Save generates the complete report on demand. If clipboard access fails, full selectable text appears temporarily until focus leaves the box. Clear recording discards the unsaved capture. Start replaces the previous recording; refresh clears it. Maximum 10,000 MIDI messages and 100 snapshots.</p>
+            <p class="muted">Copy or save before starting again, clearing the recording or refreshing the page. The limit is 10,000 MIDI messages and 100 snapshots.</p>
           </div>
+        </details>
+        <details class="menu-section menu-debug"><summary>Diagnostics</summary>
+          <div class="settings-midi-diagnostics"><span id="midi-support-status">Checking MIDI support...</span><span id="midi-status-pill" class="help-text">Waiting for MIDI…</span></div>
 
           <label class="toggle-row toggle-row--midi-debug" for="midi-debug-toggle">
             <input id="midi-debug-toggle" type="checkbox" />
@@ -898,6 +931,11 @@
               <li class="midi-placeholder">Play a note to see recent MIDI events.</li>
             </ul>
           </div>
+        </details>
+        <details id="lesson-import-settings" class="menu-section">
+          <summary>Lesson imports</summary>
+          <label class="menu-option"><input id="lesson-import-auto" type="checkbox" checked aria-describedby="lesson-import-auto-help" /><span>Import helper lessons automatically</span></label>
+          <p id="lesson-import-auto-help" class="field-help">Skip the import review when you send a lesson. This replaces the open score and unsaved alignment. Local recordings still require choosing a file. Nothing plays or saves automatically. Remembered in this browser.</p>
         </details>
       </div>
     </section>

@@ -6,11 +6,13 @@ import {friendlyTrackName,trackId} from './track-visibility.js';
 export function initTrackVisibilityControls(onChange) {
   const list=document.getElementById('custom-track-list');
   const panel=document.getElementById('custom-track-selection');
+  const summary=document.getElementById('display-tracks-summary');
   const radios=[...document.querySelectorAll('input[name="view-mode"]')];
   let signature='';
   function sync() {
     if(!list || !panel)return;
     panel.hidden=AppState.viewMode!=='custom';
+    if(summary)summary.textContent=AppState.viewMode==='custom'?'Custom':AppState.viewMode==='all-tracks'?'All tracks':'Practice tracks only';
     for(const radio of radios){radio.checked=radio.value===AppState.viewMode;radio.disabled=!AppState.playerReady;}
     const practice=practiceTrackIds(AppState);
     const next=JSON.stringify([AppState.tracks.map(t=>[t.index,t.name]),practice,AppState.customTrackIds,AppState.playerReady]);

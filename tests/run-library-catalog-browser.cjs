@@ -165,7 +165,7 @@ async function checkUpgrade(browser,base){
     assert.equal(reads.openCursor,0);
     assert.equal(reads.openKeyCursor,2,'loading a score must not reread the catalog');
     assert.equal(reads.get,1,'a score without attachments needs only one read');
-    await page.getByRole('button',{name:'Library tools',exact:true}).click();
+    await page.getByRole('button',{name:'Library backup & restore',exact:true}).click();
     await page.locator('#library-backup').click();
     const dialog=page.getByRole('dialog').filter({hasText:'Export saved copy'});
     await dialog.waitFor();

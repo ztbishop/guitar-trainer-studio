@@ -160,11 +160,22 @@ async function fixture(page,tie=false) {
     assert(await notes.isChecked());
     assert(!await el('#pdf-show-boxes').isChecked());
     await tools();
-    assert.equal(await el('#pdf-resume-positions').innerText(),'Adjust note positions…');
+    assert.equal(await el('#pdf-resume-positions').innerText(),'Add note positions…');
+    assert(await el('#score-pdf-tools').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     await el('#pdf-resume-positions').click();
     assert(await el('#pdf-clear-notes').isHidden());
+    assert(await el('#pdf-manual').isEnabled());
+    assert.equal(await el('#pdf-from-score').innerText(),'Find notes automatically');
+    assert(await el('#pdf-cursor-setup').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     await el('#pdf-from-score').click();
     const field=name=>el('#pdf-highlight-review [data-field="'+name+'"]');
+    assert.match(await field('summary').innerText(),/Found 4 positions/,'MIDI can use printed staff matches');
+    await field('cancel').click();
+    await tools();
+    assert.equal(await el('#pdf-resume-positions').innerText(),'Add note positions…');
+    await el('#pdf-resume-positions').click();
+    await el('#pdf-manual').click();
+    assert(await field('save').isDisabled());
     await field('picture').click();
     await field('save').click();
     // A saved first note and three deliberately open spots supersede the match.

@@ -27,6 +27,7 @@ function beatsByOnset(events) {
     // note in another selected voice takes priority at this onset.
     if (!isRest) {
       const group = beats.get(startTick);
+      group.mutedOnly = group.mutedOnly !== false && !!notes?.length && notes.every(n=>n.isDead);
       group.continuationOnly = group.continuationOnly !== false && !!notes?.length && notes.every(n=>n.attack===false);
       group.tieOnly = group.tieOnly !== false && group.continuationOnly && notes.every(n=>n.attackNoteId!=null);
     }

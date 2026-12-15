@@ -40,6 +40,7 @@ async function checkMidScoreBankSwitch(browser,url) {
     await page.waitForFunction(()=>!app.isPlaying && api.player.state===0);
     await page.locator('#btn-more').click();
     await page.locator('[data-launch-panel="audio-popup"]').click();
+    if(!await bank.isVisible())await page.locator('#synth-options > summary').click();
     const paused=await page.evaluate(()=>({tick:app.tickPosition,results:JSON.stringify(app.trainer.results)}));
     await bank.selectOption(choice);
     await page.locator('#synth-soundfont-status').filter({hasText:ready}).waitFor();
@@ -94,6 +95,8 @@ async function checkMidScoreBankSwitch(browser,url) {
     if(!await page.locator('#audio-popup').isVisible()) {
       await page.locator('#btn-more').click();await page.locator('[data-launch-panel="audio-popup"]').click();
     }
+    assert(await page.isVisible('#master-volume') && await page.isHidden('#synth-soundfont'));
+    await page.locator('#synth-options > summary').click();
     await page.getByText('Track sounds, volume & mute',{exact:true}).click();
     const sound=page.locator('.mixer-sound').first();
     const bank=page.locator('#synth-soundfont'),bankStatus=page.locator('#synth-soundfont-status');
@@ -184,6 +187,7 @@ async function checkMidScoreBankSwitch(browser,url) {
     assert.equal(bankRequests.filter(url=>url.endsWith('.sf2')).length,1,'reload with High quality skips Standard');
     await page.locator('#btn-more').click();
     await page.locator('[data-launch-panel="audio-popup"]').click();
+    await page.locator('#synth-options > summary').click();
     await bank.selectOption('standard');
     await bankStatus.filter({hasText:'Standard is ready.'}).waitFor();
     assert.equal(await page.evaluate(()=>localStorage.getItem('gts.synthSoundFont')),'standard');
@@ -195,6 +199,7 @@ async function checkMidScoreBankSwitch(browser,url) {
     await fallback.goto(`http://127.0.0.1:${server.address().port}`);
     await fallback.locator('#btn-more').click();
     await fallback.locator('[data-launch-panel="audio-popup"]').click();
+    await fallback.locator('#synth-options > summary').click();
     await fallback.locator('#synth-soundfont-status').filter({hasText:'High quality could not load. Using Standard.'}).waitFor();
     const fallbackBank=fallback.locator('#synth-soundfont');
     assert.equal(await fallbackBank.inputValue(),'standard');

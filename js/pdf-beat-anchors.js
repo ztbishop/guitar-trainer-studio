@@ -12,11 +12,12 @@ export async function readBeatGlyphs(page, viewport) {
   for (const item of items) {
     const text = item.str?.trim();
     const tokens=/^\d{1,2}(?:\s+\d{1,2})*$/.test(text) ? text.split(/\s+/) : null;
-    if (tokens && tokens.every(n=>Number(n)<=24) && item.height>0 && item.width>0 &&
+    const muted=/^[xX]$/.test(text);
+    if ((muted || tokens && tokens.every(n=>Number(n)<=24)) && item.height>0 && item.width>0 &&
         !item.transform[1] && !item.transform[2]) {
       const [x,y]=viewport.convertToViewportPoint(item.transform[4],item.transform[5]);
       const unit=viewport.scale/viewport.width;
-      glyphs.push({text,tokens,x:x/viewport.width,y:y/viewport.height,span:item.width*unit,height:item.height*unit});
+      glyphs.push({text,...(muted ? {muted} : {tokens}),x:x/viewport.width,y:y/viewport.height,span:item.width*unit,height:item.height*unit});
       continue;
     }
     const grouped = noteheadRun.test(text);

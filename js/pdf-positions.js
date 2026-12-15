@@ -51,10 +51,12 @@ export function initPdfPositions(state, reader, context) {
     el('pages').classList.toggle('hide-beat-guide',!showBeats.checked);
     el('pages').classList.toggle('hide-measure-boxes',!showBoxes.checked);
     clearBoxes.disabled=!Object.keys(boxes).length;
+    clearBoxes.hidden=el('marker-controls').hidden;
     const canEdit=available && Object.keys(usable).length>0;
     showNotes.disabled=!available || (!canEdit && clearBoxes.disabled);
     showNotes.checked=!showNotes.disabled && !!part()?.enabled;
-    resume.textContent=canEdit?'Edit note positions…':'Adjust note positions…';
+    resume.textContent=canEdit?'Edit note positions…':'Add note positions…';
+    el('cursor-heading').textContent=canEdit?'Edit note positions':'Add note positions';
     resume.disabled=blocked;
     resume.title=blocked?'Finish reviewing measure boxes first.':'';
     el('edit-positions').hidden=!canEdit;
@@ -127,9 +129,9 @@ export function initPdfPositions(state, reader, context) {
       if (!playing || state.mode!=='realtime') return reader.updateCursor();
       return reader.updateMatchedCursor(number,start,follow,true);
     }
-    // A saved measure owns its gaps too. Never cover a cleared or stale mark
-    // with a fresh guess from the page scan.
-    if (part().anchors[number]) {
+    // Saved gaps belong to pitched attacks. Muted strokes have no editable
+    // pitch slot, so a verified printed X can still be followed after saving.
+    if (part().anchors[number] && !event.mutedOnly) {
       const point=pointAt(index,usable,visit,number,event.startTick);
       return point ? reader.updateCursor(usable[number].box,point.x,follow) : reader.updateCursor();
     }
@@ -157,7 +159,7 @@ export function initPdfPositions(state, reader, context) {
     }
     const recognized=dialog.querySelector('[data-field="recognized"]');
     recognized.hidden=!scan;
-    recognized.textContent=[notice,followScore,'Moving a marker only changes the cursor.',tabResult].filter(Boolean).join(' ');
+    recognized.textContent=[notice,followScore,'Moving a marker changes only the PDF display.',tabResult].filter(Boolean).join(' ');
     const title=(track.includes(',')?'Tracks ':'Track ')+track.split(',').map(id=>Number(id)+1).join(', ')+
       (source.name?' · '+source.name:'');
     dialog.querySelector('[data-field="track"]').textContent=title+
@@ -243,9 +245,9 @@ export function initPdfPositions(state, reader, context) {
     const beats=context.layout()?.beats;
     offerScorePositions(setup,{
       boxes:frames, beats,
-      prepare(){
+      prepare(manual){
         const version=revision, {score,sourceFor}=getIndex();
-        const played=beats?.some(b=>b?.tab) ? guitarBeatRows(timeline,track,mapping) : null;
+        const played=manual ? null : guitarBeatRows(timeline,track,mapping,!!context.layout()?.pair);
         return {pdf,valid(){
           const current=context.current();
           return version===revision && current.generation===generation && current.editing===editing &&

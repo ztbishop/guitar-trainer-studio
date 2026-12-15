@@ -1,4 +1,4 @@
-import {fillTabGaps} from './pdf-tab-beats.js';
+import {fillTabGaps,playedTabPositions} from './pdf-tab-beats.js';
 import {xmlBeatStrips} from './pdf-xml-beats.js';
 import {printedBoxForVisit} from './pdf-box-review.js';
 import {guitarNotePosition, locateBeatStrips} from './pdf-beat-placement.js';
@@ -129,6 +129,14 @@ function tabNotationStrips(page,box,columns,glyphs,bar) {
 }
 
 export function printedBeatPositions(page, box, attacks, glyphs, bar) {
+  const performed=attacks;
+  // An all-X strum has no pitched heads to search for. Preserve the original
+  // onsets of its neighbours. Only a separate complete TAB match can then
+  // locate the X itself. Mixed chords already contain just sounding pitches.
+  if (attacks.some(a=>a.notes?.length===0)) {
+    attacks=attacks.filter(a=>a.notes?.length!==0);
+    if (!attacks.length) return null;
+  }
   // Never project several parts onto one presumed guitar staff. Without
   // verified print coordinates keep the horizontal timing guide instead.
   const tab=bar?.tab && page && attacks[0]?.played;
@@ -139,5 +147,8 @@ export function printedBeatPositions(page, box, attacks, glyphs, bar) {
     : xmlBeatStrips(box,glyphs,columns,bar,page) ??
       (attacks[0]?.notes && bar?.staffCount!==3 ? locateBeatStrips(page,box,attacks) : null);
   const filled=tab ? fillTabGaps(page,box,glyphs,bar,columns,strips) : strips;
-  return filled ? new Map(attacks.map(({start},i)=>[start,filled[i]])) : null;
+  const matches=filled ? new Map(attacks.map(({start},i)=>[start,filled[i]])) : null;
+  if (!bar && performed.at(-1)?.start<1 && matches?.size!==performed.length)
+    return playedTabPositions(page,box,glyphs,performed,matches) ?? matches;
+  return matches;
 }

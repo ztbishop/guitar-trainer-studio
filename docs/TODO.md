@@ -1,5 +1,11 @@
 # Guitar Trainer Studio status and to-do
 
+## PDF markers and menus
+
+- [x] Offer automatic and manual note placement in mapped measures for all playable formats. Use compact markers, explain grading history and preserve corrections. [Detailed investigation and replay results](DEV-NOTES.md#detailed-investigation-and-replay-results)
+- [x] Group advanced PDF actions, simplify Display and Audio, and clarify library, Media Sync and Settings actions. [Browser checks](DEV-NOTES.md#checks-and-follow-up)
+- [ ] On the owner's usual setup, check a passage with muted strokes, pause to review mistakes, then check a second arrangement for any dashed markers that need manual correction.
+
 ## MIDI input tolerance, December 14, 2026
 
 - [x] Recheck the five remaining disputed Hex marks outside the thumb passage. Keep a rapid low A repeat with its chord when Wait finishes early. [Replay and controls](DEV-NOTES.md#hex-wait-follow-up-on-five-disputed-fret-marks)
@@ -82,8 +88,8 @@
 ## Printed note positions, December 12, 2026
 
 - [x] Keep Mark measures focused on boxes. Group optional Audiveris setup, import, scan reuse and saved position management under Precise note cursor.
-- [x] Automatically align the horizontal guide to strong five-line notation matches within boxes. Keep the timing guide when uncertain and exclude six-line TAB.
-- [ ] Check the automatic guide on a physical tablet during playback and verify a fresh local Audiveris run through Adjust note positions.
+- [x] Align markers to strong five-line notation matches within boxes. Use verified TAB columns to fill gaps and short dashed estimates where uncertain.
+- [ ] Check the automatic guide on a physical tablet during playback and verify a fresh local run through **Add note positions… → Audiveris options** (or **Edit note positions…** after saving).
 
 - [x] Use a trusted score for practice. Offer PDF + recording or pairing when opening a PDF, including an empty-stage drop.
 - [x] Import Audiveris MXL positions, run optional local analysis and review or reopen saved positions by track. Keep boxes and positions independent. Restore both kinds of PDF in a mixed backup.
@@ -292,7 +298,7 @@ Mac Finder launch, physical printing, touch layout, and other devices or recordi
 - [x] **Offline PDF practice with a companion score.** Attach a local PDF, mark page-relative boxes and follow the current written measure through playback and loops. Both Arirang layouts passed browser checks. Owner acceptance with a physical MIDI instrument remains open.
 - [x] Suggest editable PDF boxes per page, group notation with TAB, and use accepted measures for seeking and loop shading. Tested both Arirang layouts and the TrueFire Bernie Song PDF.
 - [x] Scan the entire PDF from either marking editor, carry numbering across reviewed pages, and group PDF and library tools in the Scores menu.
-- [x] Verify the PDF and Library tools dropdowns open beside their own Scores buttons at desktop and phone widths.
+- [x] Verify the PDF and Library backup & restore dropdowns open beside their own Scores buttons at desktop and phone widths.
 - [x] Correct the four known Arirang divisions, verify both control PDFs against their previous coordinates and allow bounded shared-barline corrections on saved and proposed boxes.
 - [ ] Broaden detection checks to skewed scans, piano grand staves and multi-column layouts. [AudioLabs measure-box reference](https://www.audiolabs-erlangen.de/resources/MIR/2019-ISMIR-LBD-Measures)
 - [x] **PDF with a local audio or video recording.** Find printed boxes before timing, tap starts and passage ends, correct drift, seek, change tempo and loop a timed passage in ungraded realtime practice.

@@ -22,7 +22,7 @@ export function sameTabPitches({notes}) {
 
 // Only read fret text in a paired notation/TAB system. The text layer is
 // page-relative, while the digit reader also needs pixels between the lines.
-function fretColumns(page,box,glyphs) {
+function fretColumns(page,box,glyphs,includeMuted=false) {
   const {width,height,staves,pixels}=page;
   const left=box.x*width, right=(box.x+box.w)*width;
   const rows=staves.filter(s=>s.top>=box.y*height-1 && s.bottom<=(box.y+box.h)*height+1 &&
@@ -31,12 +31,40 @@ function fretColumns(page,box,glyphs) {
   const staff=rows[1];
   const items=[];
   for (const g of glyphs) {
-    if (!g.tokens || g.y*height<staff.top-staff.gap || g.y*height>staff.bottom+staff.gap) continue;
-    items.push({tokens:g.tokens,x:g.x*width,y:g.y*height,span:g.span*width,height:g.height*width});
+    // A negative fret is local to this comparison. Never import it as a
+    // pitch or put it in the independent fingering reader.
+    const tokens=includeMuted && g.muted ? ['-1'] : g.tokens;
+    if (!tokens || g.y*height<staff.top-staff.gap || g.y*height>staff.bottom+staff.gap) continue;
+    items.push({tokens,x:g.x*width,y:g.y*height,span:g.span*width,height:g.height*width});
   }
   const groups=systemChords(staff,items,pixels,width).filter(g=>g.x>left && g.x<right);
   if (groups.some(g=>!g.notes)) return;
   return {groups,gap:rows[0].gap};
+}
+
+// Without MusicXML layout, accept TAB coordinates only for an entire
+// matching measure under one tuning. Require multiple pitched columns,
+// identical sounding pitch sets, and the same sequence of muted strums.
+export function playedTabPositions(page,box,glyphs,attacks,matched) {
+  if (!page || !glyphs?.length || !attacks.every(a=>a.played) ||
+      attacks.filter(a=>a.played.length).length<2 ||
+      new Set(attacks.flatMap(a=>a.played)).size<3) return null;
+  const row=fretColumns(page,box,glyphs,true);
+  if (!row || row.groups.length!==attacks.length) return null;
+  const {groups,gap}=row, left=box.x*page.width, width=box.w*page.width;
+  if (!Object.values(pdfTabTunings).some(tuning=>groups.every(({notes},i)=>{
+    const pitches=new Set(notes.filter(n=>n.fret>=0).map(n=>tuning[n.string-1]+n.fret));
+    const played=attacks[i].played;
+    return pitches.size===played.length && played.every(n=>pitches.has(n));
+  }))) return null;
+  const positions=new Map();
+  for (const [i,{x}] of groups.entries()) {
+    const {start}=attacks[i], anchor=matched?.get(start);
+    if (i && x-groups[i-1].x<gap || anchor && Math.abs(left+width*(anchor.start+anchor.end)/2-x)>gap) return null;
+    const radius=Math.min(.625*gap,x-left,left+width-x);
+    positions.set(start,anchor ?? {start:(x-left-radius)/width,end:(x-left+radius)/width});
+  }
+  return positions;
 }
 
 // Fret numbers may differ between editions. Require a complete, ordered

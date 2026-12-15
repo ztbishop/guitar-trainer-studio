@@ -20,6 +20,8 @@ export function initDisplayControls(onChange) {
   const scoreDisplay=document.getElementById('score-display');
   const tabRhythm=document.getElementById('tab-rhythm');
   const scoreDisplayHelp=document.getElementById('score-display-help');
+  const layoutSummary=document.getElementById('display-layout-summary');
+  const tabSummary=document.getElementById('display-tab-summary');
   function sync() {
     slider.value=number.value=String(AppState.ui.zoomPercent);
     down.disabled=AppState.ui.zoomPercent<=50;up.disabled=AppState.ui.zoomPercent>=200;
@@ -38,6 +40,15 @@ export function initDisplayControls(onChange) {
       ? 'No chord diagrams in this score.'
       : '';
     if(fretboard)fretboard.checked=AppState.ui.showFretboard;
+    if(layoutSummary && scoreLayout?.selectedOptions && noteSpacing?.selectedOptions){
+      const layout=scoreLayout.value==='file'?'Book mode':scoreLayout.selectedOptions[0].text;
+      layoutSummary.textContent=layout+' · '+noteSpacing.selectedOptions[0].text;
+    }
+    if(tabSummary && tabRhythm?.selectedOptions && chordDiagrams?.selectedOptions){
+      const rhythm=tabRhythm.disabled?'No tab':tabRhythm.selectedOptions[0].text;
+      const diagrams=noDiagrams?'No diagrams':chordDiagrams.selectedOptions[0].text;
+      tabSummary.textContent=rhythm+' · '+diagrams;
+    }
   }
   function zoom(value) {
     if(String(value).trim()!=='' && Number.isFinite(Number(value))) {

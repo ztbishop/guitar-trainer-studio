@@ -2,7 +2,7 @@ import {beatInset, rasterBeatAnchors, rasterBeatInset, readBeatGlyphs} from './p
 import {detectStaves, readPdfRaster} from './pdf-measure-detection.js';
 import {printedBeatPositions} from './pdf-beat-mapping.js';
 import {printedTiePositions} from './pdf-xml-beats.js';
-import {adjustedBeatStrip, noteheadWidth} from './pdf-beat-placement.js';
+import {adjustedBeatStrip, approximateBeatStrip, noteheadWidth} from './pdf-beat-placement.js';
 
 // Page geometry and hit targets stay mounted. Only nearby pages need raster images.
 export function readingPages(scroll, root, onJump, onPage, onError, companion=false) {
@@ -63,7 +63,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     if (inset) el.style.setProperty('--pdf-beat-inset', 100 * inset + '%');
     const number=Number(el.dataset.measure);
     const matched=p.matches?.get(number);
-    placements.set(el,{box,...(matched ?? {width:noteheadWidth(box,p.rows.get(number)?.bar)})});
+    placements.set(el,{box,inset:inset || 0,...(matched ?? {width:noteheadWidth(box,p.rows.get(number)?.bar)})});
     if (!matched) return;
     // A page can finish scanning while Wait is stopped on its first chord.
     if (pendingCursor?.el===el) updateMatchedCursor(number,pendingCursor.start,pendingCursor.follow,pendingCursor.tieOnly);
@@ -298,16 +298,13 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
       else lastHead=adjusted ? {box,adjusted} : null;
     }
     if (mark.parentElement!==box) box.append(mark);
-    if (adjusted) {
-      // The current measure's border reduces the CSS containing block.
-      // Noteheads use the full box, including when a graded mark loses focus.
-      const left=adjusted.start, span=adjusted.end-left;
-      mark.style.left='calc('+100*left+'% + var(--pdf-box-border, 0px) * '+(2*left-1)+')';
-      mark.style.width='calc('+100*span+'% + var(--pdf-box-border, 0px) * '+(2*span)+')';
-      return;
-    }
-    mark.style.left = 'calc(' + (100 * segment.start) + '% + var(--pdf-beat-inset, 0%) * ' + (1 - segment.start) + ')';
-    mark.style.width = 'calc((100% - var(--pdf-beat-inset, 0%)) * ' + (segment.end - segment.start) + ')';
+    mark.classList.toggle('approximate',!adjusted || !!match?.estimated);
+    adjusted??=approximateBeatStrip(placement ?? {width:.04},segment);
+    // The current measure's border reduces the CSS containing block.
+    // Noteheads use the full box, including when a graded mark loses focus.
+    const left=adjusted.start, span=adjusted.end-left;
+    mark.style.left='calc('+100*left+'% + var(--pdf-box-border, 0px) * '+(2*left-1)+')';
+    mark.style.width='calc('+100*span+'% + var(--pdf-box-border, 0px) * '+(2*span)+')';
   }
   function paintBeat(box, segment, live=false) {
     const mark = document.createElement('span');

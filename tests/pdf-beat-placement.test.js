@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {guitarBeatRows,printedBeatPositions} from '../js/pdf-beat-mapping.js';
-import {adjustedBeatStrip, guitarNotePosition, locateBeatStrips, noteheadWidth} from '../js/pdf-beat-placement.js';
+import {adjustedBeatStrip, approximateBeatStrip, guitarNotePosition, locateBeatStrips, noteheadWidth} from '../js/pdf-beat-placement.js';
 
 const box={x:.05,y:.1,w:.9,h:.8};
 const notes=[52,55,59,60].map((midi,i)=>({start:i/4,notes:[guitarNotePosition(midi)]}));
@@ -18,6 +18,45 @@ function draw(p, x, y) {
     if ((u/7)**2+((v+u*.26)/5.5)**2<1) p.pixels[(v+y)*p.width+x+u]=0;
   }
 }
+
+test('a muted strum leaves its pitched neighbours intact without manufacturing an X position',()=>{
+  const p=page(), attacks=[...notes,{start:.375,notes:[]}].sort((a,b)=>a.start-b.start);
+  [100,143,181,232].forEach((x,i)=>draw(p,x,108-6*notes[i].notes[0].step));
+  const matches=printedBeatPositions(p,box,attacks);
+  assert.equal(matches.size,4);
+  assert(!matches.has(.375));
+  assert.equal(printedBeatPositions(p,box,[{start:0,notes:[]}]),null);
+  const x=approximateBeatStrip({width:.04,strips:matches},{start:.375,end:.5});
+  assert.ok(Math.abs(20+(x.start+x.end)*180-162)<2);
+  assert.ok(x.end-x.start<=.041);
+});
+
+test('a long uncertain beat stays compact and short beats stay inside the box',()=>{
+  const strip=approximateBeatStrip({width:.04,inset:.2},{start:0,end:1});
+  assert.ok(Math.abs(strip.end-strip.start-.04)<1e-6);
+  assert.ok(Math.abs((strip.start+strip.end)/2-.2)<1e-6);
+  const last=approximateBeatStrip({width:.04},{start:.995,end:1});
+  assert.ok(last.start>0 && last.end<=1 && last.end-last.start<=.00501);
+});
+
+test('a full matching TAB bar can supply missing chord and muted positions without XML spacing',()=>{
+  const p=page(), attacks=[[59,64],[],[55,60,65]].map((played,i)=>({
+    start:i/3,notes:played.map(guitarNotePosition),played
+  }));
+  const fret=(x,line,n)=>({
+    x:(x-4)/400,y:(174+line*12+4)/300,span:8/400,height:12/400,
+    ...(n===null?{muted:true}:{tokens:[String(n)]})
+  });
+  const text=[fret(70,0,0),fret(70,1,0),fret(185,0,null),fret(185,1,null),
+    fret(290,0,1),fret(290,1,1),fret(290,2,0)];
+  const matches=printedBeatPositions(p,box,attacks,text);
+  assert.deepEqual(Array.from(matches.values(),m=>Math.round(20+(m.start+m.end)*180)),[70,185,290]);
+  assert.equal(printedBeatPositions(p,box,attacks,text.filter(g=>!g.muted)),null);
+  assert.equal(printedBeatPositions(p,box,attacks,[...text.slice(0,-1),fret(290,2,1)]),null);
+  assert.equal(printedBeatPositions(p,box,attacks.slice().reverse(),text),null);
+  p.staves.shift();
+  assert.equal(printedBeatPositions(p,box,attacks,text),null);
+});
 
 test('use five-line guitar notation for uneven spacing even when the box includes TAB',()=>{
   const p=page();
