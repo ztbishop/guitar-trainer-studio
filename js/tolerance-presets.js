@@ -6,16 +6,17 @@ const general=Object.freeze({
 });
 export const tolerancePresets=Object.freeze({
   General:general,
-  Comping:Object.freeze({...general,ringingBeforeRake:true,partialAfterRake:true,
+  Chords:Object.freeze({...general,ringingBeforeRake:true,partialAfterRake:true,
     extraStringTolerance:'all',filterScoreRange:true}),
   Soloing:Object.freeze({...general,heldNoteTolerance:'off',extraStringTolerance:'off'}),
 });
 export const presetNames=Object.freeze(Object.keys(tolerancePresets));
 const keys=Object.keys(general);
 
-// Omit unavailable settings from both comparison and application. Before X
+// Omit unavailable settings from the menu, comparison and application. Before X
 // can become available in this same operation when held notes change to Two.
-function applicableValue(state,preset,key){
+export function applicableValue(state,preset,key){
+  if(key==='ignoreBriefErrors')return state.midi.activeInputId?false:undefined;
   const hex=state.inputMode==='hex-6ch';
   if(key==='filterScoreRange'){
     if(state.additionalPracticeTrackIds?.length)return;

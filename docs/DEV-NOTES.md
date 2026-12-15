@@ -1,5 +1,21 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Practice menu and Chords preset
+
+December 14, 2026. [Player guide](../README.md#practice-and-midi-input-tolerance) · [Implementation notes](ARCHITECTURE.md#practice-menu-and-presets)
+
+The owner approved moving track, mode and MIDI choices ahead of feedback and history. **Presets…** replaces **Info** so players can find Apply while MIDI tolerance is collapsed. **Chords** is the new name for Comping, covering strumming, rhythm guitar and jazz comping. The preset values, separate Fishman Hex Wait preferences and grading rules are unchanged.
+
+The private `MIDI preset comparison 2026-12-14.md` and `Replay MIDI presets 2026-12-14.mjs` sit beside the [earlier research](#midi-investigation-and-replay-results). The comparison used `58446e0`, where Chords was labelled Comping. It replays the owner's saved Wait performances. It provides no evidence about Realtime or a dedicated solo performance.
+
+**Replay check.** Reran the private comparison on the new code with the same 5 ms clock. Across 42 Hex and 7 Poly recordings, every result for all three presets matched the earlier report after accounting for the name change. This checks that the menu update preserved grading. It does not measure a further improvement in detection.
+
+**Reset and Wait.** The keyboard browser check caught a synth clock update 10.7 ms after the reset position, moving the cursor from tick 1 to 21 while stopped. Switching from Realtime to Wait could then skip the first note. The host now ignores non-seek synth updates while stopped. The host test reproduces that event order and checks that deliberate seeks and playback still work. The browser test checks the opening note and the following wrong and correct notes.
+
+**Automated checks.** Node reported 1,204 passed, 10 skipped and no failures. Syntax checks passed for all 19 changed scripts. Eleven isolated Chrome checks passed, covering presets and saved profiles with simulated MIDI, keyboard navigation, narrow screens, Wait, multiple parts, playback, loops, review, history and the guide. At 1280 × 720 the bundled demo's Practice menu fit without scrolling in Realtime and both Wait chord modes with the sections collapsed. Expanded controls and the comparison fit horizontally at 390 and 320 pixels.
+
+**Owner check pending.** In a normal session, compare the active preset in Fishman Hex Wait and Poly, then switch back. Check that hidden choices return, that only Together shows the chord window and that **History** in the results panel opens the saved attempts. No new recording is required for the menu check.
+
 ## MIDI tolerance Info
 
 December 14, 2026. **Practice → ⓘ Info** beside **MIDI input tolerance** now offers [General, Comping and Soloing](../README.md#practice-and-midi-input-tolerance). Apply changes the available settings together, pauses practice and clears current results. Opening the guide and reapplying a match preserve the attempt. This supersedes the earlier read-only comparison. First-use defaults and grading rules are unchanged.

@@ -29,12 +29,31 @@ async function checkPresetSwitching(browser,base){
   await firstLoad();
   const device=await settings();
   await page.locator('input[name=practice-mode][value=wait]').check();
+  assert(await page.locator('#practice-timing').isHidden());
+  assert(await page.locator('#wait-chord-window').isHidden());
+  await page.locator('input[name=wait-chord-mode][value=together]').check();
+  assert(await page.locator('#wait-chord-window').isVisible());
+  await page.locator('input[name=wait-chord-mode][value=collect]').check();
+  assert(await page.locator('#wait-chord-window').isHidden());
+  await page.locator('#practice-count-in > summary').click();
+  assert(await page.locator('#count-in-after-break').isHidden());
+  await page.locator('#count-in-on-play').uncheck();
+  assert.equal(await page.locator('#practice-count-summary').textContent(),'Off');
+  await page.locator('#practice-score-feedback > summary').click();
+  assert(await page.locator('#infer-poly-mistakes').isHidden());
+  await page.locator('#show-tab-circles').uncheck();
+  assert.equal(await page.locator('#practice-feedback-summary').textContent(),'Staff · Frets');
   await open.click();
-  assert.deepEqual(await active(),['Comping']);
+  const labels=await page.locator('.practice-filter-option:not([hidden]) > label').allTextContents();
+  const rows=await guide.getByRole('rowheader').allTextContents();
+  assert.equal(rows.length,9);
+  labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
+  assert.match(await guide.locator('[data-setting="ignoreBriefErrors"]').textContent(),/30 ms minimum error duration/);
+  assert.deepEqual(await active(),['Chords']);
   const previous=await practice();
   // A matching preset must not reset even when activated via keyboard.
   const attempt=await page.evaluateHandle(async()=>(await import('./js/app-state.js')).AppState.waitTrainer);
-  await button('Comping').focus();await page.keyboard.press('Enter');
+  await button('Chords').focus();await page.keyboard.press('Enter');
   assert(await page.evaluate(async prior=>(await import('./js/app-state.js')).AppState.waitTrainer===prior,attempt));
   await button('Soloing').click();
   assert(await page.evaluate(async prior=>(await import('./js/app-state.js')).AppState.waitTrainer!==prior,attempt));
@@ -54,8 +73,8 @@ async function checkPresetSwitching(browser,base){
   assert(await page.locator('#practice-popup').isVisible());
   await page.reload();await firstLoad();await open.click();
   assert.deepEqual(await active(),['Soloing']);
-  await button('Comping').focus();await page.keyboard.press('Enter');
-  assert.deepEqual(await active(),['Comping']);
+  await button('Chords').focus();await page.keyboard.press('Enter');
+  assert.deepEqual(await active(),['Chords']);
   assert(await page.locator('#partial-after-rake').isChecked());
   assert(await page.locator('#ringing-before-rake').isChecked());
   assert(await page.locator('#filter-score-range').isChecked());
@@ -76,10 +95,15 @@ async function checkPresetSwitching(browser,base){
   assert.deepEqual(await settings(),device);
   await page.keyboard.press('Escape');
   await page.locator('input[name=practice-mode][value=realtime]').check();
+  assert(await page.locator('#practice-timing').isVisible());
+  assert(await page.locator('#partial-after-rake').isHidden());
+  assert(await page.locator('#ringing-before-rake').isHidden());
+  assert(await page.locator('#extra-string-tolerance').isVisible());
   await open.click();
+  assert.equal(await guide.getByRole('rowheader').count(),7);
   assert.deepEqual(await active(),['General']);
-  await button('Comping').click();
-  assert.deepEqual(await active(),['Comping']);
+  await button('Chords').click();
+  assert.deepEqual(await active(),['Chords']);
   assert.equal((await practice()).partialAfterRake,false);
   assert.equal((await practice()).fishmanHexWait.extraStringTolerance,'internal');
   assert.equal((await practice()).extraStringTolerance,'all');
@@ -89,14 +113,19 @@ async function checkPresetSwitching(browser,base){
   await page.locator('input[name=midi-input-mode][value=single-channel]').check();
   await page.keyboard.press('Escape');
   await page.locator('#btn-practice').click();
+  await page.locator('#practice-score-feedback > summary').click();
+  assert(await page.locator('#infer-poly-mistakes').isVisible());
+  assert(!(await page.locator('#show-tab-circles').isChecked()));
+  assert(await page.locator('#extra-string-tolerance').isHidden());
   await open.click();
-  assert.deepEqual(await active(),[]); // Fret filtering from the Hex comping choice is still on.
+  assert.equal(await guide.getByRole('rowheader').count(),4);
+  assert.deepEqual(await active(),[]); // Fret filtering from the Hex Chords choice is still on.
   await button('Soloing').click();
   assert.deepEqual(await active(),['Soloing']);
   assert.equal((await practice()).extraStringTolerance,'all');
   assert.equal((await practice()).filterScoreRange,false);
   await button('General').click();
-  assert.deepEqual(await active(),['General','Comping']);
+  assert.deepEqual(await active(),['General','Chords']);
   assert.equal((await practice()).extraStringTolerance,'all');
   assert.deepEqual(errors,[]);
   await context.close();
@@ -137,8 +166,10 @@ async function checkPresetSwitching(browser,base){
           await page.locator('#btn-practice').click();
           const filters=page.locator('.practice-input-filters');
           assert(!await filters.evaluate(el=>el.open));
-          assert(await page.locator('#practice-tolerance-summary').textContent().then(s=>s.includes('Held notes: Two')));
-          const guide=page.locator('#midi-guide'), opener=page.getByRole('button',{name:'Info about MIDI input tolerance'});
+          assert.equal(await page.locator('#practice-tolerance-summary').textContent(),'General / Chords');
+          assert(await page.locator('#practice-timing').isVisible());
+          assert(await page.locator('#practice-wait-controls').isHidden());
+          const guide=page.locator('#midi-guide'), opener=page.getByRole('button',{name:'MIDI tolerance presets'});
           const body=guide.locator('.midi-guide-scroll');
           const before=await page.evaluate(()=>localStorage.getItem('gts.practicePreferences'));
           assert(await opener.isVisible());
@@ -146,15 +177,16 @@ async function checkPresetSwitching(browser,base){
           assert(await guide.isVisible());
           assert(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.offsetHeight<=innerHeight));
           assert(await body.evaluate(el=>el.scrollWidth<=el.clientWidth+1),`Guide overflow ${width}`);
-          assert.deepEqual(await guide.locator('thead th').allTextContents(),['Setting','General','Comping','Soloing']);
-          const labels=await filters.locator('.practice-filter-option > label').allTextContents();
+          assert.deepEqual(await guide.locator('thead th').allTextContents(),['Setting','General','Chords','Soloing']);
+          const labels=await filters.locator('.practice-filter-option:not([hidden]) > label').allTextContents();
           const rows=await guide.getByRole('rowheader').allTextContents();
           assert.equal(rows.length,labels.length);
           labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
-          assert.match(rows.at(-1),/30 ms minimum error duration/);
-          assert.deepEqual(await guide.locator('tbody tr').nth(3).locator('td').allTextContents(),['Two notes','Two notes','Off']);
-          assert.deepEqual(await guide.locator('thead th[aria-current="true"]').allTextContents(),['General','Comping']);
-          for(const name of ['General','Comping','Soloing']){
+          assert.equal(rows.length,3,'Poly Realtime without an input shows held notes, written range and bends');
+          assert.deepEqual(await guide.locator('[data-setting="heldNoteTolerance"] td').allTextContents(),['Two notes','Two notes','Off']);
+          assert.deepEqual(await guide.locator('[data-setting="filterScoreRange"] td').allTextContents(),['Off','Off','Off']);
+          assert.deepEqual(await guide.locator('thead th[aria-current="true"]').allTextContents(),['General','Chords']);
+          for(const name of ['General','Chords','Soloing']){
             const button=guide.getByRole('button',{name:'Apply '+name});
             assert.equal(await button.isDisabled(),name!=='Soloing');
             assert(await button.evaluate(el=>{
@@ -179,14 +211,20 @@ async function checkPresetSwitching(browser,base){
           assert(await page.locator('#practice-popup').isVisible());
           assert.equal(await page.evaluate(()=>localStorage.getItem('gts.practicePreferences')),before);
           assert.match(await page.locator('#poly-estimate-help').textContent(),/not detected fingering/);
+          for(const id of ['practice-count-in','practice-timing','practice-score-feedback']){
+            await page.locator('#'+id+' > summary').click();
+          }
+          assert(await page.locator('#midi-latency-ms').isVisible());
+          assert(await page.locator('#count-in-after-break').isVisible());
+          assert(await page.locator('#infer-poly-mistakes').isVisible());
           assert(await page.locator('#practice-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1),`Practice overflow ${width}`);
           await page.keyboard.press('Escape');
           await page.locator('#btn-more').click();await page.locator('[data-launch-panel="help-popup"]').click();
-          assert.match(await page.locator('#help-popup').textContent(),/Practice → MIDI input tolerance/);
+          assert.match(await page.locator('#help-popup').textContent(),/Practice → MIDI tolerance/);
           assert(await page.locator('#help-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1),`Help overflow ${width}`);
           await page.keyboard.press('Escape');
           // Reset disclosure state for the next viewport without changing preferences.
-          await page.locator('.practice-input-filters').evaluate(el=>{el.open=false;});
+          await page.locator('#practice-popup details[open]').evaluateAll(items=>items.forEach(el=>{el.open=false;}));
         }
       }
       await page.locator('#btn-practice').click();

@@ -10,7 +10,7 @@ const feedbackDefaults = {
 };
 export const FEEDBACK_PREFERENCE_KEYS = Object.keys(feedbackDefaults);
 
-const fishmanDefaults = tolerancePresets.Comping;
+const fishmanDefaults = tolerancePresets.Chords;
 
 // Old versions saved all these fields together. A saved false may be an
 // intentional stricter choice, so migrate every valid stored field.

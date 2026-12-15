@@ -87,6 +87,8 @@ function fixture() {
     assert.equal(await extra.locator('input[value="0"]').count(),0);
     await bass.check();
     assert(await el('filter-score-range').isDisabled() && await el('show-tab-mistakes').isDisabled());
+    await el('practice-count-in').locator('summary').click();
+    await el('count-in-on-play').uncheck();
     await close();
     const both=[[0,[48,60]],[960,[62]],[1440,[41]],[1920,[64]],[2880,[43]]];
     assert.deepEqual(await events(),both);
@@ -120,7 +122,6 @@ function fixture() {
 
     const mode=async value=>{
       await practice();
-      await el('count-in-on-play').uncheck();
       await page.locator('input[name="practice-mode"][value="'+value+'"]').check();
       await close();
     };

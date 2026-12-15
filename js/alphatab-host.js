@@ -1542,6 +1542,7 @@ function bindPlayer(wrapperEl,prepared=null) {
     }
   });
 
+  let synthStopped=false;
   listen(api.playerStateChanged,(event) => {
     if(mixerReload)return;
     const state = event?.state ?? event;
@@ -1549,6 +1550,7 @@ function bindPlayer(wrapperEl,prepared=null) {
     if (normalizedState === 1 || normalizedState === 'playing' || event?.stopped) pauseSeekPending = false;
     else if (AppState.isPlaying) expectPauseSnap();
     AppState.isPlaying = !AppState.countInActive && (normalizedState === 1 || normalizedState === 'playing');
+    synthStopped=event?.stopped===true && !AppState.isPlaying && !AppState.media.preview;
     if (!AppState.isPlaying) cancelRealtimePulses();
     updatePlayPauseLabel();
     if(!AppState.countInActive)setStatus(AppState.isPlaying ? 'Playing' : 'Paused');
@@ -1556,6 +1558,10 @@ function bindPlayer(wrapperEl,prepared=null) {
   });
 
   listen(api.playerPositionChanged,(event) => {
+    // A final worklet block can arrive after the Reset seek and Stopped
+    // callback. Advancing the stopped clock would skip the first Wait note.
+    // Paused seeks, external recordings and the next Play still pass through.
+    if(synthStopped && !event?.isSeek && !AppState.media.preview && !AppState.media.returning)return;
     if(mixerReload) {
       // Wait for the range acknowledgement so the MIDI reset and a seek to
       // the loop start cannot be mistaken for the final restored position.

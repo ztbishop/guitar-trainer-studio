@@ -243,105 +243,84 @@
 
     <section id="practice-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true">
       <div class="panel-header compact-header">
-        <div>
-          <div class="panel-kicker">Practice</div>
-          <h2>Practice</h2>
-          <p id="practice-context"></p>
-        </div>
+        <h2>Practice</h2>
+        <span id="practice-input-label"></span>
+        <p id="practice-context"></p>
       </div>
 
       <div class="popup-panel-grid">
-        <details id="practice-history">
-          <summary>Practice history</summary>
-          <p class="field-help">The last 50 completed attempts and loop passes with MIDI input appear here. <span id="practice-history-storage">Saved in this browser and included in full backups.</span></p>
-          <p class="suggestion-error" role="status"></p>
-          <p id="practice-history-empty">No completed attempts yet.</p>
-          <ol id="practice-history-list" aria-label="Most recent attempts first" tabindex="0"></ol>
-          <button id="practice-history-clear" type="button" hidden>Clear history</button>
-        </details>
         <div class="popup-card practice-setup">
-          <div class="form-grid form-grid--practice">
-            <label class="field-group" for="practice-track-select">
-              <span class="field-label">Main practice track</span>
-              <select id="practice-track-select" disabled>
-                <option value="">Load a score first</option>
-              </select>
-            </label>
+          <div class="practice-track-row">
+            <label for="practice-track-select">Main track</label>
+            <select id="practice-track-select" disabled>
+              <option value="">Load a score first</option>
+            </select>
+            <details id="practice-extra-tracks" hidden>
+              <summary>Parts</summary>
+              <div id="practice-extra-list"></div>
+              <p class="field-help">Play the checked parts with the main track. Shared pitches need one strike. The keyboard shows all parts. The fretboard follows the main track.</p>
+              <p class="field-help">Changing parts starts a new attempt. The score remembers your selection. Choosing a new main track clears the extras.</p>
+              <p class="field-help">Fret range filtering and incorrect fret numbers are available for single-track practice.</p>
+            </details>
           </div>
-
-          <details id="practice-extra-tracks" hidden>
-            <summary>Practice additional tracks</summary>
-            <div id="practice-extra-list"></div>
-            <p class="field-help">Play the checked parts with the main track. Shared pitches need one strike. The keyboard shows all parts. The fretboard follows the main track.</p>
-            <p class="field-help">Changing parts starts a new attempt. The score remembers your selection. Choosing a new main track clears the extras.</p>
-            <p class="field-help">Fret range filtering and incorrect fret numbers are available for single-track practice.</p>
-          </details>
-          <fieldset class="menu-radio-group practice-mode-options"><legend>Practice mode</legend>
-            <label><input type="radio" name="practice-mode" value="realtime" checked /><span><strong>Realtime</strong> — follow the tempo</span></label>
-            <label><input type="radio" name="practice-mode" value="wait" /><span><strong>Wait for Me</strong> — advance after correct notes</span></label>
-            <div id="listen-option">
-              <label><input id="listen-only" type="checkbox" aria-describedby="listen-help" /><span><strong>Listen only</strong> — play this score without grading</span></label>
-              <p id="listen-help" class="field-help">Changing this option pauses playback and clears results. It turns off when you change scores or switch to Wait.</p>
+          <div class="practice-choice-row" role="radiogroup" aria-labelledby="practice-mode-title">
+            <span id="practice-mode-title">Practice mode</span>
+            <div class="practice-choices">
+              <label><input type="radio" name="practice-mode" value="realtime" checked /><span>Realtime<small>Follow the tempo</small></span></label>
+              <label><input type="radio" name="practice-mode" value="wait" /><span>Wait for Me<small>Advance on correct notes</small></span></label>
             </div>
-            <p class="field-help pdf-practice-hint">PDF + recording supports realtime play-along. For scoring and Wait mode, open a MIDI, MusicXML or Guitar Pro score.</p>
-          </fieldset>
-          <fieldset class="menu-radio-group practice-mode-options"><legend>Count-in</legend>
-            <label><input id="count-in-on-play" type="checkbox" checked /> On Play or Resume</label>
-            <label><input id="count-in-after-break" type="checkbox" /> When Realtime music starts after a recording break</label>
-          </fieldset>
-          <div id="practice-wait-controls" class="practice-wait-controls" hidden>
-          <fieldset class="menu-radio-group"><legend>Wait chords</legend>
-            <label><input type="radio" name="wait-chord-mode" value="collect" checked disabled /><span><strong>One at a time</strong> — no time limit</span></label>
-            <label><input type="radio" name="wait-chord-mode" value="together" disabled /><span><strong>Together</strong> — within the chord window</span></label>
-          </fieldset>
-          <label class="field-group" for="wait-chord-window">
-            <span class="field-label">Chord window (ms)</span>
-            <input id="wait-chord-window" type="number" min="50" max="1000" step="25" value="200" disabled />
-            <span class="field-help">Together only.</span>
-          </label>
-          <p id="wait-chord-status" class="field-help" role="status"></p>
-          <details class="practice-advanced"><summary>Chord timing help</summary><p class="field-help">One at a time collects correct notes without a time limit. Together requires attacks within its chord window. Held-note tolerance can supply eligible lingering tones in either mode; at least one required fresh attack is always needed. Pause freezes the window; expired chords can be retried. Changing chord settings pauses practice and clears results.</p></details>
           </div>
-
+          <div id="listen-option" hidden>
+            <label class="toggle-row"><input id="listen-only" type="checkbox" aria-describedby="listen-help" /><span><strong>Listen only</strong> — play this score without grading</span></label>
+            <p id="listen-help" class="field-help">Changing this pauses playback and clears results. Switching scores or choosing Wait turns it off.</p>
+          </div>
+          <p class="field-help pdf-practice-hint">PDF + recording supports realtime play-along. For scoring and Wait mode, open a MIDI, MusicXML or Guitar Pro score.</p>
+          <div id="practice-wait-controls" hidden>
+            <div class="practice-choice-row" role="radiogroup" aria-labelledby="practice-chords-title">
+              <span id="practice-chords-title">Wait chords</span>
+              <div class="practice-choices">
+                <label><input type="radio" name="wait-chord-mode" value="collect" checked disabled /><span>One at a time</span></label>
+                <label><input type="radio" name="wait-chord-mode" value="together" disabled /><span>Together</span></label>
+              </div>
+            </div>
+            <div id="wait-chord-window-row" hidden>
+              <label for="wait-chord-window">Chord window (ms)</label>
+              <input id="wait-chord-window" type="number" min="50" max="1000" step="25" value="200" disabled />
+              <p id="wait-chord-status" class="field-help" role="status"></p>
+            </div>
+            <details class="practice-advanced"><summary>Chord timing help</summary><p class="field-help">One at a time collects correct notes without a time limit. Together requires attacks within its chord window. Held-note tolerance can supply eligible lingering tones in either mode; at least one required fresh attack is always needed. Pause freezes the window; expired chords can be retried. Changing chord settings pauses practice and clears results.</p></details>
+          </div>
         </div>
 
-        <div class="popup-card practice-score-feedback">
-          <div class="popup-card-title">Score feedback</div>
-          <div class="feedback-group">
-            <label class="toggle-row" for="show-notation-feedback"><input id="show-notation-feedback" type="checkbox" checked /><span>Staff feedback</span></label>
-          </div>
-          <div class="feedback-group feedback-group--tabs">
-            <label class="toggle-row" for="show-tab-circles"><input id="show-tab-circles" type="checkbox" checked /><span>Tab feedback highlights</span></label>
-            <label class="toggle-row" for="show-tab-mistakes"><input id="show-tab-mistakes" type="checkbox" checked /><span>Incorrect fret numbers</span></label>
-            <div class="practice-poly-option"><label class="toggle-row" for="infer-poly-mistakes"><input id="infer-poly-mistakes" type="checkbox" checked aria-describedby="poly-estimate-help" /><span>Estimate incorrect frets (Poly)</span></label>
-            <p id="poly-estimate-help" class="help-text">Estimated positions, not detected fingering. Turn off for simpler feedback. Requires Incorrect fret numbers.</p></div>
-          </div>
-          <details class="menu-future"><summary>Feedback colors and positions</summary><p id="tab-feedback-status" class="help-text" role="status"></p><p class="help-text">Poly fret estimates are optional guidance for one unambiguous remaining written note, not detected physical positions. Enable Incorrect fret numbers to display them.</p><p class="practice-visual-legend">Staff: green marks correct notes; red marks mistakes. Tabs: green marks correct frets on the active target; red marks errors. Historical correct frets stay unmarked. The blue cursor marks the current beat. Choose More → Display → Highlight current measure to shade notation and tab light blue. Fretboard markers use blue for targets, green for correct notes, and red for mistakes. Missed notes do not turn fretboard targets red; their history remains on the score. Pitch grading accepts correct notes on any string. Notation shows actual wrong pitches with explicit accidentals. Tab preserves original frets; detected Hex wrong frets appear beside their strings.</p></details>
-        </div>
         <div class="practice-tolerance-block">
-          <button type="button" id="midi-guide-open" aria-label="Info about MIDI input tolerance" aria-haspopup="dialog" aria-controls="midi-guide">
-            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-              <circle cx="10" cy="10" r="8.2"/><path d="M10 9v5M10 6v.2" stroke-linecap="round"/>
+          <button type="button" id="midi-guide-open" aria-haspopup="dialog" aria-controls="midi-guide" aria-label="MIDI tolerance presets">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M2 6h4m4 0h8M2 14h8m4 0h4"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/>
             </svg>
-            Info
+            Presets…
           </button>
           <dialog id="midi-guide" aria-labelledby="midi-guide-title">
             <form method="dialog">
               <div>
-                <h2 id="midi-guide-title">MIDI input tolerance</h2>
+                <h2 id="midi-guide-title">MIDI tolerance presets</h2>
                 <p id="midi-guide-current" role="status"></p>
               </div>
               <button type="submit" autofocus>Close</button>
             </form>
             <div class="midi-guide-scroll" tabindex="0" role="region" aria-label="MIDI tolerance presets">
+              <p><strong>General</strong> for mixed playing. <strong>Chords</strong> for strumming, rhythm guitar and comping. <strong>Soloing</strong> for melodies, scales and strict chord drills.</p>
               <table aria-label="MIDI settings by playing style">
                 <thead>
                   <tr><th scope="col">Setting</th></tr>
                 </thead>
                 <tbody>
-                  <tr data-setting="allowWrittenBendRanges">
-                    <th scope="row">Allow written bend ranges
-                      <span>Accepts any pitch within a marked bend or whammy range.</span></th>
+                  <tr data-setting="heldNoteTolerance">
+                    <th scope="row">Allow held notes in repeated chords
+                      <span>Lets notes ring into a repeat. Strike at least one again.</span></th>
+                  </tr>
+                  <tr data-setting="extraStringTolerance">
+                    <th scope="row">Ignore extra chord strings <small>Hex only</small>
+                      <span>Skipped covers gaps in a chord. All includes outer strings.</span></th>
                   </tr>
                   <tr data-setting="ringingBeforeRake">
                     <th scope="row">Count ringing notes before X <small>Wait only</small>
@@ -351,14 +330,6 @@
                     <th scope="row">Allow one missing note after X <small>Wait only</small>
                       <span>After a mute, three correct notes in a four-note chord can earn partial credit. A wrong note blocks it.</span></th>
                   </tr>
-                  <tr data-setting="heldNoteTolerance">
-                    <th scope="row">Allow held notes in repeated chords
-                      <span>Lets notes ring into a repeat. Strike at least one again.</span></th>
-                  </tr>
-                  <tr data-setting="extraStringTolerance">
-                    <th scope="row">Ignore extra chord strings <small>Hex only</small>
-                      <span>Skipped covers gaps in a chord. All includes outer strings.</span></th>
-                  </tr>
                   <tr data-setting="filterHexSpikes">
                     <th scope="row">Filter confirmed tracking spikes <small>Hex only</small>
                       <span>Filters false starts and repeat signals from one string.</span></th>
@@ -367,39 +338,31 @@
                     <th scope="row">Forgive quick one-fret corrections <small>Hex only</small>
                       <span>Forgives a brief wrong fret if a stronger correct chord note follows on that string. Can hide slips.</span></th>
                   </tr>
+                  <tr data-setting="ignoreBriefErrors">
+                    <th scope="row">Ignore brief off-target notes
+                      <span>Try a 30 ms minimum error duration for squeaks. Shorter mistakes also disappear.</span></th>
+                  </tr>
                   <tr data-setting="filterScoreRange">
                     <th scope="row">Ignore notes outside written fret range
                       <span>Ignores notes over five frets outside the written shape. Open strings still count.</span></th>
                   </tr>
-                  <tr data-setting="ignoreBriefErrors">
-                    <th scope="row">Ignore brief off-target notes
-                      <span>Try a 30 ms minimum error duration for squeaks. Shorter mistakes also disappear.</span></th>
+                  <tr data-setting="allowWrittenBendRanges">
+                    <th scope="row">Allow written bend ranges
+                      <span>Accepts any pitch within a marked bend or whammy range.</span></th>
                   </tr>
                 </tbody>
                 <tfoot>
                   <tr><td id="midi-apply-note"></td></tr>
                 </tfoot>
               </table>
-              <p><strong>General</strong> suits mixed playing. Try <strong>Comping</strong> for rhythm guitar or <strong>Soloing</strong> for melodies and strict chord drills.</p>
-              <p>Only available settings change. Poly skips Hex options and uses no fret filter. You can adjust individual settings after applying.</p>
+              <p>Only available settings change. You can fine-tune individual settings in MIDI tolerance.</p>
             </div>
           </dialog>
           <details class="practice-input-filters practice-tuning">
-            <summary><span id="practice-filters-title">MIDI input tolerance</span><span id="practice-tolerance-summary" class="practice-setting-summary"></span></summary>
+            <summary><span id="practice-filters-title">MIDI tolerance</span><span id="practice-tolerance-summary" class="practice-setting-summary"></span></summary>
             <p class="field-help practice-filter-intro">Strum the whole chord as usual. These settings help when MIDI misses a note or picks up an extra string. Changing a setting pauses practice and clears its results.</p>
-            <div class="practice-filter-option">
-              <label class="toggle-row" for="allow-written-bend-ranges"><input id="allow-written-bend-ranges" type="checkbox" checked aria-describedby="written-bend-help" /><span>Allow written bend ranges</span></label>
-              <p id="written-bend-help" class="field-help">Accepts the written base pitch or any pitch in its marked bend, pre-bend or whammy range, including chord notes. Does not grade technique accuracy.</p>
-            </div>
-            <div class="practice-filter-option">
-              <label class="toggle-row" for="ringing-before-rake"><input type="checkbox" id="ringing-before-rake" aria-describedby="ringing-before-rake-help" /><span>Count ringing notes before X <small>Wait only</small></span></label>
-              <p id="ringing-before-rake-help" class="field-help">When you repeat a four-note chord before a muted strum (X), one new note and two still ringing can earn partial credit. Requires Two or Three held notes.</p>
-            </div>
-            <div class="practice-filter-option">
-              <label class="toggle-row" for="partial-after-rake"><input type="checkbox" id="partial-after-rake" aria-describedby="partial-after-rake-help" /><span>Allow one missing note after X <small>Wait only</small></span></label>
-              <p id="partial-after-rake-help" class="field-help">After a muted strum (X), Wait can move on if MIDI hears all but one note in your next chord. Requires at least three different correct notes in that strum. A wrong note blocks partial credit.</p>
-            </div>
-            <div class="practice-filter-option practice-filter-select">
+            <h3>Chords &amp; strums</h3>
+            <div class="practice-filter-option practice-filter-select" data-filter="heldNoteTolerance">
               <label for="held-note-tolerance">Allow held notes in repeated chords</label>
               <select id="held-note-tolerance" aria-describedby="held-note-help">
                 <option value="off">Off — fresh attacks required</option>
@@ -409,7 +372,7 @@
               </select>
               <p id="held-note-help" class="field-help">When you strum the same chord again, this many notes can carry over from the last strum. Wait still needs to hear a new attack.</p>
             </div>
-            <div class="practice-filter-option practice-filter-select">
+            <div class="practice-filter-option practice-filter-select" data-filter="extraStringTolerance">
               <label for="extra-string-tolerance">Ignore extra chord strings <small>Hex only</small></label>
               <select id="extra-string-tolerance" aria-describedby="muted-noise-help">
                 <option value="off">Off</option>
@@ -418,19 +381,24 @@
               </select>
               <p id="muted-noise-help" class="field-help">Forgives extra strings in chords with two or more pitched strings.</p>
             </div>
-            <div class="practice-filter-option">
+            <div class="practice-filter-option" data-filter="ringingBeforeRake">
+              <label class="toggle-row" for="ringing-before-rake"><input type="checkbox" id="ringing-before-rake" aria-describedby="ringing-before-rake-help" /><span>Count ringing notes before X <small>Wait only</small></span></label>
+              <p id="ringing-before-rake-help" class="field-help">When you repeat a four-note chord before a muted strum (X), one new note and two still ringing can earn partial credit. Requires Two or Three held notes.</p>
+            </div>
+            <div class="practice-filter-option" data-filter="partialAfterRake">
+              <label class="toggle-row" for="partial-after-rake"><input type="checkbox" id="partial-after-rake" aria-describedby="partial-after-rake-help" /><span>Allow one missing note after X <small>Wait only</small></span></label>
+              <p id="partial-after-rake-help" class="field-help">After a muted strum (X), Wait can move on if MIDI hears all but one note in your next chord. Requires at least three different correct notes in that strum. A wrong note blocks partial credit.</p>
+            </div>
+            <h3>MIDI tracking</h3>
+            <div class="practice-filter-option" data-filter="filterHexSpikes">
               <label class="toggle-row" for="filter-hex-spikes"><input id="filter-hex-spikes" type="checkbox" checked aria-describedby="spike-filter-help" /><span>Filter confirmed tracking spikes <small>Hex only</small></span></label>
               <p id="spike-filter-help" class="field-help">Filters confirmed false starts and soft-note retriggers on the same string.</p>
             </div>
-            <div class="practice-filter-option">
+            <div class="practice-filter-option" data-filter="filterHexSemitones">
               <label class="toggle-row" for="filter-hex-semitones"><input id="filter-hex-semitones" type="checkbox" aria-describedby="semitone-filter-help" /><span>Forgive quick one-fret corrections <small>Hex only</small></span></label>
               <p id="semitone-filter-help" class="field-help">In chords, forgives a brief wrong fret followed within 25 ms by a stronger correct note on the same string. Can hide real slips.</p>
             </div>
-            <div class="practice-filter-option">
-              <label class="toggle-row" for="filter-score-range"><input id="filter-score-range" type="checkbox" aria-describedby="range-filter-help" /><span>Ignore notes outside written fret range</span></label>
-              <p id="range-filter-help" class="field-help">Written shape ±5 frets, plus open strings. Can hide real mistakes.</p>
-            </div>
-            <div class="practice-filter-option">
+            <div class="practice-filter-option" data-filter="ignoreBriefErrors">
               <label class="toggle-row" for="ignore-brief-errors"><input id="ignore-brief-errors" type="checkbox" aria-describedby="brief-error-help" /><span>Ignore brief off-target notes</span></label>
               <p id="brief-error-help" class="field-help">Forgives wrong notes shorter than the duration below, including real brief mistakes.</p>
               <div id="brief-error-duration-row" class="menu-row brief-error-duration" hidden>
@@ -439,26 +407,65 @@
                   <div class="menu-steppers"><button id="minimum-error-down" type="button" aria-label="Decrease minimum error duration by 5 milliseconds">▾</button><button id="minimum-error-up" type="button" aria-label="Increase minimum error duration by 5 milliseconds">▴</button></div>
                 </div>
               </div>
-              <p id="brief-error-availability" class="field-help"></p>
+            </div>
+            <p id="brief-error-availability" class="field-help"></p>
+            <h3>Written notes</h3>
+            <div class="practice-filter-option" data-filter="filterScoreRange">
+              <label class="toggle-row" for="filter-score-range"><input id="filter-score-range" type="checkbox" aria-describedby="range-filter-help" /><span>Ignore notes outside written fret range</span></label>
+              <p id="range-filter-help" class="field-help">Written shape ±5 frets, plus open strings. Can hide real mistakes.</p>
+            </div>
+            <div class="practice-filter-option" data-filter="allowWrittenBendRanges">
+              <label class="toggle-row" for="allow-written-bend-ranges"><input id="allow-written-bend-ranges" type="checkbox" checked aria-describedby="written-bend-help" /><span>Allow written bend ranges</span></label>
+              <p id="written-bend-help" class="field-help">Accepts the written base pitch or any pitch in its marked bend, pre-bend or whammy range, including chord notes. Does not grade technique accuracy.</p>
             </div>
             <details class="practice-filter-details"><summary>How these settings work</summary>
-              <p class="field-help"><strong>Written bend ranges:</strong> On by default in Hex and Poly. A written C-to-D bend accepts C, C♯ or D for that note. Each chord note keeps its own requirement, and ordinary notes keep exact-pitch matching. This accepts note participation without checking bend shape, timing or vibrato quality.</p>
               <p class="field-help"><strong>Held notes.</strong> In Wait, Two also allows a third ringing note on the repeat just before X. With the Before X option, Hex can also recognize a string that stops ringing just as the preceding repeat begins.</p>
               <p class="field-help"><strong>Extra strings:</strong> For chords with at least two pitched strings. Skipped strings lie between written pitched strings; All also forgives outside strings. Ignored input cannot satisfy required pitches. Other enabled filters still apply.</p>
               <p class="field-help">Written X notes need no tolerance setting. An all-X beat requires one fresh MIDI attack at any pitch from any string. In mixed chords, pitched notes are required; identified Hex X-string input is forgiven. Poly cannot identify individual X strings.</p>
               <p class="field-help"><strong>Tracking spikes:</strong> checks the MIDI sequence, not hand position. It also ignores one stronger retrigger of a completed soft single note (velocity 20 or less), within 60 ms of its onset and 20 ms of its release, on the same string and pitch across the next target. If the next target needs that pitch, it still counts normally. A soft, distant spike must be released within 70 ms and followed within 200 ms by the correct same-string tone at twice its velocity. Alternatively, a wrong onset must be released within 5 ms and replaced within 20 ms by the correct same-string tone at equal or greater velocity. Short correct notes count immediately.</p>
-              <p class="field-help"><strong>Written range:</strong> checks score positions without waiting for a confirming note. Hex checks the reported string; Poly ignores a pitch only if no string fits. It estimates the written range, not your physical hand position. Missing fingering leaves input unchanged.</p>
               <p class="field-help"><strong>Brief off-target notes:</strong> forgive wrong pitches released before the chosen duration (5–100 ms). At or above the threshold, count the penalty against its original target. Correct pitches still count immediately, including very short notes. This can hide real brief mistakes; it does not prove a note was a ghost. Default 30 ms, adjustable in 5 ms steps or by typing. The enabled choice and duration save per MIDI input.</p>
+              <p class="field-help"><strong>Written range:</strong> checks score positions without waiting for a confirming note. Hex checks the reported string; Poly ignores a pitch only if no string fits. It estimates the written range, not your physical hand position. Missing fingering leaves input unchanged.</p>
+              <p class="field-help"><strong>Written bend ranges:</strong> On by default in Hex and Poly. A written C-to-D bend accepts C, C♯ or D for that note. Each chord note keeps its own requirement, and ordinary notes keep exact-pitch matching. This accepts note participation without checking bend shape, timing or vibrato quality.</p>
               <p class="field-help">The Before X and After X options apply only in Wait. String-based filters require Hex input.</p>
             </details>
           </details>
         </div>
-        <details class="practice-advanced practice-tuning"><summary>MIDI timing adjustment <span class="practice-setting-summary">Realtime only</span></summary><label class="field-group" for="midi-latency-ms">
-          <span class="field-label">MIDI input latency (ms)</span>
-          <span class="field-help">Realtime accepts notes and chord tones throughout their written target span, ending at the next attack or an earlier written end/rest, with up to 120 ms early grace for the next target. Increase latency only if your MIDI guitar consistently reports notes late. Changing this resets Realtime results.</span>
-          <input id="midi-latency-ms" type="number" min="0" max="1000" step="5" value="0" />
-        </label></details>
-        <div class="menu-action-row"><button id="new-attempt-here" type="button" disabled aria-describedby="new-attempt-help">Clear practice results</button><span id="new-attempt-help" class="field-help">Keeps your current position. Play/Pause preserves results; Reset returns to the start.</span></div>
+
+        <details id="practice-count-in" class="practice-section">
+          <summary>Count-in <span id="practice-count-summary" class="practice-setting-summary"></span></summary>
+          <label class="toggle-row"><input id="count-in-on-play" type="checkbox" checked /><span>On play or resume</span></label>
+          <label class="toggle-row" id="count-in-break-row"><input id="count-in-after-break" type="checkbox" /><span>After a recording break</span></label>
+        </details>
+        <details id="practice-timing" class="practice-section">
+          <summary>MIDI timing <span id="practice-timing-summary" class="practice-setting-summary"></span></summary>
+          <label class="field-group" for="midi-latency-ms">
+            <span class="field-label">MIDI input latency (ms)</span>
+            <span class="field-help">Realtime accepts notes and chord tones throughout their written target span, ending at the next attack or an earlier written end/rest, with up to 120 ms early grace for the next target. Increase latency only if your MIDI guitar consistently reports notes late. Changing this resets Realtime results.</span>
+            <input id="midi-latency-ms" type="number" min="0" max="1000" step="5" value="0" />
+          </label>
+        </details>
+        <details id="practice-score-feedback" class="practice-section practice-score-feedback">
+          <summary>Score feedback <span id="practice-feedback-summary" class="practice-setting-summary"></span></summary>
+          <div class="feedback-group">
+            <label class="toggle-row" for="show-notation-feedback"><input id="show-notation-feedback" type="checkbox" checked /><span>Staff feedback</span></label>
+          </div>
+          <div class="feedback-group feedback-group--tabs">
+            <label class="toggle-row" for="show-tab-circles"><input id="show-tab-circles" type="checkbox" checked /><span>Tab highlights</span></label>
+            <label id="practice-fret-row" class="toggle-row" for="show-tab-mistakes"><input id="show-tab-mistakes" type="checkbox" checked /><span>Incorrect fret numbers</span></label>
+            <div id="practice-poly-row" class="practice-poly-option"><label class="toggle-row" for="infer-poly-mistakes"><input id="infer-poly-mistakes" type="checkbox" checked aria-describedby="poly-estimate-help" /><span>Estimate incorrect frets (Poly)</span></label>
+            <p id="poly-estimate-help" class="help-text">Estimated positions, not detected fingering. Turn off for simpler feedback. Requires Incorrect fret numbers.</p></div>
+          </div>
+          <details class="menu-future"><summary>Feedback colors and positions</summary><p id="tab-feedback-status" class="help-text" role="status"></p><p class="help-text">Poly fret estimates are optional guidance for one unambiguous remaining written note, not detected physical positions. Enable Incorrect fret numbers to display them.</p><p class="practice-visual-legend">Staff: green marks correct notes; red marks mistakes. Tabs: green marks correct frets on the active target; red marks errors. Historical correct frets stay unmarked. The blue cursor marks the current beat. Choose More → Display → Highlight current measure to shade notation and tab light blue. Fretboard markers use blue for targets, green for correct notes, and red for mistakes. Missed notes do not turn fretboard targets red; their history remains on the score. Pitch grading accepts correct notes on any string. Notation shows actual wrong pitches with explicit accidentals. Tab preserves original frets; detected Hex wrong frets appear beside their strings.</p></details>
+        </details>
+        <details id="practice-history" class="practice-section">
+          <summary>Practice history</summary>
+          <p class="field-help">The last 50 completed attempts and loop passes with MIDI input appear here. <span id="practice-history-storage">Saved in this browser and included in full backups.</span></p>
+          <p class="suggestion-error" role="status"></p>
+          <p id="practice-history-empty">No completed attempts yet.</p>
+          <ol id="practice-history-list" aria-label="Most recent attempts first" tabindex="0"></ol>
+          <button id="practice-history-clear" type="button" hidden>Clear history</button>
+        </details>
+        <div class="menu-action-row"><button id="new-attempt-here" type="button" disabled aria-describedby="new-attempt-help">Clear current results</button><span id="new-attempt-help" class="field-help">Keeps your position and saved history. Reset returns to the start.</span></div>
       </div>
     </section>
 
@@ -669,9 +676,9 @@
         <li>Choose View → Side by side to practice with notation and the printed PDF together. Drag the divider to resize the panes. Use PDF zoom under the page and More → Display for notation zoom. Auto-scroll follows the current music in each pane.</li>
         <li>If your MIDI plays a passage twice and the PDF prints it once, use Scores → PDF → Map repeats and endings. Select the first and last playback visits and the first printed measure, then choose Map range. Map the following passage too if its numbering has shifted. After clicking a repeated box, use Score visit in the PDF menu to choose a pass.</li>
       </ul>
-      <p>In Practice, pick the main track and expand Practice additional tracks to play other parts with it. Both staves of a single piano track are already included. Use Measure box alone under Scores → PDF if the printed parts differ.</p>
+      <p>In Practice, choose a main track and open Parts to play other tracks with it. Both staves of a single piano track are already included. Use Measure box alone under Scores → PDF if the printed parts differ.</p>
       <p>Practice controls score feedback. More → Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions. Open More → Audio to adjust volumes or choose a track sound while synth playback is paused. Choose Score instrument to restore the original sound.</p>
-      <p>Tracking errors can make correctly played notes appear wrong or remain unrecognized. Review your MIDI setup and Practice → MIDI input tolerance. If the visuals are distracting, turn off Tab feedback highlights, Incorrect fret numbers or Estimate incorrect frets (Poly) under Practice → Score feedback. Hiding feedback changes neither grading nor Wait progression and does not fix missing detections.</p>
+      <p>Tracking errors can make correctly played notes appear wrong or remain unrecognized. Review your MIDI setup and open Presets beside Practice → MIDI tolerance to compare General, Chords and Soloing. If the visuals are distracting, turn off Tab highlights, Incorrect fret numbers or Estimate incorrect frets (Poly) under Practice → Score feedback. Hiding feedback changes neither grading nor Wait progression and does not fix missing detections.</p>
       <p>Using Fishman TriplePlay or MIDI Guitar 3? Check pickup sensitivity or interface input gain and the tracking gate first. Conversion can add or miss notes, especially with complex chords from ordinary guitar audio. Try a slower, even rake in Wait → One at a time; Together still requires attacks within its chord window. <a href="./README.html#getting-clean-midi-from-a-standard-guitar" target="_blank" rel="noopener">MIDI options and clean-input setup</a>.</p>
       <p class="field-help">Both MIDI modes grade pitch; Poly fret estimates are guidance, not detected positions. Left-handed display does not reverse MIDI channels. Back up your browser score library from Scores.</p>
       <a href="./README.html" target="_blank" rel="noopener">Open full guide — setup, settings and finding music</a>

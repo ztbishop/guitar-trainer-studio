@@ -1,5 +1,5 @@
 import {isPitchedTrack} from './practice-tracks.js';
-import {matchingPresets, presetChanges, presetNames, tolerancePresets} from './tolerance-presets.js';
+import {applicableValue, matchingPresets, presetChanges, presetNames, tolerancePresets} from './tolerance-presets.js';
 
 // Keep the familiar main-track selector. Only show the extra choices when
 // there is another pitched part, and preserve keyboard focus while checking.
@@ -22,14 +22,12 @@ export function syncExtraPracticeTracks(state) {
     if (focus===id) box.focus({preventScroll:true});
   });
   panel.hidden=!list.childElementCount;
-  panel.querySelector('summary').textContent=ids.length ? 'Practicing '+(ids.length+1)+' tracks together' : 'Practice additional tracks';
+  panel.querySelector('summary').textContent=ids.length ? (ids.length+1)+' parts' : 'Parts';
 }
 
 function presetLabel(key,value) {
-  if (key==='ignoreBriefErrors') return 'Off';
   if (key==='heldNoteTolerance') return value==='two'?'Two notes':'Off';
   if (key==='extraStringTolerance') return {internal:'Skipped strings only',all:'All unwritten strings',off:'Off'}[value];
-  if (key==='filterScoreRange' && value) return 'On in Hex';
   return value?'On':'Off';
 }
 
@@ -44,10 +42,7 @@ export function initToleranceGuide(state,onApply,doc=globalThis.document) {
     header.scope='col';
     header.textContent=name;
     table.tHead.rows[0].append(header);
-    for (const row of table.tBodies[0].rows) {
-      const key=row.dataset.setting;
-      row.insertCell().textContent=presetLabel(key,tolerancePresets[name][key]);
-    }
+    for (const row of table.tBodies[0].rows) row.insertCell();
     const button=doc.createElement('button');
     button.type='button';
     button.textContent='Apply';
@@ -68,7 +63,7 @@ export function initToleranceGuide(state,onApply,doc=globalThis.document) {
 }
 
 function syncToleranceGuide(guide,matches,locked) {
-  const status=matches.length>1?'General and Comping match in Poly Realtime.':
+  const status=matches.length>1?'General and Chords match in Poly Realtime.':
     matches.length?'Current preset · '+matches[0]:'Custom settings';
   const current=guide.querySelector('#midi-guide-current');
   if (current.textContent===status && guide.dataset.locked===String(locked)) return;
@@ -86,22 +81,46 @@ function syncToleranceGuide(guide,matches,locked) {
   });
 }
 
+// Only revisit the individual controls when the input, mode or track scope
+// changes. The same preset rules determine the rows in the comparison.
+function syncPracticeOptions(state,panel,wait,hex,multi){
+  const context=[wait,hex,multi,Boolean(state.midi.activeInputId)].join('/');
+  if(panel.dataset.practiceContext===context)return;
+  panel.dataset.practiceContext=context;
+  panel.querySelector('#practice-input-label').textContent=hex?'Hex':'Poly';
+  panel.querySelector('#practice-timing').hidden=wait;
+  panel.querySelector('#count-in-break-row').hidden=wait;
+  panel.querySelector('#practice-fret-row').hidden=multi;
+  panel.querySelector('#practice-poly-row').hidden=multi || hex;
+  for(const option of panel.querySelectorAll('[data-filter]')){
+    option.hidden=applicableValue(state,tolerancePresets.General,option.dataset.filter)===undefined;
+  }
+  for(const row of panel.querySelectorAll('#midi-guide tr[data-setting]')){
+    const key=row.dataset.setting;
+    row.hidden=applicableValue(state,tolerancePresets.General,key)===undefined;
+    if(row.hidden)continue;
+    presetNames.forEach((name,i)=>{
+      row.cells[i+1].textContent=presetLabel(key,applicableValue(state,tolerancePresets[name],key));
+    });
+  }
+}
+
 export function syncPracticeMenuSummary(state, doc = globalThis.document) {
-  const summary = doc.getElementById('practice-tolerance-summary');
-  if (!summary) return;
-  const held = {off: 'Off', one: 'One', two: 'Two', three: 'Three'}[state.heldNoteTolerance] || 'Two';
-  const hex = state.inputMode === 'hex-6ch';
-  const count = Number(hex && state.extraStringTolerance !== 'off')
-    + Number(state.mode==='wait' && state.ringingBeforeRake===true && ['two','three'].includes(state.heldNoteTolerance))
-    + Number(state.mode==='wait' && state.partialAfterRake===true)
-    + Number(hex && state.filterHexSpikes === true)
-    + Number(hex && state.filterHexSemitones === true)
-    + Number(!state.additionalPracticeTrackIds?.length && state.filterScoreRange === true)
-    + Number(state.allowWrittenBendRanges !== false)
-    + Number(state.midi.ignoreBriefErrors === true && Boolean(state.midi.activeInputId));
+  const wait=state.mode==='wait', hex=state.inputMode==='hex-6ch';
+  const multi=Boolean(state.additionalPracticeTrackIds?.length);
+  const panel=doc.getElementById('practice-popup');
+  if(panel)syncPracticeOptions(state,panel,wait,hex,multi);
+
   const matches=matchingPresets(state);
-  const text = `${matches.join(' / ') || 'Custom'} · Held notes: ${held} · ${count} ${count === 1 ? 'option' : 'options'} enabled${hex ? '' : ' · Hex options unavailable'}`;
-  if (summary.textContent !== text) summary.textContent = text;
+  const update=(key,text)=>{
+    const summary=doc.getElementById('practice-'+key+'-summary');
+    if(summary && summary.textContent!==text)summary.textContent=text;
+  };
+  update('tolerance',matches.join(' / ') || 'Custom');
+  update('count',[state.countInOnPlay && 'Play & resume',!wait && state.countInAfterBreak && 'Breaks'].filter(Boolean).join(' · ') || 'Off');
+  update('feedback',[state.ui.showNotationFeedback && 'Staff',state.ui.showTabCircles && 'Tab',
+    !multi && state.ui.showTabMistakes && 'Frets'].filter(Boolean).join(' · ') || 'Off');
+  update('timing',state.trainer.latencyMs+' ms');
   const guide=doc.getElementById('midi-guide');
   if (guide?.open) syncToleranceGuide(guide,matches,Boolean(state.media.editing || state.media.returning));
 }

@@ -15,7 +15,7 @@ export function initBriefErrorControls(onChange,doc=globalThis.document) {
     row.hidden=!value.ignoreBriefErrors;input.disabled=!available;
     if(doc.activeElement!==input)input.value=String(value.minErrorMs);
     down.disabled=!available || value.minErrorMs<=5;up.disabled=!available || value.minErrorMs>=100;
-    status.textContent=!AppState.midi.activeInputId?'Select a MIDI input in Settings to save this option.':AppState.media.editing?'Close the sync editor to use practice filters.':'';
+    status.textContent=!AppState.midi.activeInputId?'Select a MIDI input in Settings to adjust the brief note filter.':AppState.media.editing?'Close the sync editor to use practice filters.':'';
   }
   sync();return {sync};
 }

@@ -336,7 +336,17 @@ test('host settings use bundled alphaTab serializer; loading, transport and play
   assert.equal(play(),true);assert.equal(AppState.countInActive,true);assert.equal(AppState.isPlaying,false);
   // Audio scheduling is covered by the native-click host test; this fake API
   // checks that cancellation leaves subsequent native playback callbacks intact.
-  stop();api.playerStateChanged.emit({state:1});assert.equal(AppState.isPlaying,true);
+  stop();
+  api.playerPositionChanged.emit({currentTick:1,currentTime:0,isSeek:true});
+  api.playerStateChanged.emit({state:0,stopped:true});
+  const resetPosition=position;
+  api.playerPositionChanged.emit({currentTick:21,currentTime:10.667,isSeek:false});
+  assert.equal(position,resetPosition,'a late audio block must not advance practice after Reset');
+  assert.equal(AppState.tickPosition,1);
+  assert.equal(AppState.timePositionMs,0);
+  api.playerPositionChanged.emit({currentTick:480,currentTime:250,isSeek:true});
+  assert.equal(AppState.tickPosition,480,'an intentional seek still works while stopped');
+  api.playerStateChanged.emit({state:1});assert.equal(AppState.isPlaying,true);
   api.playerPositionChanged.emit({currentTick:960,currentTime:500});
   assert.equal(position.currentTick,960); assert.equal(position.currentTime,500);
   assert.equal(position.speed,1); assert.equal(position.isSeek,false);

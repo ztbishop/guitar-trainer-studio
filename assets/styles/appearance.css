@@ -12,6 +12,7 @@ body.has-score .alphatab-wrapper { background:var(--score-paper); }
   --control-shadow:none; --control-shadow-hover:none; --score-stage-empty-bg:#20262e;
 }
 :root[data-appearance='dark'] .toolbar-popup { background:var(--panel) !important; --menu-track:#526171; --menu-track-border:#718297; --menu-input-border:#718297; }
+:root[data-appearance='dark'] #practice-popup { --practice-blue:#9ed7ff; --practice-tint:#25425b; }
 :root[data-appearance='dark'] :is(.app-toolbar,.panel,.popup-surface,.popup-card,.library-action-dialog,#fretboard-options) { background:var(--panel); color:var(--text); }
 :root[data-appearance='dark'] :is(.library-pane,.library-score-open,.status-pill,.debug-grid div,.midi-event-item,.midi-placeholder,.track-item,.track-placeholder) { background:var(--panel-soft); color:var(--text); box-shadow:none; }
 :root[data-appearance='dark'] body:not(.has-score) .alphatab-wrapper { background:var(--bg); border-color:var(--border); box-shadow:none; }

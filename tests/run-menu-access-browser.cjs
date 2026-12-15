@@ -225,7 +225,14 @@ async function openMappedPage(page) {
     assert.equal(await fill(other),'rgba(65, 71, 79, 0.19)');
 
     await page.locator('#btn-practice').click();
+    assert(await page.locator('#count-in-on-play').isHidden());
+    await page.locator('#practice-count-in > summary').click();
     await page.locator('#count-in-on-play').uncheck();
+    // Leave enough controls expanded to push History below the visible panel.
+    assert(await page.locator('#show-notation-feedback').isHidden());
+    await page.locator('#practice-score-feedback > summary').click();
+    assert(await page.locator('#show-notation-feedback').isVisible());
+    await page.locator('.practice-input-filters > summary').click();
     await escape();
     await page.locator('#play-pause-button').click();
     await page.waitForFunction(()=>document.getElementById('toolbar-score-value').textContent.includes('%'));
@@ -250,7 +257,15 @@ async function openMappedPage(page) {
     await page.click('#results-history');
     assert(await focused('#practice-history summary'));
     assert(await page.isVisible('#practice-history[open]'));
+    assert(await page.locator('#practice-history summary').evaluate(el=>{
+      const header=el.getBoundingClientRect(),panel=el.closest('#practice-popup').getBoundingClientRect();
+      return header.top>=panel.top-1 && header.bottom<=panel.bottom+1;
+    }),'Results → History reveals the focused heading even with other settings expanded');
     assert(!await page.isVisible('#results-popup'));
+    await escape();
+    await page.locator('#btn-practice').click();
+    assert.equal(await page.locator('#practice-popup').evaluate(el=>el.scrollTop),0,
+      'opening Practice normally returns to setup after visiting History');
     assert.deepEqual(errors,[]);
     console.log('Toolbar keyboard access, focus, mobile menus, results and Dark PDF measures passed.');
   } finally {

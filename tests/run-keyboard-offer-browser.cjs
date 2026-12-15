@@ -84,6 +84,7 @@ async function checkOffer(page) {
   await page.selectOption('#midi-input-select','test');
   await escape();
   await click('btn-practice');
+  await page.click('#practice-count-in > summary');
   await page.uncheck('#count-in-on-play');
   await escape();
   // Save an explicit fretboard preference so an accidental write cannot hide behind a default.
@@ -185,6 +186,8 @@ async function checkOffer(page) {
   await temporary();
   await page.waitForFunction(old=>s.isPlaying && s.tickPosition>old.tick && s.trainer.results.missed>=old.missed,before);
   await click('stop-button');
+  // Reset completes in the native worker. Wait needs the first beat's position.
+  await page.waitForFunction(()=>!s.isPlaying && Math.abs(s.tickPosition-s.expectedEvents[0].startTick)<=2);
   await click('btn-practice');
   await page.check('[name=practice-mode][value=wait]');
   await escape();

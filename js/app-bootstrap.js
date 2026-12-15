@@ -478,6 +478,7 @@ function wirePracticeControls(closeMenus) {
     control.addEventListener('change',()=>{
       AppState[key]=control.checked;
       savePracticePreferences(AppState);
+      syncPracticeMenuSummary(AppState);
     });
   }
   briefErrorControls=initBriefErrorControls(settings=>{

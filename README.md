@@ -71,9 +71,9 @@ For graded practice, follow these steps.
    - **Poly / single channel:** notes share a MIDI channel; the app knows pitch but cannot reliably identify the played string.
    - **Hex / six channels:** each string sends on a different channel. Set the lowest-string base channel and channel order to match your device.
 3. Open a Guitar Pro, MusicXML or MIDI score, or try **First notes**. The Settings button shows the MIDI connection. Play a note to check for **MIDI active**.
-4. Open **Practice**, select the guitar track you want to practice, and choose **Wait** to learn at your own pace or **Realtime** to practice timing.
-5. Press **Play**. By default, you hear a one-bar count-in with synth playback or a synced recording. Uncheck **Practice → Count-in → On Play or Resume** to start immediately. In Wait, play the expected note or chord to move forward. In Realtime, follow the score at the set tempo.
-6. Use **Pause** for a break; ordinary Pause/Resume preserves your results. You can also pause during count-in or while playback is starting. **Reset** returns to the start and brings the cursor into view when auto-scroll is enabled, without needing Play. **Clear practice results** starts fresh at the current position.
+4. Open **Practice**, choose your guitar part under **Main track**, then select **Wait for Me** to learn at your own pace or **Realtime** to practice timing.
+5. Press **Play**. By default, you hear a one-bar count-in with synth playback or a synced recording. Uncheck **Practice → Count-in → On play or resume** to start immediately. In Wait, play the expected note or chord to move forward. In Realtime, follow the score at the set tempo.
+6. Use **Pause** for a break and **Play** to resume with your results intact. You can also pause during count-in or while playback is starting. **Reset** returns to the start and brings the cursor into view when auto-scroll is enabled, without needing Play. **Practice → Clear current results** starts fresh at the current position and keeps your saved history.
 
 Both Poly and Hex currently grade **pitch**, not exact string/fret position. Playing the right pitch at another guitar position can still count. Feedback about strings depends on your MIDI configuration; optional Poly fret estimates are guidance, not detected hand positions.
 
@@ -95,9 +95,9 @@ For software tracking, use the input/tracking gate where available, rather than 
 
 Pitch-to-MIDI conversion is not perfect. It can produce extra, wrong, delayed, lingering or missing notes, especially when separating a complex chord from one combined audio signal. A hexaphonic pickup separates the strings before tracking, but does not guarantee error-free input. Guitar Trainer grades the MIDI it receives; it cannot always tell a conversion artifact from a playing mistake, or a missed detection from a note you did not play. Unexpected feedback is a reason to inspect setup and input, not proof that either the player or converter is at fault. Jam Origin also describes these [pitch-tracking limitations](https://jam.live/products/MG3/).
 
-If a complex chord is not registering reliably, **try raking the strings a little more slowly and evenly**, especially with polyphonic audio-to-MIDI tracking without a hex pickup. This may help separate the attacks; it is an experiment, not a guaranteed fix. Start with **Wait → One at a time**, which collects the required pitches without a time limit. With **Together**, every required attack must still fit within the selected chord window; widen it deliberately if needed. In Realtime, lower the tempo while practicing rather than stretching a chord across later beats. “Poly” in Settings describes MIDI channel handling; it is not a guarantee about tracking quality.
+If a complex chord is not registering reliably, **try raking the strings a little more slowly and evenly**, especially with polyphonic audio-to-MIDI tracking without a hex pickup. This may help separate the attacks. In **Wait for Me**, start with **Wait chords → One at a time**, which collects the required pitches without a time limit. With **Together**, every required attack must fit within the selected chord window. Widen it if needed. In Realtime, lower the tempo to practice the chord within its written beat. “Poly” in Settings describes how the app handles MIDI channels. Tracking quality depends on your setup.
 
-After checking the converter, review **Practice → MIDI input tolerance** below. These options can make practice more comfortable but do not recover required notes that never arrive. For persistent problems, use **Settings → MIDI & practice diagnostics** to inspect or record the incoming events alongside the feedback.
+After checking the converter, review [Practice → MIDI tolerance](#practice-and-midi-input-tolerance). These options can make practice more comfortable but do not recover required notes that never arrive. For persistent problems, use **Settings → MIDI & practice diagnostics** to inspect or record the incoming events alongside the feedback.
 
 For other hardware/software paths, see the [MIDI input comparison appendix](#appendix-midi-input-options).
 
@@ -317,7 +317,9 @@ Scores with clear guitar tracks and written tab are especially useful for the vi
 
 ## Practice modes and feedback
 
-Use **Practice** to choose a track and mode. Once a score is loaded, the status button beside **Settings** shows your mode and accuracy above the playback speed and BPM. Select it for **Practice results**. You can check live totals as you play. Pause or finish a take to see measures to review and open **Breakdown** for details. Repeated measures show their visit number when needed.
+In **Practice**, choose a track and mode at the top. Options for that mode appear directly below it. Use **Presets…** next to **MIDI tolerance** to [compare playing styles](#practice-and-midi-input-tolerance). Expand **Count-in** or **Score feedback** to change what you hear before playing or see on the score.
+
+Once a score is loaded, the status button beside **Settings** shows your mode and accuracy above the playback speed and BPM. Select it for **Practice results**. You can check live totals as you play. Pause or finish a take to see measures to review and open **Breakdown** for details. Repeated measures show their visit number when needed.
 
 Choose **Retry from start** or **Retry loop** to play again with a fresh grade and your usual count-in. To continue the same attempt, use **Play** after pausing.
 
@@ -347,10 +349,10 @@ Chord tones can arrive separately anywhere within that span; they do not need to
 
 ### Wait
 
-The app stays on each target until the required pitches are supplied. Score accompaniment stays paused. Choose a chord approach in Practice:
+The app stays on each target until the required pitches are supplied. Score accompaniment stays paused. Select **Wait for Me** to see **Wait chords** in Practice.
 
-- **One at a time:** collect the required notes without a time limit.
-- **Together:** play the required attacks within the selected chord window (200 ms on first use).
+- **One at a time** collects the required notes without a time limit. This is the default.
+- **Together** shows the chord window (200 ms on first use). Play the required attacks within that time. Switching back to **One at a time** hides the window and remembers the duration.
 
 Repeated notes normally need a fresh attack. The **Allow held notes in repeated chords** option can credit eligible still-held tones in consecutive identical chords, but at least one required note must receive a fresh attack. Off, One, Two and Three select the allowance; Two is the initial choice.
 
@@ -362,7 +364,7 @@ Written muted **X** beats need a fresh MIDI attack. If your muted strum produces
 
 ### Bends, pre-bends, whammy and vibrato
 
-**Allow written bend ranges** is on by default under Practice → MIDI input tolerance. In Hex and Poly, Realtime and Wait, a marked C-to-D bend accepts C, C♯ or D for that note. Pre-bends, releases and whammy use the written base pitch and marked range too. This helps you practice the piece without requiring a perfectly tracked bend. Broad whammy ranges are deliberately forgiving; a correct result does not prove that you reached the endpoint or performed the bend's shape or timing accurately.
+**Allow written bend ranges** is on by default under **Practice → MIDI tolerance → Written notes**. In Hex and Poly, Realtime and Wait, a marked C-to-D bend accepts C, C♯ or D for that note. Pre-bends, releases and whammy use the written base pitch and marked range too. This helps you practice the piece without requiring a perfectly tracked bend. A correct result can include a partial bend or a pitch anywhere within a broad whammy range.
 
 Each required chord note keeps its own range. One played attack cannot fill two chord requirements, even where their ranges overlap, and unbent chord notes still need their normal pitch. Tied continuations remain part of the original note. Fine bends retain their written limits: a bend halfway from C to C♯ does not make C♯ a correct starting note.
 
@@ -381,9 +383,9 @@ Enable **More → Display → Highlight current measure** for a light blue backg
 
 Accepted notes still ringing from an earlier target stop drawing extra fretboard rings after you advance, including tones replayed while completing a Wait chord; they do not become mistakes. Genuine wrong-note rings remain visible, and fresh notes played while paused appear in neutral purple.
 
-Practice has independent switches for Staff, tab highlights, incorrect fret numbers and Poly estimates; all four start on. Hiding feedback does not change grading. Poly estimates are shown only when the remaining written note makes the estimate unambiguous. These are estimated positions, not detected fingering; turn off Poly estimates or incorrect fret numbers if you prefer simpler feedback. Fret numbers can be particularly useful when the virtual fretboard is hidden.
+Expand **Practice → Score feedback** to adjust **Staff feedback**, **Tab highlights**, **Incorrect fret numbers** and **Estimate incorrect frets (Poly)**. All four start on and are saved independently. The estimate option appears in Poly. It needs incorrect fret numbers enabled and one unambiguous remaining written note. The position is a suggestion because Poly cannot detect your fingering.
 
-Tracking errors can make a correctly played note appear wrong or remain unrecognized. If the visual feedback becomes distracting, use **Practice → Score feedback** to turn off **Tab feedback highlights**, **Incorrect fret numbers** or **Estimate incorrect frets (Poly)** independently. This hides those visual cues without changing grading or Wait progression. Check your MIDI setup and **Practice → MIDI input tolerance** if recognition problems persist; hiding feedback does not fix detection or supply missing notes.
+Hiding feedback leaves grading and Wait progression unchanged. If a correctly played note appears wrong or goes unrecognized, check your MIDI setup and **Practice → MIDI tolerance**.
 
 ## Settings and other menus
 
@@ -391,41 +393,52 @@ Some toolbar items move into **More** when the window is narrow.
 
 ### Practice and MIDI input tolerance
 
-**Allow one missing note after X** applies to the first chord after a written muted strum. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait and save independently in this browser.
-
-In **Practice**, choose a **Main practice track**. For separate treble and bass tracks, expand **Practice additional tracks** and check the other part. When one piano track already contains both staves, it includes both automatically. Additional tracks appear only for scores with another pitched part.
+In **Practice**, choose a **Main track**. For separate treble and bass tracks, open **Parts** and check the other part. The control appears when the score has another pitched part and shows the total when you select extra parts. One piano track containing both staves includes both automatically.
 
 Wait and Realtime grade the selected parts together. Play shared pitches once when they start together. Changing parts pauses practice and starts a new attempt. Choosing a different main track clears the extra choices. This browser remembers the selection by score file. The keyboard follows all selected parts. The fretboard, fingering tools and recording alignment use the main track. Fret range filtering and incorrect fret numbers resume when you return to a single track.
 
 **More → Audio → Play practice tracks** controls the selected parts. **Play backing tracks** controls the rest. Parts sharing a MIDI channel still share its mixer controls.
 
-Open **Practice** and click **ⓘ Info** beside **MIDI input tolerance**. You can open the guide while the controls are collapsed. Click **Apply** under a preset to switch. **Changing presets pauses practice and clears the current results.** Opening the guide or choosing a preset that already matches leaves your attempt alone.
+The **MIDI tolerance** row shows the current preset or **Custom**. Choose **Presets…** to compare settings without expanding the individual controls. Click **Apply** under a preset to switch. **Changing presets pauses practice and clears the current results.** Opening the comparison or choosing a preset that already matches leaves your attempt alone.
 
 | Preset | Good for | Held notes | Extra chord strings in Hex | Both X options in Wait | Written fret range |
 | --- | --- | --- | --- | --- | --- |
-| **General** | Mixed playing and learning a song | Two | Skipped strings only | Off | Off |
-| **Comping** | Rhythm guitar, repeated chords and muted strums | Two | All unwritten strings | On | On in Hex |
+| **General** | Mixed playing and fingerstyle | Two | Skipped strings only | Off | Off |
+| **Chords** | Rhythm guitar, jazz comping and muted strums | Two | All unwritten strings | On | On in Hex |
 | **Soloing** | Melodies, scales and strict chord drills | Off | Off | Off | Off |
 
 All three allow written bend ranges and filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
 
-The highlighted column matches your current settings. Adjust any control to fine-tune the result. **Custom** appears when no preset matches. Poly skips string-specific options and uses fret filtering off. Realtime leaves both Wait-only X options alone. In Poly Realtime, General and Comping give the same settings, so both can be highlighted. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
+The highlighted column matches your current settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, General and Chords give the same settings, so both can be highlighted. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
+
+On first use, Fishman and TriplePlay inputs in Hex Wait start with **Chords**. Other setups start with **General**. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Existing settings take priority. Brief filtering starts off with a saved duration of 30 ms. The pitch bend range starts at ±12 semitones.
+
+Expand **MIDI tolerance** to adjust individual settings. The controls follow your mode and input. Switching modes hides options that no longer apply and keeps your choices for next time.
+
+#### Chords & strums
 
 For repeated chords, start with **Two held notes**. In Realtime, a fresh attack can replace credit for a ringing note. After a muted strum (X), release the strings cleanly so the next chord can register even if you start a little early. In Wait, very fast repeats from the pickup alone cannot use ringing notes to finish another identical chord.
 
-- **Held notes** helps recognize repeated identical chords while allowing some tones to keep ringing.
-- **Allow written bend ranges** accepts each marked note's base pitch or bend/pre-bend/whammy range, without grading technique accuracy.
 - **Ignore extra chord strings (Hex)** can forgive selected unwritten strings in chords. It does not supply missing required pitches.
+- **Count ringing notes before X** can give partial credit for a repeated chord just before a mute in Wait. Choose Two or Three held notes to enable it.
+- **Allow one missing note after X** applies to the first chord after a written muted strum in Wait. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait and save independently in this browser.
+
+#### MIDI tracking
+
 - **Filter confirmed tracking spikes (Hex)** filters specific MIDI sequences that indicate tracking artifacts.
 - **Forgive quick one-fret corrections (Hex)** starts off. Try it for strummed chords if a wrong fret flashes just before the correct one. The first note must release quickly and the stronger correct note must arrive on the same string within 25 ms. Leave it off to catch real slips that follow this pattern.
-- **Ignore notes outside written fret range** uses the written shape as a guide, not your actual hand position.
 - **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes.
 
-With a Fishman or TriplePlay input in Hex Wait, first use selects **All unwritten strings**, **Two held notes**, both X options, the written-fret-range filter, the Hex tracking-spike filter and written bend ranges. Other setups start with Two held notes, Skipped strings only for Hex, spike filtering and written bends enabled, and both X options and the fret-range filter off. Brief-error filtering starts off with a 30 ms threshold and the bend range starts at ±12 semitones. You can change each setting. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Previously saved settings take priority.
+#### Written notes
+
+- **Ignore notes outside written fret range** filters notes more than five frets outside the written shape. Open strings still count. The app cannot tell where your hand is.
+- **Allow written bend ranges** accepts pitches within a [marked bend or whammy range](#bends-pre-bends-whammy-and-vibrato) without grading technique accuracy.
+
+#### Fine-tuning
 
 For quiet fingerpicking or fast melodies, keep brief filtering off initially. Soft notes can be intentional. If squeaks or short extra notes cause distracting errors, try **Ignore brief off-target notes** at **30 ms** in either Hex or Poly. It checks the duration of wrong notes and lets correct notes count immediately, even when played softly. It can hide a real quick mistake. For strict chord drills, turn off held notes, extra-string forgiveness, written-range filtering and both X options.
 
-The maintainer's preferred setup for a tracking-prone input is Two held notes, Skipped strings only, tracking-spike filtering on, written-range filtering on, and brief off-target filtering on at 60 ms. This more forgiving setup can also hide real wrong notes shorter than 60 ms. Brief filtering and duration save separately for each MIDI input. Changing a tolerance option pauses practice and clears results. Realtime timing adjustment helps when your MIDI notes arrive late.
+For a more forgiving custom Hex setup, try Two held notes, Skipped strings only, tracking-spike filtering on, written-range filtering on, and brief off-target filtering on at 60 ms. This can also hide real wrong notes shorter than 60 ms. Brief filtering and duration save separately for each MIDI input. Changing a tolerance option pauses practice and clears results. If MIDI notes consistently arrive late, select **Realtime** and expand **Practice → MIDI timing**.
 
 ### Tempo and Loop
 
@@ -439,7 +452,7 @@ The status button keeps the BPM visible while paused and while looping. **Loop**
 
 For Realtime with a synced recording, the recording and metronome volume controls set the count-in level. You can turn the synth volume all the way down and still hear the count.
 
-Enable **Practice → Count-in → When Realtime music starts after a recording break** to hear a bar before the first notes after a mapped intro or gap. The recording pauses on the downbeat and continues after the clicks. Starting directly on that downbeat with **On Play or Resume** enabled gives one count. The break option starts off. Both choices are remembered.
+In Realtime, enable **Practice → Count-in → After a recording break** to hear a bar before the first notes after a mapped intro or gap. The recording pauses on the downbeat and continues after the clicks. Starting directly on that downbeat with **On play or resume** enabled gives one count. The break option starts off. Both choices are remembered.
 
 **Loop** remembers the last range and whether you left it on for each score. The measure numbers follow playback order, so you can return to the second pass through a repeat. Renaming a file or opening an identical copy keeps the selection. A different score gets its own loop.
 
@@ -599,7 +612,7 @@ On a narrow screen, scroll the chart sideways to see all columns.
 
 **Monophonic** means one note at a time, not simultaneous chord recognition. Such converters may suit melody or single-note bass practice, but do not replace a polyphonic converter for simultaneous chord tracking. A product making a synth sound is not by itself evidence that it sends usable live MIDI to other apps.
 
-Turning off feedback hides visual cues; it does not clean up incoming MIDI, change grading or make Wait accept missing required notes. For slower chord rakes, Wait → One at a time collects pitches without a time limit; Together still requires attacks within its selected chord window.
+Turning off feedback hides visual cues and leaves MIDI recognition, grading and Wait progression unchanged. For slower chord rakes, **Wait chords → One at a time** collects pitches without a time limit. **Together** still requires attacks within its selected chord window.
 
 Whichever route you choose, confirm that it delivers live MIDI Note On/Off events at the expected pitches to an input your browser can select. A virtual MIDI port may be needed for software output. Try single notes, repeated same-pitch attacks, releases and the softest notes you normally play before testing chords; compare the converter's output with the app's diagnostics. Use a trial where available rather than buying on an untested compatibility assumption.
 

@@ -134,6 +134,7 @@ export function initToolbar({ onIntent } = {}) {
     activeButtonId = sourceButtonId;
     activePanelId = panelId;
     setPopupState(nextPanel, true);
+    if (panelId === 'practice-popup') nextPanel.scrollTop = 0;
     const suggestionError = nextPanel.querySelector?.('.suggestion-error');
     if (suggestionError) suggestionError.textContent = '';
     updateTriggers();
@@ -167,7 +168,7 @@ export function initToolbar({ onIntent } = {}) {
     openPanelById('practice-popup', 'btn-practice', false);
     const history = document.getElementById('practice-history');
     history.open = true;
-    document.getElementById('practice-popup').scrollTop = 0;
+    history.scrollIntoView({block:'start'});
     history.querySelector('summary').focus({preventScroll: true});
   });
 

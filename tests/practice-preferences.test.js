@@ -8,6 +8,19 @@ const storage = initial => {
   return {getItem: key => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value)};
 };
 
+function practiceMenu(store=storage()){
+  const prefs=readPracticePreferences(store);
+  const state={...prefs,ui:prefs.feedback,trainer:{latencyMs:0},additionalPracticeTrackIds:[],
+    inputMode:'single-channel',midi:{activeInputId:'',ignoreBriefErrors:false}};
+  const fields=new Map(['tolerance','count','feedback'].map(key=>['practice-'+key+'-summary',{textContent:''}]));
+  const doc={getElementById:id=>fields.get(id)??null};
+  function summary(key){
+    syncPracticeMenuSummary(state,doc);
+    return fields.get('practice-'+key+'-summary').textContent;
+  }
+  return {state,summary};
+}
+
 test('first-use preferences enable grading feedback with measure highlighting off, Realtime and One at a time; unavailable storage remains usable', () => {
   const expected = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime', feedback:{highlightCurrentMeasure:false,showNotationFeedback:true,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true}, waitChord:{mode:'collect',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true};
   for (const store of [storage(), storage('{invalid'), {getItem(){throw Error('denied');}}]) assert.deepEqual(readPracticePreferences(store),expected);
@@ -68,6 +81,21 @@ test('legacy Fishman choices override the new defaults field by field',()=>{
   assert.deepEqual([state.extraStringTolerance,state.partialAfterRake,state.ringingBeforeRake],['off',false,true]);
 });
 
+test('an existing Fishman Hex Wait profile displays Chords or Custom without rewriting saved settings',()=>{
+  // Practice stores the individual settings, so the renamed preset needs no migration.
+  const previous={heldNoteTolerance:'two',extraStringTolerance:'all',ringingBeforeRake:true,partialAfterRake:true,
+    filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:true,allowWrittenBendRanges:true};
+  for(const [fishmanHexWait,expected] of [[previous,'Chords'],[{...previous,partialAfterRake:false},'Custom']]){
+    const saved=JSON.stringify({mode:'wait',fishmanHexWait}),store=storage(saved);
+    const {state,summary}=practiceMenu(store);
+    state.inputMode='hex-6ch';
+    state.midi={activeInputId:'fishman',availableInputs:[{id:'fishman',name:'TriplePlay Connect'}]};
+    createToleranceProfiles(state,store).sync(state);
+    assert.equal(summary('tolerance'),expected);
+    assert.equal(store.getItem(PRACTICE_PREFERENCES_KEY),saved);
+  }
+});
+
 test('invalid stored fields fall back individually while valid choices survive', () => {
   const loaded=readPracticePreferences(storage(JSON.stringify({mode:'follow',feedback:{highlightCurrentMeasure:'true',showNotationFeedback:false,showTabCircles:'false',showTabMistakes:0,inferPolyMistakes:null},waitChord:{mode:'together',windowMs:1001}})));
   assert.deepEqual(loaded,{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime',feedback:{highlightCurrentMeasure:false,showNotationFeedback:false,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true},waitChord:{mode:'together',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true});
@@ -102,17 +130,44 @@ test('written bend preference defaults on for earlier saves and preserves an exp
   assert.equal(readPracticePreferences(store).filterHexSpikes,false);
 });
 
-test('tolerance summary counts written bends in both input modes without counting unavailable options',()=>{
-  const summary={textContent:''},doc={getElementById:()=>summary};
-  const state={...readPracticePreferences(storage()),inputMode:'single-channel',midi:{activeInputId:'',ignoreBriefErrors:false}};
-  syncPracticeMenuSummary(state,doc);
-  assert.equal(summary.textContent,'General / Comping · Held notes: Two · 1 option enabled · Hex options unavailable');
-  state.inputMode='hex-6ch';syncPracticeMenuSummary(state,doc);
-  assert.equal(summary.textContent,'General · Held notes: Two · 3 options enabled');
-  state.allowWrittenBendRanges=false;syncPracticeMenuSummary(state,doc);
-  assert.equal(summary.textContent,'Custom · Held notes: Two · 2 options enabled');
-  state.inputMode='single-channel';state.midi.ignoreBriefErrors=true;syncPracticeMenuSummary(state,doc);
-  assert.equal(summary.textContent,'Custom · Held notes: Two · 0 options enabled · Hex options unavailable');
-  state.midi.activeInputId='guitar';state.allowWrittenBendRanges=true;state.filterScoreRange=true;syncPracticeMenuSummary(state,doc);
-  assert.equal(summary.textContent,'Custom · Held notes: Two · 3 options enabled · Hex options unavailable');
+test('collapsed MIDI tolerance shows the matching presets or Custom as the input changes',()=>{
+  const {state,summary}=practiceMenu();
+  assert.equal(summary('tolerance'),'General / Chords');
+  state.inputMode='hex-6ch';
+  assert.equal(summary('tolerance'),'General');
+  state.allowWrittenBendRanges=false;
+  assert.equal(summary('tolerance'),'Custom');
+  state.allowWrittenBendRanges=true;
+  state.midi.ignoreBriefErrors=true;
+  assert.equal(summary('tolerance'),'General','the per-device filter only applies with an active input');
+  state.midi.activeInputId='guitar';
+  assert.equal(summary('tolerance'),'Custom');
+});
+
+test('count-in summary omits recording breaks in Wait and restores the saved choice in Realtime',()=>{
+  const {state,summary}=practiceMenu();
+  assert.equal(summary('count'),'Play & resume');
+  state.countInAfterBreak=true;
+  assert.equal(summary('count'),'Play & resume · Breaks');
+  state.mode='wait';
+  assert.equal(summary('count'),'Play & resume');
+  state.countInOnPlay=false;
+  assert.equal(summary('count'),'Off');
+  state.mode='realtime';
+  assert.equal(summary('count'),'Breaks');
+});
+
+test('feedback summary follows independent choices and temporarily omits unavailable fret numbers',()=>{
+  const {state,summary}=practiceMenu();
+  assert.equal(summary('feedback'),'Staff · Tab · Frets');
+  state.additionalPracticeTrackIds=['1'];
+  assert.equal(summary('feedback'),'Staff · Tab');
+  state.ui.showTabCircles=false;
+  state.ui.showNotationFeedback=false;
+  assert.equal(summary('feedback'),'Off');
+  state.additionalPracticeTrackIds=[];
+  assert.equal(summary('feedback'),'Frets');
+  state.ui.showTabMistakes=false;
+  assert.equal(summary('feedback'),'Off');
+  assert.equal(state.ui.inferPolyMistakes,true);
 });

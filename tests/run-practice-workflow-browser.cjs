@@ -41,6 +41,7 @@ async function checkListening(page) {
   await escape();
   assert.equal(await page.textContent('#toolbar-midi'),'MIDI ready');
   await page.click('#btn-practice');
+  await page.click('#practice-count-in > summary');
   await page.uncheck('#count-in-on-play');
   await page.check('#listen-only');
   await escape();

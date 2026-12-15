@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {matchingPresets,presetChanges} from '../js/tolerance-presets.js';
+import {applicableValue,matchingPresets,presetChanges,tolerancePresets} from '../js/tolerance-presets.js';
 import {readPracticePreferences,createToleranceProfiles} from '../js/practice-preferences.js';
 
 function setup(mode='wait',inputMode='hex-6ch'){
@@ -16,17 +16,17 @@ function apply(state,name){
   assert(matchingPresets(state).includes(name));
 }
 
-test('General and Comping agree with the existing first-use profiles, including switching back from Soloing',()=>{
+test('General and Chords agree with the existing first-use profiles, including switching back from Soloing',()=>{
   const state=setup();
   const profiles=createToleranceProfiles(state,{getItem:()=>null});
   assert.deepEqual(matchingPresets(state),['General']);
   profiles.sync(state);
-  assert.deepEqual(matchingPresets(state),['Comping']);
+  assert.deepEqual(matchingPresets(state),['Chords']);
   apply(state,'Soloing');
   assert.equal(state.heldNoteTolerance,'off');
   assert.equal(state.extraStringTolerance,'off');
   assert(!state.ringingBeforeRake && !state.partialAfterRake && !state.filterScoreRange);
-  apply(state,'Comping');
+  apply(state,'Chords');
   assert(state.ringingBeforeRake && state.partialAfterRake && state.filterScoreRange);
   assert.equal(state.extraStringTolerance,'all');
   assert.equal(state.heldNoteTolerance,'two');
@@ -39,18 +39,36 @@ test('General and Comping agree with the existing first-use profiles, including 
 test('Poly skips string options and Realtime preserves both Wait choices',()=>{
   const state={...setup('realtime','single-channel'),filterHexSemitones:true,filterHexSpikes:false,
     extraStringTolerance:'all',ringingBeforeRake:true,partialAfterRake:true};
-  assert.deepEqual(matchingPresets(state),['General','Comping']);
+  assert.deepEqual(matchingPresets(state),['General','Chords']);
   apply(state,'Soloing');
   assert(state.ringingBeforeRake && state.partialAfterRake);
   state.mode='wait';
   assert.deepEqual(matchingPresets(state),[]);
   apply(state,'General');
   assert(!state.ringingBeforeRake && !state.partialAfterRake);
-  apply(state,'Comping');
+  apply(state,'Chords');
   assert(state.ringingBeforeRake && state.partialAfterRake && !state.filterScoreRange);
   assert.equal(state.extraStringTolerance,'all');
   assert(state.filterHexSemitones && !state.filterHexSpikes);
-  assert.deepEqual(matchingPresets(state),['Comping']);
+  assert.deepEqual(matchingPresets(state),['Chords']);
+});
+
+test('the Chords comparison distinguishes an available Off setting from a hidden control',()=>{
+  const state=setup('realtime','single-channel');
+  const value=key=>applicableValue(state,tolerancePresets.Chords,key);
+  assert.equal(value('ignoreBriefErrors'),false);
+  assert.equal(value('filterScoreRange'),false);
+  for(const key of ['extraStringTolerance','filterHexSpikes','filterHexSemitones','ringingBeforeRake','partialAfterRake']){
+    assert.equal(value(key),undefined,key);
+  }
+  state.midi.activeInputId='';
+  state.additionalPracticeTrackIds=['2'];
+  state.mode='wait';
+  state.inputMode='hex-6ch';
+  assert.equal(value('ignoreBriefErrors'),undefined);
+  assert.equal(value('filterScoreRange'),undefined);
+  assert.equal(value('filterHexSemitones'),false);
+  assert.equal(value('ringingBeforeRake'),true);
 });
 
 test('only the enabled brief filter affects matching, with the saved duration preserved',()=>{
