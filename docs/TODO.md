@@ -2,6 +2,9 @@
 
 ## PDF markers and menus
 
+- [x] Expose both clear actions and full reset, move marker descriptions out of the menu and keep the page selector in the marking toolbar. Introduce automatic markers briefly after initial setup. [Menu checks](DEV-NOTES.md#finding-pdf-controls)
+- [ ] Check on the owner's usual reading device that the beat hint is easy to notice and the clear controls are easy to find.
+
 - [x] Offer automatic and manual note placement in mapped measures for all playable formats. Use compact markers, explain grading history and preserve corrections. [Detailed investigation and replay results](DEV-NOTES.md#detailed-investigation-and-replay-results)
 - [x] Group advanced PDF actions, simplify Display and Audio, and clarify library, Media Sync and Settings actions. [Browser checks](DEV-NOTES.md#checks-and-follow-up)
 - [ ] On the owner's usual setup, check a passage with muted strokes, pause to review mistakes, then check a second arrangement for any dashed markers that need manual correction.

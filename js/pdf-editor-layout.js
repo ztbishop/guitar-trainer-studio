@@ -49,7 +49,6 @@ export function mountPdfEditor(view, companion=false) {
               <button id="pdf-import-positions" type="button">Import Audiveris MXL…</button>
               <input id="pdf-position-file" type="file" accept=".mxl" hidden>
             </details>
-            <button id="pdf-clear-notes" type="button" hidden>Clear saved positions…</button>
             <p id="pdf-cursor-status" role="status" hidden></p>
             <button id="pdf-cursor-close" type="button">Close</button>
           </dialog>

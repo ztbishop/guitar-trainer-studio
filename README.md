@@ -196,7 +196,7 @@ Written repeats reuse their printed box automatically. When a MIDI writes out a 
 
 With a companion PDF attached, use **View** beside **Scores** to choose **Notation**, **PDF**, or **Side by side** at the current practice position. Side by side puts notation on the left and the PDF on the right, each with its own scrollbars. Drag the divider and release it to resize the panes. You can also focus the divider and use the left and right arrow keys. Both panes follow the same playback, practice results and loop.
 
-Use **More → Display → Notation zoom** for the digital score and the **PDF zoom** slider below the printed page for the companion. The browser remembers both percentages. With **Auto-scroll** on, the PDF follows the current marked measure down the page and sideways as needed. If a measure is wider than the pane, it follows the active beat across the measure. Turn Auto-scroll off to browse each pane freely. **Scores → PDF → Page** jumps to a printed page.
+Use **More → Display → Notation zoom** for the digital score and the **PDF zoom** slider below the printed page for the companion. The browser remembers both percentages. With **Auto-scroll** on, the PDF follows the current marked measure down the page and sideways as needed. If a measure is wider than the pane, it follows the active beat across the measure. Turn Auto-scroll off to browse each pane freely. Scroll to another page while reading. The **Page** selector is on the **Mark measures** toolbar for scanning and corrections.
 
 For guitar notation above TAB, keep both staves in each measure box. When a MusicXML or MXL part gives the same notes on both staves, **Beat markers & feedback**, **Precise note cursor** and **Find notes automatically** follow the upper notation. Readable fret numbers can help confirm missing positions. Verification supports standard and Drop D tuning without changing your instrument settings. Saved corrections still take priority.
 
@@ -218,7 +218,7 @@ Choose **Scores → Save to Library** with the companion PDF attached. If you al
 
 Once the PDF is saved with the score, **measure boxes, saved note positions and repeat mappings save automatically**. They travel with a library backup. For a session opened directly from files, reattaching the same pair recalls its local markings and repeat mapping.
 
-To start over, choose **Scores → PDF → Advanced PDF tools → Reset all PDF markings…** and confirm the two filenames. This clears measure boxes, saved positions for every track and repeat mappings for that score and PDF. The PDF stays attached and opens on page 1 ready to draw or scan again.
+To start over, choose **Scores → PDF → Reset all PDF markings…** and confirm the two filenames. This clears measure boxes, saved positions for every track and repeat mappings for that score and PDF. The PDF stays attached and opens on page 1 ready to draw or scan again.
 
 ### Place notes without Audiveris
 
@@ -245,7 +245,12 @@ In **Edit note positions**, compare the selected chord with the print. Click its
 
 When a PDF includes different accompaniment or leaves out a part, check that the printed measures line up with the score. In **Scores → PDF → Practice markers**, keep **Measure box** on and turn off **Beat markers & feedback** and **Precise note cursor**. That hides the beat and the green and red strips, including paused results. Grades and saved positions stay intact.
 
-The measure box and beat settings belong to this PDF and score. **Advanced PDF tools → Clear boxes…** removes only the measure rectangles. To remove just the cursor positions, choose **Edit note positions… → Clear saved positions…**. Check **Precise note cursor** again to resume automatic placement. Boxes are shared. Each solo track and each combination of practice tracks has its own saved note positions and cursor switch. The cursor skips gaps and incompatible repeat visits. On combined systems the cursor follows standard notation above the TAB. To see fret numbers on the fretboard, use **Use attached TAB PDF** separately.
+Under **Scores → PDF**, uncheck **Beat markers & feedback** to hide the marks above the music without erasing anything. They appear automatically during practice once measures are marked. Two buttons let you clear saved markings separately.
+
+- **Clear measure boxes…** removes the rectangles and the automatic beat markers that depend on them. Saved note positions and repeat mappings stay in place.
+- **Clear note positions…** removes saved positions for the current practice selection and turns off its precise cursor. Measure boxes and automatic beat markers remain. Check **Precise note cursor** to resume automatic placement.
+
+Boxes are shared. Each solo track and each combination of practice tracks has its own saved note positions and cursor switch. The cursor skips gaps and incompatible repeat visits. On combined systems the cursor follows standard notation above the TAB. To see fret numbers on the fretboard, use **Use attached TAB PDF** separately.
 
 These highlight tools leave the open score's notes, timing and repeats alone.
 

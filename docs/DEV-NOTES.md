@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Finding PDF controls
+
+December 14, 2026. The owner found the clear commands hard to locate and the two descriptions beneath the marker checkboxes distracting. **Scores → PDF** now shows **Clear measure boxes…**, **Clear note positions…** and **Reset all PDF markings…** together. The first two keep repeat mappings. Clearing saved positions affects the current practice selection only. **Beat markers & feedback** hides automatic marks without deleting anything. The checkbox labels have hover and screen reader descriptions.
+
+Reading uses scrolling. The page selector stays in the marking toolbar for corrections and in the separate PDF + recording workspace. After the first boxes, a brief message introduces beat markers and points to the PDF menu. Hidden feedback and scan warnings take priority.
+
+In isolated Chrome, checked the controls at 320, 390 and 1280 pixels, canceled and confirmed both individual clear actions, checked full reset and library persistence, and verified scroll tracking and page corrections. The beat placement, companion PDF, menu access, score drop and position suggestion checks passed. The full Node run had 1,207 passes, 10 skips and no failures. No new physical MIDI or Audiveris conversion was run. Owner feedback on how easy it is to find the controls remains open.
+
 ## PDF markers and menus
 
 December 14, 2026. The long feedback bars were timing intervals drawn when a printed position was missing. The reader now draws a short dashed estimate there. A solid marker follows a saved or matched position. **Beat markers & feedback** explains the blue current beat and green and red results above measures. Pause or finish for the full mistake history. The precise vertical cursor remains independent.

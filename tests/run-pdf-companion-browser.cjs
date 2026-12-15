@@ -47,13 +47,15 @@ function twoBarMidi() {
       await page.locator('button[popovertarget="score-pdf-tools"]').click();
     };
     const readPage=async number=>{
-      await openPdfMenu();
-      await page.locator('#pdf-page').selectOption(String(number));
+      assert(await page.locator('#pdf-page').isHidden());
+      await page.locator('#pdf-scroll').evaluate((pane,n)=>{pane.scrollTop=n===1?0:pane.scrollHeight;},number);
+      await page.waitForFunction(n=>document.querySelector('#pdf-page').value===String(n),number);
     };
     const markMeasures=async()=>{
       await openPdfMenu();
       await page.locator('#pdf-start-marking').click();
       assert.ok(await page.locator('#pdf-toolbar').isVisible());
+      assert.ok(await page.locator('#pdf-toolbar #pdf-page').isVisible());
     };
     const loadPair = async (name=midi.name, attachment=pdf) => {
       // The old score now stays ready until the replacement passes validation.
@@ -647,7 +649,8 @@ function twoBarMidi() {
       await fresh.locator('#btn-scores').click();
       await fresh.locator('button[popovertarget="score-pdf-tools"]').click();
       fresh.once('dialog',dialog=>accept?dialog.accept():dialog.dismiss());
-      if(await fresh.locator('#pdf-forget').isHidden())await fresh.locator('#pdf-advanced > summary').click();
+      assert(await fresh.locator('#pdf-forget').isVisible());
+      assert(!await fresh.locator('#pdf-advanced').evaluate(el=>el.open));
       await fresh.locator('#pdf-forget').click();
     };
     await forget(false);

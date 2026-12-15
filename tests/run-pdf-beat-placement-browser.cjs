@@ -78,9 +78,14 @@ async function fixture(page,tie=false) {
     await el('#pdf-find').click();
     assert(await notes.isDisabled());
     await el('#pdf-use-score').click();
+    assert.match(await el('#pdf-status').innerText(),/Beat markers.*Scores → PDF/);
     await tools();
     assert(await notes.isEnabled());
     assert(!await notes.isChecked());
+    assert.equal(await el('#score-pdf-tools #pdf-page, #pdf-marker-controls small:visible').count(),0);
+    assert(await el('#pdf-show-beats').getAttribute('aria-description'));
+    for(const id of ['clear-boxes','clear-notes','forget'])assert(await el('#pdf-'+id).isVisible());
+    assert(await el('#pdf-clear-notes').isDisabled(),'An automatic cursor has no saved positions to clear');
     await notes.check();
     await capture('menu');
     await el('#btn-scores').click();
@@ -150,6 +155,14 @@ async function fixture(page,tie=false) {
     await notes.check();
     await checkPosition(294);
     await capture('phone-menu');
+    await page.setViewportSize({width:320,height:640});
+    assert(await el('#score-pdf-tools').evaluate(menu=>menu.scrollWidth<=menu.clientWidth+1));
+    assert(await el('#pdf-clear-controls').evaluate(group=>{
+      const [boxes,notes,reset]=[...group.children].map(button=>button.getBoundingClientRect());
+      return boxes.top===notes.top && boxes.right<=notes.left && reset.top>=boxes.bottom && reset.bottom<=innerHeight;
+    }));
+    await capture('small-menu');
+    await page.setViewportSize({width:390,height:844});
     await page.keyboard.press('Escape');
     if(await el('#scores-panel').isVisible())await el('#btn-scores').click();
     await capture('phone');
@@ -163,7 +176,6 @@ async function fixture(page,tie=false) {
     assert.equal(await el('#pdf-resume-positions').innerText(),'Add note positions…');
     assert(await el('#score-pdf-tools').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     await el('#pdf-resume-positions').click();
-    assert(await el('#pdf-clear-notes').isHidden());
     assert(await el('#pdf-manual').isEnabled());
     assert.equal(await el('#pdf-from-score').innerText(),'Find notes automatically');
     assert(await el('#pdf-cursor-setup').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
@@ -207,11 +219,32 @@ async function fixture(page,tie=false) {
     await showBeats.check();
     await checkStrip(300,'.pdf-beat-mark.wrong:not(.live)');
     assert.deepEqual(await page.evaluate(()=>s.waitTrainer.results),grade);
+    assert(await el('#pdf-clear-notes').isEnabled());
+    await capture('saved-menu');
+    page.once('dialog',d=>d.dismiss());
+    await el('#pdf-clear-notes').click();
+    await tools();
+    assert(await el('#pdf-clear-notes').isEnabled());
+    assert(await notes.isChecked());
     page.once('dialog',d=>d.accept());
-    await el('#pdf-resume-positions').click();
     await el('#pdf-clear-notes').click();
     assert(await notes.isEnabled() && !await notes.isChecked());
     assert.equal(await cursor.count(),0);
+    await tools();
+    assert(await el('#pdf-clear-notes').isDisabled());
+    assert(await el('#pdf-clear-boxes').isEnabled());
+    assert(await showBeats.isChecked());
+    page.once('dialog',d=>d.dismiss());
+    await el('#pdf-clear-boxes').click();
+    assert.equal(await el('button.pdf-box').count(),1);
+    await tools();
+    page.once('dialog',d=>d.accept());
+    await el('#pdf-clear-boxes').click();
+    assert.equal(await el('button.pdf-box').count(),0);
+    assert(await showBeats.isDisabled());
+    assert(await el('#pdf-forget').isDisabled());
+    assert.deepEqual(await page.evaluate(()=>s.waitTrainer.results),grade);
+    if(await el('#scores-panel').isVisible())await el('#btn-scores').click();
     // Two attacks, a tie destination and a rest. A mismatched printed
     // destination keeps the previous line without adding a practice target.
     const print=await browser.newPage();

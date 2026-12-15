@@ -45,15 +45,15 @@ export function initPdfPositions(state, reader, context) {
     const {pdf,boxes}=context.current();
     const available=!!pdf && !!timeline && track!=null;
     el('marker-controls').hidden=!available || state.media.editing;
+    const hasBoxes=Object.keys(boxes).length>0;
     showBoxes.checked=saved.showBoxes;
-    showBeats.disabled=!showBoxes.checked || !Object.keys(boxes).length;
+    showBeats.disabled=!showBoxes.checked || !hasBoxes;
     showBeats.checked=!showBeats.disabled && saved.showBeats!==false;
     el('pages').classList.toggle('hide-beat-guide',!showBeats.checked);
     el('pages').classList.toggle('hide-measure-boxes',!showBoxes.checked);
-    clearBoxes.disabled=!Object.keys(boxes).length;
-    clearBoxes.hidden=el('marker-controls').hidden;
+    clearBoxes.disabled=blocked || !hasBoxes;
     const canEdit=available && Object.keys(usable).length>0;
-    showNotes.disabled=!available || (!canEdit && clearBoxes.disabled);
+    showNotes.disabled=!available || (!canEdit && !hasBoxes);
     showNotes.checked=!showNotes.disabled && !!part()?.enabled;
     resume.textContent=canEdit?'Edit note positions…':'Add note positions…';
     el('cursor-heading').textContent=canEdit?'Edit note positions':'Add note positions';
@@ -61,8 +61,8 @@ export function initPdfPositions(state, reader, context) {
     resume.title=blocked?'Finish reviewing measure boxes first.':'';
     el('edit-positions').hidden=!canEdit;
     el('reuse').hidden=!scan;
-    clearNotes.hidden=!hasMarks(part());
-    el('forget').disabled=!hasAny() && clearBoxes.disabled && !mapping;
+    clearNotes.disabled=blocked || !available || !hasMarks(part());
+    el('forget').disabled=blocked || (!hasAny() && !hasBoxes && !mapping);
   }
   function refresh() {
     revision++;
@@ -307,7 +307,6 @@ export function initPdfPositions(state, reader, context) {
   clearNotes.onclick=()=>{
     if (!confirm('Clear saved note positions for this practice selection? Measure boxes and repeat mappings will stay.')) return;
     delete parts()[track];
-    setup.close();
     context.commit();
   };
   clearBoxes.onclick=()=>{

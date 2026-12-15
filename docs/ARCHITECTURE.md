@@ -237,7 +237,7 @@ In PDF + recording, an explicit comparison decodes the selected media locally an
 
 For a playable score with a companion PDF, Reset passes the destination tick to the reader. With auto-scroll enabled, the reader looks up its written measure and reveals its box even when the playback measure has stayed the same.
 
-The companion reader keeps its navigation controls in the Scores → PDF menu. The same page selector moves into the on-page toolbar during marking, so scrolling and page selection share one state. The standalone recording room keeps its own on-page controls.
+The companion reader follows scrolling in reading mode. The page selector stays in the marking toolbar and reflects the current page when marking starts. The standalone recording room keeps its own on-page controls. The PDF menu exposes separate box, position and full reset actions. `js/pdf-positions.js` checks saved anchors for the current practice selection independently of automatic beat visibility. `js/pdf-companion.js` briefly introduces beat markers after the first measure boxes when the guide is enabled. Scan notices take precedence.
 
 **Reset all PDF markings** saves an empty box map through the same score/PDF fingerprint pair and matching library attachment used for individual box edits.
 

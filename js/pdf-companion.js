@@ -68,12 +68,12 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   mountPdfEditor(byId('view'), !recording);
   const view = byId('view'), sheet = byId('sheet'), scroll = byId('scroll'), overlay = byId('boxes');
   const file = byId('file'), attach = byId('attach'), attachStatus = byId('attach-status');
-  const pageSelect = byId('page'), measure = byId('measure'), mark = byId('map'), target = byId('target');
+  const pageSelect = byId('page'), measure = byId('measure'), mark = byId('map'), startMarking = byId('start-marking');
   const toolbar=byId('toolbar'), readingControls=byId('reading-controls');
   const displayControls=byId('display-controls');
   const scrollSpace=byId('scroll-space');
   const forget=byId('forget'), cleanup=byId('cleanup');
-  const pageLabel=pageSelect.closest('label');
+  const clearControls=byId('clear-controls');
   if(readingControls)readingControls.append(byId('position'));
   const native = document.getElementById('alphatab-wrapper');
   let pdf, documentTask, key, boxes = {}, page = 1, editing = false, mode = 'pdf', generation = 0;
@@ -476,13 +476,23 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     action.focus({preventScroll:true});
   };
   byId('cancel').onclick=()=>{endReview();message('Unaccepted suggestions discarded.');paintBoxes();};
+  // Introduce automatic markers when the first boxes are ready, without
+  // adding a permanent hint to the menu or replacing a scan warning.
+  let startedWithoutBoxes=false;
+  function beatHint() {
+    return startedWithoutBoxes && !recording && byId('show-beats').checked && !byId('marker-controls').hidden
+      ? 'Beat markers appear above the music. Adjust them in Scores → PDF.' : '';
+  }
   useScore.onclick=()=>{
     if(!scoreReview || useScore.disabled)return;
     const {boxes:next}=planScoreBoxes(boxes,scoreReview,measure.length);
     if(!next)return;
     const added=Object.keys(next).length-Object.keys(boxes).length,notice=scoreReview.notice;
     boxes=next;setEditing(false);current=undefined;sync();
-    message(added+' new measure boxes. '+Object.keys(boxes).length+' mapped in the score. '+notice,!recording && !notice);
+    const hint=!notice && beatHint();
+    const summary=hint ? added+(added===1?' measure marked. ':' measures marked. ')+hint
+      : added+' new measure boxes. '+Object.keys(boxes).length+' mapped in the score. '+notice;
+    message(summary,!recording && !notice);
     saveBoxes();
     scroll.focus({preventScroll:true});
   };
@@ -547,12 +557,9 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(scrollToPage)reader.jump(page);
   }
   function setEditing(value) {
+    if (value) startedWithoutBoxes=!Object.keys(boxes).length;
     editing = value;
-    if(readingControls) {
-      if(editing)toolbar.prepend(pageLabel);
-      else displayControls.insertBefore(pageLabel,displayControls.querySelector('label'));
-      toolbar.hidden=!editing;
-    }
+    if(readingControls)toolbar.hidden=!editing;
     endReview();clearVisitSelection();byId('order').open=false;
     cancelDrag();
     mark.textContent = editing ? 'Done marking' : 'Mark measures';
@@ -588,8 +595,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if (cleanup.disabled !== state.media.editing) cleanup.disabled = state.media.editing;
     display(pdf && !state.media.editing ? mode : null);
     const shown = !view.hidden;
-    const canForget=Boolean(pdf && !state.media.editing);
-    if(forget.hidden===canForget)forget.hidden=!canForget;
+    const canClear=Boolean(pdf && !state.media.editing);
+    if(clearControls.hidden===canClear)clearControls.hidden=!canClear;
     const showReadingControls=shown && !editing;
     if(readingControls.hidden===showReadingControls)readingControls.hidden=!showReadingControls;
     if(displayControls.hidden===showReadingControls)displayControls.hidden=!showReadingControls;
@@ -601,7 +608,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     const visit = outside ? null : playbackVisitAt(state.playbackTimeline?.measures, tick);
     const number = visit ? printedBoxForVisit(visit, visitMapping) : null;
     const label = !number ? '' : 'Measure ' + printedMeasure(state.score, number) + (!boxes[number] ? ' · Unmarked' : '');
-    if (target.textContent !== label) target.textContent = label;
+    if (startMarking.title !== label) startMarking.title = label;
     const range=state.practiceLoop?.enabled ? state.practiceLoop.range : null;
     const changedRange=range!==loopRange;
     if(changedRange) {
@@ -791,14 +798,15 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if (boxes[selected]) goPage(boxes[selected].page);
     measure.value=selected;paintBoxes();
   };
-  pageSelect.onchange = () => {
-    if(readingControls && !editing){closeMenu();scroll.focus({preventScroll:true});}
-    goPage(Number(pageSelect.value));
-  };
+  pageSelect.onchange = () => goPage(Number(pageSelect.value));
   byId('remove').onclick = () => { delete boxes[measure.value]; saveBoxes(); paintBoxes(); sync(); };
   mark.onclick = () => {
     setEditing(!editing); current = undefined; sync();
-    if(!editing)scroll.focus({preventScroll:true});
+    if(!editing) {
+      const hint=beatHint();
+      if(hint)message(hint,true);
+      scroll.focus({preventScroll:true});
+    }
   };
   if(!recording) {
     const zoom = byId('zoom'), percent = byId('zoom-percent');
@@ -838,7 +846,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       saveBoxes();
       find.focus({preventScroll:true});
     };
-    byId('start-marking').onclick=()=>{
+    startMarking.onclick=()=>{
       closeMenu();
       setEditing(true);
       sync();

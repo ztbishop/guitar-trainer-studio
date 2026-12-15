@@ -131,7 +131,6 @@
               <button id="open-pdf-recording" type="button">PDF + recording…</button>
             </div>
             <div id="pdf-reading-controls" hidden>
-              <div class="pdf-section-title">Measures <span id="pdf-target"></span></div>
               <div class="pdf-actions">
                 <button id="pdf-start-marking" type="button">Mark measures</button>
                 <button id="pdf-start-order" type="button">Map repeats and endings</button>
@@ -141,14 +140,11 @@
             <fieldset id="pdf-marker-controls" hidden>
               <legend>Practice markers</legend>
               <label><input id="pdf-show-boxes" type="checkbox"> Measure box</label>
-              <label><input id="pdf-show-beats" type="checkbox" aria-describedby="pdf-beat-help"> Beat markers &amp; feedback</label>
-              <small id="pdf-beat-help">Shows correct and missed notes above the music. Pause to review mistakes throughout your attempt. Dashed marks are approximate.</small>
-              <label><input id="pdf-show-notes" type="checkbox" aria-describedby="pdf-note-help"> Precise note cursor</label>
-              <small id="pdf-note-help">The vertical line follows matched notes automatically.</small>
+              <label title="Shows grades above the music. Pause to review mistakes. Dashed marks are approximate."><input id="pdf-show-beats" type="checkbox" aria-description="Shows grades above the music. Pause to review mistakes. Dashed marks are approximate."> Beat markers &amp; feedback</label>
+              <label title="The vertical line follows matched notes."><input id="pdf-show-notes" type="checkbox" aria-description="The vertical line follows matched notes."> Precise note cursor</label>
               <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Add note positions…</button>
             </fieldset>
             <div id="pdf-display-controls" hidden>
-              <div class="pdf-section-title">Display</div>
               <label>Space above staff
                 <select id="pdf-scroll-space">
                   <option value="compact">Compact</option>
@@ -157,6 +153,11 @@
                 </select>
               </label>
             </div>
+            <div id="pdf-clear-controls" class="pdf-actions" hidden>
+              <button id="pdf-clear-boxes" type="button" disabled title="Keep saved note positions and repeat mappings">Clear measure boxes…</button>
+              <button id="pdf-clear-notes" type="button" disabled title="Clear saved positions for this practice selection only">Clear note positions…</button>
+              <button id="pdf-forget" type="button" disabled title="Clear boxes, note positions for all tracks and repeat mappings for this score and PDF">Reset all PDF markings…</button>
+            </div>
             <button id="score-print" type="button" disabled>Print / Save PDF…</button>
             <details id="pdf-advanced">
               <summary>Advanced PDF tools</summary>
@@ -164,8 +165,6 @@
               <input id="pdf-cleanup-file" type="file" accept=".pdf,application/pdf" hidden>
               <button id="pdf-create-score" type="button" title="Audiveris can miss measures and misread notes. Check each passage before grading.">Create practice score (experimental)…</button>
               <input id="pdf-create-file" type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>
-              <button id="pdf-clear-boxes" type="button" hidden title="Keep note positions and repeat mappings">Clear boxes…</button>
-              <button id="pdf-forget" type="button" hidden disabled title="Clear boxes, note positions for all tracks and repeat mappings for this score and PDF">Reset all PDF markings…</button>
             </details>
           </div>
           <button type="button" popovertarget="score-library-tools">Library backup &amp; restore <span aria-hidden="true">▾</span></button>
