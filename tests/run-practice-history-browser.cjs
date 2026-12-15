@@ -19,29 +19,37 @@ async function exercise(page) {
   await click('btn-options');
   await page.selectOption('#midi-input-select','test');
   await escape();
-  await click('btn-practice');
-  await page.click('#practice-count-in > summary');
+  await click('btn-tempo');
   await page.uncheck('#count-in-on-play');
   await escape();
   const play=()=>click('play-pause-button');
-  async function retry(loop=false) {
+  async function resetAndPlay(loop=false) {
+    const before=await history();
     await click('practice-status');
-    assert.equal(await page.textContent('#practice-retry'),loop?'Retry loop':'Retry from start');
-    await click('practice-retry');
+    assert.equal(await page.textContent('#practice-reset'),loop?'Reset loop':'Reset score');
+    await click('practice-reset');
     assert(!await page.isVisible('#results-popup'));
+    await page.waitForFunction(()=>!s.isPlaying && !s.countInActive &&
+      Math.abs(s.tickPosition-(s.practiceLoop.range?.startTick??0))<3 && !s.trainer.sessionStarted &&
+      (s.mode!=='wait'||s.waitTrainer.phase==='idle'));
     assert(await page.evaluate(()=>document.activeElement.id==='play-pause-button'));
+    assert.deepEqual(await history(),before,'Reset leaves saved history intact');
+    await play();
+    assert(!await page.evaluate(()=>s.countInActive),'starting after Reset follows Play');
   }
   await play();
   await page.waitForFunction(()=>s.isPlaying && s.tickPosition>2200);
   await play();
   await page.waitForFunction(()=>!s.isPlaying);
-  await retry();
+  await play();
+  assert(await page.evaluate(()=>s.countInActive),'Resume counts even with Play disabled');
+  await resetAndPlay();
   await page.waitForFunction(()=>s.isPlaying && s.tickPosition<1800 && !s.trainer.results.missed);
   await page.evaluate(()=>send(32));
   await page.waitForFunction(()=>!s.isPlaying && s.trainer.sessionCompleted);
   let rows=await history();
   assert.deepEqual(rows.map(r=>[r.mode,r.wrong,r.missed,r.accuracy]),[['realtime',1,8,0]]);
-  await retry();
+  await resetAndPlay();
   await page.waitForFunction(()=>s.isPlaying && !s.trainer.results.wrong);
   await click('stop-button');
   await click('btn-looper');
@@ -68,7 +76,9 @@ async function exercise(page) {
   await page.waitForFunction(()=>s.waitTrainer.phase==='waiting');
   await play();
   await page.waitForFunction(()=>s.waitTrainer.phase==='paused');
-  await retry(true);
+  await play();
+  assert(await page.evaluate(()=>s.countInActive),'Wait Resume counts independently of Play and loop');
+  await resetAndPlay(true);
   for(let p=64;p<68;p++)await answer(p);
   await page.waitForFunction(()=>s.waitTrainer.pass===2);
   await click('stop-button');
@@ -130,6 +140,6 @@ async function exercise(page) {
     await page.goto('http://127.0.0.1:'+server.address().port);
     await exercise(page);
     assert.deepEqual(errors,[]);
-    console.log('PASS Retry, graded history, score switch, reload, mobile and clear');
+    console.log('PASS Reset score and Reset loop, graded history, score switch, reload, mobile and clear');
   }finally{await browser?.close();server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

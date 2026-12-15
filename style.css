@@ -1563,6 +1563,9 @@ body.has-score .pdf-practice-hint { display:none; }
   background:linear-gradient(90deg, transparent, #339fe8 23% 77%, transparent);
   opacity:.4; border-radius:2px;
 }
+.pdf-note-cursor.rest.approximate {
+  background:repeating-linear-gradient(to bottom, #339fe8 0 8px, transparent 8px 12px);
+}
 #pdf-analysis, #pdf-highlight-review, #pdf-open-choice, #pdf-cursor-setup {
   color:var(--text); background:var(--panel-strong); border:1px solid var(--border); border-radius:.65rem;
   max-height:90dvh; padding:1rem; overflow:auto;

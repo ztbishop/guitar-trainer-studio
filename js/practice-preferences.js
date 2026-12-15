@@ -48,14 +48,16 @@ export function createToleranceProfiles(generalPreferences, storage) {
 }
 
 export function readPracticePreferences(storage) {
-  const defaults = {...tolerancePresets.General, countInOnPlay:true, countInAfterBreak:false, mode: 'realtime',
+  const defaults = {...tolerancePresets.General, countInOnPlay:true, countInOnResume:true, countInAfterBreak:true, countInOnLoop:false, mode: 'realtime',
     feedback:{...feedbackDefaults}, waitChord:{mode:'collect',windowMs:200}};
   try {
     storage ??= globalThis.window?.localStorage;
     const saved = JSON.parse(storage?.getItem(PRACTICE_PREFERENCES_KEY) ?? 'null');
-    for (const key of ['countInOnPlay','countInAfterBreak','filterHexSemitones','partialAfterRake','ringingBeforeRake']) {
+    for (const key of ['countInOnPlay','countInAfterBreak','countInOnLoop','filterHexSemitones','partialAfterRake','ringingBeforeRake']) {
       if (typeof saved?.[key] === 'boolean') defaults[key] = saved[key];
     }
+    // Older profiles used the Play checkbox for both starting and resuming.
+    defaults.countInOnResume = typeof saved?.countInOnResume === 'boolean' ? saved.countInOnResume : defaults.countInOnPlay;
     if (['realtime', 'wait'].includes(saved?.mode)) defaults.mode = saved.mode;
     if(['off','internal','all'].includes(saved?.extraStringTolerance))defaults.extraStringTolerance=saved.extraStringTolerance;
     else if(typeof saved?.allowMutedStringNoise==='boolean')defaults.extraStringTolerance=saved.allowMutedStringNoise?'all':'off';
@@ -83,7 +85,9 @@ export function savePracticePreferences(state, storage, fishmanHexWait) {
       ringingBeforeRake:state.ringingBeforeRake===true,
       partialAfterRake:state.partialAfterRake===true,
       countInOnPlay: state.countInOnPlay !== false,
-      countInAfterBreak: state.countInAfterBreak === true,
+      countInOnResume: state.countInOnResume !== false,
+      countInAfterBreak: state.countInAfterBreak !== false,
+      countInOnLoop: state.practiceLoop?.countIn === true,
       feedback: Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key => [key, state.ui[key]])),
       waitChord: {...state.waitChord},
       extraStringTolerance: ['off','internal','all'].includes(state.extraStringTolerance)?state.extraStringTolerance:'internal',

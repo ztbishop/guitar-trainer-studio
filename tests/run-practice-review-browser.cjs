@@ -25,7 +25,7 @@ async function checkReview(page) {
   },bar);
   const prior=async expected=>{
     await page.waitForFunction(()=>document.getElementById('practice-result-title').textContent==='Previous results');
-    assert(await page.locator('#practice-retry').evaluate(button=>button.hidden),'no retry of the previous passage after seeking');
+    assert(await page.locator('#practice-reset').isEnabled(),'Reset remains available after seeking');
     assert.deepEqual(await review(),expected);
     assert.equal(await text('toolbar-score-value'),'—');
     assert.equal(await text('trainer-error-history'),'');
@@ -41,8 +41,7 @@ async function checkReview(page) {
   await click('btn-options');
   await page.selectOption('#midi-input-select','test');
   await escape();
-  await click('btn-practice');
-  await page.click('#practice-count-in > summary');
+  await click('btn-tempo');
   await page.uncheck('#count-in-on-play');
   await escape();
   await pausedRealtime();
@@ -83,8 +82,8 @@ async function checkReview(page) {
   assert.equal((await stored()).endIndex,2);
   await click('loop-end-down');
   await escape();
-  await click('btn-practice');
-  await click('new-attempt-here');
+  await click('practice-status');
+  await click('practice-reset');
   await cleared();
   await escape();
   await page.setViewportSize({width:1366,height:850});
@@ -183,7 +182,7 @@ async function checkReview(page) {
     });
     await checkReview(page);
     assert.deepEqual(errors,[]);
-    console.log('PASS Realtime and Wait review, native seek and drag, phone summary, retry, reset and clearing');
+    console.log('PASS Realtime and Wait review, native seek and drag, phone summary, reset and clearing');
   } finally {
     await browser?.close();
     server.close();

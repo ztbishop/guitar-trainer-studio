@@ -454,7 +454,7 @@ export function toggleMediaPlayback({practicePlay=false}={}) {
   if(AppState.isPlaying){pauseAtRecordingTime();return true;}
   mediaPausePosition=mediaHandler.currentTime;
   applyMasterVolume();
-  if(practicePlay && !AppState.media.editing && AppState.countInOnPlay) {
+  if(practicePlay && !AppState.media.editing && practiceCountIn()) {
     const tick=mediaTimingPlan?planCursor(mediaPausePosition).tick:tickAtMediaTime(mediaPoints,AppState.playbackTimeline,mediaPausePosition);
     startCountIn(tick,ok=>{if(ok)alphaTabApi.play();});
   } else alphaTabApi.play();
@@ -539,6 +539,7 @@ export function seekMediaTime(timeMs,{planTransition=false,nativeSeek=false,skip
   if(AppState.countInActive && !nativeSeek)cancelCountIn();
   if(skipToMusic && AppState.isPlaying && AppState.countInAfterBreak && AppState.mode==='realtime' &&
     !AppState.media.editing && countInAtPassageStart(timeMs))return true;
+  resumePending=false;
   const previousMediaTime=mediaHandler.currentTime;
   mediaPausePosition=null;
   // Preserve running Realtime practice as well as sync preview; Wait remains silent.
@@ -814,6 +815,12 @@ function reloadMixerMidi(time=alphaTabApi.timePosition,range=alphaTabApi.playbac
   });
 }
 let pauseSeekPending = false;
+// A native Pause can snap back to the beat, including to tick zero. Only
+// another Play at that paused position counts as Resume, even in Listen only.
+let resumePending = false;
+function practiceCountIn() {
+  return resumePending ? AppState.countInOnResume : AppState.countInOnPlay;
+}
 
 function expectPauseSnap() {
   // Cursor rendering and worker position events are asynchronous. The API's
@@ -822,6 +829,7 @@ function expectPauseSnap() {
 }
 
 function beginManualPause() {
+  resumePending = !AppState.media.editing;
   expectPauseSnap();
   AppState.isPlaying = false;
   updatePlayPauseLabel();
@@ -1547,7 +1555,10 @@ function bindPlayer(wrapperEl,prepared=null) {
     if(mixerReload)return;
     const state = event?.state ?? event;
     const normalizedState = typeof state === 'number' ? state : String(state).toLowerCase();
-    if (normalizedState === 1 || normalizedState === 'playing' || event?.stopped) pauseSeekPending = false;
+    if (normalizedState === 1 || normalizedState === 'playing' || event?.stopped) {
+      pauseSeekPending = false;
+      resumePending = false;
+    }
     else if (AppState.isPlaying) expectPauseSnap();
     AppState.isPlaying = !AppState.countInActive && (normalizedState === 1 || normalizedState === 'playing');
     synthStopped=event?.stopped===true && !AppState.isPlaying && !AppState.media.preview;
@@ -1611,6 +1622,7 @@ function bindPlayer(wrapperEl,prepared=null) {
     if(isPlanTransition)mediaPlanTransitionTick=null;
     if (event?.isSeek) pauseSeekPending = false;
     if (isPauseSnap) AppState.isPlaying = false;
+    else if (event?.isSeek) resumePending = false;
     const currentTime = event?.currentTime ?? 0;
     AppState.timePositionMs = currentTime;
     AppState.tickPosition = event?.currentTick ?? 0;
@@ -1633,6 +1645,7 @@ function bindPlayer(wrapperEl,prepared=null) {
   // A score click/drag is an intentional seek, even when paused and no native
   // Pause snap was emitted. Do not let an unused pause acknowledgement mask it.
   listen(api.beatMouseDown,beat => {
+    resumePending=false;
     hostCallbacks.onPracticeSeek?.();
     mediaPausePosition=null;explicitPlanSeek=null;pauseSeekPending=false;if(AppState.mode!=='wait')cancelCountIn();scoreMouseDown=beat.id;
   });
@@ -1810,11 +1823,13 @@ function beginScoreReplacement(file) {
   }
   AppState.currentScoreFile=null;
   pendingScoreFile=file;
+  resumePending = false;
   pauseSeekPending = false;
   cancelCountIn();
   releaseWaitTransport();
   alphaTabApi.pause();
-  AppState.practiceLoop={enabled:false,countIn:false,startIndex:0,endIndex:0,range:null};
+  // The range belongs to this score. The loop count is a player preference.
+  AppState.practiceLoop={enabled:false,countIn:AppState.practiceLoop.countIn,startIndex:0,endIndex:0,range:null};
   loopOverlay?.replaceChildren();
   alphaTabApi.isLooping=false;
   alphaTabApi.playbackRange=null;
@@ -2030,7 +2045,7 @@ export function play() {
   const tick=alphaTabApi.tickPosition ?? AppState.tickPosition;
   if (!AppState.isPlaying && range && (tick < range.startTick || tick >= range.endTick)) alphaTabApi.tickPosition=range.startTick;
   if (AppState.isPlaying) {beginManualPause();alphaTabApi.playPause();}
-  else if(AppState.countInOnPlay)startCountIn(range && (tick<range.startTick || tick>=range.endTick) ? range.startTick : tick,ok=>{if(ok)alphaTabApi.play();});
+  else if(practiceCountIn())startCountIn(range && (tick<range.startTick || tick>=range.endTick) ? range.startTick : tick,ok=>{if(ok)alphaTabApi.play();});
   else alphaTabApi.play();
   return true;
 }
@@ -2188,6 +2203,7 @@ export function pause() {
 export function seekPausedTick(tick) {
   mediaPausePosition=null;explicitPlanSeek=null;
   if(!alphaTabApi || !AppState.playerReady || AppState.media.editing || !Number.isFinite(tick))return false;
+  resumePending=false;
   hostCallbacks.onPracticeSeek?.();
   cancelCountIn();alphaTabApi.pause();
   pauseSeekPending=false;
@@ -2201,6 +2217,7 @@ export function seekPausedTick(tick) {
 }
 
 export function stop() {
+  resumePending=false;
   mediaPausePosition=null;explicitPlanSeek=null;
   if (!alphaTabApi) return false;
   pauseSeekPending = false;
@@ -2258,7 +2275,7 @@ export function playWaitSegment(startTick,endTick) {
   alphaTabApi.tickPosition=startTick;
   alphaTabApi.play();
 }
-export function pauseWaitTransport() {cancelCountIn();alphaTabApi?.pause();}
+export function pauseWaitTransport() {resumePending=false;cancelCountIn();alphaTabApi?.pause();}
 export function resumeWaitTransport() {alphaTabApi?.play();}
 export function releaseWaitTransport() {
   cancelCountIn();

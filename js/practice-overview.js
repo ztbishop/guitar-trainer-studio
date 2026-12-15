@@ -93,8 +93,6 @@ export function showPracticeOverview(state,trainer,live,tempoSummary,select) {
   const previous=Boolean(!live && reviewContext && !hasGrade);
   const hide=live || (!started && !previous);
   if(results.hidden!==hide)results.hidden=hide;
-  const retry=document.getElementById('practice-retry');
-  if(retry.hidden!==previous)retry.hidden=previous;
   const diagnostics=document.getElementById('trainer-error-history');
   if(diagnostics.hidden!==(hide || previous))diagnostics.hidden=hide || previous;
   if((!started || previous) && diagnostics.childElementCount)diagnostics.replaceChildren();
@@ -103,7 +101,7 @@ export function showPracticeOverview(state,trainer,live,tempoSummary,select) {
   if(hint.hidden!==!previous)hint.hidden=!previous;
   label('result-hint',previous?'':state.media.editing?'Grading is paused during sync preview.':
     listening?'Listen only is on. Turn it off in Practice to grade notes.':
-    live?'Pause to review measures or retry.':!hasGrade?'Accuracy appears after the first graded note.':'');
+    live?'Pause to review measures.':!hasGrade?'Accuracy appears after the first graded note.':'');
   // Live totals may briefly change during a paused Wait seek. Keep the
   // previous readout with its original passage and tempo in that case.
   const totals=previous?reviewContext.totals:{

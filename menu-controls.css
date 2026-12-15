@@ -167,6 +167,9 @@
 .loop-notice.is-visible { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .loop-notice { transition: none; } }
 .menu-bpm-row { grid-template-columns: var(--menu-label-width) var(--menu-number-group) max-content; }
+.tempo-count-in { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.tempo-count-in .menu-option { flex-wrap: nowrap; margin: 0; }
+.tempo-count-in .menu-option[hidden] { display: none; }
 .tempo-metronome-row { display: grid; grid-template-columns: auto auto minmax(60px, 1fr) var(--menu-number-group); align-items: center; gap: var(--menu-gap); }
 .tempo-metronome-row label { display: flex; align-items: center; gap: 10px; min-height: var(--menu-control-height); }
 .toolbar-popup #reset-playback-speed { flex: 0 0 auto; min-height: var(--menu-control-height); padding: 6px 10px; border-radius: var(--menu-radius); font-size: 0.75rem; box-shadow: none; }
@@ -184,8 +187,11 @@
   .menu-row > label { grid-column: 1 / -1; }
   .menu-bpm-row .menu-number { grid-column: 1 / -1; }
   .menu-bpm-row #reset-playback-speed { grid-column: 1 / -1; justify-self: start; }
+  .tempo-count-in { column-gap: 10px; }
   .tempo-metronome-row { grid-template-columns: minmax(0, 1fr) var(--menu-number-group); }
   .tempo-metronome-row > label { grid-column: 1 / -1; }
+  .tempo-metronome-row #metronome-volume-label { grid-row: 1; justify-self: end; }
+  .tempo-metronome-row > label:first-child { grid-row: 1; justify-self: start; }
 }
 
 /* Piano-style toolbar and remaining menu compositions. */
@@ -347,9 +353,6 @@
   margin-left: 0; padding: 3px 8px; border-radius: 6px; color: var(--practice-blue); background: var(--practice-tint); font-weight: 600;
 }
 #practice-popup .practice-section > :not(summary) { margin-inline-start: 24px; }
-#practice-count-in > .toggle-row { display: flex; width: auto; }
-#practice-timing input { max-width: 100px; }
-#practice-popup .menu-action-row { gap: 8px 14px; }
 @media (max-width: 560px) {
   .practice-choice-row, .practice-track-row { grid-template-columns: minmax(0,1fr); }
   .practice-track-row { grid-template-rows: 1.3rem auto; }
@@ -552,7 +555,7 @@
 #options-overlay .midi-mode-section > .field-group { max-width: none; width: auto; justify-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) 230px; align-items: center; gap: 4px 16px; }
 #options-overlay .midi-mode-section .field-label { grid-column: 1; grid-row: 1; }
 #options-overlay .midi-mode-section .field-help { grid-column: 1; grid-row: 2; }
-#options-overlay .midi-mode-section select { grid-column: 2; grid-row: 1 / 3; width: 100%; min-width: 0; }
+#options-overlay .midi-mode-section :is(select,input[type="number"]) { grid-column: 2; grid-row: 1 / 3; width: 100%; min-width: 0; }
 #options-overlay .midi-mode-section .help-text { margin: 0 0 6px; }
 #options-overlay .midi-mode-section .toggle-row { margin: 0; }
 #options-overlay .settings-device-help { border-top: 1px solid var(--section-rule); }
@@ -561,7 +564,7 @@
 #options-overlay summary:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 2px; border-radius: 4px; }
 @media (max-width: 620px) {
   #options-overlay .midi-mode-section > .field-group { grid-template-columns: minmax(0, 1fr); }
-  #options-overlay .midi-mode-section select { grid-column: 1; grid-row: 3; }
+  #options-overlay .midi-mode-section :is(select,input[type="number"]) { grid-column: 1; grid-row: 3; }
   #practice-popup .practice-filter-select { grid-template-columns: minmax(0, 1fr); }
   #practice-popup .brief-error-duration { margin-left: 0; }
   #practice-popup .brief-error-duration > label { grid-column: 1 / -1; }
@@ -681,8 +684,8 @@
 #practice-result-history { max-height: 10rem; overflow: auto; padding-left: 20px; }
 .result-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; margin-top: 12px; }
 .result-actions button { min-height: 36px; padding: 6px 10px; font-size: .875rem; border-radius: 8px; }
-#practice-retry { background: #195e91; border-color: #195e91; color: white; }
-#practice-retry:hover:enabled { background: #164970; }
+#practice-reset { background: #195e91; border-color: #195e91; color: white; }
+#practice-reset:hover:enabled { background: #164970; }
 @media (max-width: 370px) {
   #results-popup { padding: 12px; }
   .result-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

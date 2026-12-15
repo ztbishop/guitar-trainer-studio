@@ -269,9 +269,10 @@ function wav(seconds=12) {
     assert.equal(await page.evaluate(()=>countBars),1,'one Play count at the passage start');
     await click('play-pause-button');await page.waitForTimeout(160);
     assert(await page.evaluate(()=>!s.isPlaying && s.trainer.results.correct===1),'Pause retains the played chord');
-    await change('count-in-on-play',false);
+    await change('count-in-on-resume',false);
     await click('play-pause-button');await page.waitForFunction(()=>s.isPlaying);
-    assert.equal(await page.evaluate(()=>countBars),1);
+    assert.equal(await page.evaluate(()=>countBars),1,'Resume off skips the count with Play still on');
+    await change('count-in-on-play',false);
     await release();await page.waitForFunction(()=>document.querySelector('#media-audio').currentTime>3.2);
     assert.equal(await page.evaluate(()=>s.trainer.results.correct),1);
     assert.equal(await page.evaluate(()=>s.trainer.results.missed),0,'future music is not missed during commentary');

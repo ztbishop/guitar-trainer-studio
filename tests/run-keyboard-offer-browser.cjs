@@ -83,8 +83,7 @@ async function checkOffer(page) {
   await click('btn-options');
   await page.selectOption('#midi-input-select','test');
   await escape();
-  await click('btn-practice');
-  await page.click('#practice-count-in > summary');
+  await click('btn-tempo');
   await page.uncheck('#count-in-on-play');
   await escape();
   // Save an explicit fretboard preference so an accidental write cannot hide behind a default.

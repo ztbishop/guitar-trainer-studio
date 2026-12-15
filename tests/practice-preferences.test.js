@@ -12,7 +12,7 @@ function practiceMenu(store=storage()){
   const prefs=readPracticePreferences(store);
   const state={...prefs,ui:prefs.feedback,trainer:{latencyMs:0},additionalPracticeTrackIds:[],
     inputMode:'single-channel',midi:{activeInputId:'',ignoreBriefErrors:false}};
-  const fields=new Map(['tolerance','count','feedback'].map(key=>['practice-'+key+'-summary',{textContent:''}]));
+  const fields=new Map(['tolerance','feedback'].map(key=>['practice-'+key+'-summary',{textContent:''}]));
   const doc={getElementById:id=>fields.get(id)??null};
   function summary(key){
     syncPracticeMenuSummary(state,doc);
@@ -22,7 +22,7 @@ function practiceMenu(store=storage()){
 }
 
 test('first-use preferences enable grading feedback with measure highlighting off, Realtime and One at a time; unavailable storage remains usable', () => {
-  const expected = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime', feedback:{highlightCurrentMeasure:false,showNotationFeedback:true,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true}, waitChord:{mode:'collect',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true};
+  const expected = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInOnResume:true,countInAfterBreak:true,countInOnLoop:false,mode:'realtime', feedback:{highlightCurrentMeasure:false,showNotationFeedback:true,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true}, waitChord:{mode:'collect',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true};
   for (const store of [storage(), storage('{invalid'), {getItem(){throw Error('denied');}}]) assert.deepEqual(readPracticePreferences(store),expected);
   assert.doesNotThrow(()=>savePracticePreferences({mode:'wait',ui:expected.feedback,waitChord:expected.waitChord},{setItem(){throw Error('quota');}}));
 });
@@ -31,9 +31,9 @@ test('saved true/false choices, Wait and Together timing survive a fresh read wi
   const store=storage();
   const state={mode:'wait',ui:{highlightCurrentMeasure:true,showNotationFeedback:false,showTabCircles:true,showTabMistakes:false,inferPolyMistakes:true,zoomPercent:150},waitChord:{mode:'together',windowMs:275},trainer:{results:'private session'}};
   savePracticePreferences(state,store);
-  assert.deepEqual(readPracticePreferences(store),{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:state.mode,feedback:Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key=>[key,state.ui[key]])),waitChord:state.waitChord,extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true});
+  assert.deepEqual(readPracticePreferences(store),{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInOnResume:true,countInAfterBreak:true,countInOnLoop:false,mode:state.mode,feedback:Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key=>[key,state.ui[key]])),waitChord:state.waitChord,extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true});
   const raw=JSON.parse(store.getItem(PRACTICE_PREFERENCES_KEY));
-  assert.deepEqual(Object.keys(raw).sort(),['allowWrittenBendRanges','countInAfterBreak','countInOnPlay','extraStringTolerance','feedback','filterHexSemitones','filterHexSpikes','filterScoreRange','heldNoteTolerance','mode','partialAfterRake','ringingBeforeRake','waitChord']);
+  assert.deepEqual(Object.keys(raw).sort(),['allowWrittenBendRanges','countInAfterBreak','countInOnLoop','countInOnPlay','countInOnResume','extraStringTolerance','feedback','filterHexSemitones','filterHexSpikes','filterScoreRange','heldNoteTolerance','mode','partialAfterRake','ringingBeforeRake','waitChord']);
   assert.equal(raw.feedback.zoomPercent,undefined);
   state.countInOnPlay=false;state.countInAfterBreak=true;state.ui.inferPolyMistakes=false;state.waitChord.mode='collect';state.mode='realtime';savePracticePreferences(state,store);
   assert.equal(readPracticePreferences(store).countInOnPlay,false);
@@ -98,7 +98,7 @@ test('an existing Fishman Hex Wait profile displays Chords or Custom without rew
 
 test('invalid stored fields fall back individually while valid choices survive', () => {
   const loaded=readPracticePreferences(storage(JSON.stringify({mode:'follow',feedback:{highlightCurrentMeasure:'true',showNotationFeedback:false,showTabCircles:'false',showTabMistakes:0,inferPolyMistakes:null},waitChord:{mode:'together',windowMs:1001}})));
-  assert.deepEqual(loaded,{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInAfterBreak:false,mode:'realtime',feedback:{highlightCurrentMeasure:false,showNotationFeedback:false,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true},waitChord:{mode:'together',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true});
+  assert.deepEqual(loaded,{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInOnResume:true,countInAfterBreak:true,countInOnLoop:false,mode:'realtime',feedback:{highlightCurrentMeasure:false,showNotationFeedback:false,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true},waitChord:{mode:'together',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true});
   for(const windowMs of ['275',null,-1])assert.equal(readPracticePreferences(storage(JSON.stringify({waitChord:{mode:'bad',windowMs}}))).waitChord.windowMs,200);
 });
 
@@ -144,17 +144,18 @@ test('collapsed MIDI tolerance shows the matching presets or Custom as the input
   assert.equal(summary('tolerance'),'Custom');
 });
 
-test('count-in summary omits recording breaks in Wait and restores the saved choice in Realtime',()=>{
-  const {state,summary}=practiceMenu();
-  assert.equal(summary('count'),'Play & resume');
-  state.countInAfterBreak=true;
-  assert.equal(summary('count'),'Play & resume · Breaks');
-  state.mode='wait';
-  assert.equal(summary('count'),'Play & resume');
-  state.countInOnPlay=false;
-  assert.equal(summary('count'),'Off');
-  state.mode='realtime';
-  assert.equal(summary('count'),'Breaks');
+test('a saved combined count migrates to both switches and each can then be saved independently',()=>{
+  for(const enabled of [true,false]){
+    const store=storage(JSON.stringify({countInOnPlay:enabled,countInAfterBreak:enabled}));
+    const state=readPracticePreferences(store);
+    assert.equal(state.countInOnPlay,enabled);
+    assert.equal(state.countInOnResume,enabled);
+    assert.equal(state.countInAfterBreak,enabled);
+    savePracticePreferences({...state,ui:state.feedback,countInOnResume:!enabled,
+      practiceLoop:{countIn:true,enabled:true,startIndex:1,endIndex:2}},store);
+    assert.deepEqual(readPracticePreferences(store),{...state,countInOnResume:!enabled,countInOnLoop:true});
+    assert.equal(JSON.parse(store.getItem(PRACTICE_PREFERENCES_KEY)).practiceLoop,undefined);
+  }
 });
 
 test('feedback summary follows independent choices and temporarily omits unavailable fret numbers',()=>{

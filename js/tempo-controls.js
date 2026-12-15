@@ -26,6 +26,7 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
   const slider = get('playback-speed-slider'), reset = get('reset-playback-speed');
   const enabled = get('metronome-enabled'), volume = get('metronome-volume-percent');
   const volumeSlider = get('metronome-volume-slider'), visual = get('metronome-visual-pulse');
+  const breakRow = get('count-in-break-row');
   const status = get('tempo-controls-status'), button = get('btn-tempo');
   const labels = [get('tempo-label'), get('more-tempo-label')];
   let pulseTimer = null;
@@ -34,6 +35,9 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
   const baseTempo = () => AppState.mode === 'wait' ? (waitBaseTempo ?? scoreTempo()) : scoreTempo();
   const ready = () => Boolean(AppState.playerReady && AppState.playbackTimeline?.measures.length);
   const usable = ready;
+  const usesClickVolume = () => AppState.metronome.enabled || AppState.countInOnPlay ||
+    AppState.countInOnResume || (AppState.mode === 'realtime' && AppState.countInAfterBreak) ||
+    (AppState.practiceLoop.enabled && AppState.practiceLoop.countIn);
   const running = () => AppState.mode === 'wait'
     ? Boolean(AppState.waitTrainer?.active && !['paused','count-in'].includes(AppState.waitTrainer.phase)) : AppState.isPlaying;
 
@@ -68,7 +72,7 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
   }
 
   function changeVolume(value) {
-    if (!usable() || !AppState.metronome.enabled) return;
+    if (!usable() || !usesClickVolume()) return;
     const number = Number(value);
     if (String(value).trim() === '' || !Number.isFinite(number) || number < 0 || number > 100) {
       updateNumbers(true);
@@ -142,14 +146,17 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
       waitBaseTempo = null;
       status.textContent = '';
     }
+    if (breakRow) breakRow.hidden = AppState.mode === 'wait';
     if (AppState.mode !== 'wait') waitBaseTempo = null;
     else if (waitBaseTempo === null && ready()) waitBaseTempo = scoreTempo();
     const available = usable(), metroAvailable = available && AppState.metronome.enabled;
+    const volumeAvailable = available && usesClickVolume();
     for (const control of [speed, bpm, slider, reset, enabled]) if (control) control.disabled = !available;
-    for (const control of [volume, volumeSlider, visual]) if (control) control.disabled = !metroAvailable;
+    for (const control of [volume, volumeSlider]) if (control) control.disabled = !volumeAvailable;
+    if (visual) visual.disabled = !metroAvailable;
     for (const prefix of ['bpm', 'speed', 'volume']) for (const suffix of ['up', 'down']) {
       const control = get(`${prefix}-${suffix}`);
-      if (control) control.disabled = prefix === 'volume' ? !metroAvailable : !available;
+      if (control) control.disabled = prefix === 'volume' ? !volumeAvailable : !available;
     }
     // Project the accepted speed, including Speed Trainer steps, using the
     // same score tempo (or independent Wait pulse) as the editable BPM field.
@@ -159,7 +166,8 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
     if (bpm) { bpm.min = String(base * 0.25); bpm.max = String(base * 2); }
     if (enabled) enabled.checked = AppState.metronome.enabled;
     if (visual) visual.checked = AppState.metronome.visualPulse;
-    for (const id of ['metronome-volume-label', 'metronome-visual-label']) get(id)?.classList?.toggle('tempo-unavailable', !metroAvailable);
+    get('metronome-volume-label')?.classList?.toggle('tempo-unavailable', !volumeAvailable);
+    get('metronome-visual-label')?.classList?.toggle('tempo-unavailable', !metroAvailable);
     updateNumbers(false, effectiveBpm);
     onMetronomeChange(available && AppState.metronome.enabled ? AppState.metronome.volumePercent / 100 : 0,
       {wait: AppState.mode === 'wait', bpm: effectiveBpm, running: running(), enabled: available && AppState.metronome.enabled});

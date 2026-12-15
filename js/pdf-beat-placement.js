@@ -208,6 +208,36 @@ export function adjustedBeatStrip(width,match) {
   return radius>0 ? {start:x-radius,end:x+radius} : null;
 }
 
+// Only a one-to-one run of printed rests between known boundaries is
+// precise. Otherwise use the time between neighbouring notes. A full bar
+// counts across the box even if it contains just one centred rest symbol.
+export function restPosition({width,rests=[],strips},{start,end,rest},match) {
+  const {progress,before,after,index,count}=rest;
+  const margin=Math.min(.1,width/2);
+  if (progress!=null) return {x:margin+(1-2*margin)*Math.max(0,Math.min(1,progress)),estimated:true};
+  const prev=before && match(before), next=after && match(after);
+  const center=head=>head.x ?? (head.start+head.end)/2;
+  let left=prev ? center(prev) : 0, right=next ? center(next) : 1;
+  let from=prev ? before.start : 0, to=next ? after.start : 1;
+  if ((!before || prev && !prev.estimated) && (!after || next && !next.estimated)) {
+    const candidates=rests.filter(x=>x>left+margin/2 && x<right-margin/2);
+    if (candidates.length===count && candidates[index]!=null) return {x:candidates[index]};
+  } else {
+    // An unlocated tie can hold the previous note. Keep the estimate
+    // inside the last verified heads even when its neighbours are missing.
+    for (const [time,strip] of strips ?? []) {
+      if (!strip || strip.estimated) continue;
+      if (!prev && time<start && time>=from) {from=time;left=center(strip);}
+      if (!next && time>=end && time<=to) {to=time;right=center(strip);}
+    }
+  }
+  if (!(left<right && from<to)) return {x:(start+end)/2,estimated:true};
+  const position=((start+end)/2-from)/(to-from);
+  const x=left+(right-left)*position;
+  const pad=Math.min(margin,(right-left)/4);
+  return {x:Math.max(left+pad,Math.min(right-pad,x)),estimated:true};
+}
+
 // Keep a timing estimate compact, even for a whole note. Neighbouring
 // matches give a better estimate for e.g. a muted stroke in a swung bar.
 // Never feed the result back to the cursor, saved points or grading.

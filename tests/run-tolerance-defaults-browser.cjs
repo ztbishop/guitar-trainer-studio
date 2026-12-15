@@ -29,16 +29,20 @@ async function checkPresetSwitching(browser,base){
   await firstLoad();
   const device=await settings();
   await page.locator('input[name=practice-mode][value=wait]').check();
-  assert(await page.locator('#practice-timing').isHidden());
+  assert(await page.locator('#midi-latency-ms').isDisabled());
   assert(await page.locator('#wait-chord-window').isHidden());
   await page.locator('input[name=wait-chord-mode][value=together]').check();
   assert(await page.locator('#wait-chord-window').isVisible());
   await page.locator('input[name=wait-chord-mode][value=collect]').check();
   assert(await page.locator('#wait-chord-window').isHidden());
-  await page.locator('#practice-count-in > summary').click();
+  await page.keyboard.press('Escape');
+  await page.locator('#btn-more').click();
+  await page.locator('[data-launch-panel="tempo-popup"]').click();
   assert(await page.locator('#count-in-after-break').isHidden());
   await page.locator('#count-in-on-play').uncheck();
-  assert.equal(await page.locator('#practice-count-summary').textContent(),'Off');
+  assert(await page.locator('#count-in-on-resume').isChecked());
+  await page.keyboard.press('Escape');
+  await page.locator('#btn-practice').click();
   await page.locator('#practice-score-feedback > summary').click();
   assert(await page.locator('#infer-poly-mistakes').isHidden());
   await page.locator('#show-tab-circles').uncheck();
@@ -71,7 +75,10 @@ async function checkPresetSwitching(browser,base){
   await page.keyboard.press('Escape');
   assert(await open.evaluate(el=>el===document.activeElement));
   assert(await page.locator('#practice-popup').isVisible());
-  await page.reload();await firstLoad();await open.click();
+  await page.reload();await firstLoad();
+  assert(!await page.locator('#count-in-on-play').isChecked());
+  assert(await page.locator('#count-in-on-resume').isChecked());
+  await open.click();
   assert.deepEqual(await active(),['Soloing']);
   await button('Chords').focus();await page.keyboard.press('Enter');
   assert.deepEqual(await active(),['Chords']);
@@ -95,7 +102,8 @@ async function checkPresetSwitching(browser,base){
   assert.deepEqual(await settings(),device);
   await page.keyboard.press('Escape');
   await page.locator('input[name=practice-mode][value=realtime]').check();
-  assert(await page.locator('#practice-timing').isVisible());
+  assert(await page.locator('#midi-latency-ms').isEnabled());
+  assert.equal(await page.locator('#midi-latency-ms').inputValue(),'25');
   assert(await page.locator('#partial-after-rake').isHidden());
   assert(await page.locator('#ringing-before-rake').isHidden());
   assert(await page.locator('#extra-string-tolerance').isVisible());
@@ -167,7 +175,7 @@ async function checkPresetSwitching(browser,base){
           const filters=page.locator('.practice-input-filters');
           assert(!await filters.evaluate(el=>el.open));
           assert.equal(await page.locator('#practice-tolerance-summary').textContent(),'General / Chords');
-          assert(await page.locator('#practice-timing').isVisible());
+          assert.equal(await page.locator('#practice-popup #midi-latency-ms, #practice-popup #count-in-on-play, #new-attempt-here').count(),0);
           assert(await page.locator('#practice-wait-controls').isHidden());
           const guide=page.locator('#midi-guide'), opener=page.getByRole('button',{name:'MIDI tolerance presets'});
           const body=guide.locator('.midi-guide-scroll');
@@ -211,13 +219,25 @@ async function checkPresetSwitching(browser,base){
           assert(await page.locator('#practice-popup').isVisible());
           assert.equal(await page.evaluate(()=>localStorage.getItem('gts.practicePreferences')),before);
           assert.match(await page.locator('#poly-estimate-help').textContent(),/not detected fingering/);
-          for(const id of ['practice-count-in','practice-timing','practice-score-feedback']){
-            await page.locator('#'+id+' > summary').click();
-          }
-          assert(await page.locator('#midi-latency-ms').isVisible());
-          assert(await page.locator('#count-in-after-break').isVisible());
+          await page.locator('#practice-score-feedback > summary').click();
+          assert.match(await page.locator('#practice-score-feedback > summary').textContent(),/Visual feedback/);
           assert(await page.locator('#infer-poly-mistakes').isVisible());
           assert(await page.locator('#practice-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1),`Practice overflow ${width}`);
+          await page.keyboard.press('Escape');
+          await page.locator('#btn-options').click();
+          assert(await page.locator('#options-overlay #midi-latency-ms').isVisible());
+          assert(await page.locator('#options-overlay').evaluate(el=>el.scrollWidth<=el.clientWidth+1),`Settings overflow ${width}`);
+          await page.keyboard.press('Escape');
+          if(await page.locator('#btn-tempo').isVisible())await page.locator('#btn-tempo').click();
+          else {
+            await page.locator('#btn-more').click();
+            await page.locator('[data-launch-panel="tempo-popup"]').click();
+          }
+          for(const [id,checked] of [['on-play',true],['on-resume',true],['after-break',true]]){
+            const option=page.locator('#tempo-popup #count-in-'+id);
+            assert(await option.isVisible());assert.equal(await option.isChecked(),checked);
+          }
+          assert(await page.locator('#tempo-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1),`Tempo overflow ${width}`);
           await page.keyboard.press('Escape');
           await page.locator('#btn-more').click();await page.locator('[data-launch-panel="help-popup"]').click();
           assert.match(await page.locator('#help-popup').textContent(),/Practice → MIDI tolerance/);

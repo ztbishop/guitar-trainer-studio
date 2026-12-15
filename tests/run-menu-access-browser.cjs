@@ -176,6 +176,13 @@ async function openMappedPage(page) {
     assert.equal(await page.innerText('#btn-tempo'),'♪ Tempo ▾');
     assert.equal(await page.innerText('#btn-looper'),'🔁 Loop ▾');
     await page.click('#btn-tempo');
+    assert(!await page.isChecked('#metronome-enabled'));
+    assert(await page.locator('#metronome-volume-percent').isEnabled(),'count-in volume works without the ongoing metronome');
+    const counts=page.locator('#tempo-popup input[id^="count-in-"]:checked');
+    const selected=await counts.evaluateAll(inputs=>inputs.map(input=>input.id));
+    for(const id of selected) await page.locator('#'+id).uncheck();
+    assert(await page.locator('#metronome-volume-percent').isDisabled(),'no active click source');
+    for(const id of selected) await page.locator('#'+id).check();
     await page.check('#metronome-enabled');
     await assertReadable('#metronome-volume-label');
     await assertReadable('#metronome-visual-label');
@@ -219,7 +226,7 @@ async function openMappedPage(page) {
     await score.press('Space');
     assert(await focused('#practice-result-title'));
     assert(!await page.locator('#practice-results').isVisible());
-    assert(await page.locator('#practice-retry').isDisabled());
+    assert(await page.locator('#practice-reset').isEnabled());
     assert.equal(await score.getAttribute('aria-expanded'),'true');
     await page.click('#results-close');
     assert(await focused('#practice-status'));
@@ -260,10 +267,12 @@ async function openMappedPage(page) {
     await other.evaluate(el=>el.classList.add('outside-loop'));
     assert.equal(await fill(other),'rgba(65, 71, 79, 0.19)');
 
+    await page.locator('#btn-tempo').click();
+    await page.locator('#count-in-on-play').uncheck();
+    await escape();
     await page.locator('#btn-practice').click();
     assert(await page.locator('#count-in-on-play').isHidden());
-    await page.locator('#practice-count-in > summary').click();
-    await page.locator('#count-in-on-play').uncheck();
+    assert.match(await page.locator('#practice-score-feedback > summary').textContent(),/Visual feedback/);
     // Leave enough controls expanded to push History below the visible panel.
     assert(await page.locator('#show-notation-feedback').isHidden());
     await page.locator('#practice-score-feedback > summary').click();

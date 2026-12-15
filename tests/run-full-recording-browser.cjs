@@ -104,7 +104,9 @@ function wav() {
     await page.waitForFunction(()=>s.isPlaying && document.querySelector('#media-audio').currentTime>3.3);
     assert(await page.evaluate(n=>s.trainer.results.missed>=n,earned.missed),'Resume keeps graded history');
     await page.locator('#play-pause-button').click();
-    await page.locator('#new-attempt-here').evaluate(el=>el.click());
+    await page.locator('#practice-status').click();
+    await page.locator('#practice-reset').click();
+    await page.waitForFunction(()=>!s.isPlaying && !s.countInActive && !s.trainer.sessionStarted);
     assert.equal(await page.evaluate(()=>s.trainer.results.missed),0);
     await seek(0.3);
     const before=await page.evaluate(()=>JSON.stringify(s.trainer.results));

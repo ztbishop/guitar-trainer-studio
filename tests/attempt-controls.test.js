@@ -69,10 +69,17 @@ test('Realtime new attempt clears grades at the cursor without moving or changin
   assert.equal(AppState.trainer.results.correct,0);handleMidiEvent(note(62,4000));assert.equal(AppState.trainer.results.correct,1);
 });
 
-test('New attempt control is disabled until a player and practice targets are ready',()=>{
-  let click,count=0;const button={addEventListener:(type,fn)=>{click=fn}};
-  globalThis.document={getElementById:id=>id==='new-attempt-here'?button:null};AppState.playerReady=false;AppState.expectedEvents=[];
-  const controls=initAttemptControls(()=>count++);assert.equal(button.disabled,true);click();assert.equal(count,0);
-  AppState.playerReady=true;controls.sync();assert.equal(button.disabled,true);
-  AppState.expectedEvents=[event('a',0,[60])];controls.sync();assert.equal(button.disabled,false);click();assert.equal(count,1);
+test('results Reset mirrors the toolbar for live and paused practice and focuses Play',()=>{
+  let click,count=0,focused=false;
+  const button={addEventListener:(type,fn)=>{click=fn}},toolbar={disabled:true};
+  const elements={'stop-button':toolbar,'practice-reset':button,'play-pause-button':{focus(){focused=true;}}};
+  globalThis.document={getElementById:id=>elements[id]};
+  const controls=initAttemptControls(()=>count++);
+  assert.equal(button.disabled,true);click();assert.equal(count,0);
+  toolbar.disabled=false;AppState.isPlaying=true;
+  controls.sync();assert.equal(button.disabled,false);assert.equal(button.textContent,'Reset score');
+  click();assert.equal(count,1);assert.equal(focused,true);
+  AppState.isPlaying=false;AppState.practiceLoop.enabled=true;controls.sync();
+  assert.equal(button.textContent,'Reset loop');click();assert.equal(count,2);
+  toolbar.disabled=true;click();assert.equal(count,2);
 });

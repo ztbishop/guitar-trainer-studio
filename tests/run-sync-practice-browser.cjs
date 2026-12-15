@@ -177,10 +177,13 @@ function recording() {
       assert.equal(await page.locator('#media-point-list').textContent(),points,'alignment retained');
       await grade();
       if(!returnToSynth) {
-        // Retry must restart the graded section at the recording's mapped
-        // entrance, including the user's count-in and a clean attempt.
+        // Reset cues the loop without playing. The following Play starts
+        // the regular count-in from the mapped entrance.
         await page.locator('#practice-status').click();
-        await page.locator('#practice-retry').click();
+        await page.locator('#practice-reset').click();
+        await page.waitForFunction(()=>!syncState.countInActive && !syncState.isPlaying &&
+          !syncState.trainer.sessionStarted && document.querySelector('#media-audio').paused);
+        await page.locator('#play-pause-button').click();
         await page.waitForFunction(()=>syncState.countInActive);
         assert(await page.evaluate(()=>Math.abs(document.querySelector('#media-audio').currentTime*1000-
           syncState.media.points[0].millisecondOffset)<20 && !syncState.trainer.results.correct));

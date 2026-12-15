@@ -137,7 +137,10 @@ test('metronome preferences never dispatch speed changes and pulse clears on pau
   const h = harness();
   try {
     assert.equal(h.get('metronome-volume-percent').value, '75');
-    assert.equal(h.get('metronome-volume-percent').disabled, true);
+    assert.equal(h.get('metronome-volume-percent').disabled, false, 'Play count uses the click volume');
+    h.change('metronome-volume-percent','35');
+    assert.equal(h.volumes.at(-1),0,'setting count-in volume never starts ongoing clicks');
+    h.change('metronome-volume-percent','75');
     h.get('metronome-enabled').checked = true; h.get('metronome-enabled').handlers.change();
     assert.equal(h.volumes.at(-1), 0.75);
     h.change('metronome-volume-percent', '33'); h.get('volume-up').handlers.click();

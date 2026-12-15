@@ -72,8 +72,8 @@ For graded practice, follow these steps.
    - **Hex / six channels:** each string sends on a different channel. Set the lowest-string base channel and channel order to match your device.
 3. Open a Guitar Pro, MusicXML or MIDI score, or try **First notes**. The Settings button shows the MIDI connection. Play a note to check for **MIDI active**.
 4. Open **Practice**, choose your guitar part under **Main track**, then select **Wait for Me** to learn at your own pace or **Realtime** to practice timing.
-5. Press **Play**. By default, you hear a one-bar count-in with synth playback or a synced recording. Uncheck **Practice → Count-in → On play or resume** to start immediately. In Wait, play the expected note or chord to move forward. In Realtime, follow the score at the set tempo.
-6. Use **Pause** for a break and **Play** to resume with your results intact. You can also pause during count-in or while playback is starting. **Reset** returns to the start and brings the cursor into view when auto-scroll is enabled, without needing Play. **Practice → Clear current results** starts fresh at the current position and keeps your saved history.
+5. Press **Play**. By default, you hear a one-bar count-in with synth playback or a synced recording. In **Tempo → Count-in**, uncheck **Play** to start immediately or **Resume** to skip the count after pausing. In Wait, play the expected note or chord to move forward. In Realtime, follow the score at the set tempo.
+6. Use **Pause** for a break and **Play** to resume with your results intact. You can also pause during count-in or while playback is starting. **Reset** returns to the start and brings the cursor into view when auto-scroll is enabled, without needing Play. The results panel offers the same reset and keeps your saved history.
 
 Both Poly and Hex currently grade **pitch**, not exact string/fret position. Playing the right pitch at another guitar position can still count. Feedback about strings depends on your MIDI configuration; optional Poly fret estimates are guidance, not detected hand positions.
 
@@ -212,7 +212,7 @@ For Guitar Pro, MIDI and scores without print spacing, the trainer looks for not
 
 The blue, green and red markers are about one notehead wide. **A dashed outline means the position is approximate.** A saved position takes priority, even with **Precise note cursor** off. Tied beats use the printed continuation or keep the previous marker when possible. They stay blue and add no new practice target.
 
-With **Practice → Score feedback → Staff feedback** enabled, correct held notes turn the strip green and a held wrong note takes priority in red. In PDF and Split views, the current and previous measures show green strips for correct beats and red strips for mistakes or misses. Pause or finish to see only the red strips across the attempt. Resume to return to the two-measure view. Reset or turning Staff feedback off clears the colored results from the PDF.
+With **Practice → Visual feedback → Staff feedback** enabled, correct held notes turn the strip green and a held wrong note takes priority in red. In PDF and Split views, the current and previous measures show green strips for correct beats and red strips for mistakes or misses. Pause or finish to see only the red strips across the attempt. Resume to return to the two-measure view. Reset or turning Staff feedback off clears the colored results from the PDF.
 
 Choose **Scores → Save to Library** with the companion PDF attached. If you already saved the MIDI or other playable score before attaching the PDF, choose **Save to Library** again. This updates the existing library entry with the PDF and its current measure boxes. Do the same whenever you replace the PDF with a different edition.
 
@@ -222,7 +222,7 @@ To start over, choose **Scores → PDF → Reset all PDF markings…** and confi
 
 ### Place notes without Audiveris
 
-With a playable score and its PDF attached, mark the measures. Under **Scores → PDF → Practice markers**, enable **Measure box** and **Beat markers & feedback** for the horizontal marks. **Precise note cursor** adds a vertical line at matched notes and works independently. During Realtime playback, the line follows verified ties and stays on a chord while one voice continues, even when another voice rests. A new note takes priority. A full rest clears the line. If the automatic positions look right, skip **Add note positions**. Save a review to keep manual corrections or filled gaps.
+With a playable score and its PDF attached, mark the measures. Under **Scores → PDF → Practice markers**, enable **Measure box** and **Beat markers & feedback** for the horizontal marks. **Precise note cursor** adds a vertical line at matched notes and works independently. During Realtime playback, the line follows verified ties and stays on a chord while one voice continues, even when another voice rests. A new note takes priority. During rests the line moves to a recognizable rest symbol or shows a dashed estimate. It travels across a fully silent bar to help you count. Rests add no practice targets or grades. If the automatic positions look right, skip **Add note positions**. Save a review to keep manual corrections or filled gaps.
 
 Choose **Scores → PDF → Add note positions…**, or **Edit note positions…** if you already saved marks. These tools work with all supported playable score formats. A PDF paired only with a recording uses measure taps instead.
 
@@ -322,11 +322,11 @@ Scores with clear guitar tracks and written tab are especially useful for the vi
 
 ## Practice modes and feedback
 
-In **Practice**, choose a track and mode at the top. Options for that mode appear directly below it. Use **Presets…** next to **MIDI tolerance** to [compare playing styles](#practice-and-midi-input-tolerance). Expand **Count-in** or **Score feedback** to change what you hear before playing or see on the score.
+In **Practice**, choose a track and mode at the top. Options for that mode appear directly below it. Use **Presets…** next to **MIDI tolerance** to [compare playing styles](#practice-and-midi-input-tolerance). Expand **Visual feedback** to choose which marks to see. The count-in controls are in **Tempo**.
 
 Once a score is loaded, the status button beside **Settings** shows your mode and accuracy above the playback speed and BPM. Select it for **Practice results**. You can check live totals as you play. Pause or finish a take to see measures to review and open **Breakdown** for details. Repeated measures show their visit number when needed.
 
-Choose **Retry from start** or **Retry loop** to play again with a fresh grade and your usual count-in. To continue the same attempt, use **Play** after pausing.
+Choose **Reset score** or **Reset loop** in the results panel to clear this attempt and return to the beginning of the score or loop. Playback waits for **Play**. To continue the same attempt, pause and press **Play** again.
 
 **History** in the results panel or **Practice → Practice history** shows the last 50 completed graded attempts and loop passes with MIDI input. Each entry includes the song, track, time, mode and result. Pausing, listening and playing back without input leave history unchanged. **Clear history** removes these summaries from this browser and leaves your scores, saved loops and current results intact.
 
@@ -388,7 +388,7 @@ Enable **More → Display → Highlight current measure** for a light blue backg
 
 Accepted notes still ringing from an earlier target stop drawing extra fretboard rings after you advance, including tones replayed while completing a Wait chord; they do not become mistakes. Genuine wrong-note rings remain visible, and fresh notes played while paused appear in neutral purple.
 
-Expand **Practice → Score feedback** to adjust **Staff feedback**, **Tab highlights**, **Incorrect fret numbers** and **Estimate incorrect frets (Poly)**. All four start on and are saved independently. The estimate option appears in Poly. It needs incorrect fret numbers enabled and one unambiguous remaining written note. The position is a suggestion because Poly cannot detect your fingering.
+Expand **Practice → Visual feedback** to adjust **Staff feedback**, **Tab highlights**, **Incorrect fret numbers** and **Estimate incorrect frets (Poly)**. All four start on and are saved independently. The estimate option appears in Poly. It needs incorrect fret numbers enabled and one unambiguous remaining written note. The position is a suggestion because Poly cannot detect your fingering.
 
 Hiding feedback leaves grading and Wait progression unchanged. If a correctly played note appears wrong or goes unrecognized, check your MIDI setup and **Practice → MIDI tolerance**.
 
@@ -443,7 +443,7 @@ For repeated chords, start with **Two held notes**. In Realtime, a fresh attack 
 
 For quiet fingerpicking or fast melodies, keep brief filtering off initially. Soft notes can be intentional. If squeaks or short extra notes cause distracting errors, try **Ignore brief off-target notes** at **30 ms** in either Hex or Poly. It checks the duration of wrong notes and lets correct notes count immediately, even when played softly. It can hide a real quick mistake. For strict chord drills, turn off held notes, extra-string forgiveness, written-range filtering and both X options.
 
-For a more forgiving custom Hex setup, try Two held notes, Skipped strings only, tracking-spike filtering on, written-range filtering on, and brief off-target filtering on at 60 ms. This can also hide real wrong notes shorter than 60 ms. Brief filtering and duration save separately for each MIDI input. Changing a tolerance option pauses practice and clears results. If MIDI notes consistently arrive late, select **Realtime** and expand **Practice → MIDI timing**.
+For a more forgiving custom Hex setup, try Two held notes, Skipped strings only, tracking-spike filtering on, written-range filtering on, and brief off-target filtering on at 60 ms. This can also hide real wrong notes shorter than 60 ms. Brief filtering and duration save separately for each MIDI input. Changing a tolerance option pauses practice and clears results. If MIDI notes consistently arrive late in Realtime, adjust **Settings → MIDI input latency (ms)** for the selected device. Start at 0 ms. Changing this setting clears Realtime results.
 
 ### Tempo and Loop
 
@@ -455,13 +455,15 @@ Use **Tempo** to adjust playback speed or beats per minute (BPM). At 80% speed, 
 
 The status button keeps the BPM visible while paused and while looping. **Loop** shows the active measure range. On smaller screens, a ↻ beside the mode indicates an active loop. Open **More → Loop** to check or change the range.
 
-For Realtime with a synced recording, the recording and metronome volume controls set the count-in level. You can turn the synth volume all the way down and still hear the count.
+Use **Click volume** in Tempo to adjust the count-in even when the metronome is off. With a synced recording, recording volume also affects the count. You can turn the synth volume all the way down and still hear the count.
 
-In Realtime, enable **Practice → Count-in → After a recording break** to hear a bar before the first notes after a mapped intro or gap. The recording pauses on the downbeat and continues after the clicks. Starting directly on that downbeat with **On play or resume** enabled gives one count. The break option starts off. Both choices are remembered.
+In **Tempo → Count-in**, choose **Play** for a fresh start, including after Reset or a jump to a new position. Choose **Resume** for continuing after Pause. Both start on. To count in only at the beginning, leave **Play** checked and uncheck **Resume**. An older saved Play and Resume choice initially applies to both switches.
+
+In Realtime, **After recording breaks** adds a count before the first notes after a mapped intro or gap. The recording pauses on the downbeat and continues after the clicks. Starting directly on that downbeat gives at most one count. This option starts on. Turn it off to keep the recording playing through breaks.
 
 **Loop** remembers the last range and whether you left it on for each score. The measure numbers follow playback order, so you can return to the second pass through a repeat. Renaming a file or opening an identical copy keeps the selection. A different score gets its own loop.
 
-Reopening an enabled loop brings its start into view and waits for Play, even with Auto-scroll off. Turn Loop off to play the whole song and keep the range for later. **Practice → Count-in** controls Play and Resume. **Loop Count-in** adds one bar at each repeat and resets when a score loads, as does Speed Trainer.
+Reopening an enabled loop brings its start into view and waits for Play, even with Auto-scroll off. Turn Loop off to play the whole song and keep the range for later. Use **Loop → Loop Count-in** to hear a bar before each repeat. It starts off and works independently of Play and Resume. All four count-in choices are remembered across songs. Speed Trainer resets when a score loads.
 
 **Loop → Speed Trainer** gradually increases the tempo of a Realtime synth loop. Enable Loop, open Speed Trainer, set your speeds, choose **Enable speed training**, then press **Play**. The defaults play two full loops at 60%, two at 65%, and so on up to 100%. Playback continues at the target. **Loop Count-in** uses the upcoming pass’s tempo. Pause keeps your progress. Reset or changing the loop restarts training at the starting speed. End speed training to keep practicing at the current speed. Choosing a new tempo, switching modes or recordings, opening Media Sync, or disabling the loop ends training. In Wait, set the click speed in **Tempo**.
 

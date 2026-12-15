@@ -187,6 +187,7 @@ async function fixture(page,tie=false) {
     assert(await el('#pdf-cursor-setup').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     await el('#pdf-from-score').click();
     const field=name=>el('#pdf-highlight-review [data-field="'+name+'"]');
+    await field('summary').waitFor();
     assert.match(await field('summary').innerText(),/Found 4 positions/,'MIDI can use printed staff matches');
     await field('cancel').click();
     await tools();
@@ -291,6 +292,7 @@ async function fixture(page,tie=false) {
         '<part-list><score-part id="P1"><part-name>Guitar '+enabled+'</part-name></score-part></part-list>'+
         '<part id="P1"><measure number="1" width="560"><attributes><divisions>1</divisions>'+
         '<time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'+
+        '<direction><sound tempo="72"/></direction>'+
         '<note default-x="127"><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><tie type="start"/><type>quarter</type><notations><tied type="start"/></notations></note>'+
         '<note default-x="'+tieX+'"><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><tie type="stop"/><type>quarter</type><notations><tied type="stop"/></notations></note>'+
         '<note default-x="219"><pitch><step>E</step><octave>5</octave></pitch><duration>1</duration><type>quarter</type></note>'+
@@ -310,8 +312,15 @@ async function fixture(page,tie=false) {
       await checkStrip(153);
       for(const [quarter,x] of [[1,tieX===171?197:153],[2,245],[3,null]]){
         await page.waitForFunction(q=>s.isPlaying && s.tickPosition>(q+.1)*s.playbackTimeline.ticksPerQuarter,quarter,{timeout:7000});
-        if(x==null || !await notes.isChecked()) await cursor.waitFor({state:'detached',timeout:1000});
-        else await checkPosition(x);
+        if(!await notes.isChecked()) await cursor.waitFor({state:'detached',timeout:1000});
+        else if (x==null) {
+          const rest=el('.pdf-note-cursor.rest.approximate');
+          await rest.waitFor({timeout:1000});
+          const position=await rest.evaluate(node=>parseFloat(node.style.left)*6);
+          assert(position>245 && position<580,'A rest without a matching symbol stays inside the remaining bar');
+          await checkStrip(position,mark+'.active.approximate');
+          assert.equal(await page.evaluate(()=>s.expectedEvents.length),2,'The rest adds no target');
+        } else await checkPosition(x);
         if(x!=null) await checkStrip(x);
         if(quarter===1) {
           assert(await el(mark+'.active').isVisible(),'A tied beat stays neutral');
@@ -324,8 +333,41 @@ async function fixture(page,tie=false) {
         assert(await page.evaluate(q=>s.tickPosition<(q+1)*s.playbackTimeline.ticksPerQuarter,quarter));
       }
       await el('#stop-button').click();
+      assert.equal(await el('.pdf-note-cursor.rest').count(),0);
     }
+    // Count across an opening bar of silence, even with the strip hidden.
+    const staff='M20 80h560 M20 88h560 M20 96h560 M20 104h560 M20 112h560 M20 80v32 M300 80v32 M580 80v32';
+    const restPage=await browser.newPage();
+    await restPage.setContent('<style>@page{size:600px 800px;margin:0}body{margin:0}</style>'+
+      '<svg width="600" height="200"><path stroke="black" fill="none" d="'+staff+'"/>'+
+      '<rect x="155" y="88" width="10" height="4"/><ellipse cx="355" cy="92" rx="6" ry="4"/></svg>');
+    const sheet={...pdf,name:'rest.pdf',buffer:await restPage.pdf({preferCSSPageSize:true})};
+    await restPage.close();
+    const score='<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list>'+
+      '<part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time>'+
+      '<clef><sign>G</sign><line>2</line></clef></attributes><note><rest measure="yes"/><duration>4</duration><type>whole</type></note></measure>'+
+      '<measure number="2"><note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>whole</type></note></measure></part></score-partwise>';
+    await page.reload();
+    await loadPair({name:'rest.musicxml',mimeType:'application/xml',buffer:Buffer.from(score)},sheet);
+    await el('#pdf-find').click();
+    await el('#pdf-use-score').click();
+    await tools();
+    await notes.check();
+    await showBeats.uncheck();
+    await el('#btn-scores').click();
+    await el('#play-pause-button').click();
+    const rest=el('.pdf-note-cursor.rest.approximate');
+    await rest.waitFor({timeout:5000});
+    const first=await rest.evaluate(node=>parseFloat(node.style.left));
+    await page.waitForFunction(()=>s.tickPosition>s.playbackTimeline.ticksPerQuarter*2.5);
+    const second=await rest.evaluate(node=>parseFloat(node.style.left));
+    assert(first>3 && second>first+10 && second<50);
+    assert(await el(mark).isHidden());
+    assert.equal(await page.evaluate(()=>s.expectedEvents.length),1);
+    await rest.waitFor({state:'detached',timeout:4000});
+    assert(await page.evaluate(()=>s.isPlaying && s.tickPosition>=s.playbackTimeline.ticksPerQuarter*4));
+    await el('#stop-button').click();
     assert.deepEqual(errors,[]);
-    console.log('Passed automatic beat and note cursors over notation + TAB, Wait, resize, independent toggles, reopen, saved gaps and Realtime ties.');
+    console.log('Passed automatic beat and note cursors over notation + TAB, Wait, resize, independent toggles, reopen, saved gaps, Realtime ties and rests.');
   } finally { await browser.close(); server.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

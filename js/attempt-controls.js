@@ -2,29 +2,22 @@
 import {AppState} from './app-state.js';
 import {initPracticeHistory} from './practice-history.js';
 
-export function initAttemptControls(onNewAttempt,onRetry,selectSuggestion) {
-  const button=document.getElementById('new-attempt-here');
-  const retry=document.getElementById('practice-retry');
+export function initAttemptControls(onReset,selectSuggestion) {
+  const toolbarReset=document.getElementById('stop-button');
+  const reset=document.getElementById('practice-reset');
   const history=initPracticeHistory(AppState,selectSuggestion);
   const recordResult=()=>history?.();
-  const enabled=()=>!AppState.listenOnly && AppState.playerReady && AppState.expectedEvents.length>0;
-  const canRetry=()=>enabled() && !AppState.media.editing && !AppState.media.returning &&
-    !AppState.countInActive && !AppState.isPlaying && (AppState.mode==='wait' ?
-      ['paused','complete'].includes(AppState.waitTrainer?.phase) : AppState.trainer.sessionStarted);
-  button?.addEventListener('click',()=>{if(enabled())onNewAttempt();});
-  retry?.addEventListener('click',()=>{
-    if(retry.hidden || !canRetry())return;
-    onRetry();
+  reset?.addEventListener('click',()=>{
+    if(toolbarReset.disabled)return;
+    onReset();
     document.getElementById('play-pause-button').focus({preventScroll:true});
   });
   function sync() {
     recordResult();
-    if(button)button.disabled=!enabled();
-    if(retry) {
-      const text=AppState.practiceLoop.enabled?'Retry loop':'Retry from start';
-      if(retry.textContent!==text)retry.textContent=text;
-      const disabled=!canRetry();
-      if(retry.disabled!==disabled)retry.disabled=disabled;
+    if(reset) {
+      const text=AppState.practiceLoop.enabled?'Reset loop':'Reset score';
+      if(reset.textContent!==text)reset.textContent=text;
+      if(reset.disabled!==toolbarReset.disabled)reset.disabled=toolbarReset.disabled;
     }
   }
   sync();

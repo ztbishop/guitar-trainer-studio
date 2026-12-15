@@ -74,6 +74,23 @@ export function createPdfBeatGuide(state, reader, liveColor, savedHead) {
     }
     return segment;
   }
+  function restSpan(event, beats, visit, number, tick) {
+    // A run of rests occupies the space between the same two printed heads.
+    // Count only rests which are audible as silence in the selected parts.
+    let before, after, index=0, count=0;
+    for (const beat of beats?.values() ?? []) {
+      if (!beat.isRest) {
+        if (beat.startTick>event.startTick) { after=beat; break; }
+        before=beat;
+        count=0;
+      } else if (!before || beat.endTick>(before.displayEndTick ?? before.endTick)) {
+        if (beat===event) index=count;
+        count++;
+      }
+    }
+    if (!before && !after) return {progress:(tick-visit.startTick)/(visit.endTick-visit.startTick)};
+    return {before:before && segmentFor(before,visit,number),after:after && segmentFor(after,visit,number),index,count};
+  }
   let timeline, track, byVisit, events, attackById, attackByTick;
   let activeVisit, previousTick, waitPass, enabled, suppressed = new Set();
   const visitsByBox = new Map();
@@ -125,8 +142,16 @@ export function createPdfBeatGuide(state, reader, liveColor, savedHead) {
         reader.hasEnsembleTie(number,(event.startTick-visit.startTick)/(visit.endTick-visit.startTick))) {
       event={...event,tieOnly:true};
     }
+    // Some empty measures have no individual beat in the player's timeline.
+    // Require positive silence evidence rather than treating a missing note as a rest.
+    if (playing && state.mode==='realtime' && !event && visit?.isFullRest && track!=null) {
+      event={startTick:visit.startTick,endTick:visit.endTick,isRest:true};
+    }
     const segment = event && visit && segmentFor(event,visit,number);
-    const attack = event && !event.tieOnly && (waiting ? gate : attackByTick.get(event.startTick));
+    if (segment && event.isRest && playing && state.mode==='realtime' && number!=null) {
+      segment.rest=restSpan(event,beats,visit,number,tick);
+    }
+    const attack = event && !event.isRest && !event.tieOnly && (waiting ? gate : attackByTick.get(event.startTick));
     const feedback = state.ui.showNotationFeedback;
     if (!feedback) {
       clear();

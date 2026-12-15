@@ -1,5 +1,30 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Rest tracking and practice controls
+
+December 15, 2026. The owner confirmed that the previous hold fix looked good in Piano Trainer on piano and violin. The follow-up adds neutral PDF rest cues to both apps. A matched rest gets a solid line. A timing estimate gets a dashed line, which moves across an entirely silent measure. Held notes and tied continuations retain priority. Wait still asks for the next playable note. No rest creates a grade, note position or MIDI target.
+
+### Replay checks in isolated Chrome
+
+Compared with `a5e3ec0` at starts and ends in each selected Guitar Trainer part. Each number counts sampled playback positions showing a vertical line. Repeats and held notes count. These are display checks, not a count of mistakes or notes played.
+
+| Score and part | Before | After | New rest cues |
+| --- | ---: | ---: | ---: |
+| Clair de Lune, solo | 804/807 | 807/807 | 3 |
+| Clair de Lune, violin only | 318/345 | 343/345 | 25 |
+| Clair de Lune, piano in duet | 772/775 | 775/775 | 3 |
+| Clair de Lune, both parts | 807/810 | 810/810 | 3 |
+| All of Me | 147/172 | 172/172 | 25 |
+| The Life of a Fool | 486/494 | 486/494 | 0 |
+
+Every previously visible position stayed in place. Two grace notes in the violin part (measures 18 and 70) and eight unplaced muted strokes in *The Life of a Fool* still have no vertical line. These are separate from rests. In *All of Me*, 11 new positions matched symbols and 14 used timing. In Piano Trainer, automatic and saved points both gained three rest cues in each edition of *Clair de Lune* without changing prior attack positions or simulated feedback.
+
+### Controls and verification
+
+Play, Resume and After recording breaks default on. Loop Count-in stays in Loop and defaults off in Guitar. The browser saves all four globally for this trainer under `gts.practicePreferences`. An older combined start choice initializes Play and Resume. Saved values, including an off choice for recording breaks, take precedence. Loop ranges and their enabled state remain score-specific. Results Reset shares toolbar Reset and stays stopped. The separate clear-at-position action and automatic Retry are gone from the menus. Visual feedback remains in Practice. MIDI input latency is in Settings and remains device-specific.
+
+The full Node suite passed 1,217 checks with nine skips. Isolated Chrome covered Realtime, Wait, pause, seek, recording gaps, loop repeats, count choices across score changes and reload, result reset and history, phone menus, PDF rests and a moving whole-bar cue. No physical MIDI device or listening test was used. Check a real recording after an intro and after a manual pause, then try one repeat with Loop Count-in off.
+
 ## PDF cursor during sustained notes
 
 December 14, 2026. The owner confirmed the updated *All of Me* PDF looked good, then reported a disappearing cursor in *Clair de Lune* in Piano Trainer. Reproduced with the violin ignored and saved positions in the eight-page arrangement. Piano now holds the line while the practiced chord sounds through inactive or hidden entries. The owner subsequently checked piano and violin and said both looked good.

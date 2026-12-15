@@ -40,9 +40,10 @@ async function checkListening(page) {
   await page.selectOption('#midi-input-select','test');
   await escape();
   assert.equal(await page.textContent('#toolbar-midi'),'MIDI ready');
-  await page.click('#btn-practice');
-  await page.click('#practice-count-in > summary');
+  await page.click('#btn-tempo');
   await page.uncheck('#count-in-on-play');
+  await escape();
+  await page.click('#btn-practice');
   await page.check('#listen-only');
   await escape();
   assert.match(await page.textContent('#play-pause-button'),/Listen/);

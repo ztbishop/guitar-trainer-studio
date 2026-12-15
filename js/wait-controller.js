@@ -54,22 +54,30 @@ export class WaitController {
       this.manualPaused=false;
       this.phase=this.pausedFrom==='seeking' ? (this.desiredTick===null?'waiting':'seeking') : this.pausedFrom;
       if(this.phase==='settling'){this.publish();return true;}
-      this.beginGate(this.index,this.transport.countInOnPlay?.() ?? true);return true;
+      this.pausedFrom='waiting';
+      this.beginGate(this.index,this.pendingCount);return true;
     }
     this.advance(this.now());this.pausedAt=this.now();
     this.session.clearInputEvidence();
+    // Cancelling an unfinished count retains its source. A pause while
+    // actually practicing uses Resume, even at the opening chord.
+    if(this.phase!=='count-in')this.pendingCount='resume';
     this.manualPaused=true;this.pausedFrom=this.phase;this.phase='paused';this.transport.pause();this.publish();return true;
   }
-  start(tick=0) {
+  start(tick=0,paused=false) {
+    this.pausedFrom=null;
     this.transport.acquire();this.active=true;this.manualPaused=false;this.position=tick;
     this.pauseOffset=0;this.pausedAt=null;
     this.session=new WaitSession(this.events,{hex:this.hex,...this.chordSettings});this.pass=1;this.lastPassResults=null;this.passHistory=[];
     this.index=practiceTargetIndex(this.events,tick);
     if(this.index<0) {this.index=0;this.position=0;tick=0;}
     this.session.skipBefore(this.index);
-    this.beginGate(this.index,this.transport.countInOnPlay?.() ?? true);
+    this.beginGate(this.index,'play',paused);
   }
-  beginGate(index,countIn=false) {
+  beginGate(index,source,paused=false) {
+    this.pendingCount=source;
+    const countIn=!paused && (source==='loop' ? this.loopCountIn : source==='resume' ?
+      this.transport.countInOnResume?.() ?? true : this.transport.countInOnPlay?.() ?? true);
     if(!countIn || !this.transport.countIn){this.gate(index);return;}
     const generation=this.countInGeneration=(this.countInGeneration || 0)+1;
     const startedAt=this.now();
@@ -151,7 +159,7 @@ export class WaitController {
   }
   restartAt(tick) {
     const paused=this.manualPaused;
-    this.transport.pause();this.active=false;this.start(tick);
+    this.transport.pause();this.active=false;this.start(tick,paused);
     if(paused) {this.manualPaused=true;this.pausedAt=this.now();this.pausedFrom=this.phase;this.phase='paused';this.transport.pause();this.publish();}
   }
   newAttemptHere(tick=this.position) {
@@ -170,7 +178,7 @@ export class WaitController {
       this.lastPassResults=this.session.stats();
       this.passHistory.push(...this.session.feedbackHistory(this.pass));this.pass++;
       this.session=new WaitSession(this.events,{hex:this.hex,...this.chordSettings});
-      this.beginGate(0,this.loopCountIn);return;
+      this.beginGate(0,'loop');return;
     }
     this.active=false;this.phase='complete';this.position=this.endTick;this.desiredTick=null;
     this.publish();this.transport.finish(this.endTick);

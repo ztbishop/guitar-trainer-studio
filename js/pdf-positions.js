@@ -124,7 +124,11 @@ export function initPdfPositions(state, reader, context) {
     return {x,maxWidth};
   }
   function cursor(visit,number,event,follow,playing) {
-    if (!visit || number==null || !event || event.isRest || !part()?.enabled) return reader.updateCursor();
+    if (!visit || number==null || !event || !part()?.enabled) return reader.updateCursor();
+    if (event.isRest) {
+      if (!playing || state.mode!=='realtime') return reader.updateCursor();
+      return reader.updateRestCursor(number,follow);
+    }
     const start=(event.startTick-visit.startTick)/(visit.endTick-visit.startTick);
     // Tie destinations are display-only. They never occupy saved attack slots.
     if (event.tieOnly) {

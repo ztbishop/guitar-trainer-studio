@@ -88,8 +88,6 @@ function syncPracticeOptions(state,panel,wait,hex,multi){
   if(panel.dataset.practiceContext===context)return;
   panel.dataset.practiceContext=context;
   panel.querySelector('#practice-input-label').textContent=hex?'Hex':'Poly';
-  panel.querySelector('#practice-timing').hidden=wait;
-  panel.querySelector('#count-in-break-row').hidden=wait;
   panel.querySelector('#practice-fret-row').hidden=multi;
   panel.querySelector('#practice-poly-row').hidden=multi || hex;
   for(const option of panel.querySelectorAll('[data-filter]')){
@@ -117,10 +115,8 @@ export function syncPracticeMenuSummary(state, doc = globalThis.document) {
     if(summary && summary.textContent!==text)summary.textContent=text;
   };
   update('tolerance',matches.join(' / ') || 'Custom');
-  update('count',[state.countInOnPlay && 'Play & resume',!wait && state.countInAfterBreak && 'Breaks'].filter(Boolean).join(' · ') || 'Off');
   update('feedback',[state.ui.showNotationFeedback && 'Staff',state.ui.showTabCircles && 'Tab',
     !multi && state.ui.showTabMistakes && 'Frets'].filter(Boolean).join(' · ') || 'Off');
-  update('timing',state.trainer.latencyMs+' ms');
   const guide=doc.getElementById('midi-guide');
   if (guide?.open) syncToleranceGuide(guide,matches,Boolean(state.media.editing || state.media.returning));
 }

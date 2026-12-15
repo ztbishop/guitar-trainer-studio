@@ -370,6 +370,9 @@ test('host settings use bundled alphaTab serializer; loading, transport and play
   };
   play();assert.equal(position.isPauseSnap,true);assert.equal(AppState.tickPosition,0);
   assert.deepEqual(AppState.trainer.results,beforePause);assert.equal(AppState.trainer.sessionStarted,true);
+  AppState.countInOnResume=false;
+  play();assert.equal(AppState.countInActive,false,'resume at a snapped opening beat skips the Play count');
+  assert.equal(api.calls.at(-1),'play');
   api.playerStateChanged.emit({state:1});assert.deepEqual(AppState.trainer.results,beforePause);
   // Worker delivery puts the seek acknowledgement after the Paused callback.
   api.playerPositionChanged.emit({currentTick:480,currentTime:250});
@@ -378,6 +381,9 @@ test('host settings use bundled alphaTab serializer; loading, transport and play
   assert.equal(position.isPauseSnap,true);assert.deepEqual(AppState.trainer.results,beforePause);
   api.playerPositionChanged.emit({currentTick:960,currentTime:500,isSeek:true});
   assert.equal(position.isPauseSnap,false);assert.equal(AppState.trainer.results.correct,0);
+  play();assert.equal(AppState.countInActive,true,'deliberate seek uses Play, not Resume');
+  play();assert.equal(AppState.countInActive,false);
+  AppState.countInOnResume=true;
   // Cursor layout can lag the received tick, especially across repeats/tracks.
   // Exercise the native API handler with a different current beat than the host
   // would predict. Protection must be tied to the Pause action, not that guess.

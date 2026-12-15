@@ -2,6 +2,9 @@
 
 ## PDF markers and menus
 
+- [x] Follow rests and full silent bars without grading them. Share Reset across results and transport. Move count-ins to Tempo, keep Loop Count-in in Loop and save all choices across songs. Rename Visual feedback and move input latency to Settings. [Checks and replay comparison](DEV-NOTES.md#rest-tracking-and-practice-controls)
+- [ ] Confirm audible Play, Resume, recording-break and loop counts with the usual MIDI device. Check the rest cue and first note after a silent measure at normal playing speed.
+
 - [x] Keep the PDF cursor and live guide on sustained chords in Realtime when a shorter voice ends. [Both Clair de Lune editions and guitar song checks](DEV-NOTES.md#pdf-cursor-during-sustained-notes)
 
 - [x] Recognize overprinted fret numbers and muted Xs in paired notation and TAB. Check isolated chords against the upper staff. [All of Me and regression checks](DEV-NOTES.md#overprinted-tab-in-companion-pdfs)

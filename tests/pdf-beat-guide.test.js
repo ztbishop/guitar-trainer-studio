@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {beatSegment, completedBeatColor, createPdfBeatGuide, playbackBeat} from '../js/pdf-beat-guide.js';
-import {beatInset} from '../js/pdf-beat-anchors.js';
+import {beatInset,printedRestCenters} from '../js/pdf-beat-anchors.js';
+import {restPosition} from '../js/pdf-beat-placement.js';
 import {WaitSession} from '../js/wait-session.js';
 import {RealtimeSession} from '../js/realtime-session.js';
 
@@ -205,6 +206,72 @@ test('Realtime holds a tied chord during a rest in one voice until the last voic
   }
   assert.equal(sync(3840).isRest,true,'a genuine rest takes over immediately');
   assert.equal(active.start,3360/4320);
+  assert.equal(active.rest.count,1);
+  assert.equal(active.rest.before.tieOnly,true);
+  const strips=new Map([[0,{start:.83,end:.87}]]);
+  const estimate=restPosition({width:.04,strips},active,()=>null);
+  assert(estimate.estimated && estimate.x>.85 && estimate.x<1,'missing tie heads cannot drag the rest behind the last verified note');
+});
+
+test('Realtime pairs consecutive printed rests in order and bounds estimates by the saved attacks',()=>{
+  const visit={measureNumber:1,playbackMeasureIndex:0,startTick:0,endTick:3840};
+  const rest={...chord,isRest:true,notes:[]};
+  const next={...chord,id:'b',startTick:2880,endTick:3840};
+  const events=[chord,{...rest,startTick:960,endTick:1920},{...rest,startTick:1920,endTick:2880},next];
+  const state={mode:'realtime',playbackTimeline:{measures:[visit],events},practiceTrackId:'0',
+    expectedEvents:[chord,next],ui:{showNotationFeedback:true}};
+  let active;
+  const guide=createPdfBeatGuide(state,{updateBeatGuide(marks,segment){active=segment;assert.equal(marks.size,0);}},
+    ()=>assert.fail('a rest has no grade'),(v,n,tick)=>{
+      assert([0,2880].includes(tick),'rest cannot use a saved attack slot');
+      return {x:tick===0 ? .35 : .7};
+    });
+  const glyph=(x,y=.5)=>({x,y,text:'\uE4E5'});
+  const box={x:0,y:.2,w:1,h:.6};
+  const rests=printedRestCenters(box,[glyph(.2),glyph(.26,.1),glyph(.41),glyph(.41,.6),glyph(.64),glyph(.9)],.04);
+  assert.deepEqual(rests,[.2,.41,.64,.9]);
+  const sample=(tick,symbols)=>{
+    guide.sync({history:[]},visit,tick,null,null,true);
+    assert.equal(active.color,'active');
+    return restPosition({width:.04,rests:symbols},active,beat=>beat.head);
+  };
+  assert.deepEqual(sample(960,rests),{x:.41});
+  assert.deepEqual(sample(1920,rests),{x:.64});
+  const first=sample(960,[.41]),second=sample(1920,[.41]);
+  assert(first.estimated && second.estimated);
+  assert(.35<first.x && first.x<second.x && second.x<.7);
+  assert.equal(guide.sync({history:[]},visit,1920,null,null,false).isRest,true);
+  assert.equal(active,null,'pausing removes the live rest marker');
+  state.mode='wait';
+  assert.equal(guide.sync({history:[]},visit,1920,null,null,true),undefined,'Wait never asks for a rest');
+  assert.equal(active,null);
+});
+
+test('a whole bar of silence advances through the box and rewinds with the loop without inventing attacks',()=>{
+  const visit={measureNumber:3,playbackMeasureIndex:0,startTick:400,endTick:2400};
+  const events=[{...chord,startTick:400,endTick:2400,isRest:true,notes:[]}];
+  const state={mode:'realtime',practiceTrackId:'0',expectedEvents:[],ui:{showNotationFeedback:false}};
+  let active;
+  const guide=createPdfBeatGuide(state,{updateBeatGuide(marks,segment){active=segment;assert.equal(marks.size,0);}},
+    ()=>assert.fail('silent bar cannot be scored'));
+  const sync=tick=>guide.sync({history:[]},visit,tick,null,new Set([3]),true);
+  const sample=tick=>{
+    assert.equal(sync(tick).isRest,true);
+    assert.equal(active.number,3);
+    const head=restPosition({width:.06,rests:[.5]},active);
+    assert(head.estimated && head.x>0 && head.x<1);
+    return head.x;
+  };
+  state.playbackTimeline={measures:[visit],events};
+  const first=sample(400),middle=sample(1400),last=sample(2399);
+  assert(first<middle && middle<last);
+  assert.equal(sample(400),first);
+  state.playbackTimeline={measures:[visit],events:[]};
+  assert.equal(sync(1400),null,'absence of a matched event cannot prove a rest');
+  assert.equal(active,null);
+  visit.isFullRest=true;
+  assert.equal(sample(1400),middle,'a verified empty measure may have no individual beats');
+  assert.equal(state.expectedEvents.length,0);
 });
 
 test('Realtime keeps a saved position while another voice sustains under a grace note', () => {

@@ -47,6 +47,18 @@ export function beatInset(box, glyphs) {
   return hasClef && !hasPriorRest && !hasPriorRun && hasLaterNote ? inset : 0;
 }
 
+// A piano grand staff or notation over TAB can print the same rest twice.
+// Merge only aligned symbols. Keep ambiguous runs for the timing fallback.
+export function printedRestCenters(box, glyphs, width) {
+  const centers=[];
+  for (const {x,y,text} of glyphs ?? []) {
+    if (!rest.test(text) || y<box.y || y>box.y+box.h) continue;
+    const center=(x-box.x)/box.w;
+    if (center>0 && center<1 && (!centers.length || center-centers.at(-1)>.4*width)) centers.push(center);
+  }
+  return centers;
+}
+
 // Image-only pages have no glyph positions. Find filled noteheads at stem
 // tips in the first bar of a five-line staff, with later heads as corroboration.
 export function rasterBeatAnchors(pixels,width,height,staves,boxes) {

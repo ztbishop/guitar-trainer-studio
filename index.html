@@ -138,7 +138,7 @@
               <button type="button" id="pdf-resume-positions" aria-haspopup="dialog" aria-controls="pdf-cursor-setup">Add note positions…</button>
               <label><input id="pdf-show-boxes" type="checkbox"> Measure box</label>
               <label title="Shows grades above the music. Pause to review mistakes. Dashed marks are approximate."><input id="pdf-show-beats" type="checkbox" aria-description="Shows grades above the music. Pause to review mistakes. Dashed marks are approximate."> Beat markers &amp; feedback</label>
-              <label title="The vertical line follows matched notes."><input id="pdf-show-notes" type="checkbox" aria-description="The vertical line follows matched notes."> Precise note cursor</label>
+              <label title="Follows matched notes and rests. A dashed line estimates the position during a rest."><input id="pdf-show-notes" type="checkbox" aria-description="Follows matched notes and rests. A dashed line estimates the position during a rest."> Precise note cursor</label>
             </fieldset>
             <div id="pdf-display-controls" hidden>
               <label>Space above staff
@@ -244,7 +244,7 @@
         </details>
       </div>
       <div class="result-actions">
-        <button type="button" id="practice-retry" disabled>Retry from start</button>
+        <button type="button" id="practice-reset" disabled>Reset score</button>
         <button type="button" id="results-history" aria-controls="practice-history">History</button>
         <button type="button" id="results-close">Close</button>
       </div>
@@ -440,21 +440,8 @@
           </details>
         </div>
 
-        <details id="practice-count-in" class="practice-section">
-          <summary>Count-in <span id="practice-count-summary" class="practice-setting-summary"></span></summary>
-          <label class="toggle-row"><input id="count-in-on-play" type="checkbox" checked /><span>On play or resume</span></label>
-          <label class="toggle-row" id="count-in-break-row"><input id="count-in-after-break" type="checkbox" /><span>After a recording break</span></label>
-        </details>
-        <details id="practice-timing" class="practice-section">
-          <summary>MIDI timing <span id="practice-timing-summary" class="practice-setting-summary"></span></summary>
-          <label class="field-group" for="midi-latency-ms">
-            <span class="field-label">MIDI input latency (ms)</span>
-            <span class="field-help">Realtime accepts notes and chord tones throughout their written target span, ending at the next attack or an earlier written end/rest, with up to 120 ms early grace for the next target. Increase latency only if your MIDI guitar consistently reports notes late. Changing this resets Realtime results.</span>
-            <input id="midi-latency-ms" type="number" min="0" max="1000" step="5" value="0" />
-          </label>
-        </details>
         <details id="practice-score-feedback" class="practice-section practice-score-feedback">
-          <summary>Score feedback <span id="practice-feedback-summary" class="practice-setting-summary"></span></summary>
+          <summary>Visual feedback <span id="practice-feedback-summary" class="practice-setting-summary"></span></summary>
           <div class="feedback-group">
             <label class="toggle-row" for="show-notation-feedback"><input id="show-notation-feedback" type="checkbox" checked /><span>Staff feedback</span></label>
           </div>
@@ -474,7 +461,6 @@
           <ol id="practice-history-list" aria-label="Most recent attempts first" tabindex="0"></ol>
           <button id="practice-history-clear" type="button" hidden>Clear history</button>
         </details>
-        <div class="menu-action-row"><button id="new-attempt-here" type="button" disabled aria-describedby="new-attempt-help">Clear current results</button><span id="new-attempt-help" class="field-help">Keeps your position and saved history. Reset returns to the start.</span></div>
       </div>
     </section>
 
@@ -506,10 +492,10 @@
         <hr />
         <div class="tempo-metronome-row">
           <label><input id="metronome-enabled" type="checkbox" disabled /> Metronome</label>
-          <label id="metronome-volume-label" for="metronome-volume-slider" class="tempo-unavailable">Volume</label>
+          <label id="metronome-volume-label" for="metronome-volume-slider" class="tempo-unavailable" title="Controls both the metronome and count-in">Click volume</label>
           <input id="metronome-volume-slider" type="range" min="0" max="100" step="1" value="75" disabled />
           <div class="menu-number">
-            <input id="metronome-volume-percent" aria-label="Metronome volume percentage" type="number" min="0" max="100" step="any" value="75" disabled />
+            <input id="metronome-volume-percent" aria-label="Metronome and count-in volume percentage" type="number" min="0" max="100" step="any" value="75" disabled />
             <div class="menu-steppers">
               <button id="volume-down" type="button" aria-label="Decrease metronome volume to the previous multiple of five" disabled>▾</button>
               <button id="volume-up" type="button" aria-label="Increase metronome volume to the next multiple of five" disabled>▴</button>
@@ -517,6 +503,13 @@
           </div>
         </div>
         <label id="metronome-visual-label" class="menu-option tempo-unavailable"><input id="metronome-visual-pulse" type="checkbox" checked disabled /> Visual pulse</label>
+        <hr />
+        <div class="tempo-count-in" role="group" aria-labelledby="count-in-label">
+          <strong id="count-in-label">Count-in</strong>
+          <label class="menu-option"><input id="count-in-on-play" type="checkbox" checked /> Play</label>
+          <label class="menu-option"><input id="count-in-on-resume" type="checkbox" checked /> Resume</label>
+          <label class="menu-option" id="count-in-break-row"><input id="count-in-after-break" type="checkbox" checked /> After recording breaks</label>
+        </div>
         <p id="tempo-controls-status" role="status"></p>
       </div>
     </section>
@@ -693,7 +686,7 @@
         <li>More → Display → Layout &amp; spacing → Score layout remembers how you read notation and tab. <strong>Fit to window</strong> (default) wraps measures to fit the screen. <strong>Book mode (use score line breaks)</strong> keeps the score’s measures grouped by line, centers short lines, and lets wide lines scroll sideways. Scores without saved line breaks use Fit to window.</li>
         <li>More → Display → Layout &amp; spacing → Note spacing adjusts the space between notes in notation and tab. Choose Compact for tighter spacing, Normal for the original spacing (default), or Roomy for more reading space. With file line breaks, short rows are centered. Wide rows scroll sideways at measure boundaries during playback.</li>
         <li><strong>Single line</strong> shows every measure in one horizontal row. With Auto-scroll on, the cursor moves through the measure while the row stays still. The row scrolls when playback enters a measure that reaches the edge of the view or falls outside it. Turn Auto-scroll off to browse sideways yourself.</li>
-        <li>Under Scores → PDF, Beat markers &amp; feedback shows your results above the music. Pause to review mistakes. Dashed marks are approximate. Precise note cursor follows matched notes vertically.</li>
+        <li>Under Scores → PDF, Beat markers &amp; feedback shows your results above the music. Pause to review mistakes. Precise note cursor follows matched notes and rests. Dashed marks are approximate.</li>
         <li>After marking measures, choose Add note positions or Edit note positions. Use Find notes automatically with any playable score, or Place manually to click the printed notes. Review before saving. Audiveris is optional.</li>
         <li>Choose View → Side by side to practice with notation and the printed PDF together. Drag the divider to resize the panes. Use PDF zoom under the page and More → Display for notation zoom. Auto-scroll follows the current music in each pane.</li>
         <li>If your MIDI plays a passage twice and the PDF prints it once, use Scores → PDF → Map repeats and endings. Select the first and last playback visits and the first printed measure, then choose Map range. Map the following passage too if its numbering has shifted. After clicking a repeated box, use Score visit in the PDF menu to choose a pass.</li>
@@ -701,10 +694,10 @@
       </details>
       <details class="menu-section"><summary>Practice and display</summary>
       <p>In Practice, choose a main track and open Parts to play other tracks with it. Both staves of a single piano track are already included. Use Measure box alone under Scores → PDF if the printed parts differ.</p>
-      <p>Practice controls score feedback. More → Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions. Open More → Audio to adjust volumes or choose a track sound while synth playback is paused. Choose Score instrument to restore the original sound.</p>
+      <p>Practice controls visual feedback. More → Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions. Open More → Audio to adjust volumes or choose a track sound while synth playback is paused. Choose Score instrument to restore the original sound.</p>
       </details>
       <details class="menu-section"><summary>MIDI setup and troubleshooting</summary>
-      <p>Tracking errors can make correctly played notes appear wrong or remain unrecognized. Review your MIDI setup and open Presets beside Practice → MIDI tolerance to compare General, Chords and Soloing. If the visuals are distracting, turn off Tab highlights, Incorrect fret numbers or Estimate incorrect frets (Poly) under Practice → Score feedback. Hiding feedback changes neither grading nor Wait progression and does not fix missing detections.</p>
+      <p>Tracking errors can make correctly played notes appear wrong or remain unrecognized. Review your MIDI setup and open Presets beside Practice → MIDI tolerance to compare General, Chords and Soloing. If the visuals are distracting, turn off Tab highlights, Incorrect fret numbers or Estimate incorrect frets (Poly) under Practice → Visual feedback. Hiding feedback changes neither grading nor Wait progression and does not fix missing detections.</p>
       <p>Using Fishman TriplePlay or MIDI Guitar 3? Check pickup sensitivity or interface input gain and the tracking gate first. Conversion can add or miss notes, especially with complex chords from ordinary guitar audio. Try a slower, even rake in Wait → One at a time; Together still requires attacks within its chord window. <a href="./README.html#getting-clean-midi-from-a-standard-guitar" target="_blank" rel="noopener">MIDI options and clean-input setup</a>.</p>
       <p class="field-help">Both MIDI modes grade pitch; Poly fret estimates are guidance, not detected positions. Left-handed display does not reverse MIDI channels. Back up your browser score library from Scores.</p>
       </details>
@@ -814,6 +807,14 @@
             <p id="hex-channel-order-help" class="help-text">Six-string mapping: lowest string uses the base channel.</p>
             <label class="field-group field-group--compact" for="wait-hex-bend-range"><span class="field-label">Pitch-bend range</span><select id="wait-hex-bend-range"><option value="0">Ignore bends</option><option value="2">±2 semitones</option><option value="12" selected>±12 semitones</option><option value="24">±24 semitones</option></select></label>
             <p class="help-text">Match your device. Changing this clears practice results.</p>
+          </div>
+
+          <div class="midi-mode-section">
+            <label class="field-group" for="midi-latency-ms">
+              <span class="field-label">MIDI input latency (ms)</span>
+              <span class="field-help">Realtime only. Increase if notes consistently arrive late. Changes reset Realtime results.</span>
+              <input id="midi-latency-ms" type="number" min="0" max="1000" step="5" value="0" />
+            </label>
           </div>
 
           <details class="settings-device-help"><summary>Device settings help</summary>
