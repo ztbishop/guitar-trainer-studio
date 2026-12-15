@@ -26,6 +26,10 @@ function download(data,fileName) {
 
 export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{},beforeEdit=()=>{},afterEdit=()=>{},closeMenu=()=>{}}={},store=new LibraryStore()) {
   const get=id=>document.getElementById('media-'+id);
+  const audioSynth=document.getElementById('audio-synth');
+  const audioRecording=document.getElementById('audio-recording');
+  const audioHint=document.getElementById('audio-source-hint');
+  let sourceError='';
   // Move existing controls, retaining their IDs and all storage/source wiring.
   get('editor-save').before(get('mode-controls'));
   get('editor-save').append(get('save-profile'),get('dirty'));
@@ -361,6 +365,18 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         pointRefinement.points!==points || pointRefinement.track!==AppState.practiceTrackId)) stopPointRefinement();
     get('listen').disabled=Boolean(draftTiming) || !ready;get('listen').setAttribute('aria-pressed',String(AppState.media.preview));
     get('practice').disabled=busy || AppState.media.returning;get('practice').setAttribute('aria-pressed',String(!AppState.media.preview));
+    audioSynth.checked=!AppState.media.preview;
+    audioRecording.checked=AppState.media.preview;
+    audioSynth.disabled=get('practice').disabled || Boolean(draftTiming);
+    audioRecording.disabled=get('listen').disabled || Boolean(recordingError) ||
+      !AppState.playerReady || AppState.audio.changingSoundFont;
+    const hint=sourceError || (busy || AppState.media.returning ? 'Preparing playback…' :
+      draftTiming ? 'Review draft timing in Media Sync before switching sources.' :
+      recordingError ? 'Reload the recording in Media Sync.' :
+      !player ? 'Load a recording in Media Sync to use it here.' :
+      AppState.mode==='wait' && !AppState.media.editing ? 'Wait keeps playback silent with either source.' :
+      'Switching pauses playback and starts a new attempt. Sync points stay in place.');
+    if(audioHint.textContent!==hint)audioHint.textContent=hint;
     get('unload').disabled=!player || busy;get('save-profile').disabled=Boolean(draftTiming) || !ready || !scoreHash;
     get('delete-profile').disabled=!profileId || busy;get('export-profile').disabled=!profiles.length || busy;
     get('waveform').disabled=!localFile || busy || waveformBusy;get('undo').disabled=!undo.length || busy || dragging;get('redo').disabled=!redo.length || busy || dragging;
@@ -464,6 +480,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     get('local-controls').hidden=kind!=='local';get('link-controls').hidden=!['url','youtube'].includes(kind);get('embedded-controls').hidden=kind!=='embedded';
   }
   function disposal() {
+    sourceError='';
     if(get('replace').open)get('replace').close('cancel');
     dirty=false;
     alternateAlignment=null;
@@ -1091,12 +1108,37 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     finally {if(token===generation){reloadInProgress=false;busy=false;sync();}}
   }
   reloadRecording.addEventListener('click',action(()=>reloadSource()));
-  get('listen').addEventListener('click',action(selectRecording));
-  get('practice').addEventListener('click',action(async()=>{
+  async function selectSynth() {
     await returnToPractice();
     if(reviewedPlayback){reviewedPlayback=null;renderLayout();sync();}
     message('Practice restored with synthesized audio. Recording alignment is retained.');
-  }));
+  }
+  // Both surfaces use the same transition. Radio selection follows the host
+  // even if the source is rejected or the user changes scores while loading.
+  function bindSource(button,radio,select) {
+    const change=action(async()=>{
+      const token=generation;
+      const fromAudio=document.activeElement===radio;
+      sourceError='';
+      try {await select();}
+      catch(error) {
+        if(token===generation)sourceError=error.message || 'Unable to switch playback source.';
+        throw error;
+      } finally {
+        if(token===generation) {
+          sync();
+          // A temporarily disabled radio can lose keyboard focus while the
+          // player loads. Never pull focus back from another control.
+          if(fromAudio && document.activeElement===document.body && radio.offsetWidth)
+            (AppState.media.preview?audioRecording:audioSynth).focus({preventScroll:true});
+        }
+      }
+    });
+    button.addEventListener('click',change);
+    radio.addEventListener('change',change);
+  }
+  bindSource(get('listen'),audioRecording,selectRecording);
+  bindSource(get('practice'),audioSynth,selectSynth);
   get('unload').addEventListener('click',action(async()=>{
     if(!await confirmReplacement('unload the recording'))return;
     await returnToPractice();generation++;disposal();points=[];profileId='';pendingProfile=null;

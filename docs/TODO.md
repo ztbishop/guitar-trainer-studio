@@ -1,5 +1,10 @@
 # Guitar Trainer Studio status and to-do
 
+## Recording practice
+
+- [x] Switch between synth and recording from Audio and play a metronome aligned with recorded music. [Implementation and checks](DEV-NOTES.md#recording-metronome-and-source-choice)
+- [ ] Listen on a physical iPad and desktop with a familiar recording. Check the first beat with count-in off, the return after a spoken break, a loop and a switch back to Synth audio. Confirm that the timing feels right with the usual MIDI setup.
+
 ## Practice toolbar
 
 - [x] Keep Loop the width of one icon when off and show the measure numbers only while the loop is active. Check Media Sync suspension and restoration. [Checks](DEV-NOTES.md#practice-toolbar-and-floating-pause)

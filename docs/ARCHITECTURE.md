@@ -1,5 +1,13 @@
 # Guitar Trainer Studio architecture
 
+## Recording metronome and playback source
+
+The Audio panel and Media Sync editor share the source transitions in `js/media-controls.js`. The selected source follows the player, including loading, failure and return to synth. The host restores a missing practice range after the new recording player is ready and the app has checked for omitted measures. Audio can switch sources without changing the editor layout.
+
+`js/alphatab-host.js` snapshots the generated metronome ticks when moving to external playback. `js/recording-metronome.js` maps those ticks through the validated sync anchors or compiled musical visits, excluding omitted measures and beats beyond the active loop. It queues short stretches of Web Audio from provider position samples, recalculating for playback speed. The recording clock remains authoritative. Editing, count-in, buffering, Pause and seeking cancel queued clicks and visual pulses. Wait and synth retain their own clocks. [Upgrade checks](ALPHATAB-UPGRADES.md)
+
+The trainer caches beat times until the alignment or practice range changes. Each interval between adjacent sync points has its own rate, including points within a measure. Continuous playback can cue an upcoming downbeat ahead of time to allow for audio output latency. With a passage count-in enabled, the scheduler holds that beat until the player reaches the entrance and resumes.
+
 ## Practice toolbar and overflow
 
 `assets/toolbar.css` defines the local vector icons, reserves space for the grade and MIDI connection, and keeps 44 px touch targets when touch is the primary pointer. Loop uses the standard icon width until its range is active. `activeLoopLabel` in `js/practice-range.js` keeps the toolbar, overflow and results indicators consistent while Media Sync suspends a loop.

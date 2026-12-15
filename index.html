@@ -508,6 +508,7 @@
           </div>
         </div>
         <label id="metronome-visual-label" class="menu-option tempo-unavailable"><input id="metronome-visual-pulse" type="checkbox" checked disabled /> Visual pulse</label>
+        <p id="recording-click-hint" class="field-help" hidden></p>
         <hr />
         <div class="tempo-count-in" role="group" aria-labelledby="count-in-label">
           <strong id="count-in-label">Count-in</strong>
@@ -589,6 +590,14 @@
     <section id="audio-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true">
       <div class="menu-content">
         <h2>Audio</h2>
+        <div id="audio-source" class="practice-choice-row" role="radiogroup" aria-labelledby="audio-source-title" aria-describedby="audio-source-hint">
+          <span id="audio-source-title">Playback source</span>
+          <div class="practice-choices">
+            <label><input id="audio-synth" type="radio" name="audio-source" value="synth" checked /><span>Synth audio</span></label>
+            <label><input id="audio-recording" type="radio" name="audio-source" value="recording" disabled /><span>Recording</span></label>
+          </div>
+        </div>
+        <p id="audio-source-hint" class="field-help" role="status">Load a recording in Media Sync to use it here.</p>
         <div class="menu-row"><label for="master-volume">Synth master volume (%)</label><input id="master-volume" type="range" min="0" max="100" step="1" value="100" /><div class="menu-number"><input id="master-volume-number" aria-label="Synth master volume percent" type="number" min="0" max="100" step="1" value="100" /></div></div>
         <div class="menu-row"><label for="media-volume">Synced media volume (%)</label><input id="media-volume" type="range" min="0" max="100" step="1" value="100" /><div class="menu-number"><input id="media-volume-number" aria-label="Synced media volume percent" type="number" min="0" max="100" step="1" value="100" /></div></div>
         <div class="toggle-grid" role="group" aria-label="Score playback">
@@ -702,7 +711,8 @@
       </details>
       <details class="menu-section"><summary>Practice and display</summary>
       <p>In Practice, choose a main track and open Parts to play other tracks with it. Both staves of a single piano track are already included. Use Measure box alone under Scores → PDF if the printed parts differ.</p>
-      <p>Practice controls visual feedback. Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions. Open Audio to adjust volumes or choose a track sound while synth playback is paused. Choose Score instrument to restore the original sound.</p>
+      <p>Practice controls visual feedback. Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions.</p>
+      <p>Open Audio to switch between Synth audio and a recording loaded in Media Sync. Switching pauses playback and keeps your sync points. In Realtime, the metronome follows the recording’s timing after you finish editing. Use Tempo to turn it on and adjust Click volume. Audio also lets you change track sounds while the synth is paused. Choose Score instrument to restore the original sound.</p>
       </details>
       <details class="menu-section"><summary>MIDI setup and troubleshooting</summary>
       <p>Tracking errors can make correctly played notes appear wrong or remain unrecognized. Review your MIDI setup and open Presets beside Practice → MIDI tolerance to compare General, Chords and Soloing. If the visuals are distracting, turn off Tab highlights, Incorrect fret numbers or Estimate incorrect frets (Poly) under Practice → Visual feedback. Hiding feedback changes neither grading nor Wait progression and does not fix missing detections.</p>

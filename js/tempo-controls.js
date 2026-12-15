@@ -27,6 +27,7 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
   const enabled = get('metronome-enabled'), volume = get('metronome-volume-percent');
   const volumeSlider = get('metronome-volume-slider'), visual = get('metronome-visual-pulse');
   const breakRow = get('count-in-break-row');
+  const recordingHint = get('recording-click-hint');
   const status = get('tempo-controls-status'), button = get('btn-tempo');
   const labels = [get('tempo-label'), get('more-tempo-label')];
   let pulseTimer = null;
@@ -147,6 +148,14 @@ export function initTempoControls({ onSpeedChange, onMetronomeChange = () => {} 
       status.textContent = '';
     }
     if (breakRow) breakRow.hidden = AppState.mode === 'wait';
+    if (recordingHint) {
+      const hint = !AppState.media.preview ? '' : AppState.media.editing
+        ? 'Finish editing to hear the metronome during practice.'
+        : AppState.mode === 'wait' ? 'Wait keeps a steady click while the recording is paused.'
+        : 'The click follows your sync points. Synced media volume in Audio also controls its level.';
+      if (recordingHint.textContent !== hint) recordingHint.textContent = hint;
+      if (recordingHint.hidden !== !hint) recordingHint.hidden = !hint;
+    }
     if (AppState.mode !== 'wait') waitBaseTempo = null;
     else if (waitBaseTempo === null && ready()) waitBaseTempo = scoreTempo();
     const available = usable(), metroAvailable = available && AppState.metronome.enabled;

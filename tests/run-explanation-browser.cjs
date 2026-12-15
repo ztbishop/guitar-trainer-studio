@@ -295,14 +295,27 @@ function wav(seconds=12) {
     assert(await page.locator('#media-audio').evaluate(audio=>audio.currentTime>9.1),'ending Pause does not rewind to native score time');
     console.log('PASS first attack after scrub, ungraded commentary, Skip preserving results, omitted visits and continuing ending playback');
 
+    await change('metronome-enabled',true);
+    await page.evaluate(()=>{
+      const tempo=document.querySelector('#btn-tempo');
+      window.beatTimes=[];
+      new MutationObserver(()=>{
+        if(tempo.classList.contains('metronome-pulse'))beatTimes.push(document.querySelector('#media-audio').currentTime);
+      }).observe(tempo,{attributes:true,attributeFilter:['class']});
+    });
     await seek(1);await click('play-pause-button');
     await page.waitForFunction(()=>s.isPlaying && !document.querySelector('#media-audio').paused);
     await attack(0);await release();
     await page.waitForFunction(()=>s.countInActive);
     assert(await page.evaluate(()=>document.querySelector('#media-audio').paused && Math.abs(document.querySelector('#media-audio').currentTime-5)<0.03));
     assert.equal(await page.evaluate(()=>s.trainer.results.correct),1,'the automatic count keeps the previous passage');
+    const firstBar=await page.evaluate(()=>beatTimes);
+    assert.equal(firstBar.length,4,'only the four beats of music click before the next count-in');
+    assert(firstBar.every((time,i)=>Math.abs(time-(1+i*.5))<.15),'no pulse during spoken breaks');
     await page.waitForFunction(()=>s.isPlaying && document.querySelector('#media-audio').currentTime>5.15);
     assert.equal(await page.evaluate(()=>countBars),2,'one count after consecutive explanations');
+    await page.waitForFunction(()=>beatTimes.some(time=>time>=4.99 && time<5.2));
+    await change('metronome-enabled',false);
     await click('play-pause-button');
     await seek(4.2);await click('play-pause-button');
     await page.waitForFunction(()=>s.isPlaying);

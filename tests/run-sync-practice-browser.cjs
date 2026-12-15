@@ -24,6 +24,8 @@ function recording() {
     const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack || e.message));
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.waitForFunction(()=>document.querySelector('#midi-input-select option[value="sync-test"]'));
+    assert(await page.isChecked('#audio-synth'));
+    assert(await page.isDisabled('#audio-recording'));
     assert.equal(await page.locator('#media-layout').inputValue(),'left');
     await page.evaluate(()=>{const c=document.querySelector('#midi-input-select');c.value='sync-test';c.dispatchEvent(new Event('change'));});
     // Native bundled demo import; no generated fixture files.
@@ -179,6 +181,27 @@ function recording() {
       await page.locator('#media-finish-editing').click();await restored();
       assert.equal(await page.evaluate(()=>syncState.media.preview),!returnToSynth,'finish preserves selected source');
       assert.equal(await page.locator('#media-point-list').textContent(),points,'alignment retained');
+      if(!returnToSynth) {
+        // Use the speaker alone with a real recording, edited alignment and
+        // active loop. Opening the sync editor would suspend this practice.
+        await page.click('#btn-audio');
+        assert(await page.isChecked('#audio-recording'));
+        const alignment=await page.evaluate(()=>syncState.media.points);
+        for(const recording of [false,true]) {
+          await page.click(recording?'#audio-recording':'#audio-synth');
+          await page.waitForFunction(expected=>syncState.playerReady && !syncState.media.returning &&
+            syncState.media.preview===expected,recording);
+          assert(await page.isVisible('#audio-popup') && await page.isHidden('#media-editor'));
+          assert(await page.isChecked(recording?'#audio-recording':'#audio-synth'));
+          assert.equal(await page.getAttribute('#media-listen','aria-pressed'),String(recording));
+          assert.equal(await page.getAttribute('#media-practice','aria-pressed'),String(!recording));
+          assert(await page.evaluate(()=>!syncState.isPlaying && !syncState.countInActive &&
+            !syncState.media.editing && syncState.practiceLoop.enabled));
+        }
+        assert.deepEqual(await page.evaluate(()=>syncState.media.points),alignment);
+        await page.keyboard.press('Escape');
+        await restored();
+      }
       await grade();
       if(!returnToSynth) {
         // Reset cues the loop without playing. The following Play starts

@@ -457,7 +457,7 @@ Use **Tempo** to adjust playback speed or beats per minute (BPM). At 80% speed, 
 
 The status button keeps the BPM visible while paused and while looping. **Loop** shows the active measure range. On smaller screens, a ↻ beside the mode indicates an active loop. Open **More → Loop** to check or change the range.
 
-Use **Click volume** in Tempo to adjust the count-in even when the metronome is off. With a synced recording, recording volume also affects the count. You can turn the synth volume all the way down and still hear the count.
+Use **Click volume** in Tempo to adjust the count-in even when the metronome is off. With **Recording** selected in Realtime, the metronome follows your sync points. It stays quiet during sync editing and outside the mapped music, including marked spoken breaks. **Audio → Synced media volume** affects both the click and the count-in. You can turn the synth volume all the way down and still hear them.
 
 In **Tempo → Count-in**, choose **Play** for a fresh start, including after Reset or a jump to a new position. Choose **Resume** for continuing after Pause. Both start on. To count in only at the beginning, leave **Play** checked and uncheck **Resume**. An older saved Play and Resume choice initially applies to both switches.
 
@@ -537,7 +537,7 @@ Open **Audio → Track sounds, volume & mute** while synth playback is paused. E
 
 Choose **Audio → Synth options → Synth sound bank (quality)** before opening a score or while synth playback is paused. **Standard (Sonivox)** is the default. **High quality (GeneralUser GS 2.0.3)** uses different instrument samples with the same track instrument choices. Once the bank is ready, Play continues from your paused spot. The hosted app loads the 8.7 MB bank on demand. Both banks work offline from the ZIP. Your browser remembers the choice across scores and sessions.
 
-**Audio** puts the synth and recording volumes first. Both are remembered. The switches for practice and backing tracks control what you hear. Expand **Synth options** for the sound bank and playback pitch. On narrower screens, **More** also contains **Tempo** and **Loop**.
+In **Audio → Playback source**, choose **Synth audio** or **Recording**. Load the recording in **Media Sync** first. You can then switch sources from Audio with the editor closed. Switching pauses playback and starts a fresh Realtime attempt. Your sync points stay in place. The trainer remembers the two volume levels separately. The switches for practice and backing tracks control what you hear from the synth. Expand **Synth options** for the sound bank and playback pitch. On narrower screens, **More** also contains **Tempo** and **Loop**.
 
 Synth playback pitch shifts the synthesized sound only. It does not transpose the written score, tab, MIDI targets or recordings.
 

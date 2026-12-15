@@ -219,6 +219,13 @@
 #more-popup .more-shortcut-button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--menu-input-border); border-radius: 7px; box-shadow: none; display: flex; align-items: center; gap: 10px; }
 #media-popup, #audio-popup, #transpose-popup, #help-popup { width: min(740px, calc(100vw - 32px)); }
 #audio-popup { --menu-label-width: max-content; }
+#audio-source { --practice-label:32%; --practice-blue:var(--menu-accent); }
+#audio-source input:disabled { cursor:default; }
+#audio-source input:disabled:not(:checked) + span { color:var(--muted); background:transparent; }
+#audio-source-hint { margin:6px 0 0; overflow-wrap:anywhere; }
+@media (max-width: 540px) {
+  #audio-source { grid-template-columns:1fr; }
+}
 #audio-popup label[for='master-volume'] { white-space: nowrap; }
 .menu-content h3 { font-size: 1rem; margin: 0 0 12px; }
 .menu-content p { line-height: 1.5; }

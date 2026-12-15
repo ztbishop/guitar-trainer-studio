@@ -1,5 +1,17 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Recording metronome and source choice
+
+December 15, 2026. The external media player bundled with alphaTab 1.9.0 produces no audible metronome during playback. The trainer now uses the score's generated beats and the recording's sync points to schedule its existing click sample and visual pulse in Realtime practice. Finish editing to hear the click. It skips unmapped intros, marked breaks and outros. Wait keeps its independent pulse. All 17 files in the alphaTab manifest matched their recorded hashes. The [upgrade checklist](ALPHATAB-UPGRADES.md) covers the beat events and playback checks.
+
+The Audio menu now offers Synth audio and Recording using the same source controls as Media Sync. Switching pauses playback and starts a new Realtime attempt. Testing found that the replacement player could lose the active loop while the toolbar continued showing it. The host now restores the range after the player is ready. Sync points stay in place.
+
+The Node suite passed 1,223 tests with 10 skips and no failures. Both bundled builds supplied the expected beats through subdivisions, repeated rests and a meter change. Automated Chrome checks covered audible sample output and gain with a silent test recording, speed, seeking, pause, marked spoken breaks, count-ins, repeats, editor behavior, switching both ways with a loop and returning to the synth. The Audio controls were also checked with keyboard navigation, simulated tablet touch and all three themes.
+
+For variable tempo, the Chrome test edits the first measure at beat 3 after an initial play. All nine audio cues and visual pulses followed the editor markers as beat spacing changed from 350 to 750 to 400 ms. Continuous playback now schedules the first downbeat ahead to allow for output latency. The test uses a generated recording and measures scheduled Web Audio events, so it cannot establish speaker timing by ear.
+
+Pending owner checks include listening for alignment on desktop and iPad with a familiar recording, trying the return from a spoken break and checking Fishman MIDI practice after a source switch. Remote video timing was not verified.
+
 ## Practice toolbar and floating Pause
 
 December 15, 2026. The owner chose the icon layout with a labeled folder, Practice, results and Settings. On desktop and landscape iPad Pro, Audio, Display, Media Sync and Help open directly. The ellipsis appears only for overflow. Its entries follow the visible icons when resizing or returning from playback. Settings still reports the MIDI connection. The unsaved warning follows Media Sync into More.

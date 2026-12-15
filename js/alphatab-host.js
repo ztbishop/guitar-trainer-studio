@@ -16,6 +16,7 @@ import {practiceTrackIds,restorePracticeTracks,savePracticeTracks,setPracticeTra
 import {syncExtraPracticeTracks} from './practice-menu.js';
 import { buildPlaybackTimeline, getPracticeEvents, isPlaybackOnlyNote, tickToTimeMs, timeMsToTick } from './score-playback.js';
 import { audibleDelayMs, createMetronomeClock } from './metronome-clock.js';
+import {createRecordingMetronome,recordingBeats} from './recording-metronome.js';
 import { wrongFretGeometry } from './tab-feedback.js';
 import { notationFeedbackGeometry, accidentalPath } from './notation-feedback.js';
 import {outsideLoopBounds,wholeMeasureSelection} from './loop-visuals.js';
@@ -388,7 +389,13 @@ export function beginMediaPlayback(handler,points,{timingPlan=null}={}) {
   const pausedWait=savedWaitTransport;
   cancelCountIn();releaseWaitTransport();alphaTabApi.pause();
   waitMetronome?.stop();waitMetronome=null;
-  mediaSnapshot={tick:AppState.tickPosition,points:AppState.score.exportFlatSyncPoints(),wait:pausedWait};
+  // External media replaces the synth. Keep its exact click track, including
+  // pickups, meter changes, silent measures and native repeat traversal.
+  const clickType=window.alphaTab.midi.MidiEventType.AlphaTabMetronome;
+  const ticks=(mixerMidi?.tracks ?? []).flatMap(track=>track.events
+    .filter(event=>event.type===clickType).map(event=>event.tick-(mixerMidi.tickShift || 0)));
+  mediaSnapshot={tick:AppState.tickPosition,points:AppState.score.exportFlatSyncPoints(),wait:pausedWait,
+    clickTicks:[...new Set(ticks)].sort((a,b)=>a-b)};
   mediaScoreFinished=false;
   mediaHandler=handler;mediaPoints=validated;mediaTimingPlan=timingPlan;
   if(timingPlan)mediaPausePosition=handler.currentTime || 0;
@@ -438,6 +445,7 @@ export function endMediaPlayback() {
   mediaPausePosition=null;
   explicitPlanSeek=null;mediaPlanTransitionTick=null;
   if(!AppState.media.preview || AppState.media.returning)return;
+  recordingClock?.stop();
   cancelCountIn();
   waitMetronome?.stop();waitMetronome=null;
   cursorRevealTick=null;cursorRevealGeneration++;alphaTabApi.pause();mediaHandler?.pause();
@@ -452,6 +460,7 @@ export function toggleMediaPlayback({practicePlay=false}={}) {
   if(AppState.mode==='wait' && !AppState.media.editing)return false;
   if(AppState.countInActive){cancelCountIn();return true;}
   if(AppState.isPlaying){pauseAtRecordingTime();return true;}
+  if(recordingClickEnabled())prepareRecordingClock();
   mediaPausePosition=mediaHandler.currentTime;
   applyMasterVolume();
   if(practicePlay && !AppState.media.editing && practiceCountIn()) {
@@ -503,6 +512,7 @@ export function updateMediaPosition(timeMs,playing=mediaHandler?.playing ?? AppS
     if(playing && AppState.isPlaying && AppState.countInAfterBreak &&
       AppState.mode==='realtime' && !AppState.media.editing && countInAtPassageStart(timeMs))return;
     AppState.media.clock={timeMs,at:performance.now(),playing:Boolean(playing)};
+    updateRecordingClock(timeMs,playing);
     // Paused exploration must never drive native completion or grading.
     if(playing && (AppState.mode!=='wait' || AppState.media.editing)) {
       if(mediaTimingPlan) {
@@ -536,6 +546,7 @@ export function updateMediaPosition(timeMs,playing=mediaHandler?.playing ?? AppS
 }
 export function seekMediaTime(timeMs,{planTransition=false,nativeSeek=false,skipToMusic=false}={}) {
   if(!AppState.media.preview || AppState.media.returning || !Number.isFinite(timeMs))return false;
+  recordingClock?.stop();
   if(AppState.countInActive && !nativeSeek)cancelCountIn();
   if(skipToMusic && AppState.isPlaying && AppState.countInAfterBreak && AppState.mode==='realtime' &&
     !AppState.media.editing && countInAtPassageStart(timeMs))return true;
@@ -1537,6 +1548,11 @@ function bindPlayer(wrapperEl,prepared=null) {
         alphaTabApi.tickPosition=mediaRestoreTick;
       } else {alphaTabApi.player.output.handler=nativeMediaHandler(mediaHandler);alphaTabApi.updateSyncPoints();}
       hostCallbacks.onMediaChanged?.();
+      // Switching directly from Audio bypasses the editor's exit handler.
+      // Restore the loop on the new player after reconciling omitted visits.
+      const range=AppState.practiceLoop.range;
+      if(range && !AppState.media.returning && !AppState.media.editing && !savedWaitTransport &&
+        !alphaTabApi.playbackRange)applyPracticeLoop(range);
     }
     hostCallbacks.onPlayerReady?.();
   });
@@ -1812,6 +1828,7 @@ async function prepareReplacement(score,source,generation,beforeReplace) {
 }
 
 function beginScoreReplacement(file) {
+  recordingClock?.stop();
   cursorRevealTick=null;cursorRevealGeneration++;
   waitMetronome?.stop();waitMetronome=null;
   if(AppState.media.preview) {
@@ -1968,7 +1985,7 @@ export function setRenderedTracks(trackIds) {
   return true;
 }
 
-function countInVolume() {
+function clickVolume() {
   const recording=AppState.media.preview && !AppState.media.returning && AppState.mode==='realtime';
   const master=recording?AppState.audio.mediaPercent:AppState.audio.masterPercent;
   return AppState.metronome.volumePercent/100*master/100;
@@ -1978,7 +1995,8 @@ export function applyMasterVolume() {
   const volume=AppState.audio.masterPercent/100;
   if(alphaTabApi?.player)alphaTabApi.masterVolume=AppState.media.preview?(AppState.mode==='wait' && !AppState.media.editing?0:AppState.audio.mediaPercent/100):volume;
   syncWaitMetronome();
-  stopCountInAudio?.setVolume?.(countInVolume());
+  stopCountInAudio?.setVolume?.(clickVolume());
+  recordingClock?.setVolume(clickVolume());
 }
 
 export function applyTrackMixer() {return AppState.playerReady && applyTrackPlaybackStateInternal();}
@@ -2055,6 +2073,7 @@ export function setPlaybackSpeed(speed) {
   if(AppState.media.preview) {
     try{mediaHandler.playbackRate=speed;}catch(error){setStatus(error.message);return false;}
   }
+  if(speed!==AppState.playbackSpeed)recordingClock?.stop();
   AppState.playbackSpeed=speed;
   alphaTabApi.playbackSpeed=speed;
   return true;
@@ -2062,6 +2081,7 @@ export function setPlaybackSpeed(speed) {
 
 const realtimePulseTimers = new Set();
 function cancelRealtimePulses() {
+  recordingClock?.stop();
   for (const timer of realtimePulseTimers) clearTimeout(timer);
   realtimePulseTimers.clear();
 }
@@ -2089,6 +2109,47 @@ function loadClickBuffer(context) {
     }).catch(error=>{clickBufferPromise=null;throw error;});
   }
   return clickBufferPromise;
+}
+
+let recordingClock=null,recordingClockLoading=false;
+function recordingClickEnabled() {
+  return AppState.media.preview && !AppState.media.editing && !AppState.media.returning &&
+    AppState.mode==='realtime' && AppState.metronome.enabled;
+}
+
+async function prepareRecordingClock() {
+  if(recordingClockLoading)return;
+  recordingClockLoading=true;
+  try {
+    const context=clickContext();
+    // Resume in the Play or Metronome gesture even when count-in is off.
+    if(context.state!=='running')await context.resume();
+    if(!recordingClock) {
+      const buffer=await loadClickBuffer(context);
+      recordingClock=createRecordingMetronome(context,buffer,()=>{
+        if(recordingClickEnabled() && AppState.isPlaying)hostCallbacks.onMetronomeTick?.();
+      });
+    }
+  } catch(error) {
+    if(!recordingClickEnabled())return;
+    AppState.metronome.enabled=false;
+    setStatus(error.message || 'Recording metronome unavailable');
+    hostCallbacks.onMetronomeError?.();
+  } finally {recordingClockLoading=false;}
+}
+
+function updateRecordingClock(timeMs,playing) {
+  if(!recordingClock)return;
+  if(!playing || !AppState.isPlaying || AppState.countInActive || !recordingClickEnabled() || !mediaSnapshot) {
+    recordingClock.stop();return;
+  }
+  const snapshot=mediaSnapshot,alignment=mediaTimingPlan || mediaPoints,range=AppState.practiceLoop.range;
+  if(snapshot.clickAlignment!==alignment || snapshot.clickRange!==range) {
+    recordingClock.stop();
+    snapshot.beats=recordingBeats(snapshot.clickTicks,AppState.playbackTimeline,mediaPoints,mediaTimingPlan,range);
+    snapshot.clickAlignment=alignment;snapshot.clickRange=range;
+  }
+  recordingClock.update(snapshot.beats,timeMs,AppState.playbackSpeed,clickVolume(),AppState.countInAfterBreak);
 }
 
 async function prepareWaitMetronome() {
@@ -2142,7 +2203,7 @@ export function startCountIn(tick,onComplete) {
     const resume=context.state==='running'?undefined:context.resume();
     const [buffer]=await Promise.all([loadClickBuffer(context),resume]);
     if(generation!==countInGeneration)return;
-    stopCountInAudio=scheduleCountIn(context,buffer,timing,countInVolume(),
+    stopCountInAudio=scheduleCountIn(context,buffer,timing,clickVolume(),
       (beat,beats)=>{setStatus(`Count-in ${beat} / ${beats}`);},()=>{
         stopCountInAudio=null;
         if(generation!==countInGeneration)return;
@@ -2156,9 +2217,10 @@ export function startCountIn(tick,onComplete) {
 
 export function setMetronomeVolume(volume, options = {}) {
   if (!alphaTabApi || !Number.isFinite(volume) || volume < 0 || volume > 1) return false;
-  const nativeVolume = options.wait ? 0 : volume;
+  const nativeVolume = options.wait || AppState.media.preview ? 0 : volume;
   if (alphaTabApi.metronomeVolume !== nativeVolume) alphaTabApi.metronomeVolume = nativeVolume;
   if (options.wait || !options.enabled || !options.running) cancelRealtimePulses();
+  if(recordingClickEnabled() && options.enabled && options.running && !recordingClock && !recordingClockLoading)prepareRecordingClock();
   waitMetronomeState = { enabled: Boolean(options.wait && options.enabled), running: Boolean(options.running),
     bpm: Number.isFinite(options.bpm) && options.bpm > 0 ? options.bpm : 120, volume };
   if (waitMetronomeState.enabled && !waitMetronome && !waitMetronomeLoading) waitMetronomeLoading = prepareWaitMetronome();

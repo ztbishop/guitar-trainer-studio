@@ -1,5 +1,11 @@
 # Media & Sync
 
+After loading a recording, open the speaker icon and choose **Audio → Playback source → Recording** or **Synth audio**. This works with the editor closed. Switching pauses playback and starts a new Realtime attempt. Your sync points stay in place. Save the profile if you want to keep edits after reloading.
+
+For a click during recorded practice, finish editing and turn on **Tempo → Metronome**. In Realtime, the click and optional pulse follow the score beats at their mapped recording times. Click accuracy depends on the sync points. Only mapped music has a pulse. Mark spoken breaks explicitly so the trainer knows to leave them silent. **Click volume** and **Synced media volume** both affect the sound. Wait keeps its independent metronome while the recording is paused.
+
+If the performer speeds up or slows down, check the beat markers on the Media Sync timeline. The trainer spaces beats evenly between adjacent sync points. For example, if a player stretches the second half of a 4/4 measure, place a point on beat 3 as well as the surrounding downbeats. This lets the two halves play at different speeds. For a held beat, mark its start and the beat where the player moves on. The trainer uses the timing you apply and does no live audio analysis during playback.
+
 In Realtime, **Tempo → Count-in** offers separate **Play** and **Resume** switches for a bar of clicks at the recording's mapped tempo. If a held note stretches a beat beyond twice its written duration, the count uses the score tempo at your selected speed. The recording and metronome volume controls set the click level.
 
 **After recording breaks** adds a count when playback reaches music after an intro or between mapped passages. The recording waits at the downbeat. All three switches start on and apply across songs. For continuous playback through a lesson, uncheck **After recording breaks**. The repeat count stays under **Loop → Loop Count-in**.
