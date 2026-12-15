@@ -2,7 +2,9 @@
 
 ## Practice toolbar and overflow
 
-`assets/toolbar.css` defines the local vector icons, reserves space for the loop range, grade and MIDI connection, and keeps 44 px touch targets when touch is the primary pointer. The two trainers use the same toolbar design. Guitar opens Media Sync where Piano opens Transpose. The folder keeps its label until space gets tight. Below 990 px, Help and Media Sync move into **⋯ More** together, then Display, Audio, Tempo and Loop in that order. Only the smallest widths (620 px and below) use two rows.
+`assets/toolbar.css` defines the local vector icons, reserves space for the grade and MIDI connection, and keeps 44 px touch targets when touch is the primary pointer. Loop uses the standard icon width until its range is active. `activeLoopLabel` in `js/practice-range.js` keeps the toolbar, overflow and results indicators consistent while Media Sync suspends a loop.
+
+The two trainers use the same toolbar design. Guitar opens Media Sync where Piano opens Transpose. The folder keeps its label until space gets tight. Below 990 px, Help and Media Sync move into **⋯ More** together, then Display, Audio, Tempo and Loop in that order. Only the smallest widths (620 px and below) use two rows.
 
 `js/toolbar-ui.js` pairs direct controls and overflow entries by `data-tool`. It reads actual visibility on resize, toolbar restoration and menu opening. A panel keeps its current state when its button moves, and Escape returns to the visible control. `js/media-controls.js` owns both Media Sync entry points and the unsaved reminders. Loop retains the selected measures in its menu and an active indicator in the results when collapsed.
 

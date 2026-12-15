@@ -46,6 +46,7 @@ function recording() {
       assert.deepEqual(s.range,s.loop);assert.equal(s.playing,false);
       assert(s.tick>=s.loop.startTick && s.tick<s.loop.endTick);
       assert.equal(await page.locator('#practice-loop-start').isDisabled(),false);
+      assert.match(await page.locator('#loop-label').textContent(),/\d+–\d+/);
       assert.equal(await page.locator('#play-pause-button').textContent(),'▶ Play');
     };
     const grade=async()=>{
@@ -75,6 +76,9 @@ function recording() {
       if(process.env.GTS_SCREENSHOT_DIR && returnToSynth)await page.screenshot({path:path.join(process.env.GTS_SCREENSHOT_DIR,'sync-preview-desktop.png'),fullPage:true});
       assert.equal(await page.locator('#play-pause-button').textContent(),'▶ Preview');
       assert.equal(await page.locator('#practice-loop-start').isDisabled(),true);
+      assert.equal(await page.locator('#loop-label').textContent(),'');
+      assert.equal(await page.locator('#more-loop-label').textContent(),'');
+      assert.equal((await page.locator('#btn-looper').boundingBox()).width,44);
       assert.match(await page.locator('#loop-controls-status').textContent(),/Finish editing/);
       assert.equal(await page.locator('.loop-shading-overlay rect').count(),0);
       assert.equal(await page.locator('.fretboard-marker-target').count(),0);

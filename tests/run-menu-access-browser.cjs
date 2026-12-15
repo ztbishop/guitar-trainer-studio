@@ -190,6 +190,9 @@ async function openMappedPage(page) {
     await assertReadable('#metronome-visual-label');
     await page.uncheck('#metronome-enabled');
     await escape();
+    const loopWidth=async()=> (await page.locator('#btn-looper').boundingBox()).width;
+    assert.equal(await loopWidth(),(await page.locator('#btn-tempo').boundingBox()).width);
+    assert.equal(await page.textContent('#loop-label'),'');
     await page.click('#btn-looper');
     await assertReadable('#loop-count-in-label');
     await page.check('#practice-loop-enabled');
@@ -212,7 +215,11 @@ async function openMappedPage(page) {
       assert.equal(await page.innerText('#tempo-label'),tempo);
       const showLoop=await page.isVisible('#btn-looper');
       assert.equal(await page.isVisible('#status-loop'),!showLoop);
-      if(showLoop)assert.match(await page.innerText('#btn-looper'),/\d+–\d+/);
+      if(showLoop) {
+        assert.match(await page.innerText('#btn-looper'),/\d+–\d+/);
+        assert(await loopWidth()>44);
+        assert(await page.locator('#btn-looper').evaluate(b=>b.scrollWidth<=b.clientWidth));
+      }
       const fits = await page.evaluate(()=>{
         const buttons = [...document.querySelectorAll('#static-menu button')].filter(b=>b.offsetWidth)
           .map(b=>b.getBoundingClientRect());
@@ -225,6 +232,9 @@ async function openMappedPage(page) {
     await page.click('#btn-looper');
     await page.uncheck('#practice-loop-enabled');
     await escape();
+    assert.equal(await loopWidth(),44);
+    assert.equal(await page.textContent('#loop-label'),'');
+    assert.equal(await page.textContent('#more-loop-label'),'');
     await score.press('Space');
     assert(await focused('#practice-result-title'));
     assert(!await page.locator('#practice-results').isVisible());

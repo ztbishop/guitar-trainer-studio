@@ -1,6 +1,6 @@
 // Loop presentation only. Values follow playback order, including repeats.
 import {AppState} from './app-state.js';
-import {resolvePracticeRange,measureOccurrenceLabel} from './practice-range.js';
+import {activeLoopLabel,resolvePracticeRange,measureOccurrenceLabel} from './practice-range.js';
 import {canTrainSpeed,createSpeedTraining} from './speed-trainer.js';
 import {readScoreLoop,saveScoreLoop} from './score-loops.js';
 
@@ -214,14 +214,16 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
         if(node.textContent!==label)node.textContent=label;
       }
     }
+    const range=activeLoopLabel(AppState);
+    const description=range?'Loop enabled':loop.enabled?'Loop paused':'Loop off';
     for(const id of ['btn-looper','more-loop-shortcut']) {
       const button=get(id);
-      button?.classList?.toggle('is-loop-enabled',loop.enabled);
-      button?.setAttribute?.('aria-description',loop.enabled?'Loop enabled':'Loop off');
-      if(button)button.title=loop.enabled ? `Loop enabled • measures ${loop.startIndex+1}–${loop.endIndex+1}` : 'Loop off';
+      button?.classList?.toggle('is-loop-enabled',Boolean(range));
+      button?.setAttribute?.('aria-description',description);
+      if(button)button.title=range ? `Loop enabled • measures ${range}` : description;
     }
-    get('btn-more')?.classList?.toggle('has-enabled-loop',loop.enabled);
-    get('btn-more')?.setAttribute?.('aria-description',loop.enabled?'Loop enabled':'');
+    get('btn-more')?.classList?.toggle('has-enabled-loop',Boolean(range));
+    get('btn-more')?.setAttribute?.('aria-description',loop.enabled?description:'');
     if(!available || !loop.enabled)hideNotice();
     for(const [control,value] of [[start,shown.startIndex+1],[end,shown.endIndex+1],[get('loop-start-slider'),shown.startIndex+1],[get('loop-end-slider'),shown.endIndex+1]]) {
       if(!control)continue;

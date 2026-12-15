@@ -46,6 +46,9 @@ test('drag activation notifies once, enabled range changes stay silent, and loop
     const retained=structuredClone(AppState.practiceLoop);
     for(const media of [{editing:true,returning:false},{editing:false,returning:true}]) {
       AppState.media=media;controls.sync();
+      assert.equal(button.title,'Loop paused');
+      assert(!button.classList.contains('is-loop-enabled'));
+      assert(!get('btn-more').classList.contains('has-enabled-loop'));
       for(const id of ['practice-loop-enabled','loop-count-in','practice-loop-start','practice-loop-end','loop-start-slider','loop-end-slider','loop-start-up','loop-end-down'])assert.equal(get(id).disabled,true,id);
       assert.match(get('loop-controls-status').textContent,media.editing?/Finish editing/:/Restoring/);
       controls.selectByDrag({startIndex:0,endIndex:3});
@@ -54,6 +57,8 @@ test('drag activation notifies once, enabled range changes stay silent, and loop
       assert.deepEqual(AppState.practiceLoop,retained,'suspended controls cannot alter the saved loop');
     }
     AppState.media={editing:false,returning:false};controls.sync();
+    assert(button.classList.contains('is-loop-enabled'));
+    assert.match(button.title,/2–2/);
     assert.equal(get('practice-loop-enabled').disabled,false);assert.deepEqual(AppState.practiceLoop,retained);
     AppState.playerReady=false;AppState.playbackTimeline=null;AppState.practiceLoop={enabled:false,startIndex:0,endIndex:0,range:null};controls.sync();
     assert.ok(!get('more-loop-shortcut').classList.contains('is-loop-enabled'));assert.ok(!get('btn-more').classList.contains('has-enabled-loop'));

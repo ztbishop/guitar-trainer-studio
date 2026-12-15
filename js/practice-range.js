@@ -9,6 +9,12 @@ export function resolvePracticeRange(timeline, startIndex, endIndex) {
 }
 
 // Native recording seeks can settle a couple of ticks beyond a written onset.
+// Sync preview suspends the loop without discarding its saved endpoints.
+export function activeLoopLabel({practiceLoop:loop,media}) {
+  return loop.enabled && !media.editing && !media.returning
+    ? `${loop.startIndex+1}–${loop.endIndex+1}` : '';
+}
+
 export const SEEK_TOLERANCE_TICKS=2;
 export function practiceTargetIndex(events,tick) {
   const first=events.findIndex(event=>event.startTick>=tick-SEEK_TOLERANCE_TICKS);

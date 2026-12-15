@@ -1,6 +1,7 @@
 // Read-only projections for the toolbar and Practice. Results always come
 // from the active trainer, including its own rules for misses and retries.
 import {practiceTrackKey,practiceTrackIds} from './practice-tracks.js';
+import {activeLoopLabel} from './practice-range.js';
 import {midiToNoteName} from './note-utils.js';
 import {practiceReview,renderSuggestions} from './practice-suggestions.js';
 
@@ -51,11 +52,11 @@ export function clearPracticeReview() {
 export function showPracticeOverview(state,trainer,live,tempoSummary,select) {
   const {practiceLoop:loop,expectedEvents}=state;
   const wait=state.mode==='wait';
-  const range=loop.enabled?' '+(loop.startIndex+1)+'–'+(loop.endIndex+1):'';
+  const range=activeLoopLabel(state);
   const listening=state.listenOnly && !state.media.editing;
   const mode=state.media.editing?'Preview':wait?'Wait':listening?'Listen':'Realtime';
   label('practice-mode-label',mode);
-  const loopStatus=loop.enabled?(state.media.editing?'paused':range.trim()):'off';
+  const loopStatus=range || (loop.enabled?'paused':'off');
   label('practice-context',state.score?
     mode+(tempoSummary?' · Tempo '+tempoSummary:'')+' · Loop '+loopStatus:'');
   const option=document.getElementById('listen-option'),toggle=document.getElementById('listen-only');
@@ -63,7 +64,7 @@ export function showPracticeOverview(state,trainer,live,tempoSummary,select) {
   if(option.hidden!==hideListen)option.hidden=hideListen;
   if(toggle.checked!==state.listenOnly)toggle.checked=state.listenOnly;
   const indicator=document.getElementById('status-loop');
-  const showLoop=loop.enabled && !state.media.editing;
+  const showLoop=Boolean(range);
   if(indicator.hidden===showLoop)indicator.hidden=!showLoop;
   label('loop-label',range);
   label('more-loop-label',range);
@@ -108,7 +109,7 @@ export function showPracticeOverview(state,trainer,live,tempoSummary,select) {
     percent,correct:started?trainer.results.correct:0,wrong:started?trainer.results.wrong:0,
     missed:started?trainer.results.missed:0,
     context:[state.additionalPracticeTrackIds?.length ?
-      'Tracks '+practiceTrackIds(state).map(id=>Number(id)+1).join(' + ') : 'Track '+(Number(state.practiceTrackId)+1),mode,tempoSummary,showLoop && 'Loop'+range].filter(Boolean).join(' · '),
+      'Tracks '+practiceTrackIds(state).map(id=>Number(id)+1).join(' + ') : 'Track '+(Number(state.practiceTrackId)+1),mode,tempoSummary,showLoop && 'Loop '+range].filter(Boolean).join(' · '),
   };
   label('practice-result-score',totals.percent);
   label('practice-result-context',totals.context);

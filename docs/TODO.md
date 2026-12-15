@@ -2,6 +2,7 @@
 
 ## Practice toolbar
 
+- [x] Keep Loop the width of one icon when off and show the measure numbers only while the loop is active. Check Media Sync suspension and restoration. [Checks](DEV-NOTES.md#practice-toolbar-and-floating-pause)
 - [x] Give desktop and iPad users direct icon controls, move only the tools that no longer fit into **⋯ More**, and offer a saved **Display → Hide toolbar during playback** setting with a floating Pause button. [Implementation and browser checks](DEV-NOTES.md#practice-toolbar-and-floating-pause)
 - [ ] On a physical iPad Pro, try landscape and portrait with a score and attached PDF. Tap the monitor or **⋯ More → Display**, enable toolbar hiding and check Pause during count-in, Wait, Realtime and a loop. Check that the reading position and result survive Pause. Repeat with the usual Fishman setup.
 
