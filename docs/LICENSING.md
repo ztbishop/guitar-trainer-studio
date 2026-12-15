@@ -9,7 +9,7 @@ The copyright statement above identifies the application contributors, not owner
 ## Source and redistribution
 
 - Application source: [Guitar Trainer Studio repository](https://github.com/ztbishop/guitar-trainer-studio). Use the commit/tag matching the copy being distributed, including launchers, maintenance scripts and documentation. The application has no frontend build step.
-- License and source access are linked from More → Help & Guide → License & Source and the root README. The local launcher serves these documents and license texts offline.
+- License and source access are linked from Help & Guide → License & Source and the root README. The local launcher serves these documents and license texts offline.
 - Distribution of modified covered versions requires the applicable notices, license and corresponding source. AGPL section 13 also requires modified versions supporting remote interaction to prominently offer their corresponding source to those users. Commercial use is permitted; AGPL is not a noncommercial license. Read the full license for the conditions.
 - Before public hosting, make the matching application source accessible to recipients. A link to a private repository is not a public source offer. This licensing update does not change repository visibility or publish a release.
 

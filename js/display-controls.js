@@ -4,13 +4,14 @@ import {AppState} from './app-state.js';
 import {saveDisplayPreferences,effectiveChordDiagramPlacement,NOTE_SPACINGS,SCORE_LAYOUTS,SCORE_DISPLAYS,TAB_RHYTHMS} from './display-preferences.js';
 import {visibleTab} from './score-display.js';
 
-export function initDisplayControls(onChange) {
+export function initDisplayControls(onChange,onToolbarChange) {
   const slider=document.getElementById('score-zoom');
   const number=document.getElementById('score-zoom-number');
   const down=document.getElementById('score-zoom-down');
   const up=document.getElementById('score-zoom-up');
   const scroll=document.getElementById('score-auto-scroll');
   const fullscreen=document.getElementById('fullscreen-on-play');
+  const hideToolbar=document.getElementById('hide-toolbar-on-play');
   const chordDiagrams=document.getElementById('chord-diagram-placement');
   const chordDiagramHelp=document.getElementById('chord-diagram-help');
   const fretboard=document.getElementById('show-fretboard');
@@ -26,6 +27,7 @@ export function initDisplayControls(onChange) {
     slider.value=number.value=String(AppState.ui.zoomPercent);
     down.disabled=AppState.ui.zoomPercent<=50;up.disabled=AppState.ui.zoomPercent>=200;
     scroll.checked=AppState.ui.autoScroll;fullscreen.checked=AppState.ui.fullscreenOnPlay;
+    hideToolbar.checked=AppState.ui.hideToolbarOnPlay;
     if(appearance)appearance.value=AppState.ui.appearance;
     if(noteSpacing)noteSpacing.value=AppState.ui.noteSpacing;
     if(scoreLayout)scoreLayout.value=AppState.ui.scoreLayout;
@@ -72,6 +74,11 @@ export function initDisplayControls(onChange) {
   scroll.addEventListener('change',()=>{AppState.ui.autoScroll=scroll.checked;saveDisplayPreferences(AppState);onChange();sync();});
   fullscreen.disabled=typeof document.documentElement?.requestFullscreen!=='function';
   fullscreen.addEventListener('change',()=>{AppState.ui.fullscreenOnPlay=fullscreen.checked;saveDisplayPreferences(AppState);sync();});
+  hideToolbar.addEventListener('change',()=>{
+    AppState.ui.hideToolbarOnPlay=hideToolbar.checked;
+    saveDisplayPreferences(AppState);
+    onToolbarChange?.();
+  });
   chordDiagrams?.addEventListener('change',()=>{
     if(AppState.scoreHasChordDiagrams===false){sync();return;}
     AppState.ui.chordDiagramPlacement=chordDiagrams.value;

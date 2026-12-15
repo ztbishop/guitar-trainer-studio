@@ -1,5 +1,17 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Practice toolbar and floating Pause
+
+December 15, 2026. The owner chose the icon layout with a labeled folder, Practice, results and Settings. On desktop and landscape iPad Pro, Audio, Display, Media Sync and Help open directly. The ellipsis appears only for overflow. Its entries follow the visible icons when resizing or returning from playback. Settings still reports the MIDI connection. The unsaved warning follows Media Sync into More.
+
+In Light, Soft Light and Dark, the labeled controls use the results button's navy fill. The other icons use the same thin outline over the toolbar color. Play stays blue. Brighter MIDI lights, a blue metronome pulse and a pale fullscreen icon in Dark keep those indicators visible during practice.
+
+**Display → Hide toolbar during playback** starts off. It frees the header area for the existing score and leaves a blue Pause button beside fullscreen. Pausing keeps the current attempt, and finishing a piece restores the toolbar. The Media Sync editor retains its own tools. The two-frame handoff check avoids a toolbar flash between a count-in and native playback. An extra keyboard check found that Escape after opening an empty sync editor returned to Practice. It now returns to the direct control, More or Load / options as appropriate.
+
+Node 24 passed 1,218 tests with 10 skips and no failures. The [toolbar regression](../tests/run-toolbar-browser.cjs) used isolated Chrome with touch and no hover. It exercised 834 × 1194, 1024 × 1366 and 1032 × 1376 and their landscape orientations. It checked 44 px touch targets, one-row layout, direct and overflow access, keyboard focus, saved preferences, count-in, Realtime, simulated MIDI Wait, fullscreen Listen and automatic restoration. The [menu checks](../tests/run-menu-access-browser.cjs) included a mapped PDF, active loop and dark appearance. [Recording checks](../tests/run-sync-practice-browser.cjs) covered preview and practice. The remaining affected browser scripts passed for audio, score display, lesson review, multipart practice, MIDI tolerance, keyboard visibility, the guide, practice results and sync warnings.
+
+Physical iPad, Fishman Connect and listening checks remain open. These results describe browser automation.
+
 ## Rest tracking and practice controls
 
 December 15, 2026. The owner confirmed that the previous hold fix looked good in Piano Trainer on piano and violin. The follow-up adds neutral PDF rest cues to both apps. A matched rest gets a solid line. A timing estimate gets a dashed line, which moves across an entirely silent measure. Held notes and tied continuations retain priority. Wait still asks for the next playable note. No rest creates a grade, note position or MIDI target.

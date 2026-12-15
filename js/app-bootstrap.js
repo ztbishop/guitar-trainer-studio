@@ -48,6 +48,7 @@ import { initScoreLibrary } from './score-library.js';
 import {LibraryStore} from './library-store.js';
 import {initDemoScores} from './demo-scores.js';
 import { initToolbar } from './toolbar-ui.js';
+import { initPlaybackToolbar, playbackRunning } from './playback-toolbar.js';
 import { initTransportControls } from './transport-controls.js';
 import { initChordControls } from './chord-controls.js';
 import { initAttemptControls } from './attempt-controls.js';
@@ -69,6 +70,7 @@ import {frameTask} from './frame-task.js';
 import {beginMediaPlayback,endMediaPlayback,toggleMediaPlayback,pauseMediaPlayback,updateMediaPosition,seekMediaTime,seekMediaTick,embeddedMedia,applyMediaSyncPoints,setMediaEditing,revealMediaScoreTarget,showDraftPosition} from './alphatab-host.js';
 
 let transportControls=null;
+let syncPlaybackToolbar;
 let chordControls=null;
 let attemptControls=null;
 let audioControls=null,scoreLibrary=null,mediaControls=null,pitchControls=null;
@@ -236,7 +238,7 @@ function syncTrainerFoundation({preserveReview=false}={}) {
 
 
 function wireScoreStageUi() {
-  const displayControls=initDisplayControls(applyScoreDisplay);
+  const displayControls=initDisplayControls(applyScoreDisplay,syncPlaybackToolbar);
   const trackVisibilityControls=initTrackVisibilityControls((mode,ids)=>{
     if(applyVisibleTracks(mode,ids)){saveDisplayPreferences(AppState);renderTrainerUi();}
   });
@@ -923,9 +925,10 @@ function renderTrainerUi() {
   setNotationFeedback(AppState.media.editing?[]:marks,{notation:AppState.ui.showNotationFeedback,tabCircles:AppState.ui.showTabCircles,tabFrets:AppState.ui.showTabMistakes});
   renderPracticeFretboard(trainer);
   pdfCompanion?.sync(trainer);
+  syncPlaybackToolbar?.();
   const playButton=document.getElementById('play-pause-button');
   if(playButton && !(AppState.media.editing && (document.body.classList.contains('draft-timing-active') || document.body.classList.contains('media-take-audition')))) {
-    const running=AppState.countInActive || (AppState.mode==='wait' && !AppState.media.editing ? trainer.active && trainer.phase!=='paused' : AppState.isPlaying);
+    const running=playbackRunning(AppState);
     const display=AppState.media.editing ? (running?'⏸ Pause preview':'▶ Preview') :
       running?'⏸ Pause':AppState.listenOnly?'▶ Listen':'▶ Play';
     const action=AppState.media.editing ? (running?'Pause sync preview':'Preview sync · Grading and loops paused; choose Finish editing to practice') :
@@ -1071,6 +1074,7 @@ async function bootstrap() {
   applyAppearance(AppState.ui.appearance);
   loadMidiDebugPreference();
   const toolbar=initToolbar();
+  syncPlaybackToolbar=initPlaybackToolbar(AppState,toolbar.closeAllPopups,togglePlayback);
   const libraryStore=new LibraryStore();
   fingeringControls=initFingeringControls(AppState,renderTrainerUi);
   pdfCompanion=initPdfCompanion(AppState,toolbar.closeAllPopups,tick=>browsePracticeTick(tick,'pdf-seek'),null,

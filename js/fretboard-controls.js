@@ -20,7 +20,8 @@ export function initFretboardControls(onChange,onStep) {
   }
   hide.addEventListener('click',()=>{
     setVisible(false);
-    (restore.offsetWidth?restore:get('btn-more')).focus({preventScroll:true});
+    [restore,get('btn-display'),get('btn-more'),get('btn-floating-pause')]
+      .find(button=>button?.offsetWidth)?.focus({preventScroll:true});
   });
   restore.addEventListener('click',()=>{
     setVisible(true);

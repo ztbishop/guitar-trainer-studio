@@ -44,10 +44,7 @@ function fixture() {
     });
     await page.goto(origin);
     const el=id=>page.locator('#'+id),close=()=>page.keyboard.press('Escape');
-    const panel=async name=>{
-      await el('btn-more').click();
-      await page.locator('[data-launch-panel="'+name+'-popup"]').click();
-    };
+    const panel=name=>el('btn-'+name).click();
     const practice=()=>el('btn-practice').click();
     const play=()=>el('play-pause-button').click(),stop=()=>el('stop-button').click();
     await el('btn-options').click();

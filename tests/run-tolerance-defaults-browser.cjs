@@ -239,7 +239,11 @@ async function checkPresetSwitching(browser,base){
           }
           assert(await page.locator('#tempo-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1),`Tempo overflow ${width}`);
           await page.keyboard.press('Escape');
-          await page.locator('#btn-more').click();await page.locator('[data-launch-panel="help-popup"]').click();
+          if(await page.isVisible('#btn-help'))await page.click('#btn-help');
+          else {
+            await page.click('#btn-more');
+            await page.click('[data-launch-panel="help-popup"]');
+          }
           assert.match(await page.locator('#help-popup').textContent(),/Practice → MIDI tolerance/);
           assert(await page.locator('#help-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1),`Help overflow ${width}`);
           await page.keyboard.press('Escape');

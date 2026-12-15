@@ -1,7 +1,7 @@
 // Browser viewing preferences; excludes score identities, results and transport state.
 import {normalizeAppearance} from './appearance.js';
 export const DISPLAY_PREFERENCES_KEY = 'gts.displayPreferences';
-export const DISPLAY_BOOLEAN_KEYS = ['autoScroll', 'fullscreenOnPlay', 'showFretboard', 'leftHanded', 'showAlternatePositions'];
+export const DISPLAY_BOOLEAN_KEYS = ['autoScroll', 'fullscreenOnPlay', 'hideToolbarOnPlay', 'showFretboard', 'leftHanded', 'showAlternatePositions'];
 export const CHORD_DIAGRAM_PLACEMENTS = ['score-default', 'above-chord', 'top-of-score', 'off'];
 export const FRETBOARD_VIEWS = ['beat','next','bar'];
 export const INSTRUMENT_VIEWS = ['fretboard','keyboard'];
@@ -17,7 +17,7 @@ export function effectiveChordDiagramPlacement(state) {
 }
 
 export function readDisplayPreferences(storage) {
-  const defaults = {viewMode: 'practice-only', ui: {appearance:'light',zoomPercent: 100, pdfZoomPercent: 100, autoScroll: true, fullscreenOnPlay: false, chordDiagramPlacement: 'score-default', noteSpacing:'normal', scoreLayout:'fit', scoreDisplay:'score-default',tabRhythm:'automatic',showFretboard: true, instrumentView:'fretboard', leftHanded: false, fretboardView:'bar', fretboardLabels:'notes',showAlternatePositions:false}};
+  const defaults = {viewMode: 'practice-only', ui: {appearance:'light',zoomPercent: 100, pdfZoomPercent: 100, autoScroll: true, fullscreenOnPlay: false, hideToolbarOnPlay: false, chordDiagramPlacement: 'score-default', noteSpacing:'normal', scoreLayout:'fit', scoreDisplay:'score-default',tabRhythm:'automatic',showFretboard: true, instrumentView:'fretboard', leftHanded: false, fretboardView:'bar', fretboardLabels:'notes',showAlternatePositions:false}};
   try {
     storage ??= globalThis.window?.localStorage;
     const saved = JSON.parse(storage?.getItem(DISPLAY_PREFERENCES_KEY) ?? 'null');

@@ -315,7 +315,16 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }
   function updateSaveStatus() {
     const pending=Boolean(dirty || alternateAlignment?.dirty || draftTiming);
-    if(get('unsaved').hidden!==(showEditor || !pending))get('unsaved').hidden=showEditor || !pending;
+    for (const id of ['unsaved','unsaved-more']) {
+      const notice=get(id);
+      if(notice.hidden!==(showEditor || !pending)) {
+        notice.hidden=showEditor || !pending;
+        const name=id==='unsaved'?'Media Sync':'More';
+        const title=name+(notice.hidden?'':' · Unsaved sync changes');
+        notice.parentElement.title=title;
+        notice.parentElement.setAttribute('aria-label',title);
+      }
+    }
     if(get('unsaved-menu').hidden===pending)get('unsaved-menu').hidden=!pending;
     const label=draftTiming?'Export draft to keep edits':dirty?'Unsaved changes':
       alternateAlignment?.dirty?'Other alignment unsaved':profileId?'Saved profile':'Not saved';

@@ -1,6 +1,6 @@
 # Workspace UX review — 2026-10-14
 
-Current owner-directed follow-up: Media Sync is More-only; one main transport and Tempo percentage operate the selected Synth audio/Recording source. Realtime grades recordings and Wait advances media silently. Audio-only sources use the editor; the optional panel is video-only. Add / update point captures the playhead, with grouped Use typed time as the alternative. Guide hit areas no longer block waveform seeking. See MEDIA-SYNC and the latest DEV-NOTES entry for the implemented contract and 65 desktop / 64 phone checks; earlier UI decisions below are superseded where they conflict.
+The [toolbar update](ARCHITECTURE.md#practice-toolbar-and-overflow) puts Media Sync on the toolbar or in ⋯ More when space is tight. One main transport and Tempo percentage operate the selected Synth audio/Recording source. Realtime grades recordings and Wait advances media silently. Audio-only sources use the editor; the optional panel is video-only. Add / update point captures the playhead, with grouped Use typed time as the alternative. Guide hit areas no longer block waveform seeking. See MEDIA-SYNC and the latest DEV-NOTES entry for the implemented contract and 65 desktop / 64 phone checks; earlier UI decisions below are superseded where they conflict.
 
 ## Decisions and implemented cleanup
 

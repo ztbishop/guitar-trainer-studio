@@ -104,8 +104,7 @@ async function checkListening(page) {
 }
 
 async function checkReplacement(page) {
-  await page.click('#btn-more');
-  await page.click('[data-open-media-editor]');
+  await page.click('#btn-media-sync');
   await page.locator('#media-file').setInputFiles({name:'sync-test.wav',mimeType:'audio/wav',buffer:recording()});
   await page.waitForFunction(()=>s.media.preview && s.playerReady);
   await page.keyboard.press('Escape');
@@ -114,6 +113,13 @@ async function checkReplacement(page) {
   await page.click('#media-add-point');
   await page.waitForFunction(()=>s.media.points[0].millisecondOffset===1038);
   await page.click('#media-close-editor');
+  await page.waitForSelector('#media-unsaved');
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForSelector('#media-unsaved-more');
+  await page.click('#btn-more');
+  assert(await page.isVisible('#media-unsaved-menu'));
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:1366,height:768});
   await page.waitForSelector('#media-unsaved');
   const intact=()=>page.evaluate(()=>s.playerReady && s.media.preview &&
     s.media.points[0].millisecondOffset===1038 && s.currentScoreFile.fileName==='first-notes.gp' &&

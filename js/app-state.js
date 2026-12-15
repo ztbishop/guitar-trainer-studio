@@ -84,6 +84,7 @@ export const AppState = {
     pdfZoomPercent: 100,
     autoScroll: true,
     fullscreenOnPlay: false,
+    hideToolbarOnPlay: false,
     chordDiagramPlacement: 'score-default',
     appearance: 'light',
     noteSpacing: 'normal',

@@ -11,7 +11,7 @@ test('zoom inputs share state, clamp limits and restore invalid values; scroll, 
   globalThis.document={getElementById:get,documentElement:{requestFullscreen(){}}};
   try {
     AppState.ui.zoomPercent=100;AppState.ui.autoScroll=true;AppState.ui.fullscreenOnPlay=false;AppState.ui.chordDiagramPlacement='score-default';
-    let changes=0;const controls=initDisplayControls(()=>changes++);
+    let changes=0,toolbarUpdates=0;const controls=initDisplayControls(()=>changes++,()=>toolbarUpdates++);
     const number=get('score-zoom-number'),slider=get('score-zoom');
     number.value='999';number.handlers.change();assert.equal(slider.value,'200');assert.equal(get('score-zoom-up').disabled,true);
     number.value='';number.handlers.change();assert.equal(number.value,'200');assert.equal(changes,1);
@@ -22,6 +22,14 @@ test('zoom inputs share state, clamp limits and restore invalid values; scroll, 
     get('score-auto-scroll').checked=false;get('score-auto-scroll').handlers.change();assert.equal(AppState.ui.autoScroll,false);
     const before=changes;get('fullscreen-on-play').checked=true;get('fullscreen-on-play').handlers.change();
     assert.equal(AppState.ui.fullscreenOnPlay,true);assert.equal(changes,before);assert.equal(AppState.ui.zoomPercent,115);
+    const hide=get('hide-toolbar-on-play');
+    assert.equal(hide.checked,false);
+    hide.checked=true;hide.handlers.change();
+    controls.sync();
+    assert.equal(AppState.ui.hideToolbarOnPlay,true);
+    assert.equal(get('fullscreen-on-play').checked,true);
+    assert.equal(toolbarUpdates,1);
+    assert.equal(changes,before,'Changing toolbar visibility must not rerender the score');
     const diagrams=get('chord-diagram-placement');diagrams.value='above-chord';diagrams.handlers.change();
     assert.equal(AppState.ui.chordDiagramPlacement,'above-chord');assert.equal(diagrams.value,'above-chord');assert.equal(changes,before+1);
     AppState.ui.leftHanded=true;AppState.ui.showFretboard=false;

@@ -68,9 +68,7 @@ async function openMappedPage(page) {
     await escape();
     assert(await focused('#btn-scores'));
 
-    await page.locator('#btn-more').press('Enter');
-    assert(await focused('#more-popup button'));
-    await page.locator('[data-launch-panel="display-popup"]').press('Space');
+    await page.locator('#btn-display').press('Space');
     assert(await focused('#appearance'));
     await page.locator('#appearance').selectOption('dark');
     assert(await page.isVisible('#score-zoom') && await page.isVisible('#show-fretboard'));
@@ -81,8 +79,8 @@ async function openMappedPage(page) {
     await page.selectOption('#note-spacing','normal');
     await page.locator('#display-layout > summary').press('Space');
     await escape();
-    assert(await focused('#btn-more'));
-    assert.equal(await outline('#btn-more'),'solid');
+    assert(await focused('#btn-display'));
+    assert.equal(await outline('#btn-display'),'solid');
     for (const width of [390,1280]) {
       await page.setViewportSize({width,height:844});
       await page.locator('#fretboard-settings').click();
@@ -94,6 +92,7 @@ async function openMappedPage(page) {
       assert(await focused('#btn-practice'));
       if (width===390) {
         await page.locator('#btn-more').press('Space');
+        assert(await focused('#more-popup button'));
         await page.locator('[data-launch-panel="tempo-popup"]').press('Enter');
         assert(await focused('#tempo-popup, #tempo-popup *'));
         await escape();
@@ -122,7 +121,7 @@ async function openMappedPage(page) {
     for(const selector of ['#metronome-volume-label','#metronome-visual-label','#volume-up:disabled','#metronome-volume-percent:disabled']){
       await assertReadable(selector);
     }
-    await page.setViewportSize({width:800,height:844});
+    await page.setViewportSize({width:390,height:844});
     await page.locator('#btn-tempo').waitFor({state:'hidden'});
     await escape();
     assert(await focused('#btn-more'),'resizing still returns focus to a visible trigger');
@@ -146,8 +145,11 @@ async function openMappedPage(page) {
       const fits=async selector=>assert(await page.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+1),
         selector+' fits horizontally at '+width);
       for(const name of ['display','audio','help']){
-        await page.click('#btn-more');
-        await page.click('[data-launch-panel="'+name+'-popup"]');
+        if(width===1280)await page.click('#btn-'+name);
+        else {
+          await page.click('#btn-more');
+          await page.click('[data-launch-panel="'+name+'-popup"]');
+        }
         const selector='#'+name+'-popup';
         if(name==='help')assert(await page.locator('#help-popup a[href="./README.html"]').isVisible());
         await fits(selector);
@@ -172,9 +174,9 @@ async function openMappedPage(page) {
     await fullscreen.hover();
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#btn-score-fullscreen')).opacity==='1');
     await page.mouse.move(0,0);
-    assert.equal(await page.innerText('#btn-practice'),'🎸 Practice ▾');
-    assert.equal(await page.innerText('#btn-tempo'),'♪ Tempo ▾');
-    assert.equal(await page.innerText('#btn-looper'),'🔁 Loop ▾');
+    assert.match(await page.innerText('#btn-practice'),/Practice/);
+    assert.match(await page.getAttribute('#btn-tempo','aria-label'),/Tempo/);
+    assert.match(await page.getAttribute('#btn-looper','aria-label'),/Loop/);
     await page.click('#btn-tempo');
     assert(!await page.isChecked('#metronome-enabled'));
     assert(await page.locator('#metronome-volume-percent').isEnabled(),'count-in volume works without the ongoing metronome');
@@ -197,10 +199,9 @@ async function openMappedPage(page) {
     for (const [width,height] of [[320,640],[390,844],[480,320],[621,375],[667,375],
       [768,480],[844,390],[1024,768],[1100,768],[1280,844]]) {
       await page.setViewportSize({width,height});
-      await page.waitForFunction(()=>{
-        const toolbar = document.getElementById('static-menu').classList;
-        return toolbar.contains('is-collapse-to-more') === (innerWidth<=1060) && toolbar.contains('is-stacked') === (innerWidth<=620);
-      });
+      const stacked=await page.evaluate(()=>document.getElementById('btn-scores').getBoundingClientRect().bottom<=
+        document.getElementById('play-pause-button').getBoundingClientRect().top);
+      assert.equal(stacked,width<=620,'only narrow screens use a second toolbar row at '+width+'px');
       assert(await score.isVisible());
       await page.waitForFunction(()=>{
         const button=document.querySelector('#btn-instrument-toggle');
@@ -209,8 +210,9 @@ async function openMappedPage(page) {
         return r.bottom<=zoom.top && r.top>=0 && button===document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
       });
       assert.equal(await page.innerText('#tempo-label'),tempo);
-      assert.equal(await page.isVisible('#status-loop'),width<=1060);
-      if(width>1060)assert.match(await page.innerText('#btn-looper'),/Loop \d+–\d+ ▾/);
+      const showLoop=await page.isVisible('#btn-looper');
+      assert.equal(await page.isVisible('#status-loop'),!showLoop);
+      if(showLoop)assert.match(await page.innerText('#btn-looper'),/\d+–\d+/);
       const fits = await page.evaluate(()=>{
         const buttons = [...document.querySelectorAll('#static-menu button')].filter(b=>b.offsetWidth)
           .map(b=>b.getBoundingClientRect());
@@ -256,8 +258,7 @@ async function openMappedPage(page) {
     const bar=page.locator('#alphatab-wrapper .at-cursor-bar');
     await bar.waitFor();
     assert.equal(await fill(bar),'rgba(0, 0, 0, 0)');
-    await page.click('#btn-more');
-    await page.click('[data-launch-panel="display-popup"]');
+    await page.click('#btn-display');
     await page.check('#display-popup #highlight-current-measure');
     await escape();
     assert.equal(await fill(bar),'rgba(61, 164, 226, 0.13)');

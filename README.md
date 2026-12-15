@@ -196,7 +196,7 @@ Written repeats reuse their printed box automatically. When a MIDI writes out a 
 
 With a companion PDF attached, use **View** beside **Scores** to choose **Notation**, **PDF**, or **Side by side** at the current practice position. Side by side puts notation on the left and the PDF on the right, each with its own scrollbars. Drag the divider and release it to resize the panes. You can also focus the divider and use the left and right arrow keys. Both panes follow the same playback, practice results and loop.
 
-Use **More → Display → Notation zoom** for the digital score and the **PDF zoom** slider below the printed page for the companion. The browser remembers both percentages. With **Auto-scroll** on, the PDF follows the current marked measure down the page and sideways as needed. If a measure is wider than the pane, it follows the active beat across the measure. Turn Auto-scroll off to browse each pane freely. Scroll to another page while reading. The **Page** selector is on the **Mark measures** toolbar for scanning and corrections.
+Use **Display → Notation zoom** for the digital score and the **PDF zoom** slider below the printed page for the companion. The browser remembers both percentages. With **Auto-scroll** on, the PDF follows the current marked measure down the page and sideways as needed. If a measure is wider than the pane, it follows the active beat across the measure. Turn Auto-scroll off to browse each pane freely. Scroll to another page while reading. The **Page** selector is on the **Mark measures** toolbar for scanning and corrections.
 
 For guitar notation above TAB, keep both staves in each measure box. When a MusicXML or MXL part gives the same notes on both staves, **Beat markers & feedback**, **Precise note cursor** and **Find notes automatically** follow the upper notation. Readable fret numbers can help confirm missing positions. Verification supports standard and Drop D tuning without changing your instrument settings. Saved corrections still take priority.
 
@@ -288,7 +288,7 @@ Follow the **digital score** for Wait mode and grading. Use **View → Side by s
 
 - Import keeps local loop choices and fills in missing ones. Reopen the score to use an imported loop. A PDF loop also needs the matching recording and timing. History merges by date, skips duplicate entries and keeps the newest 50. Older backups leave your existing practice data alone. If the browser cannot store practice data, Scores warns you and the library import still stands.
 
-For a separate transfer of sync settings, open **More → Media Sync → Load / options → Saved profiles → Transfer sync profiles only**. Export profiles includes all saved profiles, without scores or recordings. You do not need a separate profile export when using Backup Library.
+For a separate transfer of sync settings, open **Media Sync → Load / options → Saved profiles → Transfer sync profiles only**. Export profiles includes all saved profiles, without scores or recordings. You do not need a separate profile export when using Backup Library.
 
 **Keep backups outside your browser.** The library belongs to this browser profile and website address. The hosted site, local launcher, and Live Server can have separate libraries. Even `localhost` and `127.0.0.1`, or different ports, are separate. Clearing browser data can remove saved scores and sync profiles. Browsers can also remove site storage automatically when space is low or under inactivity/cleanup policies; private browsing is temporary. Use **Backup Library** regularly, especially after saving scores or editing sync profiles, and keep the downloaded JSON outside the browser. Restore it with **Import Library (Merge)**. Backups include saved sync profiles but exclude recordings, MIDI settings, display preferences and practice results.
 
@@ -379,7 +379,7 @@ Turn this option off to restore the original exact-pitch matching for new attack
 
 ### Reading the feedback
 
-Enable **More → Display → Highlight current measure** for a light blue background behind the beat cursor in notation and TAB. It starts off and stays saved across scores. For the printed PDF, use the independent switches under **Scores → PDF**.
+Enable **Display → Highlight current measure** for a light blue background behind the beat cursor in notation and TAB. It starts off and stays saved across scores. For the printed PDF, use the independent switches under **Scores → PDF**.
 
 - The light-blue score cursor shows the current beat.
 - Staff feedback uses green for correct notes and red for mistakes. In Wait and Realtime, green stays near the cursor. Red noteheads and tab mistakes stay visible through the following measure. Pause or finish the song to review the whole attempt.
@@ -394,7 +394,9 @@ Hiding feedback leaves grading and Wait progression unchanged. If a correctly pl
 
 ## Settings and other menus
 
-Some toolbar items move into **More** when the window is narrow.
+The folder opens **Scores**. The blue triangle starts or resumes practice. The button beside it resets your attempt to the beginning of the score or loop. **View** appears when a companion PDF is available.
+
+Hover over an icon to see its name. The metronome opens **Tempo**, the arrows open **Loop**, the speaker opens **Audio**, the monitor opens **Display**, the clapperboard opens **Media Sync** and the question mark opens **Help & Guide**. On smaller screens, look under **⋯ More** for any missing tools. The folder still opens Scores when its label disappears.
 
 ### Practice and MIDI input tolerance
 
@@ -402,7 +404,7 @@ In **Practice**, choose a **Main track**. For separate treble and bass tracks, o
 
 Wait and Realtime grade the selected parts together. Play shared pitches once when they start together. Changing parts pauses practice and starts a new attempt. Choosing a different main track clears the extra choices. This browser remembers the selection by score file. The keyboard follows all selected parts. The fretboard, fingering tools and recording alignment use the main track. Fret range filtering and incorrect fret numbers resume when you return to a single track.
 
-**More → Audio → Play practice tracks** controls the selected parts. **Play backing tracks** controls the rest. Parts sharing a MIDI channel still share its mixer controls.
+**Audio → Play practice tracks** controls the selected parts. **Play backing tracks** controls the rest. Parts sharing a MIDI channel still share its mixer controls.
 
 The **MIDI tolerance** row shows the current preset or **Custom**. Choose **Presets…** to compare settings without expanding the individual controls. Click **Apply** under a preset to switch. **Changing presets pauses practice and clears the current results.** Opening the comparison or choosing a preset that already matches leaves your attempt alone.
 
@@ -475,11 +477,13 @@ When a track has playable pitches but no usable fretboard positions, choose **Sh
 
 To make the keyboard your usual view, open the **gear on the instrument panel** and choose **Instrument → Keyboard**. If the temporary keyboard is already visible, choose **Make default**. Use **Instrument → Fretboard** to switch back. The browser remembers the choice you make in this menu.
 
-Use **×** on the instrument panel to give the score more room. Choose **Show fretboard** or **Show keyboard** at the bottom right of the score to bring the panel back with the same settings. The shortcut stays hidden while you mark PDF measures or edit recording sync. You can also switch the panel on or off under **More → Display → Show fretboard or keyboard**.
+Use **×** on the instrument panel to give the score more room. Choose **Show fretboard** or **Show keyboard** at the bottom right of the score to bring the panel back with the same settings. The shortcut stays hidden while you mark PDF measures or edit recording sync. You can also switch the panel on or off under **Display → Show fretboard or keyboard**.
 
 All 88 keys from A0 to C8 fill the panel width. The beat arrows, settings gear, resize handle and **×** sit above the keys. The keyboard shows practice pitches from all selected tracks with blue outlines, correct pitches with green checks, and wrong attacks with red crosses. Purple dots show held input without a grade. Note names appear on marked keys or together along the bottom on narrow screens.
 
 Choose **Display → Appearance** for **Light** (the default white page), **Soft Light** (a very light gray page) or **Dark** (soft-white notation on charcoal). Your choice returns across visits and score loads. After updating the app, reload the browser to load the latest appearance styles; the local launcher can keep running. Practice feedback keeps the same meanings in each appearance. Printing and Save as PDF use black notation on white regardless of your screen choice.
+
+For more room to read, turn on **Display → Hide toolbar during playback**. It starts off and is saved separately from **Full screen on Play**. During count-in, Realtime, Wait or Listen playback, tap the blue **Pause** button beside fullscreen to pause and bring the toolbar back. The toolbar also returns when the piece finishes. It stays visible in the Media Sync editor.
 
 Display controls zoom, measure highlighting, auto-scroll, full screen on Play, chord diagrams, visible tracks and the instrument panel. Under **Visible tracks**, choose **Practice tracks only**, **All tracks**, or **Custom**. Every practice track stays visible. In **Custom**, practice tracks are checked and locked. Show or hide the other tracks without changing grading or audio. For example, when practicing piano you can show or hide the violin. If you practice both, both stay visible.
 
@@ -489,13 +493,13 @@ Some scores put all chord diagrams in a separate **Chords** track. Showing it al
 
 **Score display** offers Score Default, Notation + Tab, Tab Only and Notation Only. Score Default follows the file’s choice of notation and tab. A guitar tab score can also show notation using its written pitches and rhythms. Tracks without usable string/fret information keep notation instead of showing empty or guessed tab.
 
-**More → Display → Layout & spacing → Score layout** controls how measures wrap in notation and tab. The browser remembers your choice across scores and visits.
+**Display → Layout & spacing → Score layout** controls how measures wrap in notation and tab. The browser remembers your choice across scores and visits.
 
 - **Fit to window** (default) fits as many measures on each line as the available width allows.
 - **Single line** puts the whole score on one horizontal row. With **Auto-scroll during playback** on, the view stays still while the cursor moves through the measure. When playback enters a measure that reaches the edge of the view or falls outside it, the row scrolls to that measure. Turn Auto-scroll off to scroll sideways yourself.
 - **Book mode (use score line breaks)** keeps the score’s measures grouped by line, centers short lines, and lets wide lines scroll sideways. Scores without saved line breaks use Fit to window.
 
-**More → Display → Layout & spacing → Note spacing** adjusts horizontal spacing in notation and tab at your current zoom. Choose **Compact** for tighter passages, **Normal** for the original spacing (default), or **Roomy** for more reading space. Fit to window can fit a different number of measures per line. Book mode keeps each line’s measures together at the selected spacing. Enable Auto-scroll to follow playback at barlines and return to the start of the next line. The browser remembers your spacing choice across scores and visits.
+**Display → Layout & spacing → Note spacing** adjusts horizontal spacing in notation and tab at your current zoom. Choose **Compact** for tighter passages, **Normal** for the original spacing (default), or **Roomy** for more reading space. Fit to window can fit a different number of measures per line. Book mode keeps each line’s measures together at the selected spacing. Enable Auto-scroll to follow playback at barlines and return to the start of the next line. The browser remembers your spacing choice across scores and visits.
 
 **Display → Tab rhythm & chord diagrams → Tab rhythm** controls the stems and beams that show timing on tablature. Automatic shows them when notation is absent and hides them when notation supplies the rhythm; Show and Hide override that choice. The control is unavailable while no tab is visible, but remembers your choice. Score display, tab rhythm and chord diagram placement save independently across visits and score loads.
 
@@ -517,9 +521,9 @@ Fretboard arrows pause and browse targets while clearing the current attempt. Dr
 
 ### Audio and recordings
 
-**Unsaved sync** on More means you still have timing edits to save. When switching scores, recordings or saved profiles manually, you can cancel, discard changes or save a ready profile. For an unresolved draft or a second edited alignment, follow the prompt to keep your work. Save before refreshing the page, closing the app or importing a lesson.
+**Unsaved** under Media Sync or ⋯ More means you still have timing edits to save. When switching scores, recordings or saved profiles manually, you can cancel, discard changes or save a ready profile. For an unresolved draft or a second edited alignment, follow the prompt to keep your work. Save before refreshing the page, closing the app or importing a lesson.
 
-Choose **Auto-sync** in Media Sync for a one-click editable alignment. In **More → Media Sync → Review takes from audio**, choose **Analyze lesson audio** to match the selected practice track to a recording. Listen to the suggested takes, choose one per written repeat pass, and open the draft to check the timing. Explanations and extra demonstrations can stay in the recording as unscored gaps. [Audio suggestions and supported sources](docs/MEDIA-SYNC.md#suggest-sync-points-from-audio)
+Choose **Auto-sync** in Media Sync for a one-click editable alignment. In **Media Sync → Review takes from audio**, choose **Analyze lesson audio** to match the selected practice track to a recording. Listen to the suggested takes, choose one per written repeat pass, and open the draft to check the timing. Explanations and extra demonstrations can stay in the recording as unscored gaps. [Audio suggestions and supported sources](docs/MEDIA-SYNC.md#suggest-sync-points-from-audio)
 
 To sync one take from a longer recording, open **Auto-sync range** in Media Sync. Seek just before the take and choose **Set start from playhead**. Seek just past the ending and choose **Set end from playhead**, then run **Auto-sync**. The trainer finds the musical boundaries inside your marks and keeps the original video times. **Clear range** restores the full-recording search.
 
@@ -529,15 +533,15 @@ For one uninterrupted performance, check **Continuous** before running Auto-sync
 
 To tighten part of a standard alignment, choose **Refine between points** beside **Undo** and **Redo**. Click two blue markers whose timing you trust, with at least one point between them. Listen through the passage afterward. **Undo** restores the original points in one step. **Save profile** keeps the alignment for another session.
 
-Open **More → Audio → Track sounds, volume & mute** while synth playback is paused. Each melodic track has a sound menu. Try **Grand piano** or **Electric piano 1**, or choose **Score instrument** to restore the written sounds, including instrument changes within the piece. Tracks that share MIDI channels share one row. Drum tracks keep their kit. Track settings reset when you load a score.
+Open **Audio → Track sounds, volume & mute** while synth playback is paused. Each melodic track has a sound menu. Try **Grand piano** or **Electric piano 1**, or choose **Score instrument** to restore the written sounds, including instrument changes within the piece. Tracks that share MIDI channels share one row. Drum tracks keep their kit. Track settings reset when you load a score.
 
-Choose **More → Audio → Synth options → Synth sound bank (quality)** before opening a score or while synth playback is paused. **Standard (Sonivox)** is the default. **High quality (GeneralUser GS 2.0.3)** uses different instrument samples with the same track instrument choices. Once the bank is ready, Play continues from your paused spot. The hosted app loads the 8.7 MB bank on demand. Both banks work offline from the ZIP. Your browser remembers the choice across scores and sessions.
+Choose **Audio → Synth options → Synth sound bank (quality)** before opening a score or while synth playback is paused. **Standard (Sonivox)** is the default. **High quality (GeneralUser GS 2.0.3)** uses different instrument samples with the same track instrument choices. Once the bank is ready, Play continues from your paused spot. The hosted app loads the 8.7 MB bank on demand. Both banks work offline from the ZIP. Your browser remembers the choice across scores and sessions.
 
-**More → Audio** puts the synth and recording volumes first. Both are remembered. The switches for practice and backing tracks control what you hear. Expand **Synth options** for the sound bank and playback pitch. On narrower screens, **More** also contains **Tempo** and **Loop**.
+**Audio** puts the synth and recording volumes first. Both are remembered. The switches for practice and backing tracks control what you hear. Expand **Synth options** for the sound bank and playback pitch. On narrower screens, **More** also contains **Tempo** and **Loop**.
 
 Synth playback pitch shifts the synthesized sound only. It does not transpose the written score, tab, MIDI targets or recordings.
 
-**More → Media Sync** lets you align local audio/video, direct media URLs, YouTube or embedded score audio with your score. Loading a recording automatically selects **Recording**, without starting playback; choose **Synth audio** to switch back. While the sync editor is open, the main button says **Preview**: grading, score feedback, fretboard targets and loops are paused. Switching to Synth audio keeps the editor open. Choose **Finish editing / Return to practice** (or the editor's ×), then **Play**, to practice with your selected source and restored loop. Alignment stays available; save the profile to keep unsaved changes after reloading. In Wait, the recording stays paused/muted while solved targets can advance video.
+**Media Sync** lets you align local audio/video, direct media URLs, YouTube or embedded score audio with your score. Loading a recording automatically selects **Recording**, without starting playback; choose **Synth audio** to switch back. While the sync editor is open, Play previews your alignment. Grading, score feedback, fretboard targets and loops are paused. Switching to Synth audio keeps the editor open. Choose **Finish editing / Return to practice** (or the editor's ×), then **Play**, to practice with your selected source and restored loop. Alignment stays available; save the profile to keep unsaved changes after reloading. In Wait, the recording stays paused/muted while solved targets can advance video.
 
 While editing, the fretboard is temporarily hidden to leave room for the timeline; your saved display choices return when you finish. Choose a **score measure** in the top (purple) lane and **recording seconds** in the bottom (red) lane. **Use playhead time** copies the current recording position into **Time to apply (s)**. **Add/Update sync point** saves that value and pauses. The seconds arrows move by 0.01 s, and you can type three decimal places. Zoom and **Fit recording** sit beside the timeline. Timestamps stay sharp and show finer time intervals as you zoom in. **Paste sync points** is under **Load / options**.
 
@@ -575,7 +579,7 @@ Practice mode, Wait chord settings, feedback switches, display choices and maste
 
 ## Updating your local copy
 
-Open **More → Help & Guide → Downloads & releases** to visit the [GitHub Releases page](https://github.com/ztbishop/guitar-trainer-studio/releases). Choose a named release and download **Source code (zip)** for a complete copy, including its licenses, guide, demos and launchers. Beta releases are marked **Pre-release**. The [current project ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) follows the latest work on the main branch and can include changes since a published release.
+Open **Help & Guide → Downloads & releases** to visit the [GitHub Releases page](https://github.com/ztbishop/guitar-trainer-studio/releases). Choose a named release and download **Source code (zip)** for a complete copy, including its licenses, guide, demos and launchers. Beta releases are marked **Pre-release**. The [current project ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) follows the latest work on the main branch and can include changes since a published release.
 
 Updates are manual; the app does not check for new versions or replace your files automatically.
 

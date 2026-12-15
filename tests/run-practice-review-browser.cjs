@@ -88,7 +88,7 @@ async function checkReview(page) {
   await escape();
   await page.setViewportSize({width:1366,height:850});
   await page.locator('#status-loop').waitFor({state:'hidden'});
-  assert.match(await text('btn-looper'),/Loop 1–2 ▾/);
+  assert.equal((await text('loop-label')).trim(),'1–2');
   await click('btn-looper');
   await page.uncheck('#practice-loop-enabled');
   await escape();

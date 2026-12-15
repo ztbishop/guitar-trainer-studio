@@ -66,7 +66,7 @@ function recording() {
     };
     await restored();await grade();
     // Empty editor opens loading options; an attached recording reopens directly.
-    await page.evaluate(()=>document.querySelector('[data-open-media-editor]').click());
+    await page.click('#btn-media-sync');
     assert.equal(await page.locator('#media-popup').isVisible(),true);
     await page.keyboard.press('Escape');
     for(const returnToSynth of [true,false,true]) {
@@ -156,7 +156,7 @@ function recording() {
         assert.equal(await page.locator('#media-point-time').inputValue(),selectedTime,'saved point click also preserves red time');
         assert.equal(await page.locator('#media-add-point').textContent(),'Update sync point');
         await page.locator('#media-close-editor').click();
-        await page.evaluate(()=>document.querySelector('[data-open-media-editor]').click());
+        await page.click('#btn-media-sync');
         assert.equal(await page.locator('#media-popup').isVisible(),false,'loaded editor reopens without load menu');
         // Restore initial alignment for the existing first-note grading checks.
         await page.locator('#media-point-time').fill('0');await page.locator('#media-add-point').click();
@@ -183,13 +183,17 @@ function recording() {
         await page.locator('#practice-reset').click();
         await page.waitForFunction(()=>!syncState.countInActive && !syncState.isPlaying &&
           !syncState.trainer.sessionStarted && document.querySelector('#media-audio').paused);
+        await change('hide-toolbar-on-play',true);
         await page.locator('#play-pause-button').click();
         await page.waitForFunction(()=>syncState.countInActive);
+        assert(await page.isVisible('#btn-floating-pause'));
         assert(await page.evaluate(()=>Math.abs(document.querySelector('#media-audio').currentTime*1000-
           syncState.media.points[0].millisecondOffset)<20 && !syncState.trainer.results.correct));
         await page.waitForFunction(()=>syncState.isPlaying && !syncState.countInActive && !document.querySelector('#media-audio').paused);
-        await page.locator('#play-pause-button').click();
+        await page.click('#btn-floating-pause');
         await page.waitForFunction(()=>!syncState.isPlaying);
+        assert(await page.isVisible('#static-menu'));
+        await change('hide-toolbar-on-play',false);
         await change('practice-loop-enabled',false);
         // The player's seek slider shares the waveform/triangle seekRecording path.
         await page.evaluate(()=>{const slider=document.querySelector('#media-seek');slider.value='2';slider.dispatchEvent(new Event('input'));});
@@ -220,8 +224,11 @@ function recording() {
     await change('media-show-editor',true);
     await page.evaluate(()=>document.querySelector('#media-listen').click());
     await page.waitForFunction(()=>syncState.media.preview && syncState.playerReady);
+    await change('hide-toolbar-on-play',true);
     await page.locator('#play-pause-button').click();
     await page.waitForFunction(()=>syncState.isPlaying);
+    assert(await page.isVisible('#static-menu'),'sync preview keeps editing controls available');
+    assert(await page.isHidden('#btn-floating-pause'));
     await page.waitForFunction(()=>!document.querySelector('#media-audio').paused && document.querySelector('#media-audio').currentTime>0.1);
     await page.evaluate(()=>syncHost.seekMediaTime(2000));
     await page.waitForFunction(()=>document.querySelector('#media-audio').currentTime>2.1);
@@ -229,12 +236,14 @@ function recording() {
     await page.locator('#media-finish-editing').click();await restored();
     await page.locator('#play-pause-button').click();
     await page.waitForFunction(()=>syncState.waitTrainer.active && syncState.waitTrainer.phase==='waiting');
+    assert(await page.isVisible('#btn-floating-pause'),'Wait practice hides the toolbar again after editing');
     assert(await page.evaluate(()=>document.querySelector('#media-audio').paused && document.querySelector('#media-audio').muted),'Wait recording stays paused and muted');
     const event=await page.evaluate(()=>syncState.waitTrainer.currentEvent.id);
     await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>syncState.waitTrainer.currentEvent.id),event);
     await page.evaluate(()=>{for(const n of [...syncState.midi.activeNotes.values()])sendSyncMidi([0x80+n.channel-1,n.midi,0]);for(const n of syncState.waitTrainer.currentEvent.notes)sendSyncMidi([0x90,n.midi,100]);});
     await page.waitForFunction(id=>syncState.waitTrainer.currentEvent.id!==id,event);
-    await page.evaluate(()=>document.querySelector('#stop-button').click());
+    await page.click('#btn-floating-pause');
+    await page.click('#stop-button');
     // Saved placements remain valid, including Above, and editor exit persists.
     await change('media-layout','above');await page.reload();await page.locator('#fretboard-content svg').waitFor();
     assert.equal(await page.locator('#media-layout').inputValue(),'above');

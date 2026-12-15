@@ -8,16 +8,13 @@ const PANEL_BY_BUTTON = {
   'practice-status': 'results-popup',
   'btn-tempo': 'tempo-popup',
   'btn-looper': 'looper-popup',
+  'btn-audio': 'audio-popup',
+  'btn-display': 'display-popup',
+  'btn-help': 'help-popup',
   'btn-more': 'more-popup',
   'btn-options': 'options-overlay',
   'start-midi': 'options-overlay',
   'start-guide': 'help-popup',
-};
-
-const TOOLBAR_BREAKPOINTS = {
-  compact: 1060,
-  collapseToMore: 1060,
-  stacked: 620,
 };
 
 function setPopupState(element, isOpen) {
@@ -27,20 +24,13 @@ function setPopupState(element, isOpen) {
   element.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
 }
 
-function applyToolbarResponsiveState(toolbar) {
-  if (!toolbar) return;
-  const width = Math.round(toolbar.getBoundingClientRect().width || window.innerWidth || 0);
-  toolbar.classList.toggle('is-compact', width <= TOOLBAR_BREAKPOINTS.compact);
-  toolbar.classList.toggle('is-collapse-to-more', width <= TOOLBAR_BREAKPOINTS.collapseToMore);
-  toolbar.classList.toggle('is-stacked', width <= TOOLBAR_BREAKPOINTS.stacked);
-  document.documentElement?.style?.setProperty('--toolbar-height', `${toolbar.getBoundingClientRect().height}px`);
-}
-
 export function initToolbar({ onIntent } = {}) {
   void onIntent;
 
   const toolbar = document.getElementById('static-menu');
   const backdrop = document.getElementById('toolbar-backdrop');
+  const more = document.getElementById('btn-more');
+  const media = document.getElementById('btn-media-sync');
   const buttonIds = Object.keys(PANEL_BY_BUTTON);
   const buttons = buttonIds
     .map((id) => document.getElementById(id))
@@ -175,6 +165,7 @@ export function initToolbar({ onIntent } = {}) {
   buttons.forEach((button) => {
     button.addEventListener('click', (event) => {
       event.stopPropagation();
+      if (button === more) updateToolbarLayout();
       openPanelById(PANEL_BY_BUTTON[button.id], button.id, event.detail === 0);
     });
   });
@@ -182,7 +173,14 @@ export function initToolbar({ onIntent } = {}) {
   launchButtons.forEach((button) => {
     button.addEventListener('click', (event) => {
       event.stopPropagation();
-      openPanelById(button.dataset.launchPanel, 'btn-more', event.detail === 0);
+      // Opening an empty sync editor activates Load / options automatically.
+      // Return to the toolbar then, or to Load / options if opened there.
+      let source = more;
+      if (button.dataset.launchPanel === 'media-popup') {
+        if (event.isTrusted) source = button;
+        else if (media.getClientRects().length) source = media;
+      }
+      openPanelById(button.dataset.launchPanel, source.id, event.detail === 0);
     });
   });
 
@@ -192,14 +190,33 @@ export function initToolbar({ onIntent } = {}) {
     });
   });
 
-  const overflowShortcuts = launchButtons.flatMap(shortcut => {
-    const trigger = buttons.find(button => button.dataset?.toolbarCollapse === 'more' &&
-      PANEL_BY_BUTTON[button.id] === shortcut.dataset.launchPanel);
-    return trigger ? [{shortcut, trigger}] : [];
-  });
+  // The CSS controls which tools fit. Pair the entries by tool, including
+  // Media Sync, which opens an editor instead of a toolbar popup.
+  const overflowShortcuts = Array.from(document.querySelectorAll('#more-popup [data-tool]'), shortcut => ({
+    shortcut, trigger: toolbar.querySelector('[data-tool="' + shortcut.dataset.tool + '"]'),
+    panel: shortcut.dataset.launchPanel || 'media-popup',
+  }));
   const updateToolbarLayout = () => {
-    applyToolbarResponsiveState(toolbar);
-    for (const {shortcut, trigger} of overflowShortcuts) shortcut.hidden = trigger.getClientRects().length > 0;
+    if (!toolbar) return;
+    document.documentElement?.style?.setProperty('--toolbar-height', toolbar.getBoundingClientRect().height + 'px');
+    if (toolbar.hidden) return;
+    const focused = document.activeElement;
+    for (const {shortcut, trigger, panel} of overflowShortcuts) {
+      const direct = trigger.getClientRects().length > 0;
+      shortcut.hidden = direct;
+      if (activePanelId === 'more-popup' && direct && focused === shortcut) {
+        closeAllPopups();
+        trigger.focus({preventScroll:true});
+      } else if (panel === activePanelId &&
+                 (activeButtonId === more.id || activeButtonId === trigger.id)) {
+        activeButtonId = direct ? trigger.id : more.id;
+        updateTriggers();
+      }
+    }
+    if (activePanelId === 'more-popup' && !more.getClientRects().length) {
+      closeAllPopups();
+      document.getElementById('btn-help').focus({preventScroll:true});
+    }
   };
   updateToolbarLayout();
   window.addEventListener('resize', updateToolbarLayout);
@@ -216,7 +233,9 @@ export function initToolbar({ onIntent } = {}) {
       let trigger = document.getElementById(activeButtonId);
       // The toolbar may have collapsed while its panel was open.
       if (trigger?.getClientRects?.().length === 0) {
-        trigger = document.getElementById(activePanelId === 'practice-popup' ? 'btn-practice' : 'btn-more');
+        const direct = overflowShortcuts.find(item => item.panel === activePanelId)?.trigger;
+        trigger = direct?.getClientRects().length ? direct :
+          (more.getClientRects().length ? more : document.getElementById('btn-practice'));
       }
       closeAllPopups();
       trigger?.focus?.({preventScroll: true});

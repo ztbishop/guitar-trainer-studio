@@ -1,5 +1,10 @@
 # Guitar Trainer Studio status and to-do
 
+## Practice toolbar
+
+- [x] Give desktop and iPad users direct icon controls, move only the tools that no longer fit into **⋯ More**, and offer a saved **Display → Hide toolbar during playback** setting with a floating Pause button. [Implementation and browser checks](DEV-NOTES.md#practice-toolbar-and-floating-pause)
+- [ ] On a physical iPad Pro, try landscape and portrait with a score and attached PDF. Tap the monitor or **⋯ More → Display**, enable toolbar hiding and check Pause during count-in, Wait, Realtime and a loop. Check that the reading position and result survive Pause. Repeat with the usual Fishman setup.
+
 ## PDF markers and menus
 
 - [x] Follow rests and full silent bars without grading them. Share Reset across results and transport. Move count-ins to Tempo, keep Loop Count-in in Loop and save all choices across songs. Rename Visual feedback and move input latency to Settings. [Checks and replay comparison](DEV-NOTES.md#rest-tracking-and-practice-controls)
@@ -41,7 +46,7 @@
 
 ## Synth sound bank, December 14, 2026
 
-- [x] Offer Standard (Sonivox) and optional High quality (GeneralUser GS 2.0.3) under **More → Audio**. Keep Standard as the first-use default and remember successful changes. Include both banks in the ZIP for offline use.
+- [x] Offer Standard (Sonivox) and optional High quality (GeneralUser GS 2.0.3) under **Audio**. Keep Standard as the first-use default and remember successful changes. Include both banks in the ZIP for offline use.
 - [x] Refresh instruments when changing banks mid-song. The Chrome reproduction checks drum audio beyond the guitar part and preserves the paused position and results.
 - [ ] Retest repeated bank changes on the owner's original score and audio setup.
 
@@ -65,7 +70,7 @@
 
 ## Display and instrument controls, December 13, 2026
 
-- [x] Move **Highlight current measure** into **More → Display**. Offer **Show fretboard** or **Show keyboard** at the bottom right when the instrument panel is closed. [Chrome checks](DEV-NOTES.md#instrument-shortcut-and-display-settings) cover keyboard access, touch emulation, fullscreen, narrow PDF layouts and saved preferences.
+- [x] Move **Highlight current measure** into **Display**. Offer **Show fretboard** or **Show keyboard** at the bottom right when the instrument panel is closed. [Chrome checks](DEV-NOTES.md#instrument-shortcut-and-display-settings) cover keyboard access, touch emulation, fullscreen, narrow PDF layouts and saved preferences.
 
 ## PDF guides and dark menus, December 13, 2026
 

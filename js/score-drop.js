@@ -53,7 +53,7 @@ export function initScoreDrop(openFiles, canOpen, canReview) {
     }
     if (!SCORE_EXTENSIONS.test(file.name)) {
       if (/^(audio|video)\//.test(file.type) || /\.(mp3|wav|ogg|m4a|mp4|webm)$/i.test(file.name)) {
-        return showHint('To add a recording, open a score and choose More → Media Sync, or use Scores → PDF → PDF + recording.');
+        return showHint('To add a recording, open a score and choose Media Sync (under More on smaller screens), or use Scores → PDF → PDF + recording.');
       }
       return showHint('Choose a Guitar Pro, MusicXML or MIDI score.');
     }

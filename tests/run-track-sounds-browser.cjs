@@ -38,8 +38,7 @@ async function checkMidScoreBankSwitch(browser,url) {
     await page.waitForFunction(tick=>app.isPlaying && app.tickPosition>=tick,tick);
     await play.click();
     await page.waitForFunction(()=>!app.isPlaying && api.player.state===0);
-    await page.locator('#btn-more').click();
-    await page.locator('[data-launch-panel="audio-popup"]').click();
+    await page.locator('#btn-audio').click();
     if(!await bank.isVisible())await page.locator('#synth-options > summary').click();
     const paused=await page.evaluate(()=>({tick:app.tickPosition,results:JSON.stringify(app.trainer.results)}));
     await bank.selectOption(choice);
@@ -70,21 +69,24 @@ async function checkMidScoreBankSwitch(browser,url) {
       if(/\.sf[23]$/.test(request.url()))bankRequests.push(new URL(request.url()).pathname);
     });
     await page.goto(`http://127.0.0.1:${server.address().port}`);
-    await page.locator('#btn-more').click();
     const tempo=page.locator('[data-launch-panel="tempo-popup"]'),loop=page.locator('#more-loop-shortcut');
     for(const width of [1440,390,1440]) {
       await page.setViewportSize({width,height:900});
       const state=width===390?'visible':'hidden';
+      await page.locator('#btn-more').waitFor({state});
+      if(width===390)await page.locator('#btn-more').click();
       await tempo.waitFor({state});await loop.waitFor({state});
       assert.equal(await page.locator('#btn-tempo').isVisible(),width!==390);
       assert.equal(await page.locator('#btn-looper').isVisible(),width!==390);
-      assert(await page.locator('[data-launch-panel="audio-popup"]').isVisible());
+      assert.equal(await page.locator('#btn-audio').isVisible(),width!==390);
+      assert.equal(await page.locator('[data-launch-panel="audio-popup"]').isVisible(),width===390);
       if(width===390) {
         await loop.click();await page.locator('#looper-popup').waitFor();
         await page.keyboard.press('Escape');await page.locator('#btn-more').click();
       }
     }
-    await page.locator('[data-launch-panel="audio-popup"]').click();
+    await page.locator('#more-popup').waitFor({state:'hidden'});
+    await page.locator('#btn-audio').click();
     await page.locator('#score-file-input').setInputFiles('assets/demos/first-notes.gp');
     await page.waitForFunction(async()=>{
       window.app=(await import('./js/app-state.js')).AppState;
@@ -93,7 +95,7 @@ async function checkMidScoreBankSwitch(browser,url) {
       return app.playerReady && app.playbackTimeline;
     });
     if(!await page.locator('#audio-popup').isVisible()) {
-      await page.locator('#btn-more').click();await page.locator('[data-launch-panel="audio-popup"]').click();
+      await page.locator('#btn-audio').click();
     }
     assert(await page.isVisible('#master-volume') && await page.isHidden('#synth-soundfont'));
     await page.locator('#synth-options > summary').click();
@@ -185,8 +187,7 @@ async function checkMidScoreBankSwitch(browser,url) {
       return app.playerReady && app.audio.soundFont==='high';
     });
     assert.equal(bankRequests.filter(url=>url.endsWith('.sf2')).length,1,'reload with High quality skips Standard');
-    await page.locator('#btn-more').click();
-    await page.locator('[data-launch-panel="audio-popup"]').click();
+    await page.locator('#btn-audio').click();
     await page.locator('#synth-options > summary').click();
     await bank.selectOption('standard');
     await bankStatus.filter({hasText:'Standard is ready.'}).waitFor();
@@ -197,8 +198,7 @@ async function checkMidScoreBankSwitch(browser,url) {
     await fallback.addInitScript(()=>localStorage.setItem('gts.synthSoundFont','high'));
     await fallback.route(highBank,route=>route.abort());
     await fallback.goto(`http://127.0.0.1:${server.address().port}`);
-    await fallback.locator('#btn-more').click();
-    await fallback.locator('[data-launch-panel="audio-popup"]').click();
+    await fallback.locator('#btn-audio').click();
     await fallback.locator('#synth-options > summary').click();
     await fallback.locator('#synth-soundfont-status').filter({hasText:'High quality could not load. Using Standard.'}).waitFor();
     const fallbackBank=fallback.locator('#synth-soundfont');

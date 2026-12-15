@@ -91,7 +91,7 @@ Arrows pause transport, cancel count-in, clear held MIDI and existing attempt re
 
 Verification details and physical acceptance are recorded in the latest DEV-NOTES/TODO entries. The older sections below describe earlier checkpoints; their claim that label selectors are only follow-ups is superseded here.
 
-More → Display → Show virtual fretboard uses the existing saved visibility/orientation preferences. The selected staff supplies string count, tuning, capo and sounding transposition, without an instrument-name gate. Before a score loads, the panel shows a standard six-string EADGBE neck with zero capo and frets 0–24. Once loaded, the selected track replaces that startup neck. Missing/invalid tuning and percussion in a loaded score still show an explanation instead of a guessed guitar neck.
+Display → Show fretboard or keyboard uses the existing saved visibility/orientation preferences. The selected staff supplies string count, tuning, capo and sounding transposition, without an instrument-name gate. Before a score loads, the panel shows a standard six-string EADGBE neck with zero capo and frets 0–24. Once loaded, the selected track replaces that startup neck. Missing/invalid tuning and percussion in a loaded score still show an explanation instead of a guessed guitar neck.
 
 First use defaults to Show virtual fretboard on and Left-handed off. Both choices persist in localStorage across sessions/score loads; saved preferences override defaults, including turning the fretboard off.
 

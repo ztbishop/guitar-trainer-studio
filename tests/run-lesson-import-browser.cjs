@@ -76,7 +76,7 @@ function wav() {
     assert.equal(await page.locator('#media-editor').isVisible(),false,'import automatically finishes editing');
     assert.equal(await page.locator('#play-pause-button').textContent(),'▶ Play');
     assert.equal(await page.locator('#play-pause-button').evaluate(el=>el===document.activeElement),true);
-    await page.locator('#btn-more').click();await page.locator('[data-open-media-editor]').click();
+    await page.locator('#btn-media-sync').click();
     assert.equal(await page.locator('#media-timeline [data-point]').count(),3,'editor retains all imported anchors');
     assert.equal(await page.locator('#media-point-time').inputValue(),'0.000','independent red time selection is not an imported anchor');
     await page.locator('#media-finish-editing').click();

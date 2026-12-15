@@ -1,5 +1,20 @@
 /* Keep useful score space; scroll only when the viewport cannot fit the minimums. */
 .app-main { display:flex; flex-direction:column; overflow:auto; }
+/* The native score and PDF panes expand in place. Keep Pause next to
+   fullscreen, outside both scrolling readers and their gesture targets. */
+.score-overlay-controls { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+/* Use the flex position as the fixed anchor. Even if a short viewport
+   scrolls the whole workspace the Pause button stays reachable. */
+.score-stage:has(#btn-floating-pause:not([hidden])) { z-index:1; }
+#btn-floating-pause:not([hidden]) + #btn-score-fullscreen { margin-left:52px; }
+#btn-floating-pause {
+  position:fixed; margin-right:52px; display:grid; place-items:center;
+  width:44px; height:44px; padding:0; border-radius:16px;
+  background:rgb(18 99 160 / 90%); color:white;
+  border:1px solid #75b6e5; box-shadow:0 1px 3px rgb(15 47 76 / 20%);
+}
+#btn-floating-pause:is(:hover,:focus-visible) { background:#1263a0; transform:none; }
+#btn-floating-pause:focus-visible { outline:2px solid #1865a2; outline-offset:2px; }
 .score-media-workspace { flex:1 0 220px; }
 .media-editor,.fretboard-panel { position:relative; flex:none; box-sizing:border-box; max-height:none; padding:16px 8px 8px; overflow:hidden; }
 .panel-content { height:100%; min-height:0; overflow:auto; }

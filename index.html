@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="./media-sync.css" />
     <link rel="stylesheet" href="./workspace-panels.css" />
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
+    <link rel="stylesheet" href="./assets/toolbar.css" />
     <script src="./assets/vendor/alphatab/alphaTab.js"></script>
   </head>
   <body>
@@ -57,9 +58,9 @@
       </form>
     </dialog>
     <header id="static-menu" class="app-toolbar">
-      <div class="toolbar-side toolbar-left">
-        <button id="btn-scores" type="button"><span class="toolbar-icon" aria-hidden="true">🎼 </span>Scores</button>
-        <button id="pdf-view-button" type="button" popovertarget="pdf-view-menu" hidden>View ▾</button>
+      <div class="menu-left">
+        <button id="btn-scores" data-tool="scores" type="button" aria-label="Scores" title="Scores"><span>Scores</span></button>
+        <button id="pdf-view-button" data-tool="view" type="button" popovertarget="pdf-view-menu" title="Score view" hidden>View ▾</button>
         <div id="pdf-view-menu" class="score-action-list" popover role="group" aria-label="Score view">
           <button type="button" data-view="notation">Notation</button>
           <button type="button" data-view="pdf">PDF</button>
@@ -67,28 +68,32 @@
         </div>
       </div>
 
-      <div class="toolbar-center">
-        <div class="toolbar-group toolbar-transport-group">
-          <button id="play-pause-button" type="button" disabled>▶ Play</button>
-          <button id="stop-button" type="button" disabled>⏮ Reset</button>
+      <div class="menu-center">
+        <div class="menu-group">
+          <button id="play-pause-button" data-tool="play" type="button" aria-label="Play" title="Play" disabled>▶ Play</button>
+          <button id="stop-button" data-tool="reset" type="button" aria-label="Reset" title="Reset · Clear this attempt and return to the start of the score or loop" disabled>⏮ Reset</button>
         </div>
 
-        <div class="toolbar-separator" aria-hidden="true"></div>
+        <div class="menu-separator" aria-hidden="true"></div>
 
-        <div class="toolbar-group toolbar-popup-group">
-          <button id="btn-practice" type="button"><span class="toolbar-icon" aria-hidden="true">🎸 </span>Practice ▾</button>
-          <button id="btn-tempo" type="button" data-toolbar-collapse="more">♪ Tempo ▾</button>
-          <button id="btn-looper" type="button" data-toolbar-collapse="more">🔁 Loop<span id="loop-label"></span> ▾</button>
-          <button id="btn-more" type="button"><span class="toolbar-icon" aria-hidden="true">⋯ </span>More ▾<span id="media-unsaved" hidden>Unsaved sync</span></button>
+        <div class="menu-group">
+          <button id="btn-practice" data-tool="guitar" type="button" title="Practice"><span>Practice</span> ▾</button>
+          <button id="btn-tempo" data-tool="tempo" type="button" aria-label="Tempo" title="Tempo"></button>
+          <button id="btn-looper" data-tool="loop" type="button" aria-label="Loop" title="Loop" aria-describedby="loop-label"><span id="loop-label"></span></button>
+          <button id="btn-audio" data-tool="sound" type="button" aria-label="Audio" title="Audio"></button>
+          <button id="btn-display" data-tool="display" type="button" aria-label="Display" title="Display"></button>
+          <button id="btn-media-sync" data-tool="media" type="button" aria-label="Media Sync" title="Media Sync" data-open-media-editor aria-controls="media-editor"><span class="sync-warning" id="media-unsaved" hidden>Unsaved</span></button>
+          <button id="btn-help" data-tool="help" type="button" aria-label="Help &amp; Guide" title="Help &amp; Guide"></button>
+          <button id="btn-more" data-tool="more" type="button" aria-label="More" title="More"><span class="sync-warning" id="media-unsaved-more" hidden>Unsaved</span></button>
         </div>
       </div>
 
-      <div class="toolbar-side toolbar-right">
-        <button id="practice-status" type="button" aria-label="Practice results" hidden>
+      <div class="menu-right">
+        <button id="practice-status" data-tool="result" type="button" aria-label="Practice results" hidden>
           <span><span id="status-loop" aria-hidden="true" hidden>↻ </span><span id="practice-mode-label"></span> · <strong id="toolbar-score-value">—</strong></span>
           <span class="status-tempo"><span id="tempo-label"></span> ▾</span>
         </button>
-        <button id="btn-options" type="button"><span>⚙ <span class="settings-text">Settings</span></span><span id="toolbar-midi">Checking MIDI</span></button>
+        <button id="btn-options" data-tool="gear" type="button" aria-labelledby="settings-label toolbar-midi"><span><span id="settings-label" class="settings-text">Settings</span></span><span id="toolbar-midi">Checking MIDI</span></button>
       </div>
     </header>
 
@@ -451,7 +456,7 @@
             <div id="practice-poly-row" class="practice-poly-option"><label class="toggle-row" for="infer-poly-mistakes"><input id="infer-poly-mistakes" type="checkbox" checked aria-describedby="poly-estimate-help" /><span>Estimate incorrect frets (Poly)</span></label>
             <p id="poly-estimate-help" class="help-text">Estimated positions, not detected fingering. Turn off for simpler feedback. Requires Incorrect fret numbers.</p></div>
           </div>
-          <details class="menu-future"><summary>Feedback colors and positions</summary><p id="tab-feedback-status" class="help-text" role="status"></p><p class="help-text">Poly fret estimates are optional guidance for one unambiguous remaining written note, not detected physical positions. Enable Incorrect fret numbers to display them.</p><p class="practice-visual-legend">Staff: green marks correct notes; red marks mistakes. Tabs: green marks correct frets on the active target; red marks errors. Historical correct frets stay unmarked. The blue cursor marks the current beat. Choose More → Display → Highlight current measure to shade notation and tab light blue. Fretboard markers use blue for targets, green for correct notes, and red for mistakes. Missed notes do not turn fretboard targets red; their history remains on the score. Pitch grading accepts correct notes on any string. Notation shows actual wrong pitches with explicit accidentals. Tab preserves original frets; detected Hex wrong frets appear beside their strings.</p></details>
+          <details class="menu-future"><summary>Feedback colors and positions</summary><p id="tab-feedback-status" class="help-text" role="status"></p><p class="help-text">Poly fret estimates are optional guidance for one unambiguous remaining written note, not detected physical positions. Enable Incorrect fret numbers to display them.</p><p class="practice-visual-legend">Staff: green marks correct notes; red marks mistakes. Tabs: green marks correct frets on the active target; red marks errors. Historical correct frets stay unmarked. The blue cursor marks the current beat. Choose Display → Highlight current measure to shade notation and tab light blue. Fretboard markers use blue for targets, green for correct notes, and red for mistakes. Missed notes do not turn fretboard targets red; their history remains on the score. Pitch grading accepts correct notes on any string. Notation shows actual wrong pitches with explicit accidentals. Tab preserves original frets; detected Hex wrong frets appear beside their strings.</p></details>
         </details>
         <details id="practice-history" class="practice-section">
           <summary>Practice history</summary>
@@ -572,12 +577,12 @@
       </div>
 
       <div class="more-popup-grid" role="group" aria-label="Additional controls">
-        <button type="button" class="more-shortcut-button" data-launch-panel="tempo-popup">♪ Tempo<span id="more-tempo-label"></span></button>
-        <button id="more-loop-shortcut" type="button" class="more-shortcut-button" data-launch-panel="looper-popup">🔁 Loop<span id="more-loop-label"></span></button>
-        <button type="button" class="more-shortcut-button" data-launch-panel="audio-popup">🎚 Audio</button>
-        <button type="button" class="more-shortcut-button" data-launch-panel="display-popup">🖥 Display</button>
-        <button type="button" class="more-shortcut-button" data-open-media-editor aria-controls="media-editor">Media Sync<span id="media-unsaved-menu" hidden>Unsaved changes</span></button>
-        <button type="button" class="more-shortcut-button" data-launch-panel="help-popup">ℹ Help &amp; Guide</button>
+        <button type="button" class="more-shortcut-button" data-tool="tempo" data-launch-panel="tempo-popup">Tempo<span id="more-tempo-label"></span></button>
+        <button id="more-loop-shortcut" type="button" class="more-shortcut-button" data-tool="loop" data-launch-panel="looper-popup">Loop<span id="more-loop-label"></span></button>
+        <button type="button" class="more-shortcut-button" data-tool="sound" data-launch-panel="audio-popup">Audio</button>
+        <button type="button" class="more-shortcut-button" data-tool="display" data-launch-panel="display-popup">Display</button>
+        <button type="button" class="more-shortcut-button" data-tool="media" data-open-media-editor aria-controls="media-editor">Media Sync<span id="media-unsaved-menu" hidden>Unsaved changes</span></button>
+        <button type="button" class="more-shortcut-button" data-tool="help" data-launch-panel="help-popup">Help &amp; Guide</button>
       </div>
     </section>
 
@@ -636,6 +641,7 @@
             <label class="toggle-row" for="highlight-current-measure" title="Shade the current measure in notation and tab. PDF markers are separate."><input id="highlight-current-measure" type="checkbox" /><span>Highlight current measure</span></label>
             <label class="toggle-row" for="show-fretboard"><input id="show-fretboard" type="checkbox" /><span>Show fretboard or keyboard</span></label>
             <label class="toggle-row"><input id="fullscreen-on-play" type="checkbox" /><span>Full screen on Play</span></label>
+            <label class="toggle-row"><input id="hide-toolbar-on-play" type="checkbox" /><span>Hide toolbar during playback</span></label>
           </div>
         </div>
         <details id="display-tracks" class="menu-section">
@@ -667,12 +673,14 @@
     <section id="help-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true"><div class="menu-content">
       <h2>Help &amp; Guide</h2>
       <h3 id="quick-start" tabindex="-1">Quick start</h3>
+      <p>The folder opens Scores. Hover over a toolbar icon to see its name. On a smaller screen, open <strong>⋯ More</strong> for the tools that no longer fit.</p>
       <a href="./README.html" target="_blank" rel="noopener">Open full guide — setup, settings and finding music</a>
       <ol class="menu-help-list">
         <li>Choose <strong>Try a demo</strong> to open First notes, or open your own score from <strong>Scores</strong>.</li>
         <li>In <strong>Practice</strong>, pick a guitar track. You can listen without a MIDI guitar using Realtime → Listen only.</li>
         <li>For feedback, select your MIDI input in <strong>Settings</strong>. Match Poly or Hex and its channels to your device.</li>
         <li>Choose <strong>Wait</strong> to learn the notes at your own pace or <strong>Realtime</strong> to practice timing. Press <strong>Play</strong>.</li>
+        <li>For more reading space, choose the monitor icon and turn on <strong>Display → Hide toolbar during playback</strong>. Tap the blue Pause button beside fullscreen to pause and restore the toolbar.</li>
         <li>Use <strong>Tempo</strong> to adjust speed and see BPM. <strong>Loop</strong> remembers your range and whether it was on for each score.</li>
         <li>Open the status button beside Settings for <strong>Practice results</strong>. Pause or finish, choose a passage under <strong>Loop to review</strong>, then press Play. The Loop menu lets you save this temporary range or return to your previous loop. <strong>History</strong> keeps up to 50 completed attempts with MIDI input.</li>
       </ol>
@@ -683,18 +691,18 @@
         <li>For an existing scan, choose <strong>Scores → PDF → Clean up scanned PDF</strong>. Review the attached PDF or choose a file if none is attached. The image copy needs its own measure boxes, note positions and timing. Open digital PDFs directly to keep their embedded text.</li>
         <li>For a PDF and a recording alone, open the PDF from Scores → Open File. Review the detected boxes, open your audio or video, then tap measure starts during playback. Add a tap where the highlight drifts. Select the first and last measures and choose Loop section. Tempo changes playback speed.</li>
         <li>With a Guitar Pro, MusicXML or MIDI score, choose Scores → PDF → Attach PDF or images, then Find boxes in score. Scroll through the preview. Choose Correct this page for edits, then Review whole score to return. Use score boxes saves all pages and returns to reading. Click a measure to seek, then use Scores → PDF → Jump to for a specific note. Gray shading shows measures outside the active loop.</li>
-        <li>More → Display → Layout &amp; spacing → Score layout remembers how you read notation and tab. <strong>Fit to window</strong> (default) wraps measures to fit the screen. <strong>Book mode (use score line breaks)</strong> keeps the score’s measures grouped by line, centers short lines, and lets wide lines scroll sideways. Scores without saved line breaks use Fit to window.</li>
-        <li>More → Display → Layout &amp; spacing → Note spacing adjusts the space between notes in notation and tab. Choose Compact for tighter spacing, Normal for the original spacing (default), or Roomy for more reading space. With file line breaks, short rows are centered. Wide rows scroll sideways at measure boundaries during playback.</li>
+        <li>Display → Layout &amp; spacing → Score layout remembers how you read notation and tab. <strong>Fit to window</strong> (default) wraps measures to fit the screen. <strong>Book mode (use score line breaks)</strong> keeps the score’s measures grouped by line, centers short lines, and lets wide lines scroll sideways. Scores without saved line breaks use Fit to window.</li>
+        <li>Display → Layout &amp; spacing → Note spacing adjusts the space between notes in notation and tab. Choose Compact for tighter spacing, Normal for the original spacing (default), or Roomy for more reading space. With file line breaks, short rows are centered. Wide rows scroll sideways at measure boundaries during playback.</li>
         <li><strong>Single line</strong> shows every measure in one horizontal row. With Auto-scroll on, the cursor moves through the measure while the row stays still. The row scrolls when playback enters a measure that reaches the edge of the view or falls outside it. Turn Auto-scroll off to browse sideways yourself.</li>
         <li>Under Scores → PDF, Beat markers &amp; feedback shows your results above the music. Pause to review mistakes. Precise note cursor follows matched notes and rests. Dashed marks are approximate.</li>
         <li>After marking measures, choose Add note positions or Edit note positions. Use Find notes automatically with any playable score, or Place manually to click the printed notes. Review before saving. Audiveris is optional.</li>
-        <li>Choose View → Side by side to practice with notation and the printed PDF together. Drag the divider to resize the panes. Use PDF zoom under the page and More → Display for notation zoom. Auto-scroll follows the current music in each pane.</li>
+        <li>Choose View → Side by side to practice with notation and the printed PDF together. Drag the divider to resize the panes. Use PDF zoom under the page and Display for notation zoom. Auto-scroll follows the current music in each pane.</li>
         <li>If your MIDI plays a passage twice and the PDF prints it once, use Scores → PDF → Map repeats and endings. Select the first and last playback visits and the first printed measure, then choose Map range. Map the following passage too if its numbering has shifted. After clicking a repeated box, use Score visit in the PDF menu to choose a pass.</li>
       </ul>
       </details>
       <details class="menu-section"><summary>Practice and display</summary>
       <p>In Practice, choose a main track and open Parts to play other tracks with it. Both staves of a single piano track are already included. Use Measure box alone under Scores → PDF if the printed parts differ.</p>
-      <p>Practice controls visual feedback. More → Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions. Open More → Audio to adjust volumes or choose a track sound while synth playback is paused. Choose Score instrument to restore the original sound.</p>
+      <p>Practice controls visual feedback. Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions. Open Audio to adjust volumes or choose a track sound while synth playback is paused. Choose Score instrument to restore the original sound.</p>
       </details>
       <details class="menu-section"><summary>MIDI setup and troubleshooting</summary>
       <p>Tracking errors can make correctly played notes appear wrong or remain unrecognized. Review your MIDI setup and open Presets beside Practice → MIDI tolerance to compare General, Chords and Soloing. If the visuals are distracting, turn off Tab highlights, Incorrect fret numbers or Estimate incorrect frets (Poly) under Practice → Visual feedback. Hiding feedback changes neither grading nor Wait progression and does not fix missing detections.</p>
@@ -945,6 +953,11 @@
       <section class="score-stage panel viewer-panel">
         <div class="score-overlay-controls" aria-label="Score view controls">
           <button type="button" id="media-reconnect" hidden>Reconnect recording</button>
+          <button type="button" id="btn-floating-pause" aria-label="Pause and show toolbar" title="Pause and show toolbar" hidden>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <rect x="5" y="3.5" width="5" height="17" rx="1"/><rect x="14" y="3.5" width="5" height="17" rx="1"/>
+            </svg>
+          </button>
           <button type="button" id="btn-score-fullscreen" class="score-fullscreen-toggle" aria-label="Enter full screen" title="Enter full screen"><span class="fullscreen-corners" aria-hidden="true"></span></button>
         </div>
 
@@ -997,7 +1010,7 @@
         <div class="panel-resizer" data-resize-panel="media-editor" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Resize sync editor" title="Drag to resize; use Up/Down arrows; double-click to reset"></div>
         <button id="media-close-editor" class="panel-close" type="button" aria-label="Finish editing and close sync editor" title="Finish editing; pause preview and restore practice. Alignment is retained.">×</button>
         <div class="panel-content">
-        <div id="media-editor-toolbar" class="media-actions"><strong>Media Sync</strong><button type="button" data-launch-panel="media-popup">Load / options</button><div id="media-editor-save" class="media-actions" role="group" aria-label="Profile"></div><button id="media-finish-editing" type="button" title="Pause preview and restore practice with the selected audio source">Finish editing</button></div>
+        <div id="media-editor-toolbar" class="media-actions"><strong>Media Sync</strong><button type="button" id="media-load-options" data-launch-panel="media-popup">Load / options</button><div id="media-editor-save" class="media-actions" role="group" aria-label="Profile"></div><button id="media-finish-editing" type="button" title="Pause preview and restore practice with the selected audio source">Finish editing</button></div>
         <div id="media-zoom-toolbar" class="media-actions"><button id="media-zoom-out" type="button" aria-label="Zoom out timeline" title="Zoom out">🔍 −</button><button id="media-timeline-zoom" type="button" title="Reset timeline zoom">100%</button><button id="media-zoom-in" type="button" aria-label="Zoom in timeline" title="Zoom in">🔍 +</button><button id="media-zoom-fit" type="button" title="Zoom out to see the entire recording; alignment stays unchanged">Fit recording</button><button id="media-undo" type="button" disabled>Undo</button><button id="media-redo" type="button" disabled>Redo</button></div>
         <details class="sync-editor-help" id="media-paste-sync"><summary>Paste sync points</summary><label for="media-sync-json">Soundslice sync points (JSON)</label><textarea id="media-sync-json" rows="4" maxlength="1000000" spellcheck="false" placeholder="[[0,9.9],[95,199.8],[96,201.8]]"></textarea><p class="field-help">Load the matching score and recording first. Applying replaces this recording's current alignment; Undo can restore it. Save profile to keep changes.</p><button id="media-apply-pasted-sync" type="button" disabled>Apply pasted sync points</button><p id="media-paste-status" class="field-help" role="status"></p></details>
         <div id="media-point-tools" class="media-sync-fields"><label>Measure<select id="media-measure"></select></label><label>Beat<input id="media-beat" type="number" min="1" step="0.01" value="1" /></label><button id="media-add-point" type="button" disabled title="Create or update the chosen measure/beat at the selected recording time, then pause">Add sync point</button><div class="media-time-tools"><label>Time to apply (s)<input id="media-point-time" type="number" min="0" step="0.01" value="0" /></label><span class="media-editor-clock">Playhead (s)<span id="media-playhead-time">0.000</span></span><button id="media-apply-time" type="button" disabled title="Copy the current playhead into the Time to apply (s) field">Use playhead time</button><button id="media-nudge-left" type="button" aria-label="Move selected sync point 50 milliseconds earlier" disabled>← 50 ms</button><button id="media-nudge-right" type="button" aria-label="Move selected sync point 50 milliseconds later" disabled>50 ms →</button></div><button id="media-remove-point" type="button" disabled>Delete point</button></div>

@@ -96,7 +96,8 @@ async function checkOffer(page) {
   await offered();
   for(const width of [390,320]) {
     await page.setViewportSize({width,height:812});
-    await page.waitForFunction(()=>document.getElementById('static-menu').classList.contains('is-stacked'));
+    await page.waitForFunction(()=>document.getElementById('btn-scores').getBoundingClientRect().bottom<=
+      document.getElementById('play-pause-button').getBoundingClientRect().top);
     assert(await offer.evaluate(el=>{
       const panel=el.closest('#fretboard-container').getBoundingClientRect();
       const box=el.getBoundingClientRect(),control=el.querySelector('button'),b=control.getBoundingClientRect();
@@ -138,6 +139,7 @@ async function checkOffer(page) {
   assert(await close.evaluate(el=>el===document.activeElement));
   await temporary();
   await checkKeyboardLayout();
+  await page.setViewportSize({width:390,height:812});
   await click('btn-more');
   await page.locator('#more-tempo-label').waitFor();
   assert.match(await page.textContent('#more-tempo-label'),/100% · \d+ BPM/);
@@ -145,8 +147,7 @@ async function checkOffer(page) {
   await page.setViewportSize({width:1366,height:850});
   assert(!await toggle.isVisible());
   // Saving an unrelated display choice must not accidentally persist the temporary view.
-  await click('btn-more');
-  await page.locator('[data-launch-panel="display-popup"]').click();
+  await click('btn-display');
   await page.uncheck('#score-auto-scroll');
   await page.uncheck('#show-fretboard');
   await escape();

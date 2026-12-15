@@ -20,8 +20,8 @@ export function showMidiConnection(state) {
   const node=document.getElementById('toolbar-midi');
   const status=device?(midi.activeNotes.size?'active':'ready'):'offline';
   if(node.dataset.status!==status)node.dataset.status=status;
-  const hint=device ? device.name+' · '+(state.inputMode==='hex-6ch'?'Hex':'Poly') :
-    (state.ui.midiStatus || 'Choose a MIDI input')+'. Open Settings for MIDI input.';
+  const hint='Settings · '+(device ? device.name+' · '+(state.inputMode==='hex-6ch'?'Hex':'Poly') :
+    (state.ui.midiStatus || 'Choose a MIDI input'));
   const button=document.getElementById('btn-options');
   if(button.title!==hint)button.title=hint;
 }

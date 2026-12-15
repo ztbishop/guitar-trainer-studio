@@ -49,8 +49,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     assert.equal(await highlight.isChecked(),false);
     assert.equal(await barFill(),'rgba(0, 0, 0, 0)');
     assert.equal(await page.locator('#practice-popup #highlight-current-measure').count(),0);
-    await page.click('#btn-more');
-    await page.click('[data-launch-panel="display-popup"]');
+    await page.click('#btn-display');
     await highlight.check();
     await page.keyboard.press('Escape');
     assert.equal(await barFill(),blue);
@@ -106,7 +105,7 @@ const {createAppServer}=require('../local-web-server.cjs');
       }
       return {practice:displayState.practiceTrackId,tick:displayApi.tickPosition,audio:JSON.stringify(displayState.audio)};
     });
-    await page.evaluate(()=>document.querySelector('[data-launch-panel="display-popup"]').click());
+    await page.click('#btn-display');
     await page.locator('#display-tracks > summary').click();
     await page.locator('#view-custom-tracks').check();
     const beforeCustomRender=await page.evaluate(()=>displayRenders);
@@ -131,7 +130,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     assert.deepEqual(await page.evaluate(()=>customCalls),[]);
     // Song fingerprint restoration is covered below after the existing print checks.
     await page.locator('#view-practice-only').check();
-    await page.evaluate(()=>document.querySelector('[data-launch-panel="display-popup"]').click());
+    await page.click('#btn-display');
     // Native print is fully rendered, but suppress the OS dialog in automation.
     await page.evaluate(()=>{
       window.originalPrintOpen=window.open;
@@ -189,7 +188,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     await page.waitForFunction(()=>displayState.practiceTrackId==='1' && displayApi.tracks[0].index===1);
     assert(await page.locator('#tab-rhythm').isDisabled());assert.equal(await page.locator('#score-display').inputValue(),'tab');
     assert.equal(await page.evaluate(()=>displayState.tracks[1].staves[0].showStandardNotation),true);
-    await page.evaluate(()=>document.querySelector('[data-launch-panel="display-popup"]').click());
+    await page.click('#btn-display');
     if(process.env.GTS_SCREENSHOT_DIR)await page.screenshot({path:require('node:path').join(process.env.GTS_SCREENSHOT_DIR,'score-display.png'),fullPage:true});
     await page.setViewportSize({width:390,height:844});
     await page.waitForTimeout(300);
