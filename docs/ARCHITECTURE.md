@@ -4,6 +4,8 @@
 
 December 14, 2026. The reader and editor can use playable score events across supported formats. Measure mapping connects the score to the print. When written layout is missing, `js/pdf-beat-mapping.js` provides a pitch and timing sequence for the staff match. The staff comparison excludes muted-only attacks. `js/pdf-tab-beats.js` can fill gaps from a complete, ordered TAB match in standard or Drop D tuning. Verified muted columns may anchor the display without consuming a pitched editor slot or changing playback or grading.
 
+For a paired five-line staff and six-line TAB, the guide checks for overprinting before grouping frets. Two separate pairs must repeat a single fret number or X on the same baseline and at the same size, with a horizontal offset under a tenth of the string spacing. Each pair contributes one symbol. The complete measure must still agree with the selected part. For a single chord without written spacing, require at least three distinct pitches, a complete TAB match and a unique upper-staff match within one staff space of the fret column. These rules affect display and review only. The separate fingering importer still receives the original text.
+
 `js/pdf-companion.js` distinguishes adding and editing positions. Automatic and manual review share the draft and save path. `js/pdf-score-positions.js` preserves existing points and respects their order. **Beat markers & feedback** controls visible live and review marks. **Precise note cursor** is a separate display preference. [Investigation and validation](DEV-NOTES.md#detailed-investigation-and-replay-results)
 
 ## Practice menu and presets

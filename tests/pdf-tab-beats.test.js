@@ -29,6 +29,20 @@ test('use complete matching fret chords only to fill holes between verified note
   assert.equal(fillTabGaps(page,box,glyphs,bar,attacks,disagreement),disagreement);
 });
 
+test('an overprinted two-digit fret can fill a MusicXML gap without moving the verified anchor',()=>{
+  const pitches=new Set([74]);
+  const point={start:.5,notes:[{staff:0,sounding:74}]};
+  const source={...bar,points:[...bar.points.slice(0,2),point]};
+  const targets=[...attacks.slice(0,2),{...attacks[2],pitches}];
+  const last={...glyphs.at(-1),x:.794,span:.012,tokens:['10']};
+  const printed=[...glyphs.slice(0,-1),last].flatMap(g=>[g,{...g,x:g.x+.0004,span:g.span+Number.EPSILON}]);
+  const anchor={start:.119,end:.129};
+  const read=()=>fillTabGaps(page,box,printed,source,targets,[anchor,null,null]);
+  assert.deepEqual(centers(read()),[199,500,800]);
+  printed.at(-1).tokens=['11'];
+  assert.deepEqual(read(),[anchor,null,null]);
+});
+
 test('refuse missing, ambiguous or conflicting text, unrelated staves and changed times',()=>{
   const gap=(changes={})=>fillTabGaps(changes.page??page,box,changes.glyphs??glyphs,
     changes.bar??bar,changes.attacks??attacks,null);

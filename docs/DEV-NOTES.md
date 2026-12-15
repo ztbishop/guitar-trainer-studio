@@ -1,5 +1,32 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Overprinted TAB in companion PDFs
+
+December 14, 2026. The owner saw unexpected marks above the staff and many gaps in **Add note positions** on *All of Me*. The live preview found 12 of 72 pitched starts. It was canceled without saving. The PDF draws the first 8 twice at the same height, about 0.085 mm apart. Identical pairs of fret numbers and Xs looked like conflicting entries on a string. The problem also affected measures without muted strokes. When matching failed, the guide used dashed timing estimates.
+
+The guide and editor now recognize repeated overprinting on paired notation and TAB. The first measure contains four pitched attacks and two muted strokes. The tied 9 adds no attack. Muted strokes can receive a marker but do not occupy editable pitch slots. The last pitched measure, 23, has just one chord. Both the TAB pitches and a unique chord on the upper staff must confirm it. Saved corrections still take priority. No MIDI, grading, timing or fingering import changes.
+
+### Before and after in isolated Chrome
+
+Compared against `5d4893f` using the same private score/PDF pairs. The table counts starts with matched positions across playback, including repeats and Xs. The number of editable positions counts pitched starts in the printed music only. Reopening the saved reviews kept all 72 pitched positions in *All of Me* and all 368 in *The Life of a Fool*.
+
+| Song and input | Before | After | Playback starts checked |
+| --- | ---: | ---: | ---: |
+| All of Me, Guitar Pro | 16 | 114 | 114 |
+| The Life of a Fool, GP5 | 485 | 485 | 493 |
+| Bernie, GP5 | 203 | 204 | 217 |
+| Chopin Nocturne, MXL | 555 | 555 | 555 |
+| Chopin Nocturne, Guitar Pro | 346 | 346 | 543 |
+| Chopin Nocturne, MIDI | 309 | 309 | 586 |
+| Arirang Fantasy, MXL and TAB | 1,693 | 1,693 | 1,694 |
+| Arirang Fantasy, MXL and scanned PDF | 1,675 | 1,675 | 1,694 |
+| Clair de Lune, solo MXL | 773 | 773 | 773 |
+| Clair de Lune, violin, piano and combined selections | 1,781 | 1,781 | 1,781 |
+
+Counting each printed start once, *All of Me* went from 12 to 72 of 72 pitched positions and from zero to 10 of 10 muted strokes. Across the other 8,336 playback starts, 8,335 had identical results. The one gain was the B-flat 6/9 chord in *Bernie*, measure 81, visually checked on page 7. No existing matched position moved or disappeared. Compared pitches, onset times, guide, cursor and simulated feedback. Existing gaps include eight muted strokes in *The Life of a Fool* and the known Arirang measure 75 boundary. The test used simulated playback and did not score a live performance.
+
+The full Node suite passed with 1,210 passes and 10 skips. In particular, the tests check distinct repeated notes, separate Xs, conflicting digits, small width rounding errors on multi-digit frets and ambiguous single chords. The scores and test outputs remain private. A live check on the owner's setup is still pending.
+
 ## Consistent PDF menus and reset
 
 December 14, 2026. The owner reported that clearing markings started the measure editor and made **Mark measures** disappear. Both trainers now keep that action at the top of the PDF menu. The shared buttons use the same names and order. Scan cleanup and practice score creation are direct actions. Guitar adds PDF + recording and Print / Save PDF at the bottom.

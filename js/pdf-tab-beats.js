@@ -1,4 +1,5 @@
 import {pdfTabTunings,systemChords} from './pdf-tab-digits.js';
+import {locateBeatStrips} from './pdf-beat-placement.js';
 
 // Some exporters keep the G clef on both staves. Require explicit TAB
 // metadata and a stable staff count, independent of instrument names.
@@ -20,6 +21,23 @@ export function sameTabPitches({notes}) {
   return upper.size>0 && upper.size===lower.size && [...upper].every(p=>lower.has(p));
 }
 
+// Some PDFs thicken TAB text by drawing it twice a fraction of a space
+// apart. Glyphs arrive left to right, interleaved across strings. Require
+// two independent pairs on this staff before ignoring any copies.
+function singlePrintItems(items,gap) {
+  const last=new Map(), copies=new Set();
+  for (const item of items) {
+    const prev=last.get(item.y);
+    if (prev && item.x>prev.x && item.x-prev.x<.1*gap &&
+        Math.abs(item.span-prev.span)<1e-6 && item.height===prev.height &&
+        item.tokens.length===1 && prev.tokens.length===1 && item.tokens[0]===prev.tokens[0]) {
+      copies.add(item);
+      last.delete(item.y);
+    } else last.set(item.y,item);
+  }
+  return copies.size>=2 ? items.filter(item=>!copies.has(item)) : items;
+}
+
 // Only read fret text in a paired notation/TAB system. The text layer is
 // page-relative, while the digit reader also needs pixels between the lines.
 function fretColumns(page,box,glyphs,includeMuted=false) {
@@ -37,17 +55,18 @@ function fretColumns(page,box,glyphs,includeMuted=false) {
     if (!tokens || g.y*height<staff.top-staff.gap || g.y*height>staff.bottom+staff.gap) continue;
     items.push({tokens,x:g.x*width,y:g.y*height,span:g.span*width,height:g.height*width});
   }
-  const groups=systemChords(staff,items,pixels,width).filter(g=>g.x>left && g.x<right);
+  const printed=singlePrintItems(items,staff.gap);
+  const groups=systemChords(staff,printed,pixels,width).filter(g=>g.x>left && g.x<right);
   if (groups.some(g=>!g.notes)) return;
   return {groups,gap:rows[0].gap};
 }
 
 // Without MusicXML layout, accept TAB coordinates only for an entire
-// matching measure under one tuning. Require multiple pitched columns,
-// identical sounding pitch sets, and the same sequence of muted strums.
+// matching measure under one tuning. An isolated chord also needs a
+// unique, independently located match on the five-line staff.
 export function playedTabPositions(page,box,glyphs,attacks,matched) {
   if (!page || !glyphs?.length || !attacks.every(a=>a.played) ||
-      attacks.filter(a=>a.played.length).length<2 ||
+      (attacks.length>1 && attacks.filter(a=>a.played.length).length<2) ||
       new Set(attacks.flatMap(a=>a.played)).size<3) return null;
   const row=fretColumns(page,box,glyphs,true);
   if (!row || row.groups.length!==attacks.length) return null;
@@ -59,7 +78,12 @@ export function playedTabPositions(page,box,glyphs,attacks,matched) {
   }))) return null;
   const positions=new Map();
   for (const [i,{x}] of groups.entries()) {
-    const {start}=attacks[i], anchor=matched?.get(start);
+    const {start}=attacks[i];
+    let anchor=matched?.get(start);
+    if (attacks.length===1) {
+      anchor=locateBeatStrips(page,box,[{...attacks[i],verifiedChord:true}])?.[0];
+      if (!anchor) return null;
+    }
     if (i && x-groups[i-1].x<gap || anchor && Math.abs(left+width*(anchor.start+anchor.end)/2-x)>gap) return null;
     const radius=Math.min(.625*gap,x-left,left+width-x);
     positions.set(start,anchor ?? {start:(x-left-radius)/width,end:(x-left+radius)/width});

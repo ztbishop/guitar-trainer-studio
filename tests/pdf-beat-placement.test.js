@@ -39,14 +39,15 @@ test('a long uncertain beat stays compact and short beats stay inside the box',(
   assert.ok(last.start>0 && last.end<=1 && last.end-last.start<=.00501);
 });
 
+function fret(x,line,n) {
+  return {x:(x-4)/400,y:(174+line*12+4)/300,span:8/400,height:12/400,
+    ...(n===null?{muted:true}:{tokens:[String(n)]})};
+}
+
 test('a full matching TAB bar can supply missing chord and muted positions without XML spacing',()=>{
   const p=page(), attacks=[[59,64],[],[55,60,65]].map((played,i)=>({
     start:i/3,notes:played.map(guitarNotePosition),played
   }));
-  const fret=(x,line,n)=>({
-    x:(x-4)/400,y:(174+line*12+4)/300,span:8/400,height:12/400,
-    ...(n===null?{muted:true}:{tokens:[String(n)]})
-  });
   const text=[fret(70,0,0),fret(70,1,0),fret(185,0,null),fret(185,1,null),
     fret(290,0,1),fret(290,1,1),fret(290,2,0)];
   const matches=printedBeatPositions(p,box,attacks,text);
@@ -56,6 +57,40 @@ test('a full matching TAB bar can supply missing chord and muted positions witho
   assert.equal(printedBeatPositions(p,box,attacks.slice().reverse(),text),null);
   p.staves.shift();
   assert.equal(printedBeatPositions(p,box,attacks,text),null);
+});
+
+test('overprinted fret numbers and Xs retain separate strings, repeated strokes and repeated notes',()=>{
+  const p=page(), attacks=[[64,67,72],[67],[67],[],[],[64]].map((played,i)=>({
+    start:i/6,notes:played.map(guitarNotePosition),played
+  }));
+  const text=[fret(60,0,8),fret(60,1,8),fret(60,2,9),fret(110,1,8),fret(160,1,8),
+    fret(210,1,null),fret(210,2,null),fret(260,5,null),fret(310,2,9)];
+  // Widths of overprinted two-digit frets can differ by ~1e-13 raster pixels.
+  const copies=text.map(g=>({...g,x:g.x+.5/400,span:g.span+Number.EPSILON}));
+  const read=extra=>printedBeatPositions(p,box,attacks,[...text,...extra].sort((a,b)=>a.x-b.x));
+  assert.deepEqual(read(copies),read([]));
+  assert.deepEqual([...read(copies).values()].map(m=>Math.round(20+(m.start+m.end)*180)),
+    [60,110,160,210,260,310]);
+  assert.equal(read([copies[0]]),null,'one isolated duplicate is ambiguous');
+  for (const change of [{tokens:['9']},{muted:true},{x:text[0].x+2/400},{height:13/400},{span:9/400}]) {
+    assert.equal(read([{...copies[0],...change},...copies.slice(1)]),null);
+  }
+});
+
+test('a lone Guitar Pro chord needs both matching frets and a unique aligned notation chord',()=>{
+  const p=page(), pitches=[52,55,59], attacks=tabEvents([[0,100,pitches]]);
+  const text=[fret(100,3,2),fret(100,2,0),fret(100,1,0)];
+  const chord=x=>pitches.forEach(midi=>draw(p,x,108-6*guitarNotePosition(midi).step));
+  const read=glyphs=>printedBeatPositions(p,box,attacks,glyphs);
+  assert.equal(read(text),null,'TAB alone');
+  chord(100);
+  assert.equal(read([]),null,'notation alone');
+  assert.equal(read(text.slice(1)),null,'incomplete chord');
+  assert.equal(read(text.map(g=>({...g,x:g.x+.2}))),null,'notation and TAB disagree on location');
+  const strip=read(text).get(0);
+  assert.ok(Math.abs(20+(strip.start+strip.end)*180-100)<2);
+  chord(220);
+  assert.equal(read(text),null,'competing notation chord');
 });
 
 test('use five-line guitar notation for uneven spacing even when the box includes TAB',()=>{

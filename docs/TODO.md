@@ -2,6 +2,8 @@
 
 ## PDF markers and menus
 
+- [x] Recognize overprinted fret numbers and muted Xs in paired notation and TAB. Check isolated chords against the upper staff. [All of Me and regression checks](DEV-NOTES.md#overprinted-tab-in-companion-pdfs)
+
 - [x] Match the shared Piano and Guitar PDF controls, remove the two-item submenu, and keep Mark measures visible throughout setup and after clearing. [Reset and review checks](DEV-NOTES.md#consistent-pdf-menus-and-reset)
 
 - [x] Expose both clear actions and full reset, move marker descriptions out of the menu and keep the page selector in the marking toolbar. Introduce automatic markers briefly after initial setup. [Menu checks](DEV-NOTES.md#finding-pdf-controls)
