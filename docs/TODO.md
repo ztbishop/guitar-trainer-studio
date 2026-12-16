@@ -1,11 +1,13 @@
 # Guitar Trainer Studio status and to-do
 
-## Stock reader installed locally, December 16, 2026
+## Stable v1.12, December 16, 2026
+
+[Release notes](releases/v1.12.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.12) · [Historical to-do entries](TODO-HISTORY.md)
 
 - [x] Install the official alphaTab 1.9.0 package in the main project. Verify all 17 files and retain a separate customized reference for comparison and recovery. Use the [stock updater](ALPHATAB-UPGRADES.md) for future updates.
 - [x] Rehearse historical backups and a larger test library in disposable profiles. Keep the original profile intact when reviewing a recording at a new URL.
 - [ ] Before using the current personal library, keep a full backup including practice history and separate copies of local media. Rehearse that backup in a fresh browser profile using [the migration checklist](STOCK-READER.md).
-- [ ] Before a release, finish hardware and listening checks with the installed build. Inspect dense labels at phone and print widths, compare expressive playback on adjusted scores and check timing on actual takes.
+- [ ] Follow up on hardware and listening checks with the released build. Inspect dense labels at phone and print widths, compare expressive playback on adjusted scores and check timing on actual takes.
 
 ### Starting over in Media Sync
 
@@ -281,7 +283,7 @@ For a loaded recording, **Use reviewed timing** also offers playback when gradin
 
 The local draft editor can now activate confirmed passages through **Use reviewed timing**. For a draft without a usable passage, check the reason beside the review controls. Zero-length opening rests and reviewed gaps have targeted regression coverage.
 
-**Stable release v1.11 · December 1, 2026.** The core practice and usability work is complete. The next milestone is a few normal practice sessions with the released build. Use this page for current priorities and the dated archive for earlier decisions. [Release notes](releases/v1.11.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.11) · [Historical to-do entries](TODO-HISTORY.md)
+The [v1.11 release notes](releases/v1.11.md) describe the December 1, 2026 baseline.
 
 ## Practice workflow audit, 2026-12-12
 
@@ -338,7 +340,7 @@ The owner previously confirmed basic Hex and Poly input, Wait progression, Realt
 
 - [ ] Try **Suggest sync points from audio** on a familiar guitar lesson with spoken breaks and a repeated demonstration. Compare the preferred take and its measure boundaries with independently supplied Soundslice timing. Listen through one break and confirm practice resumes at the chosen pass.
 
-Use v1.11 in your usual browser with your usual guitar. A few representative passages are enough to make this useful.
+Use v1.12 in your usual browser with your usual guitar. A few representative passages are enough to make this useful.
 
 - [ ] **Fishman in Wait and Realtime.** Try a short passage with a repeated note, a chord, and a written bend or pre-bend. Check releases, Pause/Resume and a short loop. Compare Hex and Poly if you use both. For a reproducible mismatch, record the measure, input mode, and expected and actual feedback. [MIDI and practice guide](../README.md#getting-clean-midi-from-a-standard-guitar)
 - [ ] **A real synced recording.** Listen through a musical passage and a spoken break, seek back to the music, and check that the TAB follows what you hear. If a read error occurs, check **Reload recording** with that source. If you encounter incomplete timing, review one draft and verify or place its missing endpoints by ear. An arrangement that differs from the recording may need a matching score or separate reference video. [Media Sync guide](MEDIA-SYNC.md)

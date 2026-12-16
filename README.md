@@ -497,7 +497,7 @@ Some scores put all chord diagrams in a separate **Chords** track. Showing it al
 
 - **Fit to window** (default) fits as many measures on each line as the available width allows.
 - **Single line** puts the whole score on one horizontal row. With **Auto-scroll during playback** on, the view stays still while the cursor moves through the measure. When playback enters a measure that reaches the edge of the view or falls outside it, the row scrolls to that measure. Turn Auto-scroll off to scroll sideways yourself.
-- **Book mode (use score line breaks)** keeps the score’s measures grouped by line, centers short lines, and lets wide lines scroll sideways. Scores without saved line breaks use Fit to window.
+- **Book mode (use score line breaks)** keeps the score’s measures grouped by line. Short lines can stretch to fill the available width, and wide lines can scroll sideways. Scores without saved line breaks use Fit to window.
 
 **Display → Layout & spacing → Note spacing** adjusts horizontal spacing in notation and tab at your current zoom. Choose **Compact** for tighter passages, **Normal** for the original spacing (default), or **Roomy** for more reading space. Fit to window can fit a different number of measures per line. Book mode keeps each line’s measures together at the selected spacing. Enable Auto-scroll to follow playback at barlines and return to the start of the next line. The browser remembers your spacing choice across scores and visits.
 
@@ -538,6 +538,8 @@ Open **Audio → Track sounds, volume & mute** while synth playback is paused. E
 Choose **Audio → Synth options → Synth sound bank (quality)** before opening a score or while synth playback is paused. **Standard (Sonivox)** is the default. **High quality (GeneralUser GS 2.0.3)** uses different instrument samples with the same track instrument choices. Once the bank is ready, Play continues from your paused spot. The hosted app loads the 8.7 MB bank on demand. Both banks work offline from the ZIP. Your browser remembers the choice across scores and sessions.
 
 In **Audio → Playback source**, choose **Synth audio** or **Recording**. Load the recording in **Media Sync** first. You can then switch sources from Audio with the editor closed. Switching pauses playback and starts a fresh Realtime attempt. Your sync points stay in place. The trainer remembers the two volume levels separately. The switches for practice and backing tracks control what you hear from the synth. Expand **Synth options** for the sound bank and playback pitch. On narrower screens, **More** also contains **Tempo** and **Loop**.
+
+To start an alignment over, choose **Media Sync → Reset timing**. Confirm to discard unsaved timing edits and keep just Start and End. The score, recording and saved profiles stay in place.
 
 Synth playback pitch shifts the synthesized sound only. It does not transpose the written score, tab, MIDI targets or recordings.
 
@@ -581,7 +583,9 @@ Practice mode, Wait chord settings, feedback switches, display choices and maste
 
 Open **Help & Guide → Downloads & releases** to visit the [GitHub Releases page](https://github.com/ztbishop/guitar-trainer-studio/releases). Choose a named release and download **Source code (zip)** for a complete copy, including its licenses, guide, demos and launchers. Beta releases are marked **Pre-release**. The [current project ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) follows the latest work on the main branch and can include changes since a published release.
 
-Updates are manual; the app does not check for new versions or replace your files automatically.
+Local updates are manual. The app does not check for new versions or replace your files automatically.
+
+**Updating to v1.12** brings the official alphaTab 1.9.0 reader. Some older Guitar Pro scores and recording alignments may need review before practice. Keep your pre-update backup and local recordings. Earlier Trainer versions may be unable to open new backups that include metronome corrections. See the [backup and recovery guide](docs/STOCK-READER.md).
 
 1. In **Scores → Library backup & restore**, choose **Backup Library** and keep the downloaded backup somewhere safe. It includes saved scores, sync profiles, saved loops and practice history. Keep your original scores and recordings too. App preferences stay in the browser.
 2. Stop your local launcher or Live Server, then download and extract the whole updated project into a separate folder. Keep your previous copy until the update works.
@@ -599,7 +603,7 @@ Updates are manual; the app does not check for new versions or replace your file
 - **Port already in use?** Close the other Guitar Trainer launcher. Advanced users can set `GTS_PORT` to another port before starting; that address has its own browser library/preferences.
 - **Guide or app will not load from disk?** Use the website, launcher or Live Server instead of double-clicking an HTML file.
 
-The current stable release is [v1.11](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.11). Compatibility depends on score contents, browser and MIDI device behavior. Automated checks do not establish physical MIDI accuracy or every score/provider combination.
+The current stable release is [v1.12](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.12). Compatibility depends on score contents, browser and MIDI device behavior. Automated checks do not establish physical MIDI accuracy or every score/provider combination.
 
 ## Appendix: MIDI input options
 

@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Stable release v1.12 — 2026-12-16
+
+The owner selected a stable release after the stock migration in `93f2ee3`. The [release notes](releases/v1.12.md) cover the changes since v1.11, backup compatibility and remaining listening and device checks. The release update affects version metadata, project guidance and the shared player guide. The runtime and verified stock assets are unchanged from the migration checks below. The existing GitHub Pages site follows the root of `main`.
+
 ## Stock alphaTab 1.9.0 on local main, December 16, 2026
 
 The official installer replaced the customized reader after a rehearsal with the previous bundle. The archive passed SHA-512 verification. All 17 installed files matched the upstream SHA-256 record, and the previous files and manifest matched the preserved reference. Future updates use [stock qualification](ALPHATAB-UPGRADES.md) without patch replay. The reader change makes no automatic library migration. See [backup and recovery](STOCK-READER.md).
