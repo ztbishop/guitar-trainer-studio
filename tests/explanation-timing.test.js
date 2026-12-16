@@ -33,6 +33,19 @@ function fixture({order=[1,2],omit=[],breaks={1:[6]},prefix=0}={}) {
 }
 const compile=f=>compileTimingPlan(f.plan,{timeline:f.timeline,scoreSha256:scoreHash,recordingId,durationMs:f.durationMs});
 
+test('legacy explanations disclose uncertain releases for local review without weakening tie checks',()=>{
+  const f=fixture(),original=structuredClone(f.plan);
+  assert.deepEqual(compile(f).reviewCuts,[960],'missing hold evidence is not clearance');
+  Object.assign(f.timeline,{ambiguousHoldEvidenceComplete:true,ambiguousHoldRanges:[]});
+  assert.deepEqual(compile(f).reviewCuts,[]);
+  f.timeline.ambiguousHoldRanges=[{startTick:0,endTick:960,openEnded:false}];
+  const flagged=compile(f);
+  assert.deepEqual(flagged.reviewCuts,[960],'next attack could be delayed by the break');
+  assert.deepEqual(flagged.plan,original);
+  f.timeline.events[0].notes[0].endTick=970;
+  assert.throws(()=>compile(f),/sustained note/);
+});
+
 test('independent musical boundaries hold through commentary without stretching either visit',()=>{
   const f=fixture(),compiled=compile(f),copy=structuredClone(f.plan);
   assert.deepEqual(f.plan,copy);assert.deepEqual(compiled.visits.map(v=>[v.startTick,v.endTick,v.startMs,v.endMs]),[[0,960,0,2000],[960,1920,8000,10000]]);

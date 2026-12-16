@@ -282,6 +282,23 @@ async function run() {
     await page.locator('#media-show-editor').evaluate(box=>{box.checked=true;box.dispatchEvent(new Event('change'));});
     await page.locator('#media-save-profile').click();
     await page.waitForFunction(()=>document.querySelector('#media-status').textContent.includes('profile saved'));
+    // Reset must also detach an alternate alignment. Neither it nor the
+    // active timed measures may replace the profiles linked to the library.
+    await convert.click();
+    await page.waitForFunction(()=>s.media.points?.length>=5 && !s.media.timingPlan && !document.querySelector('#media-reset-timing').disabled);
+    const snapshot=()=>page.evaluate(async()=>new (await import('/js/library-store.js')).LibraryStore().backup());
+    const prior=await snapshot();
+    await page.locator('#media-reset-timing').click();
+    await page.locator('#media-reset-dialog [value=reset]').click();
+    await page.waitForFunction(()=>s.media.points?.length===2 && s.media.editing && !s.isPlaying && !document.querySelector('#media-reset-timing').disabled);
+    assert(await convert.isHidden());
+    assert(await page.locator('#media-edit-timed-measures').isHidden());
+    assert.equal(await page.locator('#media-profile-select').inputValue(),'');
+    const retained=await snapshot();
+    assert.deepEqual(retained.mediaProfiles,prior.mediaProfiles);
+    assert.deepEqual(retained.scores,prior.scores);
+    console.log('PASS reset clears both working alignments and keeps saved library links and profiles.');
+
     // Reload the recording to discard the in-memory audio analysis.
     const priorAudioUrl=await page.locator('#media-audio').getAttribute('src');
     await page.locator('#media-file').dispatchEvent('change');

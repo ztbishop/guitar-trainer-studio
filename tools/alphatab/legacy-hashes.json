@@ -1,0 +1,58 @@
+{
+  "versions": {
+    "1.8.4": {
+      "alphaTab.js": {
+        "upstream": "e1a395dd116dcd7e940729c4b970e1efa8d9221e82f878551689ce6778eb144b",
+        "patched": "3fcee3ba1d91e46f24dc628819bcbf80120330a3f48caaee91146369985d4ed4"
+      },
+      "alphaTab.core.mjs": {
+        "upstream": "7330a805eab246bd329927e895ac46eb8eae1da4d27375c66e223c91dd1a5817",
+        "patched": "6024aae317bbc49786f529efc289b8a13b98b93dc9af42116da659f5e3cc294d"
+      }
+    },
+    "1.9.0": {
+      "alphaTab.js": {
+        "upstream": "8c650d7a869d4eba0c3e8a3c5e861e2c61a6aa222facaa4f1d33be5a24086304",
+        "patched": "43f5f42ca1296b7cfbe5c50e3c45c52506dd240f913a71f4cb944c0b5a9c180e"
+      },
+      "alphaTab.core.mjs": {
+        "upstream": "7d5e9412c6d0a692c569f4b8a1afda0ef76be044f2538e6f8f43e907a2cf588e",
+        "patched": "3b0892b0f321db2a89aff848a80f2d28080e5eea99ea11f126f7e3e78f438fa8"
+      }
+    }
+  },
+  "tests": {
+    "compact-blues.test.js": "edc15ab6f3d16c4d685dd16b154aa5707e8d588e18cce5a45e81247027800539",
+    "continued-bend-restart.test.js": "164449df5d7a7c6c481aac18458b0cf9a5b9a9270f6afdec60756bba7ca66191",
+    "explicit-playback.test.js": "37bd7a8e9d739f183b1ae399611aaa0c05f760001b3598bce0fa17d1b476e38b",
+    "falling-tie.test.js": "66e1258963564c636e62b52750716f1e2cbbdd8f554f75bf872869c7206ec7e4",
+    "ghost-release.test.js": "99171fe2db2825eb1429ff7c0657172ad4fb44ed8f08d1e1c59bdd1eeeb1c182",
+    "held-hammer-playback.test.js": "712f7cafe43e2da50815a75ce4934f2e2c42cfd3a2acdb3819587645465e32fa",
+    "long-vibrato-rise.test.js": "2f506845faec0d44eafd32e94043a9f61f4a16e175dd46296257d070cb78555f",
+    "paired-falling-exit.test.js": "ad65612754176b5aa5b64c371f883e46dad943e4ffb74ed410182f41a80dccba",
+    "pinch-harmonic-reader.test.js": "d24f436dddbda25f7401a4d3f27bf1c120b1ee8a2c0e7a7f132f4b0945644bf5",
+    "prebend-approach.test.js": "494cd239fce46bc0eea7b7f0ac95b26d26fbaf48ae8c01695f92b98da7bbae7e",
+    "prebend-release.test.js": "eebe45a7e4895b5526e05b4127b5b2a6c7cea4c9ca02595a848581a05db53852",
+    "repeat-tie-release.test.js": "7db73a2334364b94b088e803e91739c5a8bf2a3da4e80371a59ecdb110b8834d",
+    "right-hand-tap.test.js": "720485174123b0613b876f4f5931432c7553fe6035db34f3cf088f44cededf62",
+    "rock-grace.test.js": "ece091cdcabc297754eb2630625026e81386ed9942484f3cb33320900fb3b639",
+    "rock-lead.test.js": "7334199b8deeb8192f5d1f83a8db266335926a5d68c64422b342cd690ae38544",
+    "rock-restart.test.js": "fe2552c72fa50887c9a03733c4e6b2d74475f4b6fb575ffe8acfe75a6afd32dc",
+    "sample-legato.test.js": "e4ed3e2e84ee1a0ea20067e3dce6be9befffd3ead16d38c5cc3ae202d7a50fb6",
+    "sampled-blues.test.js": "0387e8ebc20bf70bc9e1e843a7f43c3d6263a78e3dd1b6f5d7441d0e6e81838e",
+    "short-clock-valley-reader.test.js": "bcac7fdb468ee79da69e2a72b8d5df1465d0cbf7b9e82c4b094ee8224d8e1648",
+    "source-articulation.test.js": "1861825cf58c55b6a8c895f89e8f9cdca28a2399b0dc3224a9a9887cccf9c2f0",
+    "source-legato-clock.test.js": "066d362f4ed18d30b3435a9178d70eb78e355d74687e9c84c3a69a7c6311964e",
+    "source-slide-playback.test.js": "9bc3688674d0b241e70c6805e2964cd5292d575d8ababcf18eca73447772fbd9",
+    "straight-paired-playback.test.js": "be344751950d76c83ff0c98ee82edcd7855e4dd9033f3263d3ae73e969248758",
+    "swung-chord-rise.test.js": "ffc7452f62509576e9116ee2ee406a07e22aaeee72631e384fe077128732aba5",
+    "swung-dyad-release.test.js": "39ee25f61cedded0d2a8beac3245e5bd520e5490bc3af1402a86efb3eec417b8",
+    "swung-reattack.test.js": "227a17049c45e8e84cd896b65e4b182248ad4b80146257732cdecf80eca71516",
+    "tap-node-four-reader.test.js": "6603a50e0a6f857ec54e61175cd1d7e287d163a2e452aa806c75e28ad991ca3e",
+    "tapped-harmonic.test.js": "3f188946b7625d17689876f96e941d50ee71723b12881fa6b81835905b014122",
+    "terminal-clock-reader.test.js": "09384d7424ebc31d476a4ade5a0860173a4d3878254d554d33be58a33aa89716",
+    "terminal-fall.test.js": "bd5d8f1ac8360ae7f33405c87cb4e3d298a1b7b0fe46c2a38861d6ed17d7e1b2",
+    "tied-bend.test.js": "5076f4e9a24be5e7106e5f78b7cf0b64109d24f118cb0d0bf6e450c4f541dc59",
+    "written-vibrato.test.js": "e73e2bcd491f0cff3b660b9a2ef269c6e12b4b43c1afb449bc0b147a1fa8dfb4"
+  }
+}

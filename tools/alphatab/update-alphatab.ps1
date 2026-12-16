@@ -4,7 +4,8 @@ param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version,
     [switch]$CheckOnly,
-    [switch]$PrepareOnly
+    [switch]$PrepareOnly,
+    [string]$ArchivePath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,8 +28,6 @@ $requiredFiles = @(
 )
 $requiredFiles = $bundles + $requiredFiles
 $packageNotices = @('LICENSE', 'LICENSE.header')
-. (Join-Path $toolRoot 'local-patches.ps1')
-
 function Assert-ToolPath([string]$Path) {
     $resolved = [IO.Path]::GetFullPath($Path)
     if (-not $resolved.StartsWith($toolRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
@@ -40,7 +39,7 @@ function Get-Download([string]$Url, [string]$Destination) {
     # Retry transient network failures without touching installed assets.
     for ($attempt = 1; $attempt -le 3; $attempt++) {
         try {
-            Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $Destination -TimeoutSec 180
+            Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $Destination -TimeoutSec 180 -MaximumRedirection 0
             return
         } catch {
             if ($attempt -eq 3) { throw }
@@ -52,7 +51,6 @@ function Get-Download([string]$Url, [string]$Destination) {
 
 try {
     if ($CheckOnly -and $PrepareOnly) { throw 'Choose either -CheckOnly or -PrepareOnly.' }
-    $plan = Get-LocalAlphaTabPlan $toolRoot $bundles $Version
     if (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'js\alphatab-host.js') -PathType Leaf)) {
         throw 'Run this tool from its tools/alphatab folder inside GuitarTrainerStudio.'
     }
@@ -64,31 +62,44 @@ try {
         if (($header -join "`n") -match 'alphaTab v(\d+\.\d+\.\d+)') { $installed = $Matches[1] }
     }
     Write-Host "Installed alphaTab: $installed"
+
     if (-not $Version) {
-        $latest = Invoke-RestMethod -Uri 'https://registry.npmjs.org/@coderline/alphatab/latest' -TimeoutSec 60
-        $suggested = [string]$latest.version
-        if ($suggested -notmatch '^\d+\.\d+\.\d+$') { throw 'The registry latest tag is not a stable version. Specify -Version explicitly.' }
-        if ($CheckOnly -or $PrepareOnly) { $Version = $suggested }
-        else {
-            Write-Host "Registry latest: $suggested. Only qualified version $($plan.qualifiedVersion) can be installed."
-            $choice = Read-Host "Version to install [$($plan.qualifiedVersion)] (Ctrl+C cancels)"
-            $Version = if ([string]::IsNullOrWhiteSpace($choice)) { $plan.qualifiedVersion } else { $choice.Trim() }
+        if ($ArchivePath) { throw 'Offline verification requires -Version.' }
+        $latest = Invoke-RestMethod -Uri 'https://registry.npmjs.org/@coderline/alphatab/latest' -TimeoutSec 60 -MaximumRedirection 0
+        if ($CheckOnly -or $PrepareOnly) { $Version = $latest.version }
+        else { $Version = Read-Host "Version to install (registry latest $($latest.version), exact qualification required)" }
+    }
+    if ($Version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Use a stable version such as 1.9.0.' }
+    $pinFile = Join-Path $toolRoot "stock\$Version.json"
+    $pin = $null
+    if (Test-Path -LiteralPath $pinFile -PathType Leaf) {
+        $pin = Get-Content -LiteralPath $pinFile -Raw | ConvertFrom-Json
+        if ($pin.version -cne $Version -or @($pin.files.PSObject.Properties).Count -ne ($requiredFiles + $packageNotices).Count) {
+            throw 'Invalid stock package record.'
         }
     }
-    if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Use a stable version such as 1.8.4.' }
-    $plan = Get-LocalAlphaTabPlan $toolRoot $bundles $Version
-    Write-Host "Preparing alphaTab $Version from the official npm package..."
-    $metadata = Invoke-RestMethod -Uri "https://registry.npmjs.org/@coderline/alphatab/$Version" -TimeoutSec 60
-    if ($metadata.name -ne '@coderline/alphatab' -or $metadata.version -ne $Version) { throw 'Unexpected package metadata.' }
-    $packageUrl = [Uri]$metadata.dist.tarball
-    if ($packageUrl.Scheme -ne 'https' -or $packageUrl.Host -ne 'registry.npmjs.org') { throw 'Unexpected package download host.' }
-    $integrity = [string]$metadata.dist.integrity
-    if ($integrity -notmatch '^sha512-([A-Za-z0-9+/]+={0,2})$') { throw 'Package metadata has no supported SHA-512 integrity value.' }
+    if (-not $PrepareOnly -and -not $CheckOnly -and
+        (-not $pin -or $pin.qualified -isnot [bool] -or -not $pin.qualified)) {
+        throw "Stock alphaTab $Version is not qualified. Run qualify-alphatab.cmd $Version --install."
+    }
+    $packageUrl = "https://registry.npmjs.org/@coderline/alphatab/-/alphatab-$Version.tgz"
+    if ($ArchivePath) {
+        if (-not $pin) { throw 'An offline archive requires an exact stock package record.' }
+        $integrity = [string]$pin.integrity
+    } else {
+        $metadata = Invoke-RestMethod -Uri "https://registry.npmjs.org/@coderline/alphatab/$Version" -TimeoutSec 60 -MaximumRedirection 0
+        if ($metadata.name -cne '@coderline/alphatab' -or $metadata.version -cne $Version -or
+            $metadata.dist.tarball -cne $packageUrl) { throw 'Unexpected package or download URL.' }
+        $integrity = [string]$metadata.dist.integrity
+        if ($pin -and $pin.integrity -cne $integrity) { throw 'The pinned package integrity changed.' }
+    }
+    if ($integrity -cnotmatch '^sha512-([A-Za-z0-9+/]{86}==)$') { throw 'Invalid SHA-512 integrity.' }
     $expectedDigest = $Matches[1]
     Assert-ToolPath $stageRoot
     New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
     $archive = Join-Path $stageRoot 'alphatab.tgz'
-    Get-Download $packageUrl.AbsoluteUri $archive
+    if ($ArchivePath) { Copy-Item -LiteralPath $ArchivePath -Destination $archive }
+    else { Get-Download $packageUrl $archive }
     $sha = [Security.Cryptography.SHA512]::Create()
     $stream = [IO.File]::OpenRead($archive)
     try { $actualDigest = [Convert]::ToBase64String($sha.ComputeHash($stream)) }
@@ -97,10 +108,14 @@ try {
 
     # Keep original notices alongside runtime files; fail closed if any are missing.
     $extractEntries = @('package/package.json') + @($packageNotices | ForEach-Object { 'package/' + $_ }) + @($requiredFiles | ForEach-Object { 'package/dist/' + $_ })
+    $entries = @(& $tarCommand.Source -tvzf $archive -- @extractEntries)
+    if ($LASTEXITCODE -ne 0 -or $entries.Count -ne $extractEntries.Count -or @($entries | Where-Object { $_ -notmatch '^-' }).Count) {
+        throw 'Every required archive entry must be a unique regular file.'
+    }
     & $tarCommand.Source -xzf $archive -C $stageRoot -- @extractEntries
     if ($LASTEXITCODE -ne 0) { throw 'Package extraction failed or required assets are missing.' }
     $package = Get-Content -LiteralPath (Join-Path $stageRoot 'package\package.json') -Raw | ConvertFrom-Json
-    if ($package.name -ne '@coderline/alphatab' -or $package.version -ne $Version) { throw 'Extracted package version does not match.' }
+    if ($package.name -cne '@coderline/alphatab' -or $package.version -ne $Version) { throw 'Extracted package version does not match.' }
     $prepared = Join-Path $stageRoot 'package\dist'
     foreach ($notice in $packageNotices) {
         Copy-Item -LiteralPath (Join-Path (Join-Path $stageRoot 'package') $notice) -Destination (Join-Path $prepared $notice)
@@ -113,23 +128,27 @@ try {
         $header = (Get-Content -LiteralPath (Join-Path $prepared $file) -TotalCount 5) -join "`n"
         if ($header -notmatch ('alphaTab v' + [regex]::Escape($Version) + '(?:\s|\()')) { throw "Wrong version header in $file" }
     }
-    if ($PrepareOnly) { $retainStage = $true }
-    if (-not $PrepareOnly -and ($Version -cne $plan.qualifiedVersion -or ($plan.PSObject.Properties['installApproved'] -and !$plan.installApproved))) {
-        throw "alphaTab $Version has not been qualified. Use -PrepareOnly and follow docs/ALPHATAB-UPGRADES.md before installing."
-    }
-    $patchResult = Invoke-LocalAlphaTabPatches $plan $prepared $stageRoot $repoRoot $Version
     $fileHashes = [ordered]@{}
-    foreach ($file in ($requiredFiles + $packageNotices)) { $fileHashes[$file] = Get-AlphaTabHash (Join-Path $prepared $file) }
-    $record = [ordered]@{
-        package = '@coderline/alphatab'; version = $Version
-        source = $packageUrl.AbsoluteUri; integrity = $integrity; files = $fileHashes
-        upstreamFiles = $patchResult.upstream; modifications = $patchResult.modifications
+    foreach ($file in ($requiredFiles + $packageNotices)) {
+        $hash = (Get-FileHash -LiteralPath (Join-Path $prepared $file) -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($pin -and $pin.files.$file -cne $hash) { throw "Stock hash mismatch: $file" }
+        $fileHashes[$file] = $hash
     }
-    $record | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $prepared 'vendor-manifest.json') -Encoding UTF8
-    Write-Host 'Package integrity, version, runtime assets and required license notices verified.'
-    if ($plan.PSObject.Properties['integrity'] -and $Version -ceq $plan.qualifiedVersion -and $integrity -cne $plan.integrity) { throw 'Qualified package integrity changed.' }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $buildId = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::ASCII.GetBytes($integrity))).Replace('-','').ToLowerInvariant() }
+    finally { $sha.Dispose() }
+    $record = [ordered]@{
+        package = '@coderline/alphatab'; version = $Version; buildId = $buildId
+        source = $packageUrl; integrity = $integrity; files = $fileHashes
+        upstreamFiles = $fileHashes; modifications = @{}
+    }
+    $manifest = Join-Path $prepared 'vendor-manifest.json'
+    $record | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifest -Encoding UTF8
+    $fileHashes['vendor-manifest.json'] = (Get-FileHash -LiteralPath $manifest).Hash.ToLowerInvariant()
+    Write-Host 'Official archive, version, runtime assets and license notices verified.'
     if ($PrepareOnly) {
-        Write-Host 'Candidate only: patch application does not qualify a new release or change installed assets.'
+        $retainStage = $true
+        Write-Host "Staged stock assets: $prepared"
     } elseif ($CheckOnly) {
         Write-Host 'Check only: installed assets have not changed.'
     } else {
@@ -142,24 +161,36 @@ try {
         New-Item -ItemType Directory -Path (Split-Path -Parent $vendorRoot) -Force | Out-Null
         $hadPrevious = Test-Path -LiteralPath $vendorRoot -PathType Container
         if ($hadPrevious) { Move-Item -LiteralPath $vendorRoot -Destination $backupRoot }
-        try { Move-Item -LiteralPath $prepared -Destination $vendorRoot }
-        catch {
+        $moved = $false
+        try {
+            Move-Item -LiteralPath $prepared -Destination $vendorRoot
+            $moved = $true
+            foreach ($file in $fileHashes.Keys) {
+                $hash = (Get-FileHash -LiteralPath (Join-Path $vendorRoot $file)).Hash.ToLowerInvariant()
+                if ($hash -cne $fileHashes[$file]) { throw "Installed file mismatch: $file" }
+            }
+        } catch {
+            if ($moved) {
+                # Quarantine a bad copy for diagnosis. Do not delete a partial installation.
+                $retainStage = $true
+                Move-Item -LiteralPath $vendorRoot -Destination (Join-Path $stageRoot 'rejected')
+            }
             if ($hadPrevious -and -not (Test-Path -LiteralPath $vendorRoot)) {
                 Move-Item -LiteralPath $backupRoot -Destination $vendorRoot
+                Write-Host 'Restored previous asset set.'
             }
             throw
         }
-        Write-Host "Installed alphaTab $Version."
+        Write-Host "Installed and verified alphaTab $Version."
         if ($hadPrevious) { Write-Host "Previous assets retained at: $backupRoot" }
-        Write-Host 'Hard-refresh Live Server, run the regression suite, and check playback/feedback with Fishman.'
-        Write-Host 'Review git diff, then commit and push when satisfied. This tool performs no Git publishing.'
+        Write-Host 'Reload all tabs and check playback and MIDI input.'
     }
 } catch {
     Write-Host "Update failed: $($_.Exception.Message)" -ForegroundColor Red
     $exitCode = 1
 } finally {
     if ($retainStage) {
-        Write-Host "Verified archive and staged candidate retained at: $stageRoot"
+        Write-Host "Staging folder: $stageRoot"
     } elseif (Test-Path -LiteralPath $stageRoot) {
         Assert-ToolPath $stageRoot
         try { Remove-Item -LiteralPath $stageRoot -Recurse -Force }

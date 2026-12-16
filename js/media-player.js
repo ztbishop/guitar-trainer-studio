@@ -30,6 +30,12 @@ export function htmlMediaPlayer(element,url,{onState=()=>{},onError=()=>{}}={}) 
     ready,
     get backingTrackDuration(){return Number.isFinite(element.duration)?element.duration*1000:0;},
     get currentTime(){return element.currentTime*1000;},
+    // Sampling the decoded playhead avoids extrapolating a MIDI attack across
+    // a practice boundary. Never sample an in-flight seek or stalled player.
+    sampleClock(){
+      if(!this.playing || element.seeking || pendingSeek!==null || element.readyState<2)return null;
+      return {at:performance.now(),timeMs:element.currentTime*1000};
+    },
     get playing(){return !destroyed && !reloading && !element.error && !element.paused && !element.ended;},
     get playbackRate(){return element.playbackRate;},set playbackRate(value){element.playbackRate=value;},
     get masterVolume(){return element.volume;},set masterVolume(value){element.volume=value;},

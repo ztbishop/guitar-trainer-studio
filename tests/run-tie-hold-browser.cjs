@@ -23,6 +23,7 @@ function wav(seconds){const b=Buffer.alloc(44+8000*2*seconds);b.write('RIFF');b.
   await context.addInitScript(()=>localStorage.setItem('gts.lessonImport.auto','true'));page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const cdp=await context.newCDPSession(page);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);await Promise.all([page.waitForEvent('load'),cdp.send('Page.reload',{ignoreCache:true})]);
+  await page.locator('#fretboard-content svg').waitFor({state:'attached'});
   await page.evaluate(async()=>{window.s=(await import('./js/app-state.js')).AppState;window.p=await import('./js/media-practice.js');window.sendHoldOffer=payload=>new Promise(resolve=>{const id=crypto.randomUUID(),receive=e=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==='gts-lesson-reply'&&e.data.id===id){clearTimeout(timer);window.removeEventListener('message',receive);resolve(e.data);}},timer=setTimeout(()=>resolve({ok:false,message:'Timed out'}),5000);window.addEventListener('message',receive);window.postMessage({type:'gts-lesson-offer',id,payload},location.origin);});});
   if(process.env.GTS_BRIDGE_ROOT){
    const {pathToFileURL}=require('node:url'),{checkNativeTiming}=await import(pathToFileURL(path.join(process.env.GTS_BRIDGE_ROOT,'extensions/lesson-bridge/timing-match.js')));

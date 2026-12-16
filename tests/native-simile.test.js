@@ -107,7 +107,7 @@ test('unsupported repeat explanation survives cursor and practice-state refreshe
 test('tapped and reciprocal hammer/pull donor attacks remain distinct in each repeated bar',()=>{
  for(const at of [classic,core]){
   const s=make(at,'. 0.1.4 2.1.4 3.1.4 5.1.4 | r.1 | r.1'),v=s.tracks[0].staves[0].bars[0].voices[0];
-  v.beats[0].notes[0].isHammerPullOrigin=true;v.beats[2].notes[0].isRightHandTapped=true;v.beats[3].notes[0].isLeftHandTapped=true;s.finish(new at.Settings());
+  v.beats[0].notes[0].isHammerPullOrigin=true;v.beats[2].tap=true;v.beats[3].notes[0].isLeftHandTapped=true;s.finish(new at.Settings());
   const before=shape(s),c=cache(at,s),t=project(at,s,c),events=getPracticeEvents(t,0);
   assert.equal(t.similePracticeIssues,undefined);assert.deepEqual(shape(s),before);assert.equal(events.length,12);
   assert.deepEqual(events.map(e=>e.notes.map(n=>n.midi)),Array.from({length:3},()=>[[64],[66],[67],[69]]).flat());
@@ -155,5 +155,27 @@ test('native explicit full-rest simile placeholders keep the same complete donor
  for(const at of [classic,core]){
   const s=make(at);for(const b of s.tracks[0].staves[0].bars.slice(1))for(const beat of b.voices[0].beats)beat.isEmpty=false;s.finish(new at.Settings());
   const t=project(at,s);assert.equal(t.similePracticeIssues,undefined);assert.equal(getPracticeEvents(t,0).length,3);assert.equal(getPracticeEvents(t,0).flatMap(e=>e.notes).length,6);
+ }
+});
+
+test('a native beat tap is accepted only on a sounding donor with a literal clock',()=>{
+ for(const [name,at,s] of variants('. (0.1 0.2).2 r.2 | r.1 | r.1')){
+  const bars=s.tracks[0].staves[0].bars, [donor,rest]=bars[0].voices[0].beats;
+  const empty=bars[1].voices[0].beats[0];
+  const baseline=getPracticeEvents(project(at,s),0).map(e=>[e.startTick,e.targetEndTick,e.pitches]);
+  donor.tap=true;
+  const t=project(at,s);
+  assert.equal(t.similePracticeIssues,undefined,name);
+  assert.deepEqual(getPracticeEvents(t,0).map(e=>[e.startTick,e.targetEndTick,e.pitches]),baseline,name);
+  assert.equal(baseline.length,3);
+  for(const beat of [rest,empty]){
+   beat.tap=true;
+   assert(project(at,s).similePracticeIssues?.length,name);
+   beat.tap=false;
+  }
+  donor.tap=1;
+  assert(project(at,s).similePracticeIssues?.length,name);
+  donor.tap=true;donor.slap=true;
+  assert(project(at,s).similePracticeIssues?.length,name);
  }
 });

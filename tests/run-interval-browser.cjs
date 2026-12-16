@@ -132,7 +132,13 @@ function soundingOmission(payload) {
     await page.waitForFunction(()=>s.trainer.results.correct===2);await release();
     await page.waitForFunction(()=>document.querySelector('#media-audio').currentTime>10.2);
     await page.evaluate(()=>{sendIntervalMidi([0x90,81,100]);sendIntervalMidi([0x80,81,0]);});
-    await page.waitForFunction(()=>document.querySelector('#media-audio').currentTime>=11);await attack(2);
+    await page.waitForFunction(()=>s.countInActive && document.querySelector('#media-audio').paused &&
+      Math.abs(document.querySelector('#media-audio').currentTime-11)<.025);
+    await attack(2);await release();
+    assert.equal(await page.evaluate(()=>s.trainer.results.correct),2,'a note in the passage count-in stays ungraded');
+    await page.waitForFunction(()=>s.isPlaying && !s.countInActive && !document.querySelector('#media-audio').paused &&
+      document.querySelector('#media-audio').currentTime>=11);
+    await attack(2);
     await page.waitForFunction(()=>s.trainer.results.correct===3);await release();
     await page.waitForFunction(()=>document.querySelector('#media-audio').currentTime>13.2);
     assert(await page.evaluate(()=>s.isPlaying && s.trainer.sessionCompleted));

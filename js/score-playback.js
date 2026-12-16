@@ -320,9 +320,11 @@ function simpleSimilePlan(actual, visited) {
   };
   // Empty repeat placeholders may carry inherited let-ring flags. No note is
   // sounded there: alphaTab plays the donor. This proves no recording silence.
-  const quietBeat=beat=>beat.graceType===0 && !beat.graceGroup && !beat.deadSlapped && !beat.slap &&
-    !beat.pop && !beat.tap && !beat.whammyBarPoints?.length && !beat.whammyBarType && !beat.vibrato &&
-    !beat.fade && !beat.fermata && !beat.golpe && !beat.rasgueado && !beat.brushType && !beat.tremoloPicking;
+  // Stock GPX represents a right-hand tap on the whole beat. It can mark
+  // a sounding donor, never a rest or an empty simile placeholder.
+  const quietBeat=(beat,donor=false)=>beat.graceType===0 && !beat.graceGroup && !beat.deadSlapped && !beat.slap &&
+    !beat.pop && (!beat.tap || (donor && beat.tap===true && beat.notes?.length>0 && beat.isRest===false)) &&
+    !beat.whammyBarPoints?.length && !beat.whammyBarType && !beat.vibrato && !beat.fade && !beat.fermata && !beat.golpe && !beat.rasgueado && !beat.brushType && !beat.tremoloPicking;
   const empty=voice=>voice?.isEmpty===true && voice.bar?.voices?.[voice.index]===voice &&
     Array.isArray(voice.beats) && voice.beats.length>0 && voice.beats.every((b,i)=>
       b.voice===voice && b.index===i && b.isEmpty===true && b.isRest===true && Array.isArray(b.notes) && !b.notes.length && quietBeat(b));
@@ -383,7 +385,7 @@ function simpleSimilePlan(actual, visited) {
     let end=0;
     for(const [index,beat] of voice.beats.entries()) {
       if(beat.voice!==voice || beat.index!==index || beat.playbackStart!==end || !Number.isFinite(beat.playbackDuration) ||
-        beat.playbackDuration<=0 || !Array.isArray(beat.notes) || !quietBeat(beat) || ![0,1,2].includes(beat.pickStroke) ||
+        beat.playbackDuration<=0 || !Array.isArray(beat.notes) || !quietBeat(beat,true) || ![0,1,2].includes(beat.pickStroke) ||
         beat.automations?.some(a=>a.type!==2 || !Number.isInteger(a.value) || a.value<0 || a.value>127 || a.ratioPosition!==0))
         return fail('unproved donor attack clock');
       if(!beat.notes.length && beat.isRest!==true)return fail('unproved donor rest');

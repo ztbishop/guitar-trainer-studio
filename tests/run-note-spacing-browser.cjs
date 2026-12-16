@@ -16,8 +16,11 @@ const {createAppServer}=require('../local-web-server.cjs');
     browser=await chromium.launch({channel:'chrome'});
     const page=await browser.newPage({viewport:{width:1280,height:900}});
     await page.goto('http://127.0.0.1:'+server.address().port);
+    page.on('pageerror',error=>console.error(error.message));
+    await page.evaluate(async()=>{window.host=await import('./js/alphatab-host.js');});
+    await page.waitForFunction(()=>Boolean(host.getAlphaTabApi()));
     await page.evaluate(async()=>{
-      window.api=(await import('./js/alphatab-host.js')).getAlphaTabApi();
+      window.api=host.getAlphaTabApi();
       window.state=(await import('./js/app-state.js')).AppState; window.renders=0;
       api.postRenderFinished.on(()=>renders++);
     });
@@ -57,11 +60,10 @@ const {createAppServer}=require('../local-web-server.cjs');
       api.boundsLookup.findBeat(b.voices[0].beats[0]).barBounds.masterBarBounds
     ).filter(b=>b.isFirstOfLine).map(b=>b.index);
     async function loadFixture(input,expected){
-      const before=await page.evaluate(()=>renders);
       await page.evaluate(()=>{window.oldBounds=api.boundsLookup;window.oldScore=api.score});
       await page.locator('#score-file-input').setInputFiles(input);
-      await page.waitForFunction(n=>renders>n && api.boundsLookup?.isFinished,before);
-      await page.waitForFunction(()=>state.playerReady && api.score!==oldScore && api.boundsLookup!==oldBounds && api.boundsLookup?.isFinished && api.boundsLookup.findBeat(api.score.tracks[0].staves[0].bars[0].voices[0].beats[0])?.barBounds.masterBarBounds.index===0);
+      await page.waitForFunction(()=>{window.api=host.getAlphaTabApi();return state.playerReady && api.score!==oldScore && api.boundsLookup!==oldBounds && api.boundsLookup?.isFinished && api.boundsLookup.findBeat(api.score.tracks[0].staves[0].bars[0].voices[0].beats[0])?.barBounds.masterBarBounds.index===0;});
+      await page.evaluate(()=>api.postRenderFinished.on(()=>renders++));
       assert.deepEqual(await page.evaluate(groups),expected);
     }
     const xmlBars=Array.from({length:9},(_,i)=>'<measure number="'+(i+1)+'">'+
@@ -77,9 +79,9 @@ const {createAppServer}=require('../local-web-server.cjs');
       await loadFixture(process.env.GTS_BOOK_XML,[0,...breaks]);
       console.log('MusicXML authored rows verified',breaks.length+1);
       if(process.env.GTS_BOOK_XML_LOOP){
-        const renderCount=await page.evaluate(()=>renders);
         await page.setViewportSize({width:390,height:760});
-        await page.waitForFunction(n=>renders>n && api.boundsLookup?.isFinished,renderCount);
+        // A measured Book surface may keep its width when only the wrapper resizes.
+        await page.waitForFunction(()=>innerWidth===390 && api.boundsLookup?.isFinished);
         assert.deepEqual(await page.evaluate(groups),[0,...breaks]);
         await page.evaluate(()=>{
           const wrapper=document.getElementById('alphatab-wrapper');
@@ -146,11 +148,15 @@ const {createAppServer}=require('../local-web-server.cjs');
         await page.setViewportSize({width:1280,height:900});
       }
     }
-    if(process.env.GTS_BOOK_GP){
-      await loadFixture(process.env.GTS_BOOK_GP,[0,1,5,9,13,17]);
+    {
+      // Keep a loop across a line break in the public, synthetic test run.
+      score.tracks[0].systemsLayout=[1,4,4,4,4,4,3];
+      const demo={name:'book.gp',mimeType:'application/octet-stream',
+        buffer:Buffer.from(new at.exporter.Gp7Exporter().export(score,settings))};
+      await loadFixture(process.env.GTS_BOOK_GP || demo,process.env.GTS_BOOK_GP ? [0,1,5,9,13,17] : [0,1,5,9,13,17,21]);
       const margins=await page.evaluate(()=>{const row=api.boundsLookup.findBeat(api.score.tracks[0].staves[0].bars[0].voices[0].beats[0]).barBounds.masterBarBounds.staffSystemBounds.realBounds;return [row.x,api.container.width-row.x-row.w];});
-      console.log('Short GPX row margins',margins);
-      assert(margins[0]>40 && Math.abs(margins[0]-margins[1])<4);
+      console.log('Short Book row margins',margins);
+      assert(margins[0]>=0 && margins[1]>=-1,'short rows stay within the measured score surface');
       await page.setViewportSize({width:620,height:700});
       await page.waitForTimeout(500);
       await page.evaluate(()=>{
@@ -186,7 +192,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     const ungrouped=Buffer.from(new at.exporter.Gp7Exporter().export(score,settings));
     await select('score-layout','file');
     await page.locator('#score-file-input').setInputFiles({name:'ungrouped.gp',mimeType:'application/octet-stream',buffer:ungrouped});
-    await page.waitForFunction(()=>api.score?.tracks[0].systemsLayout.length===0 && !document.querySelector('#note-spacing').disabled);
+    await page.waitForFunction(()=>{window.api=host.getAlphaTabApi();return api.score?.tracks[0].systemsLayout.length===0 && !document.querySelector('#note-spacing').disabled;});
     assert.equal(await page.locator('#note-spacing').inputValue(),'roomy');
     assert.equal(await page.evaluate(()=>api.settings.display.layoutMode),0);
   } finally {await browser?.close();server.close();}

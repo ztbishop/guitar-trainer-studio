@@ -12,7 +12,7 @@ import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 // Owns: startup wiring and module initialization order
 // Do NOT: let this grow into a giant logic file
 
-import { pdfWrittenPart, initAlphaTab, loadScoreFile as loadNativeScoreFile, play, stop, applyPlaybackTrackState, acquireWaitTransport, holdWaitAtTick, pauseWaitTransport, releaseWaitTransport, finishWaitTransport, setPlaybackSpeed, setMetronomeVolume, applyPracticeLoop, startCountIn } from './alphatab-host.js';
+import { pdfWrittenPart, initAlphaTab, loadStockReader, loadScoreFile as loadNativeScoreFile, play, stop, applyPlaybackTrackState, acquireWaitTransport, holdWaitAtTick, pauseWaitTransport, releaseWaitTransport, finishWaitTransport, setPlaybackSpeed, setMetronomeVolume, applyPracticeLoop, startCountIn } from './alphatab-host.js';
 import {desktopSetup} from './pdf-desktop-analysis.js';
 import { initScoreDrop, readScoreSelection } from './score-drop.js';
 import {canTrainSpeed,finishSpeedTrainingPass} from './speed-trainer.js';
@@ -300,10 +300,11 @@ function wireScoreStageUi() {
 }
 
 // alphaTab accepts the bytes before its scoreLoaded event finishes opening them.
-let pendingOpen = null;
+let pendingOpen = null,lessonImport=null;
 let pendingCompanion=null;
-async function loadScoreFile(file, {companion=null,creation=null,libraryRow,lesson=false}={}) {
-  const request = {companion,creation,libraryRow};
+async function loadScoreFile(file, {companion=null,creation=null,libraryRow,lesson=false,scorePulse=libraryRow?.scorePulse,isCurrent}={}) {
+  if(!lesson)lessonImport?.scoreRequested();
+  const request = {companion,creation,libraryRow,isCurrent};
   pendingOpen = request;
   const fileAction=document.querySelector('label[for="score-file-input"] .button-like');
   fileAction.textContent='Checking…';
@@ -312,8 +313,8 @@ async function loadScoreFile(file, {companion=null,creation=null,libraryRow,less
     // Lesson imports already have their own review and automatic-import preference.
     accepted = await loadNativeScoreFile(file, async () => {
       cancelled = !lesson && mediaControls && !await mediaControls.confirmReplacement('open another score');
-      return !cancelled;
-    });
+      return !cancelled && (!isCurrent || isCurrent() && pendingOpen===request);
+    },scorePulse);
     if (cancelled) return null;
     return accepted;
   } finally {
@@ -427,6 +428,8 @@ function wireFilePicker(closeMenu) {
       input.value='';
       if (files.length) void openFiles(files,options);
     });
+    // A picker can finish while the verified reader is still starting.
+    if(input.files?.length)queueMicrotask(()=>input.dispatchEvent(new Event('change')));
   }
   document.getElementById('start-open').addEventListener('click',()=>fileInput.click());
   initScoreDrop(openFiles, () => !AppState.score && !pendingOpen, () => !pendingOpen);
@@ -1049,7 +1052,8 @@ function wireMidiControls() {
   });
 }
 
-async function bootstrap() {
+export async function bootstrap() {
+  await loadStockReader();
   AppState.midi.pitchBendRange=readPitchRange();
   const preferences=readPracticePreferences();
   toleranceProfiles=createToleranceProfiles(preferences);
@@ -1150,7 +1154,8 @@ async function bootstrap() {
   initMidiCaptureControls(()=>renderTrainerUi());
 
   const practiceReference=initPracticeReference();
-  const lessonImport=initLessonImport({loadFile:file=>loadScoreFile(file,{lesson:true}),mediaControls,state:AppState,practiceReference});
+  lessonImport=initLessonImport({hasPendingLoad:()=>Boolean(pendingOpen),
+    loadFile:(file,transfer)=>loadScoreFile(file,{lesson:true,...transfer}),mediaControls,state:AppState,practiceReference});
   // A switch between synth and recording also raises playerReady. Only a
   // new score should restore its loop and move the paused cursor.
   let restoreLoopOnReady=false;
@@ -1218,7 +1223,7 @@ async function bootstrap() {
         renderTrainerUi();
         void restoreLibraryAttachments();
       },
-      onScoreLoading: () => {pendingCompanion=null;pendingLibraryRow=null;fingeringControls.reset();pdfCompanion.reset();displayControls.sync();printControls.loading(true);lessonImport.scoreLoading();mediaControls?.scoreLoading();scoreLibrary?.sync();audioControls?.sync();pitchControls?.sync({enabled:false,value:AppState.pitchOffsetSemitones});},
+      onScoreLoading: () => {pendingCompanion=null;pendingLibraryRow=null;fingeringControls.reset();pdfCompanion.reset();displayControls.sync();printControls.loading(true);lessonImport.scoreLoading(pendingOpen?.isCurrent);mediaControls?.scoreLoading();scoreLibrary?.sync();audioControls?.sync();pitchControls?.sync({enabled:false,value:AppState.pitchOffsetSemitones});},
       onScoreLoadError: () => {
         if(pendingOpen?.libraryRow)scoreLibrary?.openFailed();
         pendingCompanion=null;pendingOpen=null;printControls.loading(true);scoreLibrary?.sync();
@@ -1240,6 +1245,8 @@ async function bootstrap() {
     console.error('Failed to bootstrap Guitar Trainer Studio.', error);
   }
 
+  // A pending MIDI permission prompt must never keep the controls locked.
+  document.body.inert=false;
   let previousMidiInputId = AppState.midi.activeInputId;
   await initMidiRouter({
     onMidiEvent: (event) => {
@@ -1287,5 +1294,3 @@ async function bootstrap() {
   renderMidiUi();
   renderTrainerUi();
 }
-
-window.addEventListener('load', bootstrap);

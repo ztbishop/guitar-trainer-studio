@@ -1,5 +1,72 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Stock alphaTab 1.9.0 on local main, December 16, 2026
+
+The official installer replaced the customized reader after a rehearsal with the previous bundle. The archive passed SHA-512 verification. All 17 installed files matched the upstream SHA-256 record, and the previous files and manifest matched the preserved reference. Future updates use [stock qualification](ALPHATAB-UPGRADES.md) without patch replay. The reader change makes no automatic library migration. See [backup and recovery](STOCK-READER.md).
+
+**Recording links.** A replacement URL could change a saved link and its associated profiles while the replacement timing was still awaiting review. The reconnect path now keeps that review in the open session. The browser test verifies that opening and approving the review both preserve the stored link and profiles. Explicitly saving the approved timing creates a separate profile, reopens the new URL and retains the original profile. A verified local file with a new name can still reconnect directly.
+
+**Browser checks.** The stock reader loads asynchronously. Tests for multiple parts, score display and Reset now wait for the active score and renderer before checking preferences, drawing or scroll position. Qualification includes those checks and the PDF companion recording test. A repeat test timed out when a new seek followed the paused UI state. The test now waits for the worker's seek event and matching native and Trainer positions on each pass. Six consecutive three-pass runs passed, including reduced speed and a loop on the last visit.
+
+The installation rehearsal passed 26 Chrome suites. The expanded qualification then passed all 30 suites in a single clean run on the final code, including the repeat and recording link checks. The separate GPX and PDF fingering comparison agreed on all 1,640 shared attacks. The PDF placement editor passed the suggestions check. The optional private scan creation and full page comparison require matching Audiveris exports that were unavailable for this run.
+
+**Local evidence.** The full Node run passed 1,181 tests with all optional inputs present. A separate historical run passed 105 tests and two tapping probes on the customized build. The offline transfer replay passed 151 offers without loading a compatibility report, covering 27,439 Wait groups and 633 timing points. Full and folder backups reopened six checked scores. Two older exports passed isolated restoration, re-export and duplicate checks. A test library round trip retained 305 scores, 42 recording profiles, 187 loops and 50 practice records. Restore success alone does not establish equivalent playback for each file.
+
+**Owner feedback and limits.** The owner reported successful synth repeat playback, chord and sustain checks in the trial. In one first-performance recording, the supplied timing diverged from the embedded click near a short measure. No lesson-specific timing override was shipped. Older scores may require review or a separate checked copy. Dense labels can still overlap on narrow screens and in print. The automated checks used isolated profiles, generated recordings and simulated MIDI. The current personal library, listening on the final build and physical controller checks remain separate.
+
+## Reset timing, December 16, 2026
+
+**Reset timing** in the Media Sync toolbar discards working timing after confirmation. Cancel is the default. Reset leaves an editable Start and End because the playback engine needs two points. It preserves the recording and score and detaches the selected profile. Existing profiles keep their names, timing and library links.
+
+Isolated Chrome tests used generated recordings. They checked saved points and a new save after reset, an unapproved proportional fit with corrected clicks, restoration of both repeat passes from explanation timing, an applied draft, a playing unresolved draft and alternate auto-sync alignments. Cancellation preserved edits. Actual listening and physical MIDI checks remain separate.
+
+## Proportional timing review, December 16, 2026
+
+A sender can supply the original points of a complete performance through an existing lesson version. Extra recording after the last point is valid. When the timing runs long, a separate version 8 request can open an editable estimate in Media Sync. A rejected ordinary timing map can also qualify for the explicit editor action.
+
+Chrome checks in `run-reviewed-pulse-browser.cjs` covered plain and corrected GP scores, changed inputs and duration, rejection without replacing a session and review without automatic saving. `run-media-review-browser.cjs` shortened a 16-second map to 12 seconds, including the introduction and a fractional point. It checked manual edits, undo, redo, switching to synth and back, approval and saving a separate profile. Legacy import and explanation playback checks passed. These tests use generated audio. Actual musical alignment needs listening.
+
+## Recording verification, December 16, 2026
+
+Chrome deferred the first media request while the destination tab was hidden. An isolated two-tab test reproduced this with a local MP4. The same probe received data after the tab became visible. Waiting for metadata or seeking at that point could not start the request. Trainer keeps the existing deadlines and all recording and timing checks. Its timeout now distinguishes a hidden tab, a missing duration and missing playback data.
+
+The receiver tests cover late events, a stalled transfer and a valid retry. The Chrome test sends a generated GP, a WAV and two timing points together. Timing past the end of the WAV and a stalled response leave the previous session intact. No test media or provider URLs are included.
+
+In a separate live check, the updated sender showed the previously hidden Trainer tab before its single offer. The corrected score, online video and first-performance timing opened together. Trainer confirmed the original click and count-in and remained paused. Seeking showed the expected measures. There was no new listening or MIDI test.
+
+The full Node run passed 1,171 tests. The nine optional cases passed in the separate fixture run. The reviewed-score, ordinary import and synchronized practice browser suites passed. One concurrent synthetic playback run missed the expected cursor advance on Resume. Two isolated repetitions passed at full and reduced speed, including recording seek, four clicks at the changed meter, retained timing after reopening, and switching playback sources.
+
+## Pausing on a repeat, December 16, 2026
+
+Both the customized and stock readers could return to the first pass when the user paused on the second. A loop limited to the second pass could instead return to its beginning. Trainer now keeps the beat on the intended pass with a single seek through the public player API. The official alphaTab files are unchanged.
+
+The new automated checks reproduced the failure before the fix. The host regression covers immediate and delayed seeks, a queued worker position, retained grading, Resume and deliberate navigation. The Chrome repeat suite checks a three-pass GP at full and reduced speed, including a loop on pass three, and keeps the existing recording and jump cases. A separate local replay checked six repeated measures at both speeds, both seven-click count-ins and a saved copy. The Node suite passed 1,170 tests. All nine optional cases passed in a separate fixture run. No physical controller or listening acceptance is implied.
+
+## Launcher startup, December 16, 2026
+
+A failed static import could leave an unresponsive page showing Checking MIDI. We reproduced that by blocking the previous checksum module in Chrome. The original browser's failure was not captured. Renamed the SHA-256 module to `file-sha256.js` to describe its purpose and avoid a potential filename conflict. The checksum function is unchanged. The page now catches import failures, offers Try again and waits for the toolbar to be wired before enabling it. A pending MIDI prompt does not hold the controls.
+
+Automated checks in disposable Chrome covered an interrupted module request, successful retry, Scores and Tempo, a rejected reader mismatch, the toolbar and both lesson receiver suites. On the running candidate launcher, two passes opened Scores, Tempo, Practice, Settings and Help and loaded First Notes through Open File while MIDI permission stayed pending. The Node suite passed 1,170 tests with nine optional skips.
+
+## Reviewed metronome and count-in transfers, December 15, 2026
+
+Added lesson v7 for a clean GP with a locally verified correction. Existing direct, independent reference, manual and automatic paths retain their review choices. A pending check is superseded as soon as a different score is requested. Continuous timing must fit the selected performance before acceptance and on the active player. Save to Library retains the verified settings on that score. Backups that carry them use portable v6. See [receiver contract](LESSON-BRIDGE.md) and [migration and recovery](STOCK-READER.md).
+
+Automated checks used empty browser profiles, generated media, simulated input and the unmodified stock reader. All 151 offers passed with no imported report, including six v7 deliveries. The comparison covered 27,439 Wait groups and 633 exact anchors. Six in-memory renders matched the reference with clicks enabled. A second-pass loop exposed a final native position 11 ticks beyond its range. The projected cursor stays within the loop while grading receives the unmodified event. Direct and local independent video, older receiver fallback, explicit saves, full and folder restore, duplicate upgrades, corrupt data and conflicting reports were checked separately.
+
+This work did not switch installations. Actual listening with the selected performance, physical Poly and Hex, real-profile recovery and the earlier notation and synthesis checks remain open.
+
+## Stock alphaTab trial, December 15, 2026
+
+Implemented a verified official package path without local patch replay. Removed runtime prototype overrides. The old regression cases remain executable against a separate hash-verified customized reader. The stock audio queue can finish creating an already cancelled source before immediately stopping and disconnecting it. Test the released state and a clean restart after Pause.
+
+The app can inspect a backup, recognize a private comparison report, stop unsafe file loads before replacing a lesson, and open a verified alternative by explicit choice. Score identities, recordings, history and loops remain separate. Reviewed pulse data restores the metronome and count-in where an alternative changes the written signature. Book layout permits stretched short rows. Mixed taps use string labels. A verified bend shape uses standard custom bend points. Repeat proof accepts a marked sounding donor under the existing structural checks.
+
+A regression reproduced a note arriving just as a recorded passage paused for a count-in. The provider updates less often than the local audio clock. A live sample must wait for the transport at this boundary when a count-in is due. The interval browser test plays one note during the count and another on resumption. Only the latter earns credit. The timing fingerprint also binds the approved breaks and the grading allowances for written ornaments. Both the backup preview and the host inspect GPX notation with the same bounded reader.
+
+Browser and offline checks covered reader integrity, older scores, independent alternatives, a backup round trip, live worker rendering, click output, Wait, Realtime, loops, source changes, first-note boundaries and timing review. Playback testing used synthetic media and injected inputs. The no-install qualification passed official asset checks, installer and rollback tests, 1,149 active Node tests and 25 Chrome suites. The nine skipped external-fixture cases passed in a separate run. The preserved customized reference passed its 105 historical tests. The dense text probe still reports overlap at phone and print widths. Real audio, controller and final release acceptance remain pending. See [the rehearsal](STOCK-READER.md) and [upgrade inventory](ALPHATAB-UPGRADES.md).
+
+
 ## Recording metronome and source choice
 
 December 15, 2026. The external media player bundled with alphaTab 1.9.0 produces no audible metronome during playback. The trainer now uses the score's generated beats and the recording's sync points to schedule its existing click sample and visual pulse in Realtime practice. Finish editing to hear the click. It skips unmapped intros, marked breaks and outros. Wait keeps its independent pulse. All 17 files in the alphaTab manifest matched their recorded hashes. The [upgrade checklist](ALPHATAB-UPGRADES.md) covers the beat events and playback checks.

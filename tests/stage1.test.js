@@ -351,6 +351,14 @@ test('host settings use bundled alphaTab serializer; loading, transport and play
   assert.equal(position.currentTick,960); assert.equal(position.currentTime,500);
   assert.equal(position.speed,1); assert.equal(position.isSeek,false);
   assert.ok(Number.isFinite(position.at));
+  AppState.practiceLoop.range={startTick:480,endTick:960};
+  api.isLooping=true;
+  api.playerPositionChanged.emit({currentTick:971,currentTime:505.7});
+  assert.equal(AppState.tickPosition,959,'the final audio block stays on the visible loop');
+  assert.equal(position.currentTick,971,'grading sees the original native position');
+  assert.equal(position.currentTime,505.7);
+  api.isLooping=false;
+  AppState.practiceLoop.range=null;
   // Exercise the actual full API Pause handler, which the synth-only test omitted.
   api.tracks=score.tracks;AppState.practiceTrackId='0';AppState.practiceLoop={enabled:false,range:null};
   AppState.trainer.latencyMs=0;AppState.inputMode='single-channel';
@@ -410,6 +418,50 @@ test('host settings use bundled alphaTab serializer; loading, transport and play
   api.beatMouseDown.emit(renderedNote.beat);
   api.playerPositionChanged.emit({currentTick:960,currentTime:500,isSeek:true});
   assert.equal(position.isPauseSnap,false);assert.equal(AppState.trainer.results.correct,0);
+
+  // Pause on the second visit. Stock alphaTab identifies the written beat on
+  // visit one, even when the playhead was on visit two. Deliver its seek both
+  // synchronously and after Paused, with a queued position in the latter case.
+  AppState.countInOnResume=false;
+  for(const delayed of [false,true]){
+    api.playerStateChanged.emit({state:1});
+    api.playerPositionChanged.emit({currentTick:8160,currentTime:4250});
+    const grade=structuredClone(AppState.trainer.results);
+    assert.ok(grade.missed>0);
+    const before=position,requested=[];
+    const seek=tick=>api.playerPositionChanged.emit({currentTick:tick+1,currentTime:tick/1.92,isSeek:true});
+    Object.defineProperty(api,'tickPosition',{configurable:true,get:()=>AppState.tickPosition,
+      set:tick=>{requested.push(tick);if(!delayed)seek(tick);}});
+    api.playPause=()=>{
+      if(!delayed)seek(0);
+      api.playerStateChanged.emit({state:0,stopped:false});
+    };
+    play();
+    if(delayed){
+      api.playerPositionChanged.emit({currentTick:8180,currentTime:4260});
+      seek(0);
+      assert.equal(position.currentTick,8180,'do not publish the first visit while awaiting the worker');
+      assert.equal(AppState.isPlaying,false);
+      seek(7680);
+    }
+    assert.deepEqual(requested,[7680],'redirect only once to the exact repeated beat');
+    assert.notEqual(position,before);
+    assert.equal(position.currentTick,7681);
+    assert.equal(position.isPauseSnap,true);
+    assert.deepEqual(AppState.trainer.results,grade);
+    play();
+    assert.equal(AppState.countInActive,false,'correction retains Resume');
+    delete api.tickPosition;
+  }
+  // A deliberate score click during an outstanding pause must still reach pass one.
+  api.playerStateChanged.emit({state:1});
+  api.playerPositionChanged.emit({currentTick:8160,currentTime:4250});
+  api.playPause=()=>api.playerStateChanged.emit({state:0,stopped:false});
+  play();api.beatMouseDown.emit(renderedNote.beat);
+  api.playerPositionChanged.emit({currentTick:1,currentTime:0,isSeek:true});
+  assert.equal(position.isPauseSnap,false);
+  assert.equal(AppState.tickPosition,1);
+  AppState.countInOnResume=true;
   gradeTransport=false;
   AppState.practiceLoop={enabled:true,countIn:false,startIndex:1,endIndex:1,range:{startTick:3840,endTick:7680}};
   const previousPosition=position;

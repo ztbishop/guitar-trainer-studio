@@ -16,12 +16,13 @@ async function checkMidScoreBankSwitch(browser,url) {
   page.on('pageerror',error=>errors.push(error.message));
   await page.addInitScript(()=>localStorage.setItem('gts.synthSoundFont','high'));
   await page.goto(url);
+  await page.locator('#fretboard-content svg').waitFor({state:'attached'});
   await page.locator('#score-file-input').setInputFiles({name:'bank-switch.gp',mimeType:'application/octet-stream',buffer});
-  await page.waitForFunction(async()=>{
+  await page.evaluate(async()=>{
     window.app=(await import('./js/app-state.js')).AppState;
     window.api=(await import('./js/alphatab-host.js')).getAlphaTabApi();
-    return app.playerReady && app.tracks.length===2;
   });
+  await page.waitForFunction(()=>api?.player && app.playerReady && app.tracks.length===2);
   await page.evaluate(()=>{
     const countIn=document.getElementById('count-in-on-play');
     countIn.checked=false;
@@ -69,6 +70,7 @@ async function checkMidScoreBankSwitch(browser,url) {
       if(/\.sf[23]$/.test(request.url()))bankRequests.push(new URL(request.url()).pathname);
     });
     await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.locator('#fretboard-content svg').waitFor({state:'attached'});
     const tempo=page.locator('[data-launch-panel="tempo-popup"]'),loop=page.locator('#more-loop-shortcut');
     for(const width of [1440,390,1440]) {
       await page.setViewportSize({width,height:900});
@@ -88,12 +90,12 @@ async function checkMidScoreBankSwitch(browser,url) {
     await page.locator('#more-popup').waitFor({state:'hidden'});
     await page.locator('#btn-audio').click();
     await page.locator('#score-file-input').setInputFiles('assets/demos/first-notes.gp');
-    await page.waitForFunction(async()=>{
+    await page.evaluate(async()=>{
       window.app=(await import('./js/app-state.js')).AppState;
       window.host=await import('./js/alphatab-host.js');
       window.api=host.getAlphaTabApi();
-      return app.playerReady && app.playbackTimeline;
     });
+    await page.waitForFunction(()=>app.playerReady && app.playbackTimeline);
     if(!await page.locator('#audio-popup').isVisible()) {
       await page.locator('#btn-audio').click();
     }
@@ -181,11 +183,12 @@ async function checkMidScoreBankSwitch(browser,url) {
     assert.equal(bankRequests.filter(url=>url.endsWith('.sf3')).length,2,'failed request plus successful download');
 
     await page.reload();
+    await page.locator('#fretboard-content svg').waitFor({state:'attached'});
     await page.locator('#score-file-input').setInputFiles('assets/demos/first-notes.gp');
-    await page.waitForFunction(async()=>{
+    await page.evaluate(async()=>{
       window.app=(await import('./js/app-state.js')).AppState;
-      return app.playerReady && app.audio.soundFont==='high';
     });
+    await page.waitForFunction(()=>app.playerReady && app.audio.soundFont==='high');
     assert.equal(bankRequests.filter(url=>url.endsWith('.sf2')).length,1,'reload with High quality skips Standard');
     await page.locator('#btn-audio').click();
     await page.locator('#synth-options > summary').click();
@@ -198,6 +201,7 @@ async function checkMidScoreBankSwitch(browser,url) {
     await fallback.addInitScript(()=>localStorage.setItem('gts.synthSoundFont','high'));
     await fallback.route(highBank,route=>route.abort());
     await fallback.goto(`http://127.0.0.1:${server.address().port}`);
+    await fallback.locator('#fretboard-content svg').waitFor({state:'attached'});
     await fallback.locator('#btn-audio').click();
     await fallback.locator('#synth-options > summary').click();
     await fallback.locator('#synth-soundfont-status').filter({hasText:'High quality could not load. Using Standard.'}).waitFor();
@@ -207,10 +211,10 @@ async function checkMidScoreBankSwitch(browser,url) {
     await fallbackBank.selectOption('high');
     await fallback.locator('#synth-soundfont-status').filter({hasText:'High quality is ready.'}).waitFor();
     await fallback.locator('#score-file-input').setInputFiles('assets/demos/first-notes.gp');
-    await fallback.waitForFunction(async()=>{
-      const {AppState}=await import('./js/app-state.js');
-      return AppState.playerReady && AppState.audio.soundFont==='high';
+    await fallback.evaluate(async()=>{
+      window.AppState=(await import('./js/app-state.js')).AppState;
     });
+    await fallback.waitForFunction(()=>AppState.playerReady && AppState.audio.soundFont==='high');
     await checkMidScoreBankSwitch(browser,`http://127.0.0.1:${server.address().port}`);
     assert.deepEqual(errors,[]);
     console.log('PASS: both native banks, late drum audio after repeated paused switches, retained practice state, instrument overrides, retry, score replacement and reload.');

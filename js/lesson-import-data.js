@@ -3,9 +3,81 @@
 import {mediaUrl,validatePoints} from './media-sync.js';
 import {validateDraft} from './draft-timing.js';
 import {validateTimingPlan} from './explanation-timing.js';
+import {parseScorePulse} from './reviewed-pulse.js';
+
+const exactFields=(value,keys)=>value!==null && typeof value==='object' && !Array.isArray(value) &&
+  Object.keys(value).length===keys.length && keys.every(key=>Object.hasOwn(value,key));
+const resourceUrl=value=>typeof value==='string' && value.length<=16384;
+function requirePulseResources(data) {
+  const reference=data.recordingMode==='reference-only';
+  const fields=['format','version','title','lessonUrl','score','scorePulse','recording',
+    ...(reference?['recordingMode']:['syncPoints','keepRecording'])];
+  if(!exactFields(data,fields) || !resourceUrl(data.lessonUrl) ||
+      !exactFields(data.score,['fileName','base64']) || typeof data.score.fileName!=='string' || !/\.gp$/i.test(data.score.fileName))
+    throw Error('A metronome adjustment needs a single modified GP and its exact lesson fields.');
+  const recording=data.recording;
+  const direct=exactFields(recording,['url','label']) && resourceUrl(recording.url) &&
+    typeof recording.label==='string' && recording.label.length<=240;
+  if(reference) {
+    if(!direct && !(exactFields(recording,['kind']) && recording.kind==='local-choice'))
+      throw Error('Choose an independent reference recording for this practice score.');
+    return;
+  }
+  if(data.keepRecording!==false)throw Error('A modified GP cannot retain the previous recording.');
+  const points=data.syncPoints;
+  if(recording===null && points===null)return;
+  // V7 has no partial timing repair. All coordinates must be explicit, with
+  // no sparse points or hidden sections. Check the timeline after decoding.
+  if(!direct || !Array.isArray(points) || points.length<2 || points.length>4096 || Object.keys(points).length!==points.length)
+    throw Error('Send the recording and its complete timing together, or send only the score.');
+  for(const p of points) {
+    if(!Array.isArray(p) || p.length!==4 || Object.keys(p).length!==4 ||
+       !Number.isSafeInteger(p[0]) || !Number.isFinite(p[1]) || !Number.isFinite(p[2]) || p[3]!==0)
+      throw Error('Invalid or hidden timing point for this modified GP.');
+  }
+}
+
+export const FIT_CAPABILITY='proportional-fit-review-v1';
+
+function validateFitLesson(data){
+  const {timingFit:fit,...base}=data;
+  const hash=s=>typeof s==='string' && /^[0-9a-f]{64}$/.test(s);
+  if(!exactFields(fit,['version','reader','hash','duration','binding']) || fit.version!==1 ||
+     ![fit.reader,fit.hash,fit.binding].every(hash) || !Number.isFinite(fit.duration) ||
+     fit.duration<=0 || fit.duration>86400 || !data.recording || !data.syncPoints || Object.hasOwn(data,'recordingMode'))
+    throw Error('A timing fit needs a verified score, a direct recording and its original timing.');
+  const adjusted=Object.hasOwn(base,'scorePulse');
+  // Reuse the exact GP, recording and four-column checks without making any
+  // change to the strict v7 contract or implicitly opting older lessons in.
+  if(!adjusted)requirePulseResources({...base,scorePulse:null});
+  const lesson=validateLesson({...base,version:adjusted?7:2});
+  if(lesson.timingWarning || lesson.syncPoints.at(-1)[1]>86400 ||
+     lesson.syncPoints.at(-1)[1]*1000<=fit.duration*1000+1 ||
+     adjusted && (lesson.scorePulse.hash!==fit.hash || lesson.scorePulse.reader!==fit.reader))
+    throw Error('Only a complete score timing that runs past this recording can be fitted for review.');
+  return {...lesson,timingFit:Object.freeze({...fit})};
+}
+
+function validatePulseLesson(data) {
+  requirePulseResources(data);
+  const {scorePulse,...base}=data;
+  const lesson=validateLesson({...base,version:data.recordingMode==='reference-only'?6:2});
+  if(lesson.timingWarning)throw Error(lesson.timingWarning);
+  const bytes=lesson.score.bytes;
+  if(bytes[0]!==80 || bytes[1]!==75 || bytes[2]!==3 || bytes[3]!==4)
+    throw Error('The modified GP is not an archive.');
+  return {...lesson,scorePulse:parseScorePulse(scorePulse)};
+}
+
 export function validateLesson(data) {
-  if(data?.format!=='gts-lesson' || ![1,2,3,4,5,6].includes(data.version) || typeof data.title!=='string' || data.title.length>240)
+  if(data?.format!=='gts-lesson' || ![1,2,3,4,5,6,7,8].includes(data.version) || typeof data.title!=='string' || data.title.length>240)
     throw new Error('Unsupported Lesson Bridge payload.');
+  if(data.version===8)return validateFitLesson(data);
+  if([data,data.score,data.recording].some(value=>value && Object.hasOwn(value,'timingFit')))
+    throw Error('Fitting timing for review requires a version-8 lesson.');
+  if(data.version===7)return validatePulseLesson(data);
+  if([data,data.score,data.recording].some(value=>value && Object.hasOwn(value,'scorePulse')))
+    throw Error('A metronome adjustment requires a version-7 lesson.');
   if(data.version===6){
     if(data.recordingMode!=='reference-only'||!data.score||!data.recording||Object.keys(data).some(k=>!['format','version','title','lessonUrl','score','recording','recordingMode'].includes(k))||Object.keys(data.score).some(k=>!['fileName','base64'].includes(k))||Object.keys(data.recording).some(k=>!(data.recording.kind==='local-choice'?['kind']:['url','label']).includes(k)))throw new Error('A reference lesson needs only its score and independent recording, without timing.');
     const resources=validateLesson({format:data.format,version:3,title:data.title,lessonUrl:data.lessonUrl,score:data.score,recording:data.recording});
@@ -114,6 +186,21 @@ export function soundslicePoints(data,timeline,durationMs=null) {
     return {barIndex:measure.measureNumber-1,barOccurence:measure.occurrence-1,barPosition:end?1:position/480,millisecondOffset:seconds*1000};
   });
   return validatePoints(points,timeline,durationMs);
+}
+
+// Only an explicit fit request may compress an otherwise complete map. Scale
+// from recording zero so any lead-in is shortened in the same proportion.
+export function fittedSoundslicePoints(data,timeline,durationMs,expectedSeconds=null){
+  const source=soundslicePoints(data,timeline);
+  const end=source.at(-1).millisecondOffset;
+  if(!Number.isFinite(durationMs) || durationMs<=0 || durationMs>86400000 ||
+     expectedSeconds!==null && (!Number.isFinite(expectedSeconds) || Math.abs(expectedSeconds*1000-durationMs)>1))
+    throw Error('The recording duration changed. Prepare the lesson again before fitting timing.');
+  if(end<=durationMs+1 || end>86400000)throw Error('Only timing that runs past this recording can be shortened.');
+  const factor=durationMs/end;
+  return validatePoints(source.map((point,i)=>({...point,
+    millisecondOffset:i===source.length-1?durationMs:point.millisecondOffset*factor
+  })),timeline,durationMs);
 }
 
 // A file picked in this trainer window, never a path/byte payload from the sender.

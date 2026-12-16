@@ -1,5 +1,37 @@
 # Private lesson sender: trainer receiver contract
 
+## Proportional timing review, lesson version 8
+
+A complete performance ending before the recording ends uses its original times and the existing lesson version. For a continuous map exceeding the recording by more than 1 ms, offer a separate review action. Require version 8 in `lessonVersions` and `timingFits: [{capability:"proportional-fit-review-v1",reader}]` for the matching verified reader. A corrected score also requires the version 7 pulse capability. Never retry an unsuccessful fit as a different lesson version.
+
+Send the usual `gts-lesson` fields `format`, `version`, `title`, `lessonUrl`, one GP `score`, direct `recording`, original four-column `syncPoints`, `keepRecording:false` and `timingFit`. Include `scorePulse` only when needed. The resource rules below apply. Versions 1 through 7 reject `timingFit`.
+
+`timingFit` contains exactly `{version:1,reader,hash,duration,binding}`. Use lowercase SHA-256 for the reader bundle and raw GP bytes, and measured seconds for `duration`. Compute `binding` as lowercase SHA-256 of the UTF-8 bytes of the following JavaScript expression. This checks consistency across the transfer.
+
+```js
+JSON.stringify([1, reader, hash, duration, new URL(recording.url).href,
+  syncPoints, scorePulse?.pulse.bars ?? null, scorePulse?.pulse.remove ?? null])
+```
+
+Verify the GP, pulse if present, full performed timeline and playable media before receipt and again on manual acceptance. Require a duration within 1 ms of the prepared value and an actual overrun. Hidden sections, score restarts, missing endpoints, local choices and timing plans are ineligible. Trainer multiplies every timestamp from zero by the measured duration divided by the supplied end time, including any lead-in. The final point lands exactly at the media end. The original JSON remains available in Media Sync. Grading and saving the estimate require **Use checked timing** first. No automatic playback or saving.
+
+## Reviewed metronome and count-in, lesson version 7
+
+Use the existing same-window, same-origin request, offer and reply with a separate request ID for each. The receiver adds 7 to `lessonVersions` and advertises `scorePulses: [{capability:"reviewed-pulse-v1",reader}]` only with the verified reader and native inspector available. The reader identifier is the lowercase SHA-256 of the installed classic bundle. An incompatible or rejected offer must not trigger an automatic retry as another version. Versions 1 through 6 reject a score correction.
+
+A version 7 offer requires exactly `format`, `version`, `title`, `lessonUrl`, a single clean `.gp` score with `fileName` and `base64`, `scorePulse`, and one set of recording fields.
+
+- Continuous timing uses `keepRecording:false`, a direct recording with URL and label, and explicit four-value `syncPoints`. For a score alone both recording and points are null. Hidden or incomplete points, wrong visits and times beyond the recording stop the import. No estimated timing is substituted.
+- Independent video uses `recordingMode:"reference-only"` and a recording with URL and label or a local choice. It requires the independent player. No retention or synchronization fields are allowed. A local file is checked after selection and before replacement. The reference remains separate from practice playback and is not saved with the score.
+
+The exact correction is `{version:1,reader,hash,pulse:{bars,remove}}`. The second hash identifies the decoded GP bytes. Each of 1–500 increasing bar rows holds the written bar number, original numerator and denominator, and delivered numerator and denominator. The removal list has 0–5,000 increasing performed ticks before MIDI shift. An empty list can still restore a count-in.
+
+The host inspects a disposable score with the verified reader. It compares every first-beat `Written n/d` line and delivered meter with the complete proposed list. At 960 ticks per quarter each affected visit must have the exact length and unique metronome grid of its delivered meter. The original step must span whole delivered steps. The only permitted removals are all off-grid ticks counted from that visit’s own start. Longer measures keep any additional beats on the original grid. A correction cannot grant a general approval or bypass an unsupported score, blocked comparison, old marker or conflicting report. The sender is responsible for comparing against the original performance. A score hash identifies bytes and does not authenticate the sender.
+
+Verification runs before positive acknowledgment. A direct recording must be readable within the sender's reply window. Chrome can defer loading media in a background tab. For these offers, make Trainer visible before delivery or keep it visible in a separate window. An expired check requires a fresh Send. No partial lesson is accepted. A manual acceptance rechecks the resources. Selecting another file during verification cancels the transfer. Reopening a saved row checks the actual GP again, including the current reader, before changing players. No global report, automatic save or autoplay is involved.
+
+An explicit save can attach the checked value to the exact score. Portable full and folder backups include it on the corresponding score row and use version 6 whenever present. The backup version, lesson protocol and IndexedDB schema are independent. Ordinary GP downloads contain only the original bytes. See [saved scores and recovery](STOCK-READER.md).
+
 ## On-demand recording access for untimed imports
 
 After a failed direct recording read, the analyzer posts gts-read-selected-audio-v1 to its own window and origin with the selected URL and a MessagePort. A compatible sender binds assistance to the previously selected URL and exact receiving document. Chunks, cancellation and errors are scoped to the port. The analyzer validates byte counts, recording duration and the active score/track/source before applying the ordinary matching workflow. Existing lesson envelopes and timed imports need no protocol change.

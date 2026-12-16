@@ -79,5 +79,60 @@ function wav(){const b=Buffer.alloc(44+22050*2*15);b.write('RIFF');b.writeUInt32
  await page.locator('#media-draft-use').click();await page.waitForFunction(()=>s.media.preview&&s.media.timingPlan&&!s.media.editing,null,{timeout:10000}).catch(async e=>{console.log(await page.evaluate(()=>({issues:document.querySelector('#media-draft-issues').textContent,status:document.querySelector('#media-action-status').textContent,preview:s.media.preview,editing:s.media.editing,ready:s.playerReady})));throw e;});assert.deepEqual(await page.evaluate(()=>s.media.timingPlan.plan),timingPlan);assert(await page.evaluate(()=>!s.isPlaying&&document.querySelector('#media-audio').paused));
  assert.deepEqual(await page.evaluate(async()=>[(await store.listProfiles()).length,(await store.list()).scores.length]),[0,0]);await page.evaluate(()=>document.querySelector('#media-edit-sync').click());assert.equal(await page.locator('#media-draft-export').isVisible(),true);assert.deepEqual(errors,[]);
  console.log('PASS visual draft: moving score highlight/playhead, continuous playback, seek/gap, numeric whole move, pointer drag, unchanged timestamps, undo/redo/export, strict activation and grading isolation');
+ const reset=page.locator('#media-reset-timing'),dialog=page.locator('#media-reset-dialog');
+ async function resetDraft(){
+   await page.evaluate(()=>{
+     window.beforeReset={file:s.currentScoreFile,score:s.score,src:document.querySelector('#media-audio').currentSrc};
+   });
+   await reset.click();
+   await dialog.locator('button[value=reset]').click();
+   await page.waitForFunction(()=>s.playerReady && s.media.preview && s.media.editing && !s.media.timingPlan &&
+     s.media.points.length===2 && !document.querySelector('#media-reset-timing').disabled);
+   assert(await page.evaluate(()=>{
+     const audio=document.querySelector('#media-audio');
+     return s.currentScoreFile===beforeReset.file && s.score===beforeReset.score && beforeReset.src &&
+       audio.currentSrc===beforeReset.src && audio.paused && !s.isPlaying && !s.countInActive;
+   }));
+   assert.deepEqual(await page.evaluate(()=>s.playbackTimeline.measures.map(m=>m.measureNumber)),timingPlan.originalPlaybackOrder);
+   assert.deepEqual(await page.evaluate(()=>s.media.points),[
+     {barIndex:0,barOccurence:0,barPosition:0,millisecondOffset:0},
+     {barIndex:6,barOccurence:0,barPosition:1,millisecondOffset:15000}
+   ]);
+   for(const id of ['draft-timing','draft-export','continuous-points','explanation-tools','timing-review'])
+     assert(await page.locator('#media-'+id).isHidden(),id);
+   assert.equal(await page.locator('#draft-score-cursor .draft-beat-marker').count(),0);
+   for(const id of ['draft-json','sync-json','profile-select'])assert.equal(await page.locator('#media-'+id).inputValue(),'',id);
+   assert.equal(await page.locator('#media-draft-timing textarea[readonly]').inputValue(),'');
+   assert(await page.locator('#media-add-point').isEnabled());
+   assert(await page.locator('#media-finish-editing').isEnabled());
+   assert(await page.locator('#media-undo').isDisabled());
+   assert.deepEqual(await page.evaluate(async()=>[(await store.listProfiles()).length,(await store.list()).scores.length]),[0,0]);
+ }
+ // First discard an applied plan with retained draft evidence, then check
+ // a fresh, unresolved draft while it is still in standalone preview.
+ await resetDraft();
+ const again=await page.evaluate(p=>offer('gts-lesson-offer',p),payload);
+ assert(again.ok,again.message);
+ await page.locator('#lesson-recording-file').setInputFiles({name:'draft.wav',mimeType:'audio/wav',buffer:wav()});
+ await page.getByRole('button',{name:'Import lesson',exact:true}).click();
+ await page.locator('#media-draft-timing').waitFor();
+ await page.waitForFunction(()=>!document.querySelector('#lesson-import-dialog').open);
+ await page.locator('#media-draft-section').selectOption('music:0');
+ await page.locator('#media-draft-scope').selectOption('point');
+ await page.locator('#media-draft-target').selectOption('startSeconds');
+ await page.locator('#media-draft-seconds').fill('1.1');
+ await page.locator('#media-draft-set').click();
+ const beforeCancel=await page.locator('#media-draft-json').inputValue();
+ assert.equal(JSON.parse(beforeCancel).candidatePlan.musicalVisits[0].startSeconds,1.1);
+ await reset.click();
+ await dialog.locator('button[value=cancel]').click();
+ assert.equal(await page.locator('#media-draft-json').inputValue(),beforeCancel);
+ assert(await page.locator('#media-draft-undo').isEnabled());
+ assert(await page.evaluate(()=>s.media.editing && !s.media.preview && !s.media.timingPlan));
+ await page.locator('#media-draft-play').click();
+ await page.waitForFunction(()=>!document.querySelector('#media-audio').paused);
+ await resetDraft();
+ assert.deepEqual(errors,[]);
+ console.log('PASS reset discards applied and unresolved drafts, preserves active resources and stops preview. Cancel retains draft edits.');
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

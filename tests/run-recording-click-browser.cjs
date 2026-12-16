@@ -17,10 +17,8 @@ function recording() {
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.locator('#score-file-input').setInputFiles(require('node:path').join(__dirname,'../assets/demos/first-notes.gp'));
-    await page.waitForFunction(async()=>{
-      window.s=(await import('./js/app-state.js')).AppState;
-      return s.playerReady && s.expectedEvents.length;
-    });
+    await page.evaluate(async()=>{window.s=(await import('./js/app-state.js')).AppState;});
+    await page.waitForFunction(()=>s.playerReady && s.expectedEvents.length && s.playbackTimeline);
     await page.click('#btn-media-sync');
     await page.locator('#media-file').setInputFiles({name:'recording-click.wav',mimeType:'audio/wav',buffer:recording()});
     await page.waitForFunction(()=>s.media.preview && s.playerReady);

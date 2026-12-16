@@ -1,4 +1,4 @@
-// Isolated real Chrome; external GPX files are optional and read-only.
+// Historical control only. Stock rendering has its own run-stock-gp-cues-browser regression.
 const {chromium}=require(process.env.GTS_PLAYWRIGHT_MODULE || 'playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {createAppServer}=require('../local-web-server.cjs');
@@ -9,13 +9,14 @@ function painted(view){
 }
 
 (async()=>{
-  const probe=tapProbe();
+  const root=path.resolve(process.argv[2] || path.join(__dirname,'..'));
+  const probe=tapProbe(path.join(root,'assets/vendor/alphatab/alphaTab.js'));
   const inputs=[{id:'synthetic-dual',bytes:witness(probe,{dual:true,kind:'tie'}).bytes},
     {id:'synthetic-pair',bytes:witness(probe,{scope:'pair'}).bytes},
     ...savedInputs(process.env.GTS_TAP_REFERENCE).map(x=>({...x,bytes:fs.readFileSync(x.file)}))];
   const out=process.env.GTS_SCREENSHOT_DIR;
   if(out)fs.mkdirSync(out,{recursive:true});
-  const server=createAppServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const server=createAppServer(root);await new Promise(r=>server.listen(0,'127.0.0.1',r));
   let browser;
   try{
     browser=await chromium.launch({headless:true,channel:process.env.GTS_BROWSER_CHANNEL || 'chrome'});
@@ -46,7 +47,7 @@ function painted(view){
           return (heads.get(id)||[]).some(h=>Math.abs(h.y+h.h/2-y)<2 && x>=h.x+h.w-2);
         });
       };
-      window.renderCount=0;api.postRenderFinished.on(()=>renderCount++);
+      window.renderCount=0;
       window.openForPrint=window.open;window.open=(...args)=>{const p=openForPrint(...args);p.print=()=>{p.printRequested=true;};return p;};
     });
     for(const input of inputs){
@@ -55,7 +56,9 @@ function painted(view){
       assert(count>0);
       const fileName=input.id+(input.file?'.gpx':'.gp');
       await page.locator('#score-file-input').setInputFiles({name:fileName,mimeType:'application/octet-stream',buffer:input.bytes});
-      await page.waitForFunction(({fileName,count})=>state.currentScoreFile?.fileName===fileName&&state.playerReady&&api.boundsLookup?.isFinished&&markIds('tab').length===count,{fileName,count});
+      await page.waitForFunction(({fileName,count})=>state.currentScoreFile?.fileName===fileName&&state.playerReady&&host.getAlphaTabApi()?.boundsLookup?.isFinished&&markIds('tab').length===count,{fileName,count});
+      // Replacements prepare a new renderer. Attach to that promoted API, not the retired one.
+      await page.evaluate(()=>{window.api=host.getAlphaTabApi();api.settings.core.enableLazyLoading=false;api.postRenderFinished.on(()=>renderCount++);});
       assert.deepEqual(await page.evaluate(()=>marks()),expected);
       await page.waitForFunction(count=>markIds('score').length===count && markIds('tab').length===count && JSON.stringify(markIds('score'))===JSON.stringify(markIds('tab')),count);
       const ids=await page.evaluate(()=>markIds('score'));
@@ -66,7 +69,7 @@ function painted(view){
       if(input.id==='synthetic-pair'){
         for(const [view,zoom] of [['notation',125],['tab',150],['both',100]]){
           const before=await page.evaluate(({view,zoom})=>{const before=renderCount;state.ui.scoreDisplay=view;state.ui.zoomPercent=zoom;host.applyScoreDisplay();return before;},{view,zoom});
-          await page.waitForFunction(n=>renderCount>n&&api.boundsLookup?.isFinished,before);
+          await page.waitForFunction(({n,view,count})=>renderCount>n&&api.boundsLookup?.isFinished&&markIds(view==='tab'?'tab':'score').length===count,{n:before,view,count});
           assert.deepEqual(await page.evaluate(()=>markIds('score')),view==='tab'?[]:ids);
           assert.deepEqual(await page.evaluate(()=>markIds('tab')),view==='notation'?[]:ids);
           assert(await page.evaluate(()=>markGeometry()));

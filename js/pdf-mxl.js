@@ -33,7 +33,7 @@ async function rawDataToArrayBuffer(rawData) {
     return null;
 }
 
-function listZipEntries(arrayBuffer) {
+export function listZipEntries(arrayBuffer) {
     const bytes = new Uint8Array(arrayBuffer);
     const eocdSignature = 0x06054b50;
     const centralSignature = 0x02014b50;
@@ -118,7 +118,7 @@ async function inflateZipEntryData(compressedBytes, compressionMethod) {
     return new Uint8Array(await new Blob(chunks).arrayBuffer());
 }
 
-async function extractZipEntryText(arrayBuffer, entry) {
+export async function extractZipEntryText(arrayBuffer, entry) {
     const bytes = new Uint8Array(arrayBuffer);
     const localSignature = 0x04034b50;
     const localOffset = entry.localHeaderOffset;

@@ -1,0 +1,3 @@
+export async function fingerprint(bytes) {
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(byte=>byte.toString(16).padStart(2,'0')).join('');
+}

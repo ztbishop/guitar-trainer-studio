@@ -15,10 +15,11 @@ function wav() {
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.locator('#score-file-input').setInputFiles(require('node:path').join(__dirname,'../assets/demos/first-notes.gp'));
-    await page.waitForFunction(async()=>{
+    await page.evaluate(async()=>{
       window.s=(await import('./js/app-state.js')).AppState;window.h=await import('./js/alphatab-host.js');
-      window.engine=await import('./js/practice-engine.js');return s.playerReady && s.expectedEvents.length;
+      window.engine=await import('./js/practice-engine.js');
     });
+    await page.waitForFunction(()=>s.playerReady && s.expectedEvents.length && s.playbackTimeline);
     await page.evaluate(()=>{const c=document.querySelector('#media-show-editor');c.checked=true;c.dispatchEvent(new Event('change'));});
     await page.locator('#media-file').setInputFiles({name:'full-recording.wav',mimeType:'audio/wav',buffer:wav()});
     await page.waitForFunction(()=>s.media.preview && s.playerReady);

@@ -36,6 +36,9 @@ async function checkUpgrade(browser,base){
     });
     const page=await context.newPage();
     await page.goto(base);
+    // The stock reader is verified asynchronously after navigation. Wait
+    // for Trainer to wire the menus before sending the upgrade keystroke.
+    await page.locator('#fretboard-content svg').waitFor({state:'attached'});
     await page.locator('#btn-scores').press('Enter');
     await page.locator('#library-status').filter({hasText:'Close other Guitar Trainer tabs'}).waitFor();
     await page.keyboard.press('Escape');

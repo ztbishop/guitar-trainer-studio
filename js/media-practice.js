@@ -76,10 +76,39 @@ export function practiceEvents(state) {
     return [projected];
   });
 }
+// Keep player references outside serializable application and history state.
+const mediaClocks=new WeakMap();
+export function setRecordingClock(media,player) {
+  if(player?.sampleClock)mediaClocks.set(media,player);
+  else mediaClocks.delete(media);
+}
 export function mediaPracticeTime(state,at,fallback) {
   const clock=state.media?.clock;
   if(!mediaPracticeActive(state) || !clock)return fallback;
-  // Provider time is authoritative. Limit interpolation between 50 ms samples,
-  // and never run ahead while paused or buffering.
-  return clock.timeMs+(state.isPlaying && clock.playing?Math.max(-100,Math.min(100,at-clock.at))*(state.playbackSpeed || 1):0);
+  if(!state.isPlaying || !clock.playing)return clock.timeMs;
+  const speed=state.playbackSpeed || 1;
+  // A 50 ms provider sample can place a first attack on the wrong side of a
+  // spoken break. Prefer a live local sample, accounting for MIDI event age.
+  // Keep the sampled clock limit across seeks, stalls and delayed callbacks.
+  let projected=clock.timeMs+Math.max(-100,Math.min(100,at-clock.at))*speed;
+  const live=mediaClocks.get(state.media)?.sampleClock();
+  if(live && Math.abs(live.timeMs-clock.timeMs)<=100*speed && Math.abs(live.at-at)<=100) {
+    // A just-started audio element can stay at the seek target for several
+    // frames. An input received after that sample cannot belong before it.
+    const lower=at>=clock.at?Math.min(clock.timeMs,live.timeMs):clock.timeMs-100*speed;
+    projected=Math.max(lower,live.timeMs+Math.min(0,at-live.at)*speed);
+  }
+  // The host pauses at a passage boundary for the count-in on its next
+  // provider update. Do not grade a note in the few ms before that pause.
+  if(state.countInAfterBreak && state.mode==='realtime' && !state.media.editing && projected>clock.timeMs) {
+    const plan=practiceTimingPlan(state);
+    if(plan) {
+      if(planPositionAtTime(plan,clock.timeMs).kind!=='music' && planPositionAtTime(plan,projected).kind==='music')
+        return clock.timeMs;
+    } else if(!state.practiceLoop?.enabled && state.playbackTimeline && clock.timeMs<state.media.points[0].millisecondOffset) {
+      const start=mediaTimeAtTick(state.media.points,state.playbackTimeline,0);
+      if(clock.timeMs<start && projected>=start)return clock.timeMs;
+    }
+  }
+  return projected;
 }

@@ -207,5 +207,10 @@ export function createDraftTimeline({container,options,transport,highlight,chang
     highlight(pos,false);
     if(playing&&!drag){const px=current/extent*chart.getBoundingClientRect().width;if(px<scroll.scrollLeft||px>scroll.scrollLeft+scroll.clientWidth)centerPlayhead();}
   }
-  return {selectMeasure,render(draft,next){original=draft;working=next;evidencePoints=[];try{const points=JSON.parse(original.originalTimingText.replace(/^\uFEFF/,''));if(Array.isArray(points))evidencePoints=points.filter(a=>Array.isArray(a)&&finite(a[1]));}catch{}seek.max=options().durationMs/1000;selected=draftPieces(working.candidatePlan).some(p=>p.key===selected)?selected:draftPieces(working.candidatePlan)[0]?.key??null;draw();fields();renderAlternatives();update(current,false);},update,clear(){working=null;selected=null;current=0;zoom=1;highlight(null);}};
+  return {selectMeasure,render(draft,next){original=draft;working=next;evidencePoints=[];try{const points=JSON.parse(original.originalTimingText.replace(/^\uFEFF/,''));if(Array.isArray(points))evidencePoints=points.filter(a=>Array.isArray(a)&&finite(a[1]));}catch{}seek.max=options().durationMs/1000;selected=draftPieces(working.candidatePlan).some(p=>p.key===selected)?selected:draftPieces(working.candidatePlan)[0]?.key??null;draw();fields();renderAlternatives();update(current,false);},update,clear(){
+    original=working=selected=drag=seekDisplayTime=null;
+    evidencePoints=[];current=0;zoom=1;playing=false;target='startSeconds';
+    for(const el of [chart,shelf,selection,targetSelect,map,gapChoices,alternativeList])el.replaceChildren();
+    highlight(null);
+  }};
 }

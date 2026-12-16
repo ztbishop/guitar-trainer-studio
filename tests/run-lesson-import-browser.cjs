@@ -42,7 +42,8 @@ function wav() {
     const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
     await page.goto(base);await page.locator('#lesson-import-dialog').waitFor({state:'attached'});
     assert.equal(await page.locator('#media-apply-pasted-sync').isDisabled(),true);
-    await page.waitForFunction(async()=>{window.lessonState=(await import('./js/app-state.js')).AppState;return !!document.querySelector('#fretboard-content svg');});
+    await page.evaluate(async()=>{window.lessonState=(await import('./js/app-state.js')).AppState;});
+    await page.waitForSelector('#fretboard-content svg',{state:'attached'});
     const scorePath=path.join(__dirname,'../assets/demos/first-notes.gp');
     const payload={format:'gts-lesson',version:1,title:'Synthetic lesson',lessonUrl:'https://truefire.com/lesson/v32684',
       score:{fileName:'imported-lesson.gp',base64:fs.readFileSync(scorePath).toString('base64')},
@@ -236,16 +237,19 @@ function wav() {
     await page.waitForFunction(()=>lessonState.currentScoreFile?.fileName==='first-notes.gp' && lessonState.playerReady);
     assert.equal(await page.locator('#lesson-import-dialog').isVisible(),false);
     // A later file selection cancels a pending media load; its anchors cannot leak.
-    let started;
+    let started,release;
     const requested=new Promise(resolve=>{started=resolve;});
+    const replacement=new Promise(resolve=>{release=resolve;});
     await context.route('https://recording.test/slow.wav',async route=>{
-      started();await new Promise(resolve=>setTimeout(resolve,500));
+      started();await replacement;
       await route.fulfill({contentType:'audio/wav',body:wav()}).catch(()=>{});
     });
     await offer({...payload,recording:{url:'https://recording.test/slow.wav',label:'Slow fixture'}});
     await page.getByRole('button',{name:'Import lesson',exact:true}).click();await requested;
-    await page.locator('#score-file-input').setInputFiles(scorePath);
-    await page.waitForFunction(()=>lessonState.currentScoreFile?.fileName==='first-notes.gp' && lessonState.playerReady);
+    try {
+      await page.locator('#score-file-input').setInputFiles(scorePath);
+      await page.waitForFunction(()=>lessonState.currentScoreFile?.fileName==='first-notes.gp' && lessonState.playerReady);
+    } finally {release();}
     await page.locator('#lesson-import-dialog [role=status]').filter({hasText:'did not finish'}).waitFor();
     assert.equal(await page.evaluate(()=>lessonState.media.preview),false,'obsolete recording cannot attach to replacement score');
     assert.deepEqual(errors,[]);

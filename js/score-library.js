@@ -1,6 +1,7 @@
 // Library UI owns storage and file intent; loading remains an injected host action.
 import {AppState} from './app-state.js';
-import {LibraryStore,pdfTimingChanged} from './library-store.js';
+import {REVIEW_FORMAT,REVIEW_KEY,validateReview,storedReview,classifyScore,readGpif} from './score-compatibility.js';
+import {LibraryStore,validateBackup,pdfTimingChanged,fingerprint} from './library-store.js';
 import {DEMO_SCORES} from './demo-scores.js';
 
 const RECENT_KEY='gts.recentLibraryScores.v1';
@@ -45,6 +46,48 @@ function confirmPdfBackup(backup){
   if(!changed.length)return true;
   const title=changed.length===1?'“'+changed[0].title+'”':changed.length+' PDFs';
   return confirmLibraryAction('The measure boxes or timing for '+title+' differ from the library copy. To include your local edits, cancel and choose Save to Library in PDF + recording. Continuing exports the last saved copy.','Export saved copy');
+}
+
+// Backup inspection is independent of merge and never opens an actual score.
+export async function previewCompatibility(backup,report){
+  const {scores}=await validateBackup(backup);
+  const names=new Map(scores.map(s=>[s.hash,s.title]));
+  const lines=[];
+  for(const score of scores){
+    let state;
+    try{state=classifyScore(score.hash,await readGpif(score.bytes),report);}
+    catch{state={status:'review'};}
+    const action=state.alternate?(names.has(state.alternate)?
+      'Open the checked copy “'+names.get(state.alternate)+'” separately.':
+      'Checked copy '+state.alternate.slice(0,12)+' is outside this backup.'):'';
+    const label=({changed:'Practice or timing differs',review:'Needs review',same:'Practice checked',unknown:'Uncompared'})[state.status];
+    // An embedded correction confirms the click track only. It must never
+    // change an unreviewed practice comparison into an approval.
+    const metronome=score.scorePulse?' · Checked metronome and count-in included':
+      state.pulse?' with a reviewed click pattern':'';
+    lines.push({status:state.status,text:score.title+' · '+score.hash.slice(0,12)+' — '+label+
+      metronome+(action?' · '+action:'')});
+  }
+  return lines;
+}
+
+function displayPreview(lines){
+  const dialog=document.createElement('dialog');
+  dialog.className='library-action-dialog reader-preview';
+  const title=document.createElement('h2');title.textContent='Backup compatibility';
+  dialog.setAttribute('aria-label',title.textContent);
+  const summary=document.createElement('p');
+  const blocked=lines.filter(row=>['changed','review'].includes(row.status)).length;
+  summary.textContent=blocked+' of '+lines.length+' need attention. Uncompared files have no confirmed match. Sound, notation and recording alignment need separate checks. Nothing was imported.';
+  const list=document.createElement('ul');
+  const order=['changed','review','unknown','same'];
+  for(const row of lines.sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status))){
+    const item=document.createElement('li');item.textContent=row.text;list.append(item);
+  }
+  const close=document.createElement('button');close.textContent='Close';close.type='button';
+  close.addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.append(title,summary,list,close);document.body.append(dialog);dialog.showModal();
 }
 
 export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttachments=()=>({})) {
@@ -120,7 +163,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   function visibleScores() {
     const query=get('library-search').value.trim().toLowerCase();
     return snapshot.scores.filter(score=>(activeFolderId==='__all__' || (score.folderId||'')===activeFolderId) &&
-      `${score.title} ${score.fileName}`.toLowerCase().includes(query)).sort((a,b)=>a.title.localeCompare(b.title));
+      `${score.title} ${score.fileName} ${score.hash||""}`.toLowerCase().includes(query)).sort((a,b)=>a.title.localeCompare(b.title));
   }
 
   function selectionRow(kind,item,label) {
@@ -186,7 +229,29 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     return run(async()=>{
       openingRecent=fromStart;
       if(fromStart)output.textContent='Opening score…';
-      const row=await readScore(id);
+      let row=await readScore(id);
+      if(!row.pdfRecording && !Object.hasOwn(row,'scorePulse')){
+        const rule=storedReview()?.scores.find(entry=>entry.hash===row.hash);
+        if(rule?.alternate){
+          const files=catalogReady?snapshot:await store.listCatalog();
+          const copy=files.scores.find(score=>score.hash===rule.alternate);
+          if(copy){
+            const confirmed=await confirmLibraryAction(
+              'The original may play or grade differently. Open “'+copy.title+'” as a separate checked copy? Frets, techniques, notation or sound can differ. The original keeps its history, loops and recording.',
+              'Open checked copy',false);
+            if(!confirmed){openingRecent=false;output.textContent='';return;}
+            const next=await readScore(copy.id);
+            if(next.hash!==rule.alternate||await fingerprint(next.bytes)!==rule.alternate||await fingerprint(row.bytes)!==rule.hash)
+              throw Error('This library entry changed. Check the backup again.');
+            row=next;
+          }
+        }
+      }
+      // Reject a corrupt row before the host attempts to load it. The host
+      // verifies the GP, reader, meters and performed clicks on every reopen.
+      if(Object.hasOwn(row,'scorePulse') && (row.pdfRecording || !/\.gp$/i.test(row.fileName) ||
+          row.scorePulse?.hash!==row.hash || await fingerprint(row.bytes)!==row.hash))
+        throw Error('The saved metronome settings no longer match this score. Check the original GP again.');
       const accepted=await loadFile(new File([row.bytes],row.fileName),row);
       if(accepted===false)throw new Error('This score could not be opened.');
       if(!fromStart || !accepted || row.pdfRecording){
@@ -368,14 +433,17 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   get('library-save').addEventListener('click',()=>run(async()=>{
     const file=AppState.currentScoreFile;if(!file)throw new Error('Open a score first.');
     const folderId=['__all__','__demos__'].includes(activeFolderId)?'':activeFolderId;
+    const isCurrent=()=>file===AppState.currentScoreFile;
     const attachments=await captureAttachments();
-    if(file!==AppState.currentScoreFile)throw new Error('The score changed. Save again.');
-    const result=await store.save({...file,title:libraryTitle(AppState.score?.title,file.fileName),folderId:folderId||null},attachments);
-    await attachments.saved?.();
+    if(!isCurrent())throw new Error('The score changed. Save again.');
+    const result=await store.save({...file,title:libraryTitle(AppState.score?.title,file.fileName),folderId:folderId||null},attachments,isCurrent);
+    if(isCurrent())await attachments.saved?.();
     await refresh();
+    if(!isCurrent())return;
     remember(result.score.id);
     if(attachments.unreviewed)message('Score and recording saved. Review the draft timing or export it to keep your draft.');
     else if(attachments.profileId)message('Score, recording and sync timing saved to the library.');
+    else if(file.scorePulse)message('Score saved with its checked metronome and count-in.');
     else if(Object.hasOwn(attachments,'fingering'))message(attachments.fingering?'Score and attachments saved to the library.':'Score saved without a fingering attachment.');
     else message(attachments.pdf || attachments.recording?'Score and attachments saved to the library.':result.duplicate?'This score is already saved in the library.':'Saved to the library.');
   }));
@@ -396,6 +464,31 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       await refresh();message(`Added ${added}; already saved ${skipped}; failed ${failed}.`);
     }).finally(()=>{event.target.value='';});
   });
+  get('reader-check')?.addEventListener('click',()=>{
+    const input=get('reader-check-file');input.value='';input.click();
+  });
+  get('reader-check-file')?.addEventListener('change',event=>{
+    const file=event.target.files[0];
+    if(!file)return;
+    void run(async()=>{
+      const data=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+      if(data?.format!==REVIEW_FORMAT){
+        displayPreview(await previewCompatibility(data,storedReview()));
+        return;
+      }
+      const report=validateReview(data);
+      const attention=report.scores.filter(r=>r.status!=='same').length;
+      const pulses=report.scores.filter(r=>r.pulse).length;
+      if(!await confirmLibraryAction('Only use a report made from your trusted original Trainer. This replaces the local compatibility list for '+report.scores.length+' files. '+attention+' need review and '+pulses+' use checked metronome patterns. Original files, recordings and past results stay separate. Changes apply on the next score load.','Use local report',false))return;
+      localStorage.setItem(REVIEW_KEY,JSON.stringify(report));
+      message('Report saved in this browser. Choose a backup to preview or reopen a score.');
+    });
+  });
+  get('reader-clear')?.addEventListener('click',()=>run(async()=>{
+    if(!await confirmLibraryAction('Removing this list removes only its own metronome corrections. Corrections saved with library scores, original files and recordings stay in place.','Remove local report'))return;
+    localStorage.removeItem(REVIEW_KEY);
+    message('Local compatibility report removed. Reopen the score to refresh playback.');
+  }));
   get('library-backup').addEventListener('click',()=>run(async()=>{
     const backup=await store.backup();
     if(!await confirmPdfBackup(backup))return;
@@ -512,7 +605,7 @@ function requestFolder(folders,currentId,title='Move score') {
   });
 }
 
-function confirmLibraryAction(message,action) {
+function confirmLibraryAction(message,action,danger=true) {
   return new Promise(resolve=>{
     const dialog=document.createElement('dialog');dialog.className='library-action-dialog library-confirm';
     const title=document.createElement('h2');title.textContent=action;
@@ -521,7 +614,7 @@ function confirmLibraryAction(message,action) {
     const finish=value=>{dialog.close();dialog.remove();resolve(value);};
     const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';cancel.autofocus=true;
     const confirm=document.createElement('button');confirm.type='button';confirm.textContent=action;
-    confirm.classList.add('is-danger');
+    if(danger)confirm.classList.add('is-danger');
     cancel.addEventListener('click',()=>finish(false));confirm.addEventListener('click',()=>finish(true));
     dialog.addEventListener('click',event=>{event.stopPropagation();if(event.target===dialog)finish(false);});
     dialog.addEventListener('cancel',event=>{event.preventDefault();finish(false);});

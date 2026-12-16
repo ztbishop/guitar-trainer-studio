@@ -4,17 +4,18 @@ const DATABASE_VERSION=6; // IndexedDB schema only. Portable backup versions are
 // Scores and Media Sync open the same database. Share the outstanding request
 // so both callers receive a blocked-upgrade message instead of queuing forever.
 const opening=new WeakMap();
+import {verifyScorePulse,equalScorePulse,parseScorePulse} from './reviewed-pulse.js';
+import {fingerprint} from './file-sha256.js';
+import {readerHash} from './score-compatibility.js';
 import {validPdfMarkers} from './pdf-markers.js';
 import {exportPractice,restorePractice} from './practice-backup.js';
 import {tapPassages,validEstimates} from './pdf-recording-timing.js';
 import {validateProfile,validateSource,sourceMatches} from './media-sync.js';
+export {fingerprint};
 export const SCORE_EXTENSIONS=/\.(gp|gp3|gp4|gp5|gpx|xml|musicxml|mxl|mid|midi)$/i;
 const id=()=>crypto.randomUUID();
 const name=value=>String(value || '').trim().slice(0,240);
 
-export async function fingerprint(bytes) {
-  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(byte=>byte.toString(16).padStart(2,'0')).join('');
-}
 // Hash every byte in fixed-size blocks so a long video never needs to fit in RAM.
 export async function recordingContentId(file,signal) {
   const blockSize=4*1024*1024;
@@ -39,8 +40,33 @@ export function decodeBytes(text) {
   return bytes;
 }
 
+// Corrections belong to GP bytes and to one verified reader. They do not
+// confer practice approval and never travel on folders, profiles or titles.
+const hasPulse=score=>Object.hasOwn(score,'scorePulse');
+const pulseConflict='This score has conflicting metronome settings. Review the original and checked files before trying again.';
+const scoreChanged='The score changed. Save again.';
+const isGp=name=>typeof name==='string' && name.length<=240 && !/[\\/\x00-\x1f]/.test(name) && /\.gp$/i.test(name);
+async function checkedPulse(fileName,bytes,hash,pulse) {
+  if(!isGp(fileName) || pulse?.hash!==hash || !bytes.length || bytes.length>12*1024*1024)
+    throw Error('The saved metronome settings do not match the GP file. Check this score again.');
+  return verifyScorePulse(bytes,pulse);
+}
+
+// Compare with the actual row inside the write transaction. Another tab
+// could have changed it while the incoming GP was being checked.
+function conflicts(existing,incoming) {
+  if(!existing || !hasPulse(incoming))return false;
+  if(!isGp(existing.fileName) || existing.bytes?.length!==incoming.bytes.length ||
+    !incoming.bytes.every((value,index)=>value===existing.bytes[index]))return true;
+  if(!hasPulse(existing))return false;
+  try{return !equalScorePulse(parseScorePulse(existing.scorePulse),incoming.scorePulse);}
+  catch{return true;}
+}
+
 export async function validateBackup(data) {
-  if(data?.format!==LIBRARY_FORMAT || ![1,2,3,4,5].includes(data.version) || !Array.isArray(data.folders) || !Array.isArray(data.scores))throw new Error('Choose a supported Guitar Trainer library backup.');
+  if(data?.format!==LIBRARY_FORMAT || ![1,2,3,4,5,6].includes(data.version) || !Array.isArray(data.folders) || !Array.isArray(data.scores))throw new Error('Choose a supported Guitar Trainer library backup.');
+  if(hasPulse(data) || [data.folders,data.mediaProfiles,data.pdfs].some(rows=>Array.isArray(rows) &&
+      rows.some(row=>row && hasPulse(row))))throw Error('Metronome settings must belong to a single GP score.');
   if(data.version>=2 && !Array.isArray(data.mediaProfiles))throw new Error('The backup is missing media sync profiles.');
   if(data.version<3 && data.mediaProfiles?.some(p=>Object.hasOwn(p??{},'timingPlan')))throw new Error('Explanation profiles need a version-3 library backup.');
   const mediaProfiles=(data.mediaProfiles || []).map(validateProfile);
@@ -51,7 +77,7 @@ export async function validateBackup(data) {
     folderIds.add(folder.id);return {id:folder.id,name:name(folder.name)};
   });
   const pdfs=new Map();
-  if(data.version===4 || (data.version===5 && data.pdfs!==undefined)){
+  if(data.version===4 || (data.version>=5 && data.pdfs!==undefined)){
     if(!Array.isArray(data.pdfs))throw new Error('Missing PDF attachments.');
     for(const item of data.pdfs){
       const bytes=decodeBytes(item.data);
@@ -59,13 +85,23 @@ export async function validateBackup(data) {
       pdfs.set(item.hash,new Blob([bytes],{type:'application/pdf'}));
     }
   }
-  const scores=[];
+  const scores=[],checked=new Map();
   for(const score of data.scores) {
-    if(!score || typeof score.id!=='string' || !score.id || scoreIds.has(score.id) || !name(score.title) || !(SCORE_EXTENSIONS.test(score.fileName || '') || data.version===5 && score.pdfRecording && /\.pdf$/i.test(score.fileName || '')) ||
+    if(!score || typeof score.id!=='string' || !score.id || scoreIds.has(score.id) || !name(score.title) || !(SCORE_EXTENSIONS.test(score.fileName || '') || data.version>=5 && score.pdfRecording && /\.pdf$/i.test(score.fileName || '')) ||
       (score.folderId!=null && !folderIds.has(score.folderId)))throw new Error('Invalid score metadata in backup.');
     scoreIds.add(score.id);
+    if(hasPulse(score) && (data.version!==6 || !isGp(score.fileName) || score.pdfRecording || score.data?.length>16*1024*1024))
+      throw Error('Reviewed metronome settings require a GP score in a version-6 backup.');
+    const pulse=hasPulse(score)?parseScorePulse(score.scorePulse):null;
     const bytes=decodeBytes(score.data);
     const saved={id:score.id,title:name(score.title),fileName:String(score.fileName),folderId:score.folderId || null,bytes,hash:await fingerprint(bytes)};
+    if(data.version===6 && score.hash!==saved.hash)throw Error('The score fingerprint does not match its backup.');
+    if(pulse){
+      saved.scorePulse=await checkedPulse(saved.fileName,bytes,saved.hash,pulse);
+      const earlier=checked.get(saved.hash);
+      if(earlier && !equalScorePulse(earlier,saved.scorePulse))throw Error(pulseConflict);
+      checked.set(saved.hash,saved.scorePulse);
+    }
     if(score.fingering){
       const {fileName,part}=score.fingering;
       if(!/\.midi?$/i.test(score.fileName) && !(score.fingering.kind==='pdf' && /\.(xml|musicxml|mxl)$/i.test(score.fileName)))throw new Error('Invalid fingering score reference.');
@@ -79,7 +115,7 @@ export async function validateBackup(data) {
         saved.fingering={fileName,part};
       }
     }
-    if(data.version===5 && /\.pdf$/i.test(score.fileName)) saved.pdfRecording=validatePdfRecording(score.pdfRecording);
+    if(data.version>=5 && /\.pdf$/i.test(score.fileName)) saved.pdfRecording=validatePdfRecording(score.pdfRecording);
     if(data.version>=4 && score.pdf){
       const {hash,fileName,boxes}=score.pdf;
       if(!pdfs.has(hash) || !name(fileName) || !boxes || typeof boxes!=='object' || Array.isArray(boxes))throw new Error('Invalid score PDF attachment.');
@@ -102,6 +138,8 @@ export async function validateBackup(data) {
     }
     scores.push(saved);
   }
+  if(data.version===6 && !checked.size)throw Error('The version-6 backup is missing reviewed metronome settings.');
+  if(checked.size && scores.some(s=>checked.has(s.hash) && !isGp(s.fileName)))throw Error(pulseConflict);
   return {folders,scores,mediaProfiles,pdfs};
 }
 
@@ -202,8 +240,9 @@ export class LibraryStore {
     const db=await this.open();
     return new Promise((resolve,reject)=>{
       const tx=db.transaction(stores,mode);let result;
+      const fail=message=>{reject(Error(message));tx.abort();};
       tx.oncomplete=()=>resolve(result);tx.onabort=tx.onerror=()=>reject(tx.error || new Error('Could not save library changes. Check browser storage space.'));
-      try {run(Object.fromEntries(stores.map(key=>[key,tx.objectStore(key)])),value=>{result=value;});}
+      try {run(Object.fromEntries(stores.map(key=>[key,tx.objectStore(key)])),value=>{result=value;},fail);}
       catch(error){tx.abort();reject(error);}
     });
   }
@@ -251,16 +290,28 @@ export class LibraryStore {
       };
     });
   }
-  async save({title,fileName,bytes,folderId=null},attachments={}) {
-    if(!bytes?.length || !SCORE_EXTENSIONS.test(fileName))throw new Error('Choose a supported, nonempty score file.');
+  async save(input,attachments={},isCurrent=()=>true) {
+    const {title,fileName,folderId=null,hash:expectedHash}=input;
+    if(!input.bytes?.length || !SCORE_EXTENSIONS.test(fileName))throw new Error('Choose a supported, nonempty score file.');
+    const bytes=new Uint8Array(input.bytes),corrected=hasPulse(input);
+    const pulse=corrected?parseScorePulse(input.scorePulse):null;
     const hash=await fingerprint(bytes);
+    if(expectedHash!==undefined && expectedHash!==hash)throw Error(scoreChanged);
+    const checked={bytes,hash};
+    if(corrected)checked.scorePulse=await checkedPulse(fileName,bytes,hash,pulse);
+    if(!isCurrent())throw Error(scoreChanged);
     const profiles=(attachments.profiles || []).map(validateProfile);
     if(profiles.some(p=>p.scoreHash!==hash || !sourceMatches(p.source,attachments.recording)))throw new Error('The recording or score changed. Save again.');
-    return this.transaction(['scores','folders','pdfs','mediaProfiles','recordingFiles'],'readwrite',(stores,done)=>{
+    return this.transaction(['scores','folders','pdfs','mediaProfiles','recordingFiles'],'readwrite',(stores,done,fail)=>{
       const write=()=>{
         stores.scores.index('scoreHash').get(hash).onsuccess=event=>{
+          if(!isCurrent())return fail(scoreChanged);
+          if(corrected && checked.scorePulse.reader!==readerHash())return fail('The score reader changed. Check the GP again.');
           const duplicate=event.target.result;
-          const score=duplicate || {id:id(),title:name(title)||name(fileName),fileName:String(fileName),bytes:new Uint8Array(bytes),folderId,hash,createdAt:Date.now()};
+          if(conflicts(duplicate,checked))return fail(pulseConflict);
+          const score=duplicate || {id:id(),title:name(title)||name(fileName),fileName:String(fileName),bytes,folderId,hash,createdAt:Date.now()};
+          const addPulse=corrected && !hasPulse(score);
+          if(addPulse)score.scorePulse=checked.scorePulse;
           const previous=score.pdf?.hash;
           if(attachments.pdf){
             const {hash,file,boxes,mapping}=attachments.pdf;
@@ -289,7 +340,7 @@ export class LibraryStore {
               delete score.fingering;delete score.fingeringHandle;
             }
           }
-          if(!duplicate || attachments.pdf || attachments.recording || Object.hasOwn(attachments,'fingering'))stores.scores.put(score);
+          if(!duplicate || addPulse || attachments.pdf || attachments.recording || Object.hasOwn(attachments,'fingering'))stores.scores.put(score);
           if(previous && previous!==score.pdf.hash)releasePdf(stores,previous);
           done({score,duplicate:Boolean(duplicate)});
         };
@@ -462,6 +513,11 @@ export class LibraryStore {
       const hashes=new Set(scores.map(score=>score.hash));
       mediaProfiles=mediaProfiles.filter(profile=>hashes.has(profile.scoreHash));
     }
+    const corrected=scores.some(hasPulse);
+    if(corrected)for(const score of scores){
+      if(await fingerprint(score.bytes)!==score.hash)throw Error('A saved score fingerprint has changed. Check the original file before exporting.');
+      if(hasPulse(score))score.scorePulse=await checkedPulse(score.fileName,score.bytes,score.hash,score.scorePulse);
+    }
     const attachments=scores.some(s=>s.pdf || s.recording);
     const pdfs=[];
     for(const hash of new Set(scores.filter(s=>s.pdf).map(s=>s.pdf.hash))){
@@ -469,7 +525,7 @@ export class LibraryStore {
       if(!blob)throw new Error('A PDF attachment changed during backup. Please retry.');
       pdfs.push({hash,data:encodeBytes(new Uint8Array(await blob.arrayBuffer()))});
     }
-    return {format:LIBRARY_FORMAT,version:scores.some(s=>s.pdfRecording)?5:attachments?4:mediaProfiles.some(p=>p.timingPlan)?3:2,exportedAt:new Date().toISOString(),folders,mediaProfiles,...(attachments || scores.some(s=>s.pdfRecording)?{pdfs}:{}),
+    return {format:LIBRARY_FORMAT,version:corrected?6:scores.some(s=>s.pdfRecording)?5:attachments?4:mediaProfiles.some(p=>p.timingPlan)?3:2,exportedAt:new Date().toISOString(),folders,mediaProfiles,...(attachments || scores.some(s=>s.pdfRecording)?{pdfs}:{}),
       practice:exportPractice(scores,folderId===undefined),
       scores:scores.map(({bytes,recordingHandle,fingeringHandle,...score})=>({...score,data:encodeBytes(bytes)}))};
   }
@@ -477,11 +533,16 @@ export class LibraryStore {
     // Validate every entry before starting the single atomic write transaction.
     const incoming=await validateBackup(data);
     const practiceScores=[];
-    const result=await this.transaction(['scores','folders','mediaProfiles','pdfs'],'readwrite',(stores,done)=>{
+    const result=await this.transaction(['scores','folders','mediaProfiles','pdfs'],'readwrite',(stores,done,fail)=>{
       const folderRequest=stores.folders.getAll(),scoreRequest=stores.scores.getAll(),profileRequest=stores.mediaProfiles.getAll();let folders,scores,profiles;
       const merge=()=>{
         if(!folders || !scores || !profiles)return;
         const folderMap=new Map(),byHash=new Map(scores.map(score=>[score.hash,score]));let added=0,skipped=0;
+        // No writes, including profiles, until duplicate corrections agree.
+        for(const score of incoming.scores)if(hasPulse(score)){
+          if(score.scorePulse.reader!==readerHash())return fail('The score reader changed. Check the GP again.');
+          if(conflicts(byHash.get(score.hash),score))return fail(pulseConflict);
+        }
         for(const folder of incoming.folders) {
           let target=folders.find(item=>item.name.toLowerCase()===folder.name.toLowerCase());
           if(!target){target={id:id(),name:folder.name};folders.push(target);stores.folders.put(target);}
@@ -499,6 +560,7 @@ export class LibraryStore {
         }
         for(const score of incoming.scores) {
           const existing=byHash.get(score.hash);
+          const addPulse=hasPulse(score) && existing && !hasPulse(existing);
           const addPdf=score.pdf && !existing?.pdf,addRecording=score.recording && !existing?.recording;
           const addPdfRecording=score.pdfRecording && !existing?.pdfRecording;
           // A duplicate can keep a newer local recording or edited timing.
@@ -507,8 +569,9 @@ export class LibraryStore {
             practiceScores.push(addPdfRecording?score:existing??score);
           const addFingering=score.fingering && !existing?.fingering &&
             (score.fingering.kind!=='pdf' || addPdf || existing?.pdf?.hash===score.fingering.hash);
-          if(existing && !addPdf && !addRecording && !addPdfRecording && !addFingering){skipped++;continue;}
+          if(existing && !addPulse && !addPdf && !addRecording && !addPdfRecording && !addFingering){skipped++;continue;}
           const row=existing || {...score,id:id(),folderId:folderMap.get(score.folderId)||null,createdAt:Date.now()};
+          if(addPulse)row.scorePulse=score.scorePulse;
           if(addPdf){
             stores.pdfs.put({id:score.pdf.hash,blob:incoming.pdfs.get(score.pdf.hash)});
             row.pdf=score.pdf;

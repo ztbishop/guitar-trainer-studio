@@ -2666,7 +2666,6 @@
 		* Gets or sets a value indicating whether the master bar is an anacrusis (aka. pickup bar)
 		*/
 		isAnacrusis = false;
-		gtsPerformedBarTicks = 0;
 		/**
 		* The position in the nominal meter (unit: midi ticks) at which the first tick of this bar sits.
 		* @remarks
@@ -2695,7 +2694,6 @@
 		* Calculates the time spent in this bar. (unit: midi ticks)
 		*/
 		calculateDuration(respectAnacrusis = true) {
-			if (respectAnacrusis && this.gtsPerformedBarTicks) return this.gtsPerformedBarTicks;
 			if (this.isAnacrusis && respectAnacrusis) {
 				let duration = 0;
 				for (const track of this.score.tracks) for (const staff of track.staves) {
@@ -3786,29 +3784,6 @@
 					barNumber++;
 				}
 				mb.finish(sharedDataBag);
-				if (!mb.gtsPerformedBarTicks) continue;
-                // Explicit terminal clock only; unmarked GP keeps native timing.
-                if (mb.gtsPerformedBarTicks === 4440) {
-                    const terminalBars = this.tracks.length >= 1 && this.tracks.length <= 8 && this.tracks.every(t => t.staves.length === 1 && t.staves[0].tuning.length >= 4 && t.staves[0].tuning.length <= 6) ? this.tracks.map(t => t.staves[0].bars[mb.index]) : [];
-                    const terminalLengths = terminalBars.map(b => b.voices.filter(v => !v.isEmpty).map(v => v.calculateDuration()));
-                    const terminalTail = terminalBars.every(b => b.voices.every(v => v.beats.every(e => e.playbackStart < 3840 || e.graceType === 0 && (e.isRest || e.notes.every(n => n.isTieDestination && n.tieOrigin && n.tieOrigin.tieDestination === n && n.tieOrigin.beat.absolutePlaybackStart + n.tieOrigin.beat.playbackDuration === e.absolutePlaybackStart)))));
-                    if (mb.index === 0 || mb.nextMasterBar || mb.timeSignatureNumerator !== 4 || mb.timeSignatureDenominator !== 4 || mb.isAnacrusis || mb.isFreeTime || mb.isRepeatStart || mb.isRepeatEnd || mb.alternateEndings || mb.tripletFeel !== 0 || mb.directions?.size || !terminalBars.length || !terminalTail || terminalBars.some(b => b.simileMark !== 0) || terminalLengths.some(v => v.length !== 1 || v[0] < 3840 || v[0] > 4440) || Math.max(...terminalLengths.flat()) !== 4440) throw new FormatError("Invalid explicit GP terminal playback length.");
-                    continue;
-                }
-				const staves = this.tracks.length === 1 ? this.tracks[0].staves : [];
-				const bar = staves.length === 1 ? staves[0].bars[mb.index] : null;
-				const voices = bar?.voices.filter(v => !v.isEmpty).map(v => v.calculateDuration());
-				const meter = `${mb.timeSignatureNumerator}/${mb.timeSignatureDenominator}`;
-				const shortTwelve = meter === "12/8" && mb.gtsPerformedBarTicks === 5520 && voices?.length === 1 && voices[0] === 5520;
-				const short = meter === "4/4" && mb.gtsPerformedBarTicks === 3360 && voices?.length === 1 && voices[0] === 3360;
-				const long = meter === "7/8" && mb.gtsPerformedBarTicks === 3840 && voices?.length === 2 && voices[0] === 3360 && voices[1] === 3840;
-				const wholeVoice = meter === "6/8" && mb.gtsPerformedBarTicks === 3840 && voices?.length === 1 && voices[0] === 3840 ? bar.voices.find(v => !v.isEmpty) : null;
-				const wholeBeat = wholeVoice?.beats.length === 1 ? wholeVoice.beats[0] : null;
-				const wholeInSix = wholeBeat?.duration === 1 && wholeBeat.dots === 0 && wholeBeat.graceType === 0 && wholeBeat.notes.length === 1 && wholeBeat.notes[0].isStringed;
-				if ((!short && !long && !wholeInSix && !shortTwelve) || mb.index === 0 || !mb.nextMasterBar || mb.isAnacrusis || mb.isFreeTime ||
-					mb.tripletFeel !== 0 || mb.directions?.size || bar.simileMark !== 0) {
-					throw new FormatError("Invalid explicit GP measure playback length.");
-				}
 			}
 		}
 		/**
@@ -6239,8 +6214,6 @@
 		* Gets a value indicating whether the note is left hand tapped.
 		*/
 		isLeftHandTapped = false;
-		/** Note-specific right-hand tapping. Legacy beat-wide taps use Beat.tap. */
-		isRightHandTapped = false;
 		/**
 		* Gets or sets whether this note starts a hammeron or pulloff.
 		*/
@@ -6298,17 +6271,6 @@
 		* Gets or sets whether this note has a let-ring effect.
 		*/
 		isLetRing = false;
-		ghostReleaseAtBeatEnd = false;
-		// Exact GPIF midpoint for the qualified written quarter-tone ramp.
-		gtsFineBendMidpoint = 0;
-		gtsSlidePlayback = 0;
-		gtsSourceArticulation = 0;
-		gtsRepeatTieRelease = false;
-		gtsTiedBend = false;
-		gtsFallingTie = false;
-		gtsWrittenVibrato = false;
-		gtsTappedHarmonicTicks = 0;
-		gtsPinchHarmonicSemitones = 0;
 		/**
 		* Gets or sets the destination note for the let-ring effect.
 		* @clone_ignore
@@ -6529,12 +6491,6 @@
 		* and therefore need a string, the other types are an interval above the played note on any pitched note.
 		*/
 		get harmonicPitch() {
-			// Explicit captured interval; unmarked physical-node GP harmonics stay native.
-			if (this.gtsPinchHarmonicSemitones === 5 && this.isStringed &&
-				this.harmonicType === 3 && this.harmonicValue === 5) return 5;
-			// GtsTappedHarmonicTicks -2 selects the captured pitch with native note duration.
-			if (this.gtsTappedHarmonicTicks && this.isStringed && this.harmonicType === 4 &&
-				([3.2, 5, 7, 12].includes(this.harmonicValue) || this.gtsTappedHarmonicTicks === -2 && this.harmonicValue === 4)) return Math.trunc(this.harmonicValue);
 			const hasHarmonicPitch = this.isStringed || this.isPiano && this.harmonicType !== 1;
 			if (this.harmonicType === 0 || !hasHarmonicPitch) return 0;
 			return ModelUtils.harmonicValueToPitch(this.harmonicValue);
@@ -6683,10 +6639,7 @@
 				const isContinuedBend = this.isTieDestination && this.tieOrigin.hasBend;
 				this.isContinuedBend = isContinuedBend;
 			} else this.bendType = 0;
-			// An explicit interior valley is not a monotonic pre-bend/release.
-			const hasBendValley = hasBend && (points.length === 3 || points.length === 4 && points[1].value === points[2].value) &&
-				points[1].value < Math.min(points[0].value, points[points.length - 1].value);
-			if (hasBend && this.bendType === 1 && !hasBendValley) {
+			if (hasBend && this.bendType === 1) {
 				if (points.length === 4) {
 					const origin = points[0];
 					const middle1 = points[1];
@@ -8195,7 +8148,6 @@
 			clone.percussionArticulation = original.percussionArticulation;
 			clone.isVisible = original.isVisible;
 			clone.isLeftHandTapped = original.isLeftHandTapped;
-			clone.isRightHandTapped = original.isRightHandTapped;
 			clone.isHammerPullOrigin = original.isHammerPullOrigin;
 			clone.isSlurDestination = original.isSlurDestination;
 			clone.harmonicType = original.harmonicType;
@@ -8215,16 +8167,6 @@
 			clone.trillSpeed = original.trillSpeed;
 			clone.isTrillStart = original.isTrillStart;
 			clone.durationPercent = original.durationPercent;
-			clone.ghostReleaseAtBeatEnd = original.ghostReleaseAtBeatEnd;
-			clone.gtsFineBendMidpoint = original.gtsFineBendMidpoint;
-			clone.gtsSlidePlayback = original.gtsSlidePlayback;
-			clone.gtsSourceArticulation = original.gtsSourceArticulation;
-			clone.gtsRepeatTieRelease = original.gtsRepeatTieRelease;
-			clone.gtsTiedBend = original.gtsTiedBend;
-			clone.gtsFallingTie = original.gtsFallingTie;
-			clone.gtsWrittenVibrato = original.gtsWrittenVibrato;
-			clone.gtsTappedHarmonicTicks = original.gtsTappedHarmonicTicks;
-			clone.gtsPinchHarmonicSemitones = original.gtsPinchHarmonicSemitones === 5 ? 5 : 0;
 			clone.accidentalMode = original.accidentalMode;
 			clone.dynamics = original.dynamics;
 			clone.ornament = original.ornament;
@@ -20512,6 +20454,7 @@
 		_rhythmById;
 		_noteById;
 		_notesOfBeat;
+		_tappedNotes;
 		_lyricsByTrack;
 		_soundsByTrack;
 		_hasAnacrusis = false;
@@ -20540,6 +20483,7 @@
 			this._rhythmById = /* @__PURE__ */ new Map();
 			this._notesOfBeat = /* @__PURE__ */ new Map();
 			this._noteById = /* @__PURE__ */ new Map();
+			this._tappedNotes = /* @__PURE__ */ new Set();
 			this._lyricsByTrack = /* @__PURE__ */ new Map();
 			this._soundsByTrack = /* @__PURE__ */ new Map();
 			this._skipApplyLyrics = false;
@@ -21310,10 +21254,6 @@
 					masterBar.timeSignatureNumerator = GpifParser._parseIntSafe(timeParts[0], 4);
 					masterBar.timeSignatureDenominator = GpifParser._parseIntSafe(timeParts[1], 4);
 					break;
-				case "GtsPerformedBarTicks":
-					if (c.innerText !== "3360" && c.innerText !== "3840" && c.innerText !== "5520" && c.innerText !== "4440") throw new FormatError("Invalid explicit GP measure playback length.");
-					masterBar.gtsPerformedBarTicks = Number(c.innerText);
-					break;
 				case "FreeTime":
 					masterBar.isFreeTime = true;
 					break;
@@ -21952,7 +21892,7 @@
 			const noteId = node.getAttribute("id");
 			for (const c of node.childElements()) switch (c.localName) {
 				case "Properties":
-					this._parseNoteProperties(c, note);
+					this._parseNoteProperties(c, note, noteId);
 					break;
 				case "AntiAccent":
 					if (c.innerText.toLowerCase() === "normal") note.isGhost = true;
@@ -22034,7 +21974,7 @@
 			}
 			this._noteById.set(noteId, note);
 		}
-		_parseNoteProperties(node, note) {
+		_parseNoteProperties(node, note, noteId) {
 			let isBended = false;
 			let bendOrigin = null;
 			let bendMiddleValue = null;
@@ -22061,45 +22001,8 @@
 					case "Variation":
 						variation = GpifParser._parseIntSafe(c.findChildElement("Variation")?.innerText, 0);
 						break;
-					case "GtsPinchHarmonicSemitones": {
-							const value = Number(c.findChildElement("Number")?.innerText);
-							note.gtsPinchHarmonicSemitones = value === 5 ? 5 : 0;
-							break;
-						}
-						case "GtsTappedHarmonicTicks": {
-							const ticks = Number(c.findChildElement("Number")?.innerText);
-							note.gtsTappedHarmonicTicks = [-2, -1, 320, 960, 1600, 5760].includes(ticks) ? ticks : 0;
-							break;
-						}
-						case "GtsWrittenVibrato":
-							note.gtsWrittenVibrato = c.findChildElement("Enable") !== null;
-							break;
-						case "GtsFallingTie":
-								note.gtsFallingTie = c.findChildElement("Enable") !== null;
-								break;
-							case "GtsTiedBend":
-							note.gtsTiedBend = c.findChildElement("Enable") !== null;
-							break;
-						case "GtsRepeatTieRelease":
-							note.gtsRepeatTieRelease = c.findChildElement("Enable") !== null;
-							break;
-						case "GtsSourceArticulation": {
-							const value = Number(c.findChildElement("Number")?.innerText);
-							note.gtsSourceArticulation = Number.isInteger(value) && value >= 1 && value <= 32 ? value : 0;
-							break;
-						}
-						case "GtsSlidePlayback":
-							const slidePlayback = c.findChildElement("Number")?.innerText;
-							note.gtsSlidePlayback = slidePlayback === "1" ? 1 : slidePlayback === "2" ? 2 : slidePlayback === "3" ? 3 : slidePlayback === "4" ? 4 : 0;
-							break;
-						case "GtsFineBendMidpoint":
-							note.gtsFineBendMidpoint = c.findChildElement("Number")?.innerText === "12" ? 12 : 0;
-							break;
-						case "GtsGhostReleaseAtBeatEnd":
-							note.ghostReleaseAtBeatEnd = !!c.findChildElement("Enable");
-							break;
-						case "Tapped":
-						note.isRightHandTapped = true;
+					case "Tapped":
+						this._tappedNotes.add(noteId);
 						break;
 					case "HarmonicType":
 						const htype = c.findChildElement("HType");
@@ -22201,9 +22104,9 @@
 				if (!bendOrigin) bendOrigin = new BendPoint(0, 0);
 				if (!bendDestination) bendDestination = new BendPoint(BendPoint.MaxPosition, 0);
 				note.addBendPoint(bendOrigin);
-				if (bendMiddleOffset1 && bendMiddleValue !== null) note.addBendPoint(new BendPoint(bendMiddleOffset1, bendMiddleValue));
-				if (bendMiddleOffset2 && bendMiddleValue !== null) note.addBendPoint(new BendPoint(bendMiddleOffset2, bendMiddleValue));
-				if (!bendMiddleOffset1 && !bendMiddleOffset2 && bendMiddleValue !== null) note.addBendPoint(new BendPoint(BendPoint.MaxPosition / 2 | 0, bendMiddleValue));
+				if (bendMiddleOffset1 && bendMiddleValue) note.addBendPoint(new BendPoint(bendMiddleOffset1, bendMiddleValue));
+				if (bendMiddleOffset2 && bendMiddleValue) note.addBendPoint(new BendPoint(bendMiddleOffset2, bendMiddleValue));
+				if (!bendMiddleOffset1 && !bendMiddleOffset2 && bendMiddleValue) note.addBendPoint(new BendPoint(BendPoint.MaxPosition / 2 | 0, bendMiddleValue));
 				note.addBendPoint(bendDestination);
 			}
 			if (element !== -1 && variation !== -1) note.percussionArticulation = PercussionMapper.articulationFromElementVariation(element, variation);
@@ -22346,6 +22249,7 @@
 			if (staff.isPercussion) note.fret = NaN;
 			else note.percussionArticulation = NaN;
 			beat.addNote(note);
+			if (this._tappedNotes.has(noteId)) beat.tap = true;
 			if (staff.isPercussion && note.percussionArticulation >= 0) {
 				const trackArticulations = staff.track.percussionArticulations;
 				let known = null;
@@ -34027,9 +33931,8 @@
 	* @public
 	*/
 	var NoteOnEvent = class extends NoteEvent {
-		constructor(track, tick, channel, noteKey, noteVelocity, sampleOffsetMs = 0) {
+		constructor(track, tick, channel, noteKey, noteVelocity) {
 			super(track, tick, 128, channel, noteKey, noteVelocity);
-			this.sampleOffsetMs = sampleOffsetMs;
 		}
 		writeTo(s) {
 			s.writeByte(this.channel & 15 | 144);
@@ -34303,7 +34206,6 @@
 					data[i + 3] = note.channel;
 					data[i + 4] = note.noteKey;
 					data[i + 5] = note.noteVelocity;
-					if (e.type === 128) data[i + 6] = note.sampleOffsetMs || 0;
 					break;
 				case 176:
 					const cc = e;
@@ -34357,7 +34259,7 @@
 				case 88: return new TimeSignatureEvent(track, tick, data[i + 3], data[i + 4], data[i + 5], data[i + 6]);
 				case 241: return new AlphaTabRestEvent(track, tick, data[i + 3]);
 				case 242: return new AlphaTabMetronomeEvent(track, tick, data[i + 3], data[i + 4], data[i + 5]);
-				case 128: return new NoteOnEvent(track, tick, data[i + 3], data[i + 4], data[i + 5], data[i + 6]);
+				case 128: return new NoteOnEvent(track, tick, data[i + 3], data[i + 4], data[i + 5]);
 				case 144: return new NoteOffEvent(track, tick, data[i + 3], data[i + 4], data[i + 5]);
 				case 176: return new ControlChangeEvent(track, tick, data[i + 3], data[i + 4], data[i + 5]);
 				case 192: return new ProgramChangeEvent(track, tick, data[i + 3], data[i + 4]);
@@ -34593,17 +34495,11 @@
 			"isanacrusis",
 			"displayscale",
 			"displaywidth",
-			"directions",
-				"gtsperformedbarticks"
-			]);
+			"directions"
+		]);
 		static read(obj, reader) {
 			reader.readRecord(MasterBarSerializer._fields, (id, k, r) => {
 				switch (id) {
-					case 23: {
-						const v = r.readValue();
-						obj.gtsPerformedBarTicks = v === 3360 || v === 3840 || v === 5520 || v === 4440 ? v : 0;
-						return true;
-					}
 					case 0:
 						obj.alternateEndings = r.readNumber();
 						return true;
@@ -34762,8 +34658,7 @@
 				for (const v of obj.directions) a.push(v);
 				w.valueField(22, a);
 			}
-			if (obj.gtsPerformedBarTicks) w.numberField(23, obj.gtsPerformedBarTicks);
-				w.endObject();
+			w.endObject();
 		}
 	};
 	// src/generated/model/BendPointSerializer.ts
@@ -34888,77 +34783,11 @@
 			"accidentalmode",
 			"dynamics",
 			"ornament",
-			"style",
-				"isrighthandtapped",
-				"ghostreleaseatbeatend",
-				"gtsfinebendmidpoint",
-				"gtsslideplayback",
-				"gtssourcearticulation",
-				"gtsrepeattierelease",
-				"gtstiedbend",
-				"gtsfallingtie",
-				"gtswrittenvibrato",
-				"gtstappedharmonicticks",
-				"gtspinchharmonicsemitones"
-			]);
+			"style"
+		]);
 		static read(obj, reader) {
 			reader.readRecord(NoteSerializer._fields, (id, k, r) => {
 				switch (id) {
-					case 37: {
-						const v = r.readValue();
-						obj.isRightHandTapped = v === true;
-						return true;
-					}
-					case 38: {
-						const v = r.readValue();
-						obj.ghostReleaseAtBeatEnd = v === true;
-						return true;
-					}
-					case 39: {
-						const v = r.readValue();
-						obj.gtsFineBendMidpoint = v === 12 ? 12 : 0;
-						return true;
-					}
-					case 40: {
-						const v = r.readValue();
-						obj.gtsSlidePlayback = v === 1 || v === 2 || v === 3 || v === 4 ? v : 0;
-						return true;
-					}
-					case 41: {
-						const v = r.readValue();
-						obj.gtsSourceArticulation = Number.isInteger(v) && v >= 1 && v <= 32 ? v : 0;
-						return true;
-					}
-					case 42: {
-						const v = r.readValue();
-						obj.gtsRepeatTieRelease = v === true;
-						return true;
-					}
-					case 43: {
-						const v = r.readValue();
-						obj.gtsTiedBend = v === true;
-						return true;
-					}
-					case 44: {
-						const v = r.readValue();
-						obj.gtsFallingTie = v === true;
-						return true;
-					}
-					case 45: {
-						const v = r.readValue();
-						obj.gtsWrittenVibrato = v === true;
-						return true;
-					}
-					case 46: {
-						const v = r.readValue();
-						obj.gtsTappedHarmonicTicks = [-2, -1, 320, 960, 1600, 5760].includes(v) ? v : 0;
-						return true;
-					}
-					case 47: {
-						const v = r.readValue();
-						obj.gtsPinchHarmonicSemitones = v === 5 ? 5 : 0;
-						return true;
-					}
 					case 0:
 						obj.id = r.readNumber();
 						return true;
@@ -35140,18 +34969,7 @@
 				NoteStyleSerializer.write(obj.style, w);
 			}
 			obj.toJson(w);
-			if (obj.isRightHandTapped) w.booleanField(37, obj.isRightHandTapped);
-				if (obj.ghostReleaseAtBeatEnd) w.booleanField(38, obj.ghostReleaseAtBeatEnd);
-				if (obj.gtsFineBendMidpoint) w.numberField(39, obj.gtsFineBendMidpoint);
-				if (obj.gtsSlidePlayback) w.numberField(40, obj.gtsSlidePlayback);
-				if (obj.gtsSourceArticulation) w.numberField(41, obj.gtsSourceArticulation);
-				if (obj.gtsRepeatTieRelease) w.booleanField(42, obj.gtsRepeatTieRelease);
-				if (obj.gtsTiedBend) w.booleanField(43, obj.gtsTiedBend);
-				if (obj.gtsFallingTie) w.booleanField(44, obj.gtsFallingTie);
-				if (obj.gtsWrittenVibrato) w.booleanField(45, obj.gtsWrittenVibrato);
-				if (obj.gtsTappedHarmonicTicks) w.numberField(46, obj.gtsTappedHarmonicTicks);
-				if (obj.gtsPinchHarmonicSemitones) w.numberField(47, obj.gtsPinchHarmonicSemitones);
-				w.endObject();
+			w.endObject();
 		}
 	};
 	// src/generated/model/TremoloPickingEffectSerializer.ts
@@ -37857,7 +37675,7 @@
 				case 88: return new TimeSignatureEvent(track, tick, JsonHelper.getValue(midiEvent, "numerator"), JsonHelper.getValue(midiEvent, "denominatorIndex"), JsonHelper.getValue(midiEvent, "midiClocksPerMetronomeClick"), JsonHelper.getValue(midiEvent, "thirdySecondNodesInQuarter"));
 				case 241: return new AlphaTabRestEvent(track, tick, JsonHelper.getValue(midiEvent, "channel"));
 				case 242: return new AlphaTabMetronomeEvent(track, tick, JsonHelper.getValue(midiEvent, "metronomeNumerator"), JsonHelper.getValue(midiEvent, "metronomeDurationInTicks"), JsonHelper.getValue(midiEvent, "metronomeDurationInMilliseconds"));
-				case 128: return new NoteOnEvent(track, tick, JsonHelper.getValue(midiEvent, "channel"), JsonHelper.getValue(midiEvent, "noteKey"), JsonHelper.getValue(midiEvent, "noteVelocity"), JsonHelper.getValue(midiEvent, "sampleOffsetMs"));
+				case 128: return new NoteOnEvent(track, tick, JsonHelper.getValue(midiEvent, "channel"), JsonHelper.getValue(midiEvent, "noteKey"), JsonHelper.getValue(midiEvent, "noteVelocity"));
 				case 144: return new NoteOffEvent(track, tick, JsonHelper.getValue(midiEvent, "channel"), JsonHelper.getValue(midiEvent, "noteKey"), JsonHelper.getValue(midiEvent, "noteVelocity"));
 				case 176: return new ControlChangeEvent(track, tick, JsonHelper.getValue(midiEvent, "channel"), JsonHelper.getValue(midiEvent, "controller"), JsonHelper.getValue(midiEvent, "value"));
 				case 192: return new ProgramChangeEvent(track, tick, JsonHelper.getValue(midiEvent, "channel"), JsonHelper.getValue(midiEvent, "program"));
@@ -37922,7 +37740,6 @@
 					o.set("channel", midiEvent.channel);
 					o.set("noteKey", midiEvent.noteKey);
 					o.set("noteVelocity", midiEvent.noteVelocity);
-					if (midiEvent.sampleOffsetMs) o.set("sampleOffsetMs", midiEvent.sampleOffsetMs);
 					break;
 				case 176:
 					o.set("channel", midiEvent.channel);
@@ -38447,7 +38264,7 @@
 		/**
 		* A hash of the field ids, keys and types of all serialized classes (50 classes).
 		*/
-		static fingerprint = 2774956954;
+		static fingerprint = 2898612401;
 	};
 	/**
 	* Writes the object model as MessagePack (https://github.com/msgpack/msgpack/blob/master/spec.md): records as
@@ -43448,7 +43265,7 @@
 					break;
 				case 128:
 					const noteOn = e;
-					this.channelNoteOn(noteOn.channel, noteOn.noteKey, noteOn.noteVelocity / 127, noteOn.sampleOffsetMs);
+					this.channelNoteOn(noteOn.channel, noteOn.noteKey, noteOn.noteVelocity / 127);
 					break;
 				case 144:
 					const noteOff = e;
@@ -43566,7 +43383,7 @@
 		* @param key note value between 0 and 127 (60 being middle C)
 		* @param vel velocity as a float between 0.0 (equal to note off) and 1.0 (full)
 		*/
-		noteOn(presetIndex, key, vel, sampleOffsetMs = 0) {
+		noteOn(presetIndex, key, vel) {
 			if (!this.presets) return;
 			const midiVelocity = vel * 127 | 0;
 			if (presetIndex < 0 || presetIndex >= this.presets.length) return;
@@ -43577,14 +43394,6 @@
 			const voicePlayIndex = this._voicePlayIndex++;
 			for (const region of this.presets[presetIndex].regions) {
 				if (key < region.loKey || key > region.hiKey || midiVelocity < region.loVel || midiVelocity > region.hiVel) continue;
-				const doLoop = region.loopMode !== 0 && region.loopStart < region.loopEnd;
-				let position = region.offset;
-				if (Number.isFinite(sampleOffsetMs) && sampleOffsetMs > 0) {
-					position += region.sampleRate * sampleOffsetMs / 1000;
-					const loopLimit = region.loopEnd + 1;
-					if (doLoop && position >= loopLimit) position = region.loopStart + (position - loopLimit) % (loopLimit - region.loopStart);
-					if (position >= region.end && !doLoop) continue;
-				}
 				let voice = null;
 				if (region.group !== 0) {
 					for (const v of this._voices) if (v.playingPreset === presetIndex && v.region.group === region.group) v.endQuick(this.outSampleRate);
@@ -43609,7 +43418,8 @@
 					voice.panFactorLeft = Math.sqrt(.5 - region.pan);
 					voice.panFactorRight = Math.sqrt(.5 + region.pan);
 				}
-				voice.sourceSamplePosition = position;
+				voice.sourceSamplePosition = region.offset;
+				const doLoop = region.loopMode !== 0 && region.loopStart < region.loopEnd;
 				voice.loopStart = doLoop ? region.loopStart : 0;
 				voice.loopEnd = doLoop ? region.loopEnd : 0;
 				voice.ampEnv.setup(region.ampEnv, key, midiVelocity, true, this.outSampleRate);
@@ -43739,12 +43549,12 @@
 		* @param key note value between 0 and 127 (60 being middle C)
 		* @param vel velocity as a float between 0.0 (equal to note off) and 1.0 (full)
 		*/
-		channelNoteOn(channel, key, vel, sampleOffsetMs = 0) {
+		channelNoteOn(channel, key, vel) {
 			if (!this._channels || channel > this._channels.channelList.length) return;
 			if (this._transpositionPitches.has(channel)) key += this._transpositionPitches.get(channel);
 			if (this._liveTranspositionPitches.has(channel)) key += this._liveTranspositionPitches.get(channel);
 			this._channels.activeChannel = channel;
-			this.noteOn(this._channels.channelList[channel].presetIndex, key, vel, sampleOffsetMs);
+			this.noteOn(this._channels.channelList[channel].presetIndex, key, vel);
 		}
 		/**
 		* Stop playing notes on a channel
@@ -46824,9 +46634,9 @@
 			tick += this.tickShift;
 			if (!this._smf1Mode) this._midiFile.addEvent(new AlphaTabMetronomeEvent(0, tick, counter, durationInTicks, 0));
 		}
-		addNote(track, start, length, key, velocity, channel, sampleOffsetMs = 0) {
+		addNote(track, start, length, key, velocity, channel) {
 			start += this.tickShift;
-			this._midiFile.addEvent(new NoteOnEvent(track, start, channel, AlphaSynthMidiFileHandler._fixValue(key), AlphaSynthMidiFileHandler._fixValue(velocity), sampleOffsetMs));
+			this._midiFile.addEvent(new NoteOnEvent(track, start, channel, AlphaSynthMidiFileHandler._fixValue(key), AlphaSynthMidiFileHandler._fixValue(velocity)));
 			this._midiFile.addEvent(new NoteOffEvent(track, start + length, channel, AlphaSynthMidiFileHandler._fixValue(key), AlphaSynthMidiFileHandler._fixValue(velocity)));
 		}
 		static _fixValue(value) {
@@ -47941,33 +47751,6 @@
 	* This generator creates a midi file using a score.
 	* @public
 	*/
-
-	// Written positions and bounded event schedules for the explicitly marked on-beat grace profile.
-	const GtsRockGraceBends = {
-		"2,0": [5, 74, 1440, 1440, 2, true, "0,4,4,0", false],
-		"2,1440": [5, 74, 960, 3360, 2, false, "0,4", true],
-		"17,1440": [6, 81, 480, 480, 3, false, "0,6", false],
-		"17,1920": [6, 81, 1920, 1920, 3, true, "0,6,6,0", false],
-		"18,1920": [5, 74, 640, 160, 2, false, "0,4", false],
-		"19,0": [5, 74, 640, 160, 2, false, "0,4", false],
-		"20,2880": [6, 77, 960, 1920, 2, false, "0,4", true],
-		"21,960": [6, 76, 720, 720, 1, false, "0,2", false],
-		"21,2880": [6, 76, 960, 240, 1, false, "0,2", false]
-	};
-	const GtsRockGraceStaccato = {"3,960": [6, 76, 960], "18,2560": [5, 74, 640], "19,640": [5, 74, 640]};
-	const GtsRockGraceSlideIn = {
-		"9,960": [4, 65, 960, 1], "10,480": [4, 71, 480, -1], "10,1920": [4, 67, 480, -1], "24,0": [2, 57, 2880, -1]
-	};
-	const GtsRockGraceAttacks = {
-		"8,1920": [2, 57, true, "", [[0, 76.8, 57, 0]], 120],
-		"8,2040": [2, 59, false, "", [[-43.2, 243.2, 59, 0]], 200],
-		"19,2640": [4, 71, true, "", [[0, 76.8, 71, 0]], 120],
-		"19,2760": [4, 69, false, "donor", [[-43.2, 138.72, 69, 0], [95.52, 24.48, 68, 200]], 120],
-		"19,2880": [4, 67, false, "target", [[0, 720, 67, 200]], 720],
-		"19,3600": [4, 69, true, "", [[0, 76.8, 69, 0]], 120],
-		"19,3720": [4, 67, false, "donor", [[-43.2, 138.72, 67, 0], [95.52, 24.48, 66, 200]], 120],
-		"20,0": [4, 65, false, "target", [[0, 1440, 65, 200]], 1440]
-	};
 	var MidiFileGenerator = class MidiFileGenerator {
 		static _defaultDurationDead = 30;
 		static _defaultDurationPalmMute = 80;
@@ -48013,8 +47796,6 @@
 		generate() {
 			this.transpositionPitches.clear();
 			this._calculatedBeatTimers.clear();
-			this._gtsRepeatTieSuccessors = undefined;
-			this._gtsTiedBendTails = undefined;
 			this._fadedVoices.clear();
 			this._currentTime = 0;
 			for (const track of this._score.tracks) this._generateTrack(track);
@@ -48030,9 +47811,6 @@
 				for (const track of this._score.tracks) this._handler.finishTrack(track.index, endTick);
 			});
 		}
-		_gtsRepeatTieSuccessors;
-		_gtsTiedBendTails;
-		_gtsLegatoAttacks;
 		_detectTickShift() {
 			let tickShift = 0;
 			for (const track of this._score.tracks) for (const staff of track.staves) for (const voice of staff.bars[0].voices) if (!voice.isEmpty) {
@@ -48326,94 +48104,6 @@
 			}
 		}
 		_currentTripletFeel = null;
-		_getGtsCompactBluesBeat(beat, tempo) {
-			const {staff,masterBar} = beat.voice.bar;
-			return !this._handler._smf1Mode && tempo === 116 && staff.track.playbackInfo.program === 27 &&
-				this._score.tracks.length === 1 && staff.track.staves.length === 1 && !staff.capo &&
-				staff.tuning.join() === "64,59,55,50,45,40" && masterBar.timeSignatureNumerator === 4 &&
-				masterBar.timeSignatureDenominator === 4 && masterBar.tripletFeel === 2 &&
-				beat.graceType === 0 && !beat.hasWhammyBar && !beat.tap && !beat.isTremolo &&
-				beat.brushType === 0 && beat.notes.length > 0 && beat.notes.every(n => n.gtsSourceArticulation === 25);
-		}
-		_getGtsCompactBluesHandoff(beat, tempo) {
-			if (!this._settings.player.playTripletFeel || !this._getGtsCompactBluesBeat(beat,tempo)) return null;
-			const hammer = beat.playbackStart === 3000 ? beat : beat.previousBeat;
-			const tail = hammer?.nextBeat, origin = hammer?.previousBeat;
-			const a = origin?.notes[0], b = hammer?.notes[0], c = tail?.notes[0];
-			if (!a || !b || !c || (beat !== hammer && beat !== tail) ||
-				origin.voice !== beat.voice || hammer.voice !== beat.voice || tail.voice !== beat.voice ||
-				origin.notes.length !== 1 || hammer.notes.length !== 1 || tail.notes.length !== 1 ||
-				origin.playbackStart !== 2880 || origin.playbackDuration !== 120 ||
-				hammer.playbackStart !== 3000 || hammer.playbackDuration !== 360 ||
-				tail.playbackStart !== 3360 || tail.playbackDuration !== 480 ||
-				b.gtsSourceArticulation !== 25 || c.gtsSourceArticulation !== 25 ||
-				a.hammerPullDestination !== b || b.hammerPullOrigin !== a ||
-				[a,b,c].some(n => n.string !== 3) || [a.realValue,b.realValue,c.realValue].join() !== "50,52,50") return null;
-			return beat === hammer ? [3000,520] : [3520,320];
-		}
-		_tryGtsCompactBlues(note, ticks, start, key, velocity, channel, tempo) {
-			const {beat} = note, track = beat.voice.bar.staff.track;
-			if (!this._getGtsCompactBluesBeat(beat,tempo) || note.hasBend || !note.isStringed ||
-				note.isGhost || note.isDead || note.isTieOrigin || note.isTieDestination || note.isLetRing ||
-				note.isPalmMute || note.isHarmonic || note.isTrill || note.isLeftHandTapped || note.isRightHandTapped ||
-				note.slideInType !== 0 || note.ornament !== 0) return false;
-			const offset = beat.playbackStart;
-			let length = ticks, sample = 0;
-			if (note.isStaccato && note.slideOutType === 0) {
-				if (!((offset === 1440 && ticks === 320 && key === 55) ||
-					(offset === 960 && ticks === 640 && key === 40) ||
-					(offset === 1920 && ticks === 640 && [71,76].includes(key) && beat.notes.length === 2))) return false;
-				length = ticks/4;
-			} else if (note.vibrato === 1 && key === 76 && offset === 2880 && ticks === 960) {
-				// The saved source displays vibrato but emits a steady sample.
-			} else if (note.hammerPullOrigin && note.hammerPullOrigin.beat === beat.previousBeat) {
-				if (!((key === 55 && offset === 640 && ticks === 160) ||
-					([45,46].includes(key) && [240,480].includes(offset) && ticks === 240) ||
-					(key === 67 && offset === 1280 && ticks === 320) ||
-					(key === 52 && offset === 3000 && ticks === 520 && this._getGtsCompactBluesHandoff(beat,tempo)))) return false;
-				sample = 200;
-			} else if (note.slideOutType === 2 || note.slideOrigin?.slideOutType === 2) {
-				const first = offset === 0 ? beat : offset === 240 ? beat.previousBeat : beat.previousBeat?.previousBeat;
-				const middle = first?.nextBeat, last = middle?.nextBeat;
-				const a = first?.notes[0], b = middle?.notes[0], c = last?.notes[0];
-				if (!a || !b || !c || ![a,b,c].includes(note) || first.voice !== beat.voice || last.voice !== beat.voice ||
-					[a,b,c].some(n => n.gtsSourceArticulation !== 25 || n.string !== 4) ||
-					a.slideOutType !== 2 || b.slideOutType !== 2 ||
-					a.slideTarget !== b || b.slideTarget !== c || [a.realValue,b.realValue,c.realValue].join() !== "57,58,57" ||
-					first.playbackStart !== 0 || middle.playbackStart !== 240 || last.playbackStart !== 480 ||
-					ticks !== (note === c ? 160 : 240)) return false;
-				sample = note === a ? 0 : 200;
-			} else if (!(key === 50 && offset === 3360 && ticks === 320 && this._getGtsCompactBluesHandoff(beat,tempo))) return false;
-			this._handler.addNoteBend(track.index,start,channel,key,MidiFileGenerator.getPitchWheel(0));
-			this._handler.addNote(track.index,start,length,key,velocity,channel,sample);
-			return true;
-		}
-		_getGtsSwungGraceTiming(beat) {
-		 const {voice}=beat, {staff,masterBar}=voice.bar;
-		 if (this._handler._smf1Mode || !this._settings.player.playTripletFeel || voice.index !== 0 ||
-		  voice.bar.voices.length !== 2 || masterBar.timeSignatureNumerator !== 4 || masterBar.timeSignatureDenominator !== 4 ||
-		  masterBar.tripletFeel !== 2 || staff.track.playbackInfo.program !== 25 ||
-		  staff.tuning.length !== 6 || staff.capo) return null;
-		 for (const grace of [beat,beat.previousBeat,beat.nextBeat,beat.previousBeat?.previousBeat]) {
-		  if (grace?.voice !== voice || grace.graceType !== 1 || grace.playbackDuration !== 120 ||
-		   grace.notes.length !== 2 || !grace.notes.every(n=>n.gtsSourceArticulation===32)) continue;
-		  const main=grace.nextBeat, prior=grace.previousBeat, after=main?.nextBeat;
-		  if (main?.voice!==voice || prior?.voice!==voice || after?.voice!==voice ||
-		   main.playbackDuration!==360 || main.playbackStart!==grace.playbackStart+120 || main.notes.length!==2 ||
-		   !grace.notes.some(n=>n.tieDestination?.beat===main && n.tieDestination.realValue===n.realValue) ||
-		   !grace.notes.some(n=>n.hammerPullDestination?.beat===main && n.hammerPullDestination.string===n.string && n.hammerPullDestination.fret===n.fret+1)) continue;
-		  if (grace.playbackStart===1920 && after.playbackStart===2400 && after.playbackDuration===480) {
-		   if (beat===main) return [2040,520];
-		   if (beat===after) return [2560,320];
-		  }
-		  if (grace.playbackStart===1440 && prior.playbackStart===960 && prior.playbackDuration===480 && after.playbackStart===1920) {
-		   if (beat===prior) return [960,640];
-		   if (beat===grace) return [1600,120];
-		   if (beat===main) return [1720,200];
-		  }
-		 }
-		 return null;
-		}
 		_generateBeat(beat, barStartTick, realBar, tempoOnBeatStart) {
 			let beatStart = beat.playbackStart;
 			let audioDuration = beat.playbackDuration;
@@ -48425,23 +48115,10 @@
 					audioDuration = this._currentTripletFeel.secondBeatDuration;
 					this._currentTripletFeel = null;
 				} else {
-					this._currentTripletFeel = MidiFileGenerator._calculateTripletFeelInfo(beatStart, audioDuration, beat, !this._handler._smf1Mode);
+					this._currentTripletFeel = MidiFileGenerator._calculateTripletFeelInfo(beatStart, audioDuration, beat);
 					if (this._currentTripletFeel) audioDuration = this._currentTripletFeel.firstBeatDuration;
 				}
 			}
-			const swungGrace = this._getGtsSwungGraceTiming(beat);
-			if (swungGrace) [beatStart,audioDuration] = swungGrace;
-			const release = beat.previousBeat?.previousBeat;
-			if (!this._handler._smf1Mode && this._settings.player.playTripletFeel &&
-				beat.isRest && beat.playbackStart === 480 && release?.voice === beat.voice &&
-				release.notes[0]?.gtsSourceArticulation === 18 &&
-				MidiFileGenerator._calculateTripletFeelInfo(0, 240, release, true)) {
-				beatStart = 640;
-				audioDuration = 320;
-			}
-			const handoff = beat.notes[0]?.gtsSourceArticulation === 25 &&
-				(beat.playbackStart === 3000 || beat.playbackStart === 3360) && this._getGtsCompactBluesHandoff(beat,tempoOnBeatStart);
-			if (handoff) [beatStart,audioDuration] = handoff;
 			if (beat.showTimer && !this._calculatedBeatTimers.has(beat.id)) {
 				beat.timer = this._currentTime;
 				this._calculatedBeatTimers.add(beat.id);
@@ -48480,7 +48157,7 @@
 				});
 			}
 		}
-		static _calculateTripletFeelInfo(beatStart, audioDuration, beat, allowSourceClock = false) {
+		static _calculateTripletFeelInfo(beatStart, audioDuration, beat) {
 			let initialDuration;
 			switch (beat.voice.bar.masterBar.tripletFeel) {
 				case 2:
@@ -48496,39 +48173,10 @@
 				default: return null;
 			}
 			const interval = MidiUtils.toTicks(initialDuration);
-			const bar = beat.voice.bar.masterBar;
-			if (allowSourceClock && beatStart === 0 && audioDuration === 240 &&
-				bar.tripletFeel === 2 && bar.timeSignatureNumerator === 4 &&
-				bar.timeSignatureDenominator === 4 && beat.voice.bar.staff.track.playbackInfo.program === 27 &&
-				beat.notes.length === 1 && beat.notes[0].gtsSourceArticulation === 18 &&
-				beat.notes[0].tieOrigin?.gtsFallingTie && beat.nextBeat?.voice === beat.voice &&
-				beat.nextBeat.notes.length === 1 && beat.notes[0].tieDestination === beat.nextBeat.notes[0] &&
-				beat.nextBeat.playbackStart === 240 && beat.nextBeat.playbackDuration === 240 &&
-				beat.nextBeat.nextBeat?.isRest && beat.nextBeat.nextBeat.playbackDuration === 480) {
-				const durations = new TripletFeelDurations();
-				durations.firstBeatDuration = 240;
-				durations.secondBeatDuration = 400;
-				durations.secondBeatStartOffset = 0;
-				return durations;
-			}
 			if (audioDuration !== interval) return null;
 			const pairSlot = interval * 2;
 			if ((beatStart + beat.voice.bar.masterBar.anacrusisOffset) % pairSlot !== 0) return null;
-			if (!beat.nextBeat || beat.nextBeat.voice !== beat.voice || beat.nextBeat.playbackStart !== beatStart + interval) return null;
-			if (allowSourceClock && bar.tripletFeel === 2 &&
-				bar.timeSignatureNumerator === 4 && bar.timeSignatureDenominator === 4 &&
-				beatStart === 0 && beat.voice.bar.staff.track.playbackInfo.program === 27 &&
-				beat.notes.length === 2 && beat.nextBeat.playbackDuration === 1440 &&
-				beat.notes.some(n => [9,19].includes(n.gtsSourceArticulation) && n.gtsTiedBend &&
-					n.tieDestination?.beat === beat.nextBeat &&
-					n.tieDestination.tieDestination?.beat === beat.nextBeat.nextBeat)) {
-				const durations = new TripletFeelDurations();
-				durations.firstBeatDuration = 640;
-				durations.secondBeatDuration = 1280;
-				durations.secondBeatStartOffset = -160;
-				return durations;
-			}
-			if (beat.nextBeat.playbackDuration !== interval) return null;
+			if (!beat.nextBeat || beat.nextBeat.voice !== beat.voice || beat.nextBeat.playbackDuration !== interval || beat.nextBeat.playbackStart !== beatStart + interval) return null;
 			const durations = new TripletFeelDurations();
 			switch (beat.voice.bar.masterBar.tripletFeel) {
 				case 2:
@@ -48580,179 +48228,6 @@
 			}
 			return track.playbackInfo.primaryChannel;
 		}
-		_tryGtsRockRestart(note, noteStart, beatDuration, tempoOnBeatStart, brushOffset, noteKey, velocity, channel) {
-			const beat = note.beat, bar = beat.voice.bar, {staff,masterBar} = bar, track = staff.track;
-			if(!this._handler._smf1Mode && this._score.masterBars.length===12 && this._score.tracks.length===1 &&
-				track.playbackInfo.program===30 && tempoOnBeatStart===130 && !staff.capo &&
-				staff.tuning.join()==="64,59,55,50,45,40" && beat.notes.length===1 &&
-				masterBar.tripletFeel===0 && masterBar.timeSignatureNumerator===4 && masterBar.timeSignatureDenominator===4 &&
-				beat.graceType===0 && !note.isDead && !note.isGhost && !note.isPalmMute && !note.isLetRing && !brushOffset) {
-				const add=(ticks,offset)=>{
-					this._handler.addNoteBend(track.index,noteStart,channel,noteKey,MidiFileGenerator.getPitchWheel(0));
-					this._handler.addNote(track.index,noteStart,ticks,noteKey,velocity,channel,offset);
-				};
-				if(bar.index===1 && beatDuration===240 && [3120,3360].includes(beat.playbackStart)){
-					const origin=note.slideOutType===2?note:note.slideOrigin;
-					const target=origin?.slideTarget;
-					if(origin?.realValue===57 && target?.realValue===56 && origin.string===3 && target.string===3 &&
-						origin.beat.nextBeat===target.beat && [origin,target].includes(note) && [origin,target].every(n=>n.gtsSourceArticulation===26 && !n.hasBend && !n.isTieOrigin && !n.isTieDestination)){
-						add(240,note===target?200:0);
-						return true;
-					}
-				}
-				if(bar.index===2 && note.isStaccato && !note.hasBend && !note.isTieOrigin && !note.isTieDestination && beatDuration===480 &&
-					(beat.playbackStart===960&&noteKey===59||beat.playbackStart===1440&&noteKey===52)){
-					add(120,0);
-					return true;
-				}
-				if(bar.index===6 && note.string===6 && noteKey===79 && [1920,2640,3360].includes(beat.playbackStart)){
-					const first=beat.playbackStart===1920?note:beat.playbackStart===2640?note.tieOrigin:note.tieOrigin?.tieOrigin;
-					const middle=first?.tieDestination, tail=middle?.tieDestination;
-					if(first && middle && tail && [first,middle,tail].includes(note) && !first.hasBend &&
-						[first,middle,tail].every(n=>n.gtsSourceArticulation===26 && n.realValue===79 && n.string===6 && n.beat.voice===beat.voice) &&
-						first.beat.nextBeat===middle.beat && middle.beat.nextBeat===tail.beat &&
-						first.beat.playbackDuration===720 && middle.beat.playbackDuration===720 && tail.beat.playbackDuration===480 &&
-						middle.bendPoints?.map(p=>p.value).join()==="0,4,4,0" && tail.bendPoints?.map(p=>p.value).join()==="0,4"){
-						if(note===first)add(1440,0);
-						if(note===tail){
-							add(480,300);
-							const ratio=2**(2/12)-1;
-							for(let tick=0;tick<=480;tick+=5){
-								const value=Math.round(MidiFileGenerator.getPitchWheel(24*Math.log2(1+ratio*tick/480)));
-								this._handler.addNoteBend(track.index,noteStart+tick,channel,noteKey,value);
-							}
-						}
-						return true;
-					}
-				}
-			}
-			return false;
-		}
-		_tryGtsRockLead(note, noteStart, beatDuration, tempoOnBeatStart, brushOffset, noteKey, velocity, channel, noteDuration) {
-			const beat221 = note.beat, bar221 = beat221.voice.bar, {staff,masterBar} = bar221, track = staff.track;
-			if(!this._handler._smf1Mode && track.staves.length===1 && track.playbackInfo.program===30 && tempoOnBeatStart===128 &&
-				this._score.masterBars.length===9 && this._score.tracks.length===1 && !staff.capo &&
-				staff.tuning.join()==="64,59,55,50,45,40" && beat221.notes.length===1 && !brushOffset &&
-				beat221.graceType===0 && masterBar.tripletFeel===0 &&
-				masterBar.timeSignatureNumerator===4 && masterBar.timeSignatureDenominator===4 &&
-				!note.isTieOrigin && !note.isTieDestination && !note.isDead && !note.isGhost &&
-				!note.isPalmMute && !note.isLetRing && !note.isStaccato && !note.isHarmonic) {
-				const add221=(tick,length,key,offset=200,lane=channel)=>{
-					this._handler.addNoteBend(track.index,noteStart+tick,lane,key,MidiFileGenerator.getPitchWheel(0));
-					this._handler.addNote(track.index,noteStart+tick,length,key,velocity,lane,offset);
-				};
-				const rate221=(length,peak,fall=false)=>{
-					const ramp=(tick,from,to)=>{
-						const startRate=2**(from/12),endRate=2**(to/12);
-						for(let i=0;i<=length;i+=5){
-							const wheel=Math.round(MidiFileGenerator.getPitchWheel(24*Math.log2(startRate+(endRate-startRate)*i/length)));
-							this._handler.addNoteBend(track.index,noteStart+tick+i,channel,noteKey,wheel);
-						}
-					};
-					ramp(0,0,peak);
-					if(fall)ramp(length,peak,0);
-				};
-				const i=beat221.playbackStart;
-				const slide=note.slideOutType===2?note:note.slideOrigin;
-				const target=slide?.slideTarget;
-				if(target && [slide,target].includes(note) && slide.beat.nextBeat===target.beat && slide.hammerPullOrigin &&
-					[slide,target].every(n=>n.gtsSourceArticulation===27 && n.beat.voice===beat221.voice && !n.hasBend) &&
-					((bar221.index===1 && ((slide.beat.playbackStart===640 && slide.realValue===67 && target.realValue===66)||
-					  (slide.beat.playbackStart===2560 && slide.realValue===60 && target.realValue===59)) && beatDuration===160)||
-					 (bar221.index===2 && slide.beat.playbackStart===1760 && slide.realValue===48 && target.realValue===52))){
-					if(bar221.index===2 && note===slide){
-						add221(0,136,48);
-						for(let step=1;step<=3;step++)add221(128+8*step,8,48+step);
-					}else add221(0,beatDuration,noteKey);
-					return true;
-				}
-				if(note.slideInType===1 &&
-					(bar221.index===2 && i===2880 && noteKey===52 && beatDuration===960 ||
-					 bar221.index===3 && i===0 && noteKey===54 && beatDuration===1920 &&
-					 note.bendPoints?.map(p=>p.value).join()==="0,2")){
-					const needsSeparate=bar221.index===3;
-					if(needsSeparate){
-						const previous=beat221.previousBeat;
-						if(track.playbackInfo.primaryChannel===track.playbackInfo.secondaryChannel ||
-							previous?.voice.bar.index!==2 || previous.playbackStart!==2880 || previous.playbackDuration!==960 ||
-							previous.notes.length!==1 || previous.notes[0].realValue!==52 ||
-							previous.notes[0].gtsSourceArticulation!==27) return false;
-					}
-					add221(-204.8,102.4,noteKey-2,200,needsSeparate?track.playbackInfo.secondaryChannel:channel);
-					add221(-102.4,102.4,noteKey-1);
-					add221(0,beatDuration,noteKey,needsSeparate?0:200);
-					if(needsSeparate)rate221(1920,1);
-					return true;
-				}
-				if(bar221.index===7 && i===2880 && noteKey===52 && beatDuration===960 &&
-					note.bendPoints?.map(p=>p.value).join()==="0,6,6,0"){
-					add221(0,960,52,0);
-					rate221(480,3,true);
-					return true;
-				}
-			const origin = note.hammerPullOrigin;
-				if(origin?.string===note.string && origin.beat.nextBeat===note.beat &&
-				!note.isTieOrigin && !note.isTieDestination && !note.hasBend && !note.isDead && !note.isGhost &&
-				!note.isStaccato && !note.isLetRing && !note.isPalmMute && note.slideOutType===0 &&
-				note.slideInType===0 && !note.slideOrigin && !brushOffset && (note.vibrato===0 || (bar221.index===5 && i===1920 && noteKey===64 && beatDuration===1920 && note.vibrato===1))) {
-				const length=Math.max(noteDuration.untilTieOrSlideEnd,noteDuration.letRingEnd);
-				this._handler.addNoteBend(track.index,noteStart,channel,noteKey,MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index,noteStart,length,noteKey,velocity,channel,200);
-				return true;
-			}
-			}
-			return false;
-		}
-
-		_tryGtsRockGrace(note, start, ticks, tempo, brushOffset, key, velocity, channel, duration) {
-			const beat = note.beat, bar = beat.voice.bar, staff = bar.staff, track = staff.track;
-			if (this._handler._smf1Mode || brushOffset || beat.notes.length !== 1 || tempo !== 150 ||
-				track.playbackInfo.program !== 30 || staff.capo || staff.tuning.join() !== "64,59,55,50,45,40" ||
-				bar.masterBar.timeSignatureNumerator !== 4 || bar.masterBar.timeSignatureDenominator !== 4 ||
-				bar.masterBar.tripletFeel !== 0 || note.isTieDestination) return false;
-			const position = [bar.index, beat.playbackStart].join();
-			const bend = GtsRockGraceBends[position];
-			if (bend) {
-				const [string, pitch, written, length, peak, fall, points, tied] = bend;
-				if (note.string !== string || key !== pitch || ticks !== written || !note.hasBend ||
-					note.isTieOrigin !== tied || tied && duration.untilTieOrSlideEnd !== length ||
-					note.bendPoints.map(p => p.value).join() !== points) return false;
-				this._handler.addNote(track.index, start, length, key, velocity, channel, 0);
-				const top = 2 ** (peak / 12), segment = fall ? length / 2 : length;
-				for (let i = 0; i <= length; i += 5) {
-					const rate = i <= segment ? 1 + (top - 1) * i / segment : top + (1 - top) * (i - segment) / segment;
-					const wheel = Math.round(MidiFileGenerator.getPitchWheel(24 * Math.log2(rate)));
-					this._handler.addNoteBend(track.index, start + i, channel, key, wheel);
-				}
-				return true;
-			}
-			if (note.hasBend) return false;
-			const short = GtsRockGraceStaccato[position];
-			if (short && note.isStaccato && note.string === short[0] && key === short[1] && ticks === short[2] && !note.isTieOrigin) {
-				this._handler.addNote(track.index, start, ticks / 4, key, velocity, channel, 0);
-				return true;
-			}
-			const slide = GtsRockGraceSlideIn[position];
-			if (slide && note.string === slide[0] && key === slide[1] && duration.untilTieOrSlideEnd === slide[2] &&
-				note.slideInType === (slide[3] > 0 ? 2 : 1)) {
-				for (const [delta, length, pitch] of [[-240, 120, key + 2 * slide[3]], [-120, 120, key + slide[3]], [0, slide[2], key]]) {
-					this._handler.addNoteBend(track.index, start + delta, channel, pitch, MidiFileGenerator.getPitchWheel(0));
-					this._handler.addNote(track.index, start + delta, length, pitch, velocity, channel, 200);
-				}
-				return true;
-			}
-			const grace = GtsRockGraceAttacks[position];
-			if (!grace || note.string !== grace[0] || key !== grace[1] || ticks !== grace[5] || note.isTieOrigin ||
-				beat.graceType !== (grace[2] ? 1 : 0)) return false;
-			if (grace[2] && beat.nextBeat?.notes[0]?.gtsSourceArticulation !== 28 ||
-				grace[3] === "donor" && (note.slideOutType !== 2 || note.slideTarget?.gtsSourceArticulation !== 28) ||
-				grace[3] === "target" && (note.slideOrigin?.slideOutType !== 2 || note.slideOrigin.gtsSourceArticulation !== 28)) return false;
-			for (const [delta, length, pitch, offset] of grace[4]) {
-				this._handler.addNoteBend(track.index, start + delta, channel, pitch, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index, start + delta, length, pitch, velocity, channel, offset);
-			}
-			return true;
-		}
 		_generateNote(note, beatStart, beatDuration, tempoOnBeatStart, brushInfo, rasgueadoInfo) {
 			const track = note.beat.voice.bar.staff.track;
 			const staff = note.beat.voice.bar.staff;
@@ -48764,68 +48239,16 @@
 			const brushOffset = rasgueadoInfo == null && note.isStringed && note.string <= brushInfo.length ? brushInfo[note.string - 1] : 0;
 			const noteStart = beatStart + brushOffset;
 			const noteDuration = this._getNoteDuration(note, beatDuration, tempoOnBeatStart);
-			if (note.gtsRepeatTieRelease) this._applyGtsRepeatTieRelease(note, beatStart, beatDuration, tempoOnBeatStart, noteDuration);
 			noteDuration.untilTieOrSlideEnd -= brushOffset;
 			noteDuration.noteOnly -= brushOffset;
 			noteDuration.letRingEnd -= brushOffset;
 			const velocity = MidiFileGenerator._getNoteVelocity(note);
 			const channel = this._determineChannel(track, note);
-			if (note.gtsSourceArticulation === 28 && this._tryGtsRockGrace(note, noteStart, beatDuration, tempoOnBeatStart, brushOffset, noteKey, velocity, channel, noteDuration)) return;
-			const sourceEffects = !this._handler._smf1Mode ? note.gtsSourceArticulation : 0;
-			const writtenWhammy = sourceEffects === 29;
-			const writtenSlideOut = sourceEffects === 31 && note.isTieDestination && note.slideOutType === 4;
-			const sourceVibrato = sourceEffects === 30 || writtenSlideOut ||
-				(!this._handler._smf1Mode && note.isTieDestination && note.tieOrigin?.gtsSourceArticulation === 30);
-
-			if (note.gtsSourceArticulation === 27 && this._tryGtsRockLead(note, noteStart, beatDuration, tempoOnBeatStart, brushOffset, noteKey, velocity, channel, noteDuration)) return;
-			if (note.gtsSourceArticulation === 26 && this._tryGtsRockRestart(note, noteStart, beatDuration, tempoOnBeatStart, brushOffset, noteKey, velocity, channel)) return;
 			let initialBend = 0;
-			// Marked source taps retain the written node, zero bend and vibrato.
-			// Their provider command plays a steady note for the verified performed length.
-			const tapTicks = note.gtsTappedHarmonicTicks;
-			if (tapTicks && note.isStringed && note.harmonicType === 4 &&
-				[3.2, 5, 7, 12].includes(note.harmonicValue) && note.beat.notes.length === 1) {
-				if (tapTicks === -1 && note.isTieDestination && note.tieOrigin?.gtsTappedHarmonicTicks) return;
-				if ([320, 960, 1600, 5760].includes(tapTicks) && !note.isTieDestination) {
-					this._handler.addNoteBend(track.index, noteStart, channel, noteKey, MidiFileGenerator.getPitchWheel(0));
-					this._handler.addNote(track.index, noteStart, tapTicks, noteKey, velocity, channel);
-					return;
-				}
-			}
 			const noteSoundDuration = Math.max(noteDuration.untilTieOrSlideEnd, noteDuration.letRingEnd);
-			if (this._gtsTiedBendTails?.get(note) === noteStart) {
-				this._gtsTiedBendTails.delete(note);
-				return;
-			}
-			const freshLegatoAttack = this._gtsLegatoAttacks?.get(note) === noteStart;
-			if (freshLegatoAttack) this._gtsLegatoAttacks.delete(note);
-			if (note.gtsFallingTie && this._tryGtsTiedBend(note, noteStart, beatDuration, noteSoundDuration, noteKey, channel, tempoOnBeatStart, velocity)) return;
-			if (note.gtsSourceArticulation === 25 &&
-				this._tryGtsCompactBlues(note,beatDuration,noteStart,noteKey,velocity,channel,tempoOnBeatStart)) return;
-			if ((note.gtsSourceArticulation || note.tieDestination?.gtsSourceArticulation === 12) &&
-				this._tryGtsSourceArticulation(note, beatDuration, noteStart, noteKey, velocity, channel)) return;
-			if (!this._handler._smf1Mode && note.slideOutType === 2) {
-				const bend = note.beat.notes.find(n => n !== note && n.gtsTiedBend);
-				const target = bend && this._getPairedReleaseTarget(bend, note, noteStart, beatDuration);
-				if (target) {
-					this._gtsLegatoAttacks ??= new Map();
-					this._gtsLegatoAttacks.set(target, noteStart + beatDuration);
-					this._handler.addNoteBend(track.index, noteStart, channel, noteKey, MidiFileGenerator.getPitchWheel(0));
-					this._handler.addNote(track.index, noteStart, beatDuration, noteKey, velocity, channel);
-					return;
-				}
-			}
-			const tiedBendDuration = note.gtsTiedBend && this._tryGtsTiedBend(note, noteStart, beatDuration, noteSoundDuration, noteKey, channel, tempoOnBeatStart, velocity);
-			if (tiedBendDuration) {
-				this._handler.addNote(track.index, noteStart, tiedBendDuration, noteKey + note.bendPoints[0].value / 2, velocity, channel);
-				return;
-			}
-			if (note.gtsSlidePlayback && this._tryGtsSlidePlayback(note, beatDuration, noteStart, noteSoundDuration, noteKey, velocity, channel, tempoOnBeatStart)) return;
-			const writtenVibrato = !this._handler._smf1Mode && note.gtsWrittenVibrato && note.vibrato === 1 &&
-				track.playbackInfo.program === 27 && beatDuration === 3840 && note.beat.notes.length === 2 && !note.isTieOrigin && !note.isTieDestination;
 			if (note.hasBend) initialBend = MidiFileGenerator.getPitchWheel(note.bendPoints[0].value);
-			else if (!writtenWhammy && note.beat.hasWhammyBar) initialBend = MidiFileGenerator.getPitchWheel(note.beat.whammyBarPoints[0].value);
-			else if (note.isTieDestination || !freshLegatoAttack && note.slideOrigin && note.slideOrigin.slideOutType === 2) initialBend = -1;
+			else if (note.beat.hasWhammyBar) initialBend = MidiFileGenerator.getPitchWheel(note.beat.whammyBarPoints[0].value);
+			else if (note.isTieDestination || note.slideOrigin && note.slideOrigin.slideOutType === 2) initialBend = -1;
 			else initialBend = MidiFileGenerator.getPitchWheel(0);
 			if (initialBend >= 0) this._handler.addNoteBend(track.index, noteStart, channel, noteKey, initialBend);
 			if (note.beat.hasRasgueado) {
@@ -48845,10 +48268,10 @@
 				return;
 			}
 			if (note.hasBend) this._generateBend(note, noteStart, noteDuration, noteKey, channel, tempoOnBeatStart);
-			else if (!writtenWhammy && note.beat.hasWhammyBar && note.index === 0) this._generateWhammy(note.beat, noteStart, noteDuration, channel, tempoOnBeatStart);
-			else if (note.slideInType !== 0 || !writtenSlideOut && note.slideOutType !== 0) this._generateSlide(note, noteStart, noteDuration, noteKey, channel, tempoOnBeatStart);
-			else if (!sourceVibrato && !writtenVibrato && (note.vibrato !== 0 || note.isTieDestination && note.tieOrigin.vibrato !== 0)) this._generateVibrato(note, noteStart, noteDuration, noteKey, channel);
-			if (!note.isTieDestination && (freshLegatoAttack || !note.slideOrigin || note.slideOrigin.slideOutType !== 2)) this._handler.addNote(track.index, noteStart, noteSoundDuration, noteKey, velocity, channel);
+			else if (note.beat.hasWhammyBar && note.index === 0) this._generateWhammy(note.beat, noteStart, noteDuration, channel, tempoOnBeatStart);
+			else if (note.slideInType !== 0 || note.slideOutType !== 0) this._generateSlide(note, noteStart, noteDuration, noteKey, channel, tempoOnBeatStart);
+			else if (note.vibrato !== 0 || note.isTieDestination && note.tieOrigin.vibrato !== 0) this._generateVibrato(note, noteStart, noteDuration, noteKey, channel);
+			if (!note.isTieDestination && (!note.slideOrigin || note.slideOrigin.slideOutType !== 2)) this._handler.addNote(track.index, noteStart, noteSoundDuration, noteKey, velocity, channel);
 		}
 		/**
 		* For every note within the octave, the number of keys to go up when playing ornaments.
@@ -48944,516 +48367,6 @@
 			const remaining = noteDuration - totalOrnamentDuration;
 			this._handler.addNote(track.index, noteStart, remaining, noteKey, velocity, channel);
 		}
-		_applyGtsRepeatTieRelease(note, beatStart, beatDuration, tempo, duration) {
-			const beat = note.beat, origin = beat.voice.bar.masterBar, target = note.tieDestination;
-			const first = origin.nextMasterBar, repeatEnd = first?.nextMasterBar, second = repeatEnd?.nextMasterBar;
-			if (this._handler._smf1Mode || tempo !== 100 || beatDuration !== 240 || beat.playbackStart !== 3600 ||
-				!note.isTieOrigin || note.isTieDestination || note.isGhost || note.isLetRing || note.isDead || note.hasBend ||
-				note.isHarmonic || note.isTrill || note.isPalmMute || note.isStaccato || note.vibrato !== 0 ||
-				note.slideInType !== 0 || note.slideOutType !== 0 || note.string !== 5 ||
-				note.fret !== 0 || note.realValue !== 57 || note.hammerPullOrigin?.fret !== 5 || note.hammerPullOrigin?.realValue !== 62 ||
-				!target || target.isTieOrigin || target.string !== note.string || target.fret !== note.fret ||
-				target.beat.voice.bar.masterBar !== first || target.beat.playbackStart !== 0 || target.beat.playbackDuration !== 240 ||
-				origin.calculateDuration() !== 3840 || first?.calculateDuration() !== 1920 ||
-				first.alternateEndings !== 1 || repeatEnd?.alternateEndings !== 1 || repeatEnd.repeatCount !== 2 ||
-				second?.alternateEndings !== 2 || second.calculateDuration() !== 1680 ||
-				[origin, first, repeatEnd, second].some(bar => bar.tripletFeel !== 0 ||
-					bar.tempoAutomations.some(t => t.ratioPosition !== 0 || t.value !== 100)) ||
-				duration.noteOnly !== 240 || duration.untilTieOrSlideEnd !== 480 || duration.letRingEnd !== 480) return false;
-			const start = beatStart - beat.playbackStart;
-			if (start < 0) return false;
-			// Resolve the next bar that actually plays. Skipped endings are not successors.
-			const visit = this._getGtsRepeatTieSuccessors().get(start);
-			if (visit?.from !== origin || visit.to !== second) return false;
-			const carry = target.beat.playbackDuration / first.calculateDuration() * second.calculateDuration();
-			duration.untilTieOrSlideEnd = duration.letRingEnd = beatDuration + carry;
-			return true;
-		}
-		_getGtsRepeatTieSuccessors() {
-			if (!this._gtsRepeatTieSuccessors) {
-				this._gtsRepeatTieSuccessors = new Map();
-				const playback = new MidiPlaybackController(this._score);
-				let previous;
-				while (!playback.finished) {
-					const bar = this._score.masterBars[playback.index], tick = playback.currentTick;
-					playback.processCurrent();
-					if (playback.shouldPlay) {
-						if (previous) this._gtsRepeatTieSuccessors.set(previous.tick, {from: previous.bar, to: bar});
-						previous = {tick, bar};
-					}
-					playback.moveNext();
-				}
-			}
-			return this._gtsRepeatTieSuccessors;
-		}
-		_getPairedReleaseTarget(bend, slide, start, firstDuration) {
-			const beat = bend.beat, staff = beat.voice.bar.staff, bar = beat.voice.bar.masterBar;
-			const target = slide.slideTarget, firstHold = bend.tieDestination, lastHold = firstHold?.tieDestination;
-			const lastTarget = target?.tieDestination;
-			const marks = n => n?.bendPoints?.map(p => [p.offset, p.value]).join();
-			const plain = n => n && n.isStringed && !n.isDead && !n.isGhost && !n.isLetRing && !n.isPalmMute &&
-				!n.isStaccato && !n.isHarmonic && !n.isTrill && n.vibrato === 0 &&
-				!n.isHammerPullOrigin && !n.isHammerPullDestination && !n.isLeftHandTapped && !n.isRightHandTapped &&
-				n.slideInType === 0 && n.ornament === 0;
-			if (staff.track.playbackInfo.program !== 27 || staff.track.staves.length !== 1 || this._score.tracks.length !== 1 ||
-				firstDuration !== 960 || beat.playbackStart !== 2880 || beat.notes.length !== 2 ||
-				marks(bend) !== "0,2,60,0" || ![bend, slide, target, firstHold, lastHold, lastTarget].every(plain) ||
-				slide.slideOutType !== 2 || slide.slideOrigin || slide.hasBend || slide.isTieOrigin || slide.isTieDestination ||
-				target.beat !== beat.nextBeat || target.fret !== slide.fret + 1 || target.string !== slide.string ||
-				target.hasBend || lastTarget.hasBend || target.isTieDestination || lastTarget.isTieOrigin ||
-				target.beat !== firstHold.beat || lastTarget.beat !== lastHold.beat ||
-				marks(firstHold) !== "0,0,60,0" || marks(lastHold) !== "0,0,60,0" || lastHold.isTieOrigin ||
-				firstHold.beat.playbackDuration !== 3840 || lastHold.beat.playbackDuration !== 2880 ||
-				[target, firstHold, lastTarget, lastHold].some(n => n.beat.playbackStart !== 0 ||
-					n.beat.notes.length !== 2 || n.slideOutType !== 0)) return null;
-			const middle = firstHold.beat.voice.bar.masterBar, ending = lastHold.beat.voice.bar.masterBar;
-			if (middle.index !== bar.index + 1 || ending.index !== middle.index + 1 ||
-				![bar, middle, ending].every(b => b.timeSignatureNumerator === 4 &&
-					b.timeSignatureDenominator === 4 && b.tripletFeel === 2)) return null;
-			const visits = this._getGtsRepeatTieSuccessors();
-			const first = visits.get(start - 2880), second = visits.get(start + 960);
-			if (first?.from !== bar || first.to !== middle || second?.from !== middle) return null;
-			if (second.to !== ending) {
-				const silent = this._score.masterBars[ending.index + 1];
-				if (!silent || second.to !== silent || silent !== this._score.masterBars.at(-1) ||
-					ending.alternateEndings !== 1 || ending.repeatCount !== 2 || silent.calculateDuration() !== 3840 ||
-					silent.isRepeatStart || silent.repeatCount || silent.alternateEndings ||
-					!staff.bars[silent.index].voices.every(v => v.beats.every(b => b.notes.length === 0))) return null;
-			}
-			return target;
-		}
-		_getGtsSwungRelease(note, start) {
-			const origin = note.beat, tail = note.tieDestination, target = tail?.slideTarget;
-			const bar = origin.voice.bar.masterBar, next = tail?.beat.voice.bar.masterBar;
-			const visit = this._getGtsRepeatTieSuccessors().get(start - 2880);
-			const plain = n => n.isStringed && !n.isLetRing && !n.isStaccato && !n.isPalmMute &&
-				!n.isGhost && !n.isDead && !n.isHarmonic && !n.isTrill && !n.isHammerPullOrigin &&
-				!n.isHammerPullDestination && !n.isRightHandTapped && !n.isLeftHandTapped &&
-				n.vibrato === 0 && n.ornament === 0 &&
-				n.slideInType === 0 && n.beat.graceType === 0;
-			if (!tail || !target || visit?.from !== bar || visit?.to !== next || next.index !== bar.index + 1 ||
-				origin.playbackStart !== 2880 || origin.playbackDuration !== 960 ||
-				origin.notes.length !== 2 || tail.beat.notes.length !== 2 || target.beat.notes.length !== 2 ||
-				tail.beat.playbackStart !== 0 || tail.beat.playbackDuration !== 960 ||
-				target.beat !== tail.beat.nextBeat || target.beat.voice !== tail.beat.voice ||
-				target.beat.playbackDuration !== 960 || origin.voice.bar.staff.track.playbackInfo.program !== 27 ||
-				![bar,next].every(b => b.tripletFeel === 2 &&
-					b.timeSignatureNumerator === 4 && b.timeSignatureDenominator === 4)) return null;
-			if (!origin.notes.every(n => {
-				const t = n.tieDestination, d = t?.slideTarget, bent = n.gtsTiedBend;
-				return n.gtsSourceArticulation === 16 && !n.isTieDestination && n.isTieOrigin &&
-					n.slideOutType === 0 && t?.beat === tail.beat && t.tieOrigin === n &&
-					t.fret === n.fret && t.string === n.string && !t.isTieOrigin &&
-					t.slideOutType === 2 && d?.beat === target.beat && d.string === n.string &&
-					d.fret === n.fret + (bent ? 3 : 2) && d.gtsSourceArticulation === 17 &&
-					!d.isTieOrigin && !d.isTieDestination && !d.hasBend &&
-					d.slideOutType === 2 && [n,t,d].every(plain) &&
-					(bent || !n.hasBend && !t.hasBend);
-			}) || origin.notes.filter(n => n.gtsTiedBend).length !== 1) return null;
-			return target;
-		}
-		_tryGtsTiedBend(note, start, firstDuration, duration, key, channel, tempo, velocity) {
-			const falling = note.gtsFallingTie, preBent = falling && note.bendPoints?.[0]?.value > 0;
-			if (falling && (note.gtsTiedBend || note.beat.voice.bar.staff.track.playbackInfo.program !== 27)) return false;
-			if (this._handler._smf1Mode || note.isTieDestination || (!note.isTieOrigin && !note.gtsTiedBend) ||
-				!note.isStringed || !note.bendPoints?.length) return false;
-			const points = note.bendPoints;
-			const target = points[0].value || points[1]?.value;
-			if (![2, 4].includes(target)) return false;
-			const peak = (points.length === 3 || points.length === 4) && points[0].offset === 0 && points[0].value === 0 &&
-				points.at(-1).offset === BendPoint.MaxPosition && points.at(-1).value === 0 &&
-				points.slice(1, -1).every(point => point.offset === BendPoint.MaxPosition / 2 && point.value === target);
-			const release = !falling && note.gtsTiedBend && points.length === 2 && points[0].offset === 0 &&
-				points[0].value === target && points[1].offset === BendPoint.MaxPosition && points[1].value === 0 &&
-				note.beat.voice.bar.staff.track.playbackInfo.program === 27;
-			const heldValue = peak || release ? 0 : target;
-			const pairedPeak = !falling && peak && note.gtsSourceArticulation === 7;
-			const sampledExit = !falling && peak && note.gtsSourceArticulation === 3;
-			const fallingExit = falling && note.gtsSourceArticulation === 4;
-			const terminalFall = falling && note.gtsSourceArticulation === 23;
-			const releaseApproach = release && note.gtsSourceArticulation === 14;
-			const releaseDyad = release && note.gtsSourceArticulation === 16;
-			const bar = note.beat.voice.bar.masterBar;
-			const restartRise = falling && !preBent && target === 2 && firstDuration === 480 &&
-				bar.timeSignatureNumerator === 4 && bar.timeSignatureDenominator === 4 && bar.tripletFeel === 0 &&
-				note.beat.playbackStart === 2880 && note.beat.notes.length === 2 &&
-				note.tieDestination?.bendPoints?.at(-1)?.value === 4;
-			const staggered = falling && !preBent && target === 2 && firstDuration === 640 &&
-				bar.timeSignatureNumerator === 4 && bar.timeSignatureDenominator === 4 && bar.tripletFeel === 2 &&
-				note.beat.notes.length === 1 && note.tieDestination?.bendPoints?.at(-1)?.value === 2;
-			const heldVibratoRise = !falling && !peak && !release && target === 2 && firstDuration === 480 &&
-				bar.timeSignatureNumerator === 4 && bar.timeSignatureDenominator === 4 && bar.tripletFeel === 0 &&
-				note.beat.playbackStart === 3360 && note.beat.notes.length === 2;
-			const fullBarVibrato = firstDuration === 3840 && note.beat.playbackStart === 0 &&
-				bar.tripletFeel === 2 && note.beat.notes.length === 2 &&
-				note.beat.ottava === 2;
-			const dottedVibrato = firstDuration === 2880 && note.beat.playbackStart === 960 &&
-				bar.tripletFeel === 0 && note.beat.notes.length === 1 &&
-				note.beat.ottava === 1;
-			const longVibratoRise = note.gtsTiedBend && !falling && !peak && !release && target === 2 &&
-				bar.timeSignatureNumerator === 4 && bar.timeSignatureDenominator === 4 &&
-				note.gtsWrittenVibrato && (fullBarVibrato || dottedVibrato);
-			const terminalRise = !falling && !peak && !release && note.gtsTiedBend && target === 2 &&
-				firstDuration === 320 && note.beat.playbackStart === 3520 && note.beat.notes.length === 1 &&
-				bar.isRepeatStart && note.tieDestination?.gtsWrittenVibrato && note.beat.duration === 8 &&
-				note.beat.tupletNumerator === 3 && note.beat.tupletDenominator === 2;
-			const plain = n => !n.isDead && !n.isGhost && !n.isStaccato && !n.isPalmMute &&
-				!n.isHammerPullOrigin && !n.isHammerPullDestination && !n.isLeftHandTapped && !n.isRightHandTapped &&
-				!n.isTrill && n.ornament === 0 && (n.vibrato === 0 ||
-				!falling && (longVibratoRise || (peak || heldVibratoRise || terminalRise) && n !== note) &&
-				n.gtsWrittenVibrato && n.vibrato === 1) &&
-				n.harmonicType === 0 && n.slideInType === 0 && (n.slideOutType === 0 || ((sampledExit || pairedPeak || releaseApproach || releaseDyad) && n === note.tieDestination || fallingExit && n.isTieDestination && !n.isTieOrigin) && n.slideOutType === 2) &&
-				!n.gtsRepeatTieRelease && !n.gtsSlidePlayback && !n.gtsFineBendMidpoint &&
-				n.beat.graceType === 0 && !n.beat.tap && !n.beat.isTremolo && !n.beat.hasWhammyBar &&
-				!n.beat.hasRasgueado && n.beat.brushType === 0;
-			const shape = (n, initial, end) => n.bendPoints?.length === 2 && n.bendPoints[0].offset === 0 &&
-				n.bendPoints[0].value === initial && n.bendPoints[1].offset === BendPoint.MaxPosition && n.bendPoints[1].value === end;
-			if (!note.isTieOrigin) {
-				const {beat} = note, bar = beat.voice.bar.masterBar, track = beat.voice.bar.staff.track;
-				const swungChord = target === 2 && firstDuration === 1920 && beat.playbackStart === 0 &&
-					bar.timeSignatureNumerator === 3 && bar.tripletFeel === 2;
-				const straightChord = target === 4 && [480,1440].includes(firstDuration) &&
-					bar.timeSignatureNumerator === 4 && bar.tripletFeel === 0;
-				const pairedStraight = target === 2 && firstDuration === 480 && beat.playbackStart === 0 &&
-					bar.timeSignatureNumerator === 4 && bar.tripletFeel === 0 &&
-					beat.notes.length === 2 && beat.notes.every(n => n.gtsTiedBend && shape(n,0,2));
-				const shortRise = bar.timeSignatureNumerator === 4 && bar.tripletFeel === 2 &&
-					beat.playbackStart % 960 === 0 && beat.duration === 8 &&
-					(firstDuration === 640 && beat.notes.length <= 2 ||
-						firstDuration === 320 && target === 2 && beat.tupletNumerator === 3 &&
-						beat.tupletDenominator === 2 && beat.notes.length === 2);
-				const quarterDyads = firstDuration === 960 && target === 2 && bar.timeSignatureNumerator === 4 &&
-					bar.tripletFeel === 2 && beat.voice.beats.length === 4 &&
-					beat.voice.beats.every(b => b.playbackDuration === 960 && b.notes.length === 2 &&
-						b.notes.filter(n => n.gtsTiedBend && shape(n,0,2)).length === 1 &&
-						b.notes.every(n => plain(n) && !n.isTieOrigin && !n.isTieDestination && !n.isLetRing &&
-							!n.slideOrigin && (n.gtsTiedBend || !n.hasBend)));
-				if (falling || !shape(note, 0, target) || track.playbackInfo.program !== 27 ||
-					bar.timeSignatureDenominator !== 4 || !(shortRise || quarterDyads || pairedStraight ||
-						(swungChord || straightChord) && beat.notes.length === 2) || duration !== firstDuration ||
-					bar.tempoAutomations.some(mark => mark.ratioPosition > 0 || mark.value !== tempo) ||
-					beat.notes.some(n => !plain(n) || n.isLetRing || n.slideOrigin || (n !== note &&
-					 (!n.isStringed || n.hasBend && !pairedStraight || n.isTieOrigin || n.isTieDestination || n.realValue === key)))) return false;
-				const ratio = Math.pow(2, target / 24) - 1;
-				for (let offset = 0; offset <= duration; offset += 5)
-					this._handler.addNoteBend(track.index, start + offset, channel, key,
-						Math.round(MidiFileGenerator.getPitchWheel(24 * Math.log2(1 + ratio * offset / duration))));
-				return duration;
-			}
-			if (!plain(note) || falling && (peak || note.isLetRing || note.slideOrigin) || (!release && !peak && !shape(note, preBent ? target : 0, target)) || duration <= firstDuration || duration > 15360) return false;
-			const timing = beat => {
-				if (this._settings.player.playTripletFeel && beat.voice.bar.masterBar.tripletFeel !== 0) {
-					const before = beat.previousBeat;
-					const swing = b => MidiFileGenerator._calculateTripletFeelInfo(b.playbackStart, b.playbackDuration, b, !this._handler._smf1Mode);
-					const pair = before?.voice === beat.voice ? swing(before) : null;
-					if (pair) return [-pair.secondBeatStartOffset, pair.secondBeatDuration];
-					const first = swing(beat);
-					if (first) return [0, first.firstBeatDuration];
-				}
-				return [0, beat.playbackDuration];
-			};
-			const [shift, playedFirst] = timing(note.beat);
-			if (playedFirst !== firstDuration) return false;
-			const tails = [];
-			let previous = note, elapsed = firstDuration;
-			while (previous.isTieOrigin) {
-				const tail = previous.tieDestination;
-				const firstFall = falling && tails.length === (staggered ? 2 : 0), tailPoints = tail?.bendPoints;
-				const fallShape = tailPoints?.length >= 2 && tailPoints[0].offset === 0 && tailPoints[0].value === target &&
-					tailPoints.at(-1).offset === BendPoint.MaxPosition && tailPoints.at(-1).value === 0 &&
-					tailPoints.slice(1, -1).every(p => p.offset === BendPoint.MaxPosition / 2 && p.value === target);
-				const acceptedRestartTail = restartRise ? tails.length === 0
-					? tailPoints?.length >= 2 && tailPoints[0].offset === 0 && tailPoints[0].value === 2 &&
-						tailPoints.at(-1).offset === BendPoint.MaxPosition && tailPoints.at(-1).value === 4 &&
-						tailPoints.slice(1,-1).every(point => point.offset === BendPoint.MaxPosition / 2 && point.value === 4)
-					: tails.length === 1 && tail?.hasBend && shape(tail,4,4)
-					: staggered && tails.length < 2 ? tails.length === 0 ? tail?.hasBend && shape(tail,2,2) : !tail?.hasBend
-					: firstFall ? fallShape : !tail?.hasBend || shape(tail,0,0);
-				if (!tail || tail.tieOrigin !== previous || tail.beat !== previous.beat.nextBeat ||
-					tail.string !== note.string || tail.fret !== note.fret || !plain(tail) ||
-					tail.beat.playbackDuration <= 0 || (falling ? tail.isLetRing || tail.gtsFallingTie || !acceptedRestartTail : tail.hasBend && !shape(tail, heldValue, heldValue))) return false;
-				const [tailShift, tailDuration] = timing(tail.beat);
-				if (tail.beat.absolutePlaybackStart + tailShift - note.beat.absolutePlaybackStart - shift !== elapsed) return false;
-				tails.push([tail, elapsed]);
-				elapsed += tailDuration;
-				if (elapsed > 15360) return false;
-				previous = tail;
-			}
-			if (restartRise && (tails.length !== 2 || elapsed !== 4800 ||
-				tails[0][0].beat.voice !== note.beat.voice || timing(tails[0][0].beat)[1] !== 480 ||
-				previous.beat.voice.bar.index !== note.beat.voice.bar.index + 1 || timing(previous.beat)[1] !== 3840 ||
-				tails.some(([n]) => n.beat.notes.length !== 1))) return false;
-			if (staggered && (tails.length !== 4 || elapsed !== 2560 ||
-				tails.slice(0,3).some(([n]) => n.beat.voice !== note.beat.voice) ||
-				tails.map(([n]) => timing(n.beat)[1]).join() !== "320,640,320,640" ||
-				tails.map(([n]) => n.beat.notes.length).join() !== "1,2,2,2")) return false;
-			if (longVibratoRise) {
-				const tail = tails[0]?.[0], tailBar = tail?.beat.voice.bar.masterBar;
-				if (note.beat.voice.bar.staff.track.playbackInfo.program !== 27 || note.vibrato !== 1 ||
-					note.isLetRing || tails.length !== 1 || elapsed !== (fullBarVibrato ? 5760 : 6720) ||
-					!tail.gtsWrittenVibrato || tail.vibrato !== 1 || !shape(tail,target,target) ||
-					tail.isLetRing || tail.beat.playbackStart !== 0 || tail.beat.notes.length !== 1 ||
-					tail.beat.ottava !== note.beat.ottava || tailBar.index !== bar.index + 1 ||
-					tailBar.timeSignatureNumerator !== 4 || tailBar.timeSignatureDenominator !== 4 ||
-					tailBar.tripletFeel !== bar.tripletFeel ||
-					note.beat.notes.some(n => n !== note && (!plain(n) || !n.isStringed || n.hasBend || n.isLetRing ||
-						n.isTieOrigin || n.isTieDestination || n.realValue === key))) return false;
-			} else if (tails.some(([tail]) => tail.gtsWrittenVibrato)) {
-				if (falling || !(peak && target === 4 || heldVibratoRise || terminalRise) || note.beat.voice.bar.staff.track.playbackInfo.program !== 27 ||
-					(terminalRise ? elapsed !== 5120 || tails.length !== 3 : firstDuration !== 480 || elapsed !== 6240 || tails.length !== 2) ||
-					!tails.every(([tail]) => tail.gtsWrittenVibrato && tail.vibrato === 1 && shape(tail, heldValue, heldValue))) return false;
-				if (heldVibratoRise) {
-					const partner = note.beat.notes.find(n => n !== note);
-					if (note.isLetRing || !plain(partner) || !partner.isStringed || partner.hasBend ||
-						partner.isTieOrigin || partner.isTieDestination || partner.isLetRing || partner.realValue === key) return false;
-					if (tails.some(([tail], i) => {
-						const tailBar = tail.beat.voice.bar.masterBar;
-						return tailBar.index !== bar.index + i + 1 || tailBar.timeSignatureNumerator !== 4 ||
-							tailBar.timeSignatureDenominator !== 4 || tailBar.tripletFeel !== 0 ||
-							tail.beat.notes.length !== 1 || tail.beat.playbackStart !== 0 || tail.isLetRing ||
-							tail.beat.playbackDuration !== (i === 0 ? 3840 : 1920);
-					})) return false;
-				}
-			}
-			if (!tails.some(([tail]) => tail.hasBend) || falling && (tails.length > (staggered ? 4 : 2) || preBent && !terminalFall && tails.length !== 1 ||
-				firstDuration > 3840 || elapsed - firstDuration > 7680 || key + target / 2 > 127)) return false;
-			let exitTarget;
-			if (pairedPeak) {
-				exitTarget = this._getGtsPairedPeakTarget(note, start);
-				if (target !== 4 || firstDuration !== 320 || elapsed !== 960 ||
-					tails.length !== 1 || !exitTarget || !plain(exitTarget)) return false;
-				duration = elapsed;
-			}
-			if (sampledExit) {
-				const bar = note.beat.voice.bar.masterBar;
-				exitTarget = previous.slideTarget;
-				if (target !== 2 || key < 2 || note.beat.voice.bar.staff.track.playbackInfo.program !== 27 ||
-					bar.timeSignatureNumerator !== 3 || bar.timeSignatureDenominator !== 4 || bar.tripletFeel !== 2 ||
-					firstDuration !== 960 || elapsed !== 1920 || tails.length !== 1 || note.beat.playbackStart !== 0 ||
-					previous.beat.voice !== note.beat.voice || previous.beat.notes.length !== 1 || !shape(previous, 0, 0) ||
-					previous.slideOutType !== 2 || !exitTarget || exitTarget.beat !== previous.beat.nextBeat ||
-					exitTarget.beat.voice !== note.beat.voice || exitTarget.beat.notes.length !== 1 || timing(exitTarget.beat)[1] !== 640 ||
-					exitTarget.string !== note.string || exitTarget.fret !== note.fret - 2 || !plain(exitTarget) ||
-					exitTarget.hasBend || exitTarget.isTieOrigin || exitTarget.isTieDestination || exitTarget.isLetRing ||
-					previous.isLetRing || note.isLetRing || note.beat.notes.length !== 3) return false;
-				duration = elapsed;
-			}
-			let exitDistance = 0;
-			if (fallingExit) {
-				const bar = note.beat.voice.bar.masterBar;
-				const swung = bar.tripletFeel === 2;
-				exitTarget = previous.slideTarget;
-				exitDistance = swung ? 1 : 2;
-				if (preBent || key < 2 || firstDuration !== 320 || elapsed !== 960 || tails.length !== 2 ||
-					bar.timeSignatureNumerator !== 4 || bar.timeSignatureDenominator !== 4 ||
-					(!swung && bar.tripletFeel !== 0) ||
-					tails.some(([n]) => n.beat.voice !== note.beat.voice || n.beat.notes.length !== 2 || timing(n.beat)[1] !== 320) ||
-					note.beat.notes.length !== 2 || previous.slideOutType !== 2 ||
-					!exitTarget || exitTarget.beat !== previous.beat.nextBeat || exitTarget.beat.notes.length !== 2 ||
-					!plain(exitTarget) || exitTarget.isLetRing || exitTarget.hasBend || exitTarget.isTieDestination ||
-					exitTarget.string !== note.string || exitTarget.fret !== note.fret - exitDistance ||
-					(exitTarget.beat.absolutePlaybackStart + timing(exitTarget.beat)[0] - note.beat.absolutePlaybackStart - shift) !== elapsed) return false;
-				const landingBar = exitTarget.beat.voice.bar.masterBar;
-				const across = landingBar !== bar;
-				if (timing(exitTarget.beat)[1] !== (swung ? across ? 640 : 1920 : 480) ||
-					exitTarget.isTieOrigin !== (swung && !across)) return false;
-				if (across || exitTarget.isTieOrigin) {
-					const visit = this._getGtsRepeatTieSuccessors().get(start - note.beat.playbackStart - shift);
-					const next = across ? landingBar : exitTarget.tieDestination?.beat.voice.bar.masterBar;
-					if (visit?.from !== bar || visit.to !== next) return false;
-					if (!across && (!exitTarget.tieDestination || !plain(exitTarget.tieDestination) ||
-						exitTarget.tieDestination.hasBend || exitTarget.tieDestination.isTieOrigin ||
-						exitTarget.tieDestination.beat !== exitTarget.beat.nextBeat || timing(exitTarget.tieDestination.beat)[1] !== 1920)) return false;
-				}
-				duration = elapsed;
-			}
-			if (elapsed !== duration) {
-				const writtenDuration = previous.beat.absolutePlaybackStart - note.beat.absolutePlaybackStart + previous.beat.playbackDuration;
-				if ((duration !== writtenDuration && !(releaseApproach && elapsed === 960 && duration === 1920) && !releaseDyad) ||
-					note.isLetRing || tails.some(([tail]) => tail.isLetRing)) return false;
-			}
-			duration = elapsed;
-			const originBar = note.beat.voice.bar.masterBar;
-			const endBar = previous.beat.voice.bar.masterBar;
-			const silentTail = this._score.masterBars[endBar.index + 1];
-			if (terminalFall) {
-				const track = note.beat.voice.bar.staff.track, staff = note.beat.voice.bar.staff;
-				const middle = this._score.masterBars[originBar.index+1], ending = previous.beat.voice;
-				if (!preBent || target !== 2 || firstDuration !== 480 || duration !== 5280 ||
-					note.beat.playbackStart !== 3360 || note.beat.notes.length !== 1 || tails.length !== 2 ||
-					this._score.tracks.length !== 1 || track.staves.length !== 1 ||
-					endBar.index !== originBar.index+2 || endBar.alternateEndings !== 1 || endBar.repeatCount !== 2 ||
-					!silentTail || silentTail !== this._score.masterBars.at(-1) || silentTail.isRepeatStart ||
-					silentTail.repeatCount || silentTail.alternateEndings ||
-					![originBar,middle,endBar,silentTail].every(b => b.timeSignatureNumerator === 4 &&
-						b.timeSignatureDenominator === 4 && b.tripletFeel === 0) ||
-					tails.some(([n,offset],i) => n.beat.playbackStart !== 0 || n.beat.notes.length !== 1 ||
-						offset !== (i === 0 ? 480 : 4320) || n.beat.playbackDuration !== (i === 0 ? 3840 : 960)) ||
-					ending.beats.length !== 3 || ending.beats[1].notes.length || ending.beats[2].notes.length ||
-					!staff.bars[silentTail.index].voices.every(v => v.beats.every(b => b.notes.length === 0))) return false;
-			}
-			const pairedSlide = release && duration === 7680 && tails.length === 2 &&
-				note.beat.notes.find(n => n !== note && n.slideOutType === 2);
-			const pairedRelease = pairedSlide && this._getPairedReleaseTarget(note, pairedSlide, start, firstDuration);
-			if (terminalRise) {
-				const score = this._score, track = note.beat.voice.bar.staff.track;
-				const staff = note.beat.voice.bar.staff, middle = score.masterBars[originBar.index + 1];
-				if (track.staves.length !== 1 || score.tracks.length !== 1 || note.isLetRing || elapsed !== 5120 ||
-					!silentTail || silentTail !== score.masterBars.at(-1) || endBar.index !== originBar.index + 2 ||
-					endBar.alternateEndings !== 1 || endBar.repeatCount !== 2 ||
-					![originBar, middle, endBar, silentTail].every(b => b.timeSignatureNumerator === 4 &&
-						b.timeSignatureDenominator === 4 && b.tripletFeel === 2) ||
-					silentTail.isRepeatStart || silentTail.repeatCount || silentTail.alternateEndings ||
-					!staff.bars[silentTail.index].voices.every(v => v.beats.every(b => b.notes.length === 0)) ||
-					tails.some(([tail, offset], i) => offset !== [320, 2240, 4160][i] || tail.isLetRing ||
-						tail.beat.notes.length !== 1 || !tail.gtsWrittenVibrato || tail.vibrato !== 1 ||
-						!shape(tail, target, target))) return false;
-			}
-			const crossBarRelease = release && target === 2 && firstDuration === 320 && duration === 4160 &&
-				endBar.index === originBar.index + 1 && note.beat.playbackStart === 3520 && note.beat.notes.length === 2 &&
-				note.beat.duration === 8 && note.beat.tupletNumerator === 3 && note.beat.tupletDenominator === 2 &&
-				previous.beat.playbackStart === 0 && previous.beat.playbackDuration === 3840 &&
-				[originBar, endBar].every(b => b.timeSignatureNumerator === 4 && b.timeSignatureDenominator === 4 &&
-					b.tripletFeel === 2);
-			const dyadTarget = releaseDyad ? this._getGtsSwungRelease(note,start) : null;
-			if (releaseDyad && (!dyadTarget || target !== 2 || firstDuration !== 960 || duration !== 1920 ||
-				tails.length !== 1 || !shape(previous,0,0) || key + 3 > 127)) return false;
-			const approachTarget = releaseApproach ? previous.slideTarget : null;
-			if (releaseApproach && (target !== 4 || firstDuration !== 480 || duration !== 960 || tails.length !== 1 ||
-				endBar.index !== originBar.index + 1 || note.beat.playbackStart !== 3360 || note.beat.notes.length !== 1 ||
-				previous.beat.playbackStart !== 0 || previous.beat.playbackDuration !== 480 || previous.beat.notes.length !== 1 ||
-				previous.slideOutType !== 2 || !shape(previous, 0, 0) || note.isLetRing || previous.isLetRing ||
-				![originBar,endBar].every(b => b.timeSignatureNumerator === 4 && b.timeSignatureDenominator === 4 &&
-					b.tripletFeel === 0) ||
-				!approachTarget || approachTarget.beat !== previous.beat.nextBeat ||
-				approachTarget.beat.voice !== previous.beat.voice || approachTarget.beat.notes.length !== 1 ||
-				approachTarget.beat.playbackStart !== 480 || approachTarget.beat.playbackDuration !== 480 ||
-				!plain(approachTarget) || !approachTarget.gtsTiedBend || !approachTarget.isTieOrigin || approachTarget.isTieDestination ||
-				approachTarget.isLetRing || approachTarget.string !== note.string ||
-				approachTarget.fret !== note.fret + 2 || !shape(approachTarget, 0, 2))) return false;
-			const shortPairLanding = previous.beat.nextBeat;
-			const shortPair = duration === 960 && target === 2 && note.beat.playbackStart === 2400 &&
-				note.beat.ottava === 1 && previous.beat.ottava === 1 &&
-				shortPairLanding?.voice === previous.beat.voice && shortPairLanding.ottava === 1 &&
-				shortPairLanding.playbackStart === 3360 && shortPairLanding.playbackDuration === 480 &&
-				shortPairLanding.notes.length === 2 && note.beat.notes.every(n => shortPairLanding.notes.some(p =>
-					plain(p) && !p.hasBend && !p.isLetRing && !p.isTieOrigin && !p.isTieDestination &&
-					p.string === n.string && p.fret === n.fret - 1));
-			const pairedHeight = shortPair ? 2 : 6 - target;
-			const chordRelease = release && originBar === endBar && firstDuration === 480 && tails.length === 1 &&
-				shape(previous, 0, 0) && !note.isLetRing && !previous.isLetRing && key + target / 2 <= 127 &&
-				bar.timeSignatureNumerator === 4 && bar.timeSignatureDenominator === 4 &&
-				bar.tripletFeel === 0 && previous.beat.notes.length === 2 && (
-					(duration === 2400 || shortPair) && note.beat.notes.length === 2 && note.beat.notes.some(n => n !== note &&
-						plain(n) && n.gtsTiedBend && !n.isTieDestination && !n.isLetRing &&
-						shape(n, pairedHeight, 0) && n.realValue + pairedHeight / 2 !== key + target / 2 &&
-						n.tieDestination?.beat === previous.beat && shape(n.tieDestination, 0, 0) && !n.tieDestination.isTieOrigin) ||
-					duration === 960 && note.beat.notes.length === 3 &&
-						previous.beat.notes.some(n => n.gtsSourceArticulation === 10 &&
-							n.hammerPullOrigin?.beat === note.beat && n.realValue !== key + target / 2) &&
-						note.beat.notes.filter(n => n !== note).every(n => !n.hasBend && !n.isTieOrigin &&
-							!n.isTieDestination && !n.isLetRing && n.realValue !== key + target / 2));
-			const straightBarRelease = release && target === 2 && firstDuration === 480 && duration === 960 &&
-				endBar.index === originBar.index + 1 && note.beat.playbackStart === 3360 &&
-				note.beat.notes.length === 1 && previous.beat.playbackStart === 0 && previous.beat.playbackDuration === 480 &&
-				[originBar,endBar].every(b => b.timeSignatureNumerator === 4 && b.timeSignatureDenominator === 4 &&
-					b.tripletFeel === 0);
-			if (release && !pairedRelease && !chordRelease && !releaseApproach && !releaseDyad && (originBar !== endBar && !crossBarRelease && !straightBarRelease || tails.length !== 1 || !shape(previous, 0, 0) ||
-				previous.beat.notes.length !== 1 || previous.isLetRing || note.isLetRing || key + target / 2 > 127 ||
-				note.beat.notes.length > 2 || note.beat.notes.some(n => n !== note &&
-				 (!plain(n) || n.hasBend || n.isTieDestination || n.isTieOrigin || n.isLetRing || n.realValue === key + target / 2)))) return false;
-			// Use played successors, since written ties may cross a repeat branch.
-			if (originBar !== endBar) {
-				const successors = this._getGtsRepeatTieSuccessors();
-				let tick = start - note.beat.playbackStart - shift;
-				for (let i = originBar.index; i < endBar.index; i++) {
-					const visit = successors.get(tick);
-					if (visit?.from !== this._score.masterBars[i] ||
-						(visit.to !== this._score.masterBars[i + 1] &&
-						 !((terminalRise || pairedRelease || terminalFall) && i === endBar.index - 1 && visit.to === silentTail))) return false;
-					tick += visit.from.calculateDuration();
-				}
-			}
-			for (const [member] of [[note, 0], ...tails]) {
-				const bar = member.beat.voice.bar.masterBar;
-				if (bar.tempoAutomations.some(mark => mark.ratioPosition > 0 || mark.value !== tempo)) return false;
-			}
-			this._gtsTiedBendTails ??= new Map();
-			for (const [tail, offset] of tails) this._gtsTiedBendTails.set(tail, start + offset);
-			const track = note.beat.voice.bar.staff.track.index;
-			// Soundslice interpolates sample rate, which is logarithmic in semitones.
-			const ratio = Math.pow(2, target / 24);
-			const finalWheel = MidiFileGenerator.getPitchWheel(target);
-			if (release) {
-				const bend = offset => this._handler.addNoteBend(track, start + offset, channel, key + target / 2,
-					Math.round(MidiFileGenerator.getPitchWheel(24 * Math.log2(1 + (1 / ratio - 1) * offset / duration))));
-				for (let offset = 0; offset < duration; offset += 5) bend(offset);
-				bend(duration);
-				if (releaseApproach) {
-					this._gtsLegatoAttacks ??= new Map();
-					this._gtsLegatoAttacks.set(approachTarget, start + 960);
-					this._handler.addNoteBend(track, start + 888, channel, key + 1, MidiFileGenerator.getPitchWheel(0));
-					this._handler.addNote(track, start + 888, 72, key + 1, velocity, channel, 200);
-				}
-				if (releaseDyad) {
-					this._gtsLegatoAttacks ??= new Map();
-					this._gtsLegatoAttacks.set(dyadTarget,start + 1920);
-					const sampleChannel = note.beat.voice.bar.staff.track.playbackInfo.primaryChannel;
-					for (let i = 0; i < 2; i++) {
-						const tick = start + 1776 + 72*i, pitch = key + 1 + i;
-						this._handler.addNoteBend(track,tick,sampleChannel,pitch,MidiFileGenerator.getPitchWheel(0));
-						this._handler.addNote(track,tick,72,pitch,velocity,sampleChannel,200);
-					}
-				}
-				return duration;
-			}
-			if (falling) {
-				const raisedKey = key + target / 2;
-				const ramp = (tick, ticks, pitch, from, to) => {
-					const bend = offset => {
-						const rate = from + (to - from) * offset / ticks;
-						this._handler.addNoteBend(track, tick + offset, channel, pitch,
-							Math.round(MidiFileGenerator.getPitchWheel(24 * Math.log2(rate))));
-					};
-					for (let offset = 0; offset < ticks; offset += 5) bend(offset);
-					bend(ticks);
-				};
-				if (preBent) this._handler.addNoteBend(track, start, channel, raisedKey, MidiFileGenerator.getPitchWheel(0));
-				else ramp(start, staggered ? 1600 : firstDuration, key, 1, ratio);
-				const restartAt = staggered ? 1600 : firstDuration;
-				this._handler.addNote(track, start, restartAt, preBent ? raisedKey : key, velocity, channel);
-				const release = duration - restartAt;
-				ramp(start + restartAt, release, raisedKey, 1, restartRise ? ratio : 1 / ratio);
-				this._handler.addNote(track, start + restartAt, release, raisedKey, velocity, channel, 300);
-				if (fallingExit) {
-					this._gtsLegatoAttacks ??= new Map();
-					this._gtsLegatoAttacks.set(exitTarget, start + duration);
-					if (exitDistance === 2) {
-						this._handler.addNoteBend(track, start + duration - 48, channel, key - 1, MidiFileGenerator.getPitchWheel(0));
-						this._handler.addNote(track, start + duration - 48, 48, key - 1, velocity, channel, 200);
-					}
-				}
-				return true;
-			}
-			if (exitTarget) {
-				this._gtsLegatoAttacks ??= new Map();
-				this._gtsLegatoAttacks.set(exitTarget, start + duration);
-				const sample = pairedPeak ? 96 : 144;
-				this._handler.addNoteBend(track, start + duration - sample, channel, key - 1, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track, start + duration - sample, sample, key - 1, velocity, channel, 200);
-			}
-			const positions = new Set([duration, ...tails.map(([, offset]) => offset)]);
-			const turningPoint = peak ? duration / 2 : duration;
-			positions.add(turningPoint);
-			for (let tick = 0; tick < duration; tick += 5) positions.add(tick);
-			for (const tick of [...positions].sort((a, b) => a - b)) {
-				const progress = tick <= turningPoint ? tick / turningPoint : (duration - tick) / turningPoint;
-				const wheel = Math.round(MidiFileGenerator.getPitchWheel(24 * Math.log2(1 + (ratio - 1) * progress)));
-				const value = tick === turningPoint ? finalWheel : peak ? Math.min(wheel, finalWheel - 1) : wheel;
-				this._handler.addNoteBend(track, start + tick, channel, key, value);
-			}
-			return duration;
-		}
 		_getNoteDuration(note, beatPlayDuration, tempoOnBeatStart) {
 			const durationWithEffects = new MidiNoteDuration();
 			durationWithEffects.beatDurationFactor = beatPlayDuration / MidiUtils.toTicks(note.beat.duration);
@@ -49495,23 +48408,7 @@
 					durationWithEffects.untilTieOrSlideEnd = endNote.beat.absolutePlaybackStart + slideTargetDuration.untilTieOrSlideEnd - startTick;
 				}
 			}
-			if (note.tieDestination && !note.isTieDestination) {
-			 const startClock=this._getGtsSwungGraceTiming(note.beat);
-			 const firstClock=this._getGtsSwungGraceTiming(note.tieDestination.beat);
-			 if (startClock||firstClock) {
-			  const tail=note.tieDestination.tieDestination??note.tieDestination;
-			  if (tail.beat.voice===note.beat.voice && !tail.tieDestination) {
-			   const [start]=startClock??[note.beat.playbackStart];
-			   const [end,length]=this._getGtsSwungGraceTiming(tail.beat)??[tail.beat.playbackStart,tail.beat.playbackDuration];
-			   durationWithEffects.untilTieOrSlideEnd=end+length-start;
-			  }
-			 }
-			}
-			const origin = note.hammerPullOrigin;
-			const limitGhostRelease = note.ghostReleaseAtBeatEnd && note.isGhost && note.isStringed && note.fret === 0 &&
-				origin && origin.fret > 0 && origin.beat.voice.bar === note.beat.voice.bar &&
-				!note.isTieOrigin && !note.isTieDestination && note.slideOutType === 0;
-			if (note.isLetRing && !limitGhostRelease && !this._hasGtsFineBendPlayback(note, beatPlayDuration) && this._settings.notation.notationMode === 0) {
+			if (note.isLetRing && this._settings.notation.notationMode === 0) {
 				let lastLetRingBeat = note.beat;
 				let letRingEnd = 0;
 				const maxDuration = note.beat.voice.bar.masterBar.calculateDuration();
@@ -49648,471 +48545,6 @@
 		static getPitchWheel(bendValue) {
 			return SynthConstants.DefaultPitchWheel + bendValue / 2 * MidiFileGenerator._pitchValuePerSemitone;
 		}
-		_getGtsPairedPeakTarget(note, start) {
-			const {beat} = note, bar = beat.voice.bar.masterBar;
-			const tail = note.tieDestination, target = tail?.slideTarget;
-			if (beat.voice.bar.staff.track.playbackInfo.program !== 27 ||
-				bar.timeSignatureNumerator !== 4 || bar.timeSignatureDenominator !== 4 ||
-				bar.tripletFeel !== 2 || beat.playbackStart !== 2880 ||
-				beat.playbackDuration !== 320 || beat.notes.length !== 2 || note.isTieDestination ||
-				!tail || tail.tieOrigin !== note || tail.beat !== beat.nextBeat || tail.beat.voice !== beat.voice ||
-				tail.beat.playbackDuration !== 640 || tail.beat.notes.length !== 2 ||
-				tail.slideOutType !== 2 || tail.isTieOrigin || !target ||
-				target.beat !== tail.beat.nextBeat || target.beat.playbackStart !== 0 ||
-				target.beat.playbackDuration !== 480 || target.beat.notes.length !== 2 ||
-				target.string !== note.string || target.fret !== note.fret - 2 ||
-				target.hasBend || target.isTieOrigin || target.isTieDestination || target.isLetRing) return null;
-			const visit = this._getGtsRepeatTieSuccessors().get(start - 2880);
-			const next = target.beat.voice.bar.masterBar;
-			return visit?.from === bar && visit.to === next && next.index === bar.index + 1 &&
-				next.tripletFeel === 2 &&
-				MidiFileGenerator._calculateTripletFeelInfo(0, 480, target.beat)?.firstBeatDuration === 640 ? target : null;
-		}
-		_getGtsSwungRestart(note, start) {
-			const first = note.tieOrigin, hold = note.tieDestination;
-			if (note.gtsSourceArticulation !== 12 || !first || !hold) return null;
-			const beat = note.beat, bar = beat.voice.bar.masterBar, next = hold.beat.voice.bar.masterBar;
-			const qualifiedBar = b => b.timeSignatureNumerator === 4 && b.timeSignatureDenominator === 4 &&
-				b.tripletFeel === 2;
-			const bend = (n, from, to) => n.bendPoints?.length === 2 &&
-				n.bendPoints[0].offset === 0 && n.bendPoints[0].value === from &&
-				n.bendPoints[1].offset === 60 && n.bendPoints[1].value === to;
-			const plain = n => n.isStringed && !n.isDead && !n.isGhost && !n.isLetRing &&
-				!n.isPalmMute && !n.isStaccato && !n.isHarmonic && !n.isTrill &&
-				!n.isHammerPullOrigin && !n.isHammerPullDestination && !n.isLeftHandTapped &&
-				!n.isRightHandTapped && n.slideInType === 0 && n.slideOutType === 0 &&
-				n.vibrato === 0 && n.beat.graceType === 0 && !n.beat.hasWhammyBar &&
-				n.beat.brushType === 0 && !n.beat.hasRasgueado && !n.beat.isTremolo;
-			const visit = this._getGtsRepeatTieSuccessors().get(start - 2880);
-			if (beat.voice.bar.staff.track.playbackInfo.program !== 27 ||
-				!qualifiedBar(bar) || !qualifiedBar(next) || next.index !== bar.index + 1 ||
-				visit?.from !== bar || visit.to !== next || first.isTieDestination || first.hasBend ||
-				hold.isTieOrigin || first.beat.voice !== beat.voice || first.beat.nextBeat !== beat || beat.nextBeat !== hold.beat ||
-				first.beat.playbackStart !== 1920 || beat.playbackStart !== 2880 || hold.beat.playbackStart !== 0 ||
-				first.beat.playbackDuration !== 960 || beat.playbackDuration !== 960 || hold.beat.playbackDuration !== 3840 ||
-				first.beat.notes.length !== 3 || beat.notes.length !== 2 || hold.beat.notes.length !== 2 ||
-				![first,note,hold].every(n => plain(n) && n.string === note.string && n.fret === note.fret) ||
-				!bend(note,0,4) || !bend(hold,4,4)) return null;
-			return hold;
-		}
-		_getGtsStraightVibratoDyad(origin) {
-			const target = origin?.nextBeat, hold = target?.nextBeat;
-			if (!hold || target.voice !== origin.voice || hold.voice !== origin.voice ||
-				origin.playbackStart !== 960 || origin.playbackDuration !== 240 ||
-				target.playbackDuration !== 720 || hold.playbackDuration !== 960 ||
-				[origin,target,hold].some(b => b.notes.length !== 2 ||
-					new Set(b.notes.map(n => n.realValue)).size !== 2)) return null;
-			if (target.notes.filter(n => n.vibrato === 1).length !== 1) return null;
-			const plain = n => n.isStringed && !n.hasBend && !n.isDead && !n.isGhost && !n.isLetRing &&
-				!n.isStaccato && !n.isPalmMute && !n.isHarmonic && !n.isTrill && !n.isLeftHandTapped &&
-				!n.isRightHandTapped && !n.isHammerPullOrigin && !n.isHammerPullDestination &&
-				n.ornament === 0 && n.slideInType === 0 &&
-				n.beat.graceType === 0;
-			return origin.notes.every(n => {
-				const d = n.slideTarget, t = d?.tieDestination;
-				return n.gtsSourceArticulation === 21 && !n.isTieOrigin && !n.isTieDestination && !n.slideOrigin &&
-					n.vibrato === 0 && n.slideOutType === 2 &&
-					d?.beat === target && d.gtsSourceArticulation === 22 && d.string === n.string && d.fret === n.fret+1 &&
-					d.isTieOrigin && !d.isTieDestination && d.slideOutType === 0 &&
-					t?.beat === hold && t.tieOrigin === d && !t.isTieOrigin && t.string === d.string && t.fret === d.fret &&
-					t.slideOutType === 0 && t.vibrato === 1 && [n,d,t].every(plain);
-			}) ? target : null;
-		}
-		_tryGtsSourceArticulation(note, ticks, start, key, velocity, channel) {
-			if (this._handler._smf1Mode || !note.isStringed || note.gtsSourceArticulation === 3) return false;
-			const {beat} = note, bar = beat.voice.bar.masterBar, track = beat.voice.bar.staff.track;
-			const kind = note.gtsSourceArticulation;
-			if (kind === 24) {
-				const middle = ticks === 320 && beat.playbackStart === 2240 ? note : note.hammerPullOrigin;
-				const origin = middle?.hammerPullOrigin, tail = middle?.beat.nextBeat?.notes[0];
-				const plain = n => n.isStringed && !n.hasBend && !n.isTieOrigin && !n.isTieDestination &&
-					!n.isDead && !n.isGhost && !n.isLetRing && !n.isStaccato && !n.isPalmMute &&
-					!n.isHarmonic && !n.isTrill && n.vibrato === 0 &&
-					n.slideInType === 0 && n.slideOutType === 0;
-				if (track.playbackInfo.program !== 27 || ticks !== 320 ||
-					bar.timeSignatureNumerator !== 4 || bar.timeSignatureDenominator !== 4 ||
-					bar.tripletFeel !== 0 || !origin || !tail ||
-					(note !== middle && note !== tail) || origin.beat.playbackStart !== 1920 ||
-					origin.beat.nextBeat !== middle.beat || tail.hammerPullOrigin !== middle ||
-					middle.gtsSourceArticulation !== 24 || tail.gtsSourceArticulation !== 24 ||
-					origin.hammerPullOrigin || tail.isHammerPullOrigin ||
-					middle.fret !== origin.fret+1 || tail.fret !== origin.fret ||
-					![origin,middle,tail].every(n => plain(n) && n.string === note.string &&
-						n.beat.voice === beat.voice && n.beat.notes.length === 1 && n.beat.playbackDuration === 320 &&
-						n.beat.tupletNumerator === 3 && n.beat.tupletDenominator === 2)) return false;
-				this._handler.addNoteBend(track.index,start,channel,key,MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index,start,320,key,MidiFileGenerator._getNoteVelocity(note.hammerPullOrigin),channel,200);
-				return true;
-			}
-			if (kind >= 20 && kind <= 22) {
-				if (track.playbackInfo.program !== 27 || bar.timeSignatureNumerator !== 4 ||
-					bar.timeSignatureDenominator !== 4 || bar.tripletFeel !== 0) return false;
-				const add = (offset,length,pitch,sampleOffset=0) => {
-					this._handler.addNoteBend(track.index,start+offset,channel,pitch,MidiFileGenerator.getPitchWheel(0));
-					this._handler.addNote(track.index,start+offset,length,pitch,velocity,channel,sampleOffset);
-				};
-				if (kind === 20) {
-					const target = note.slideTarget;
-					const short = ticks === 480 && beat.playbackStart === 1440;
-					const plain = n => n.isStringed && !n.hasBend && !n.isTieOrigin && !n.isTieDestination &&
-						!n.isLetRing && !n.isPalmMute && !n.isStaccato && !n.isGhost && !n.isDead &&
-						!n.isHarmonic && !n.isTrill && n.vibrato === 0 &&
-						!n.isHammerPullOrigin && !n.isHammerPullDestination && n.slideInType === 0;
-					if (!(short || ticks === 960 && beat.playbackStart === 960) || beat.notes.length !== 1 ||
-						!target || target.beat !== beat.nextBeat || target.beat.voice !== beat.voice ||
-						target.beat.playbackDuration !== ticks || target.beat.notes.length !== 1 ||
-						target.string !== note.string || target.fret-note.fret !== (short?-2:2) ||
-						note.slideOutType !== 2 || note.slideOrigin ||
-						target.slideOutType !== 0 || ![note,target].every(plain)) return false;
-					const sample = ticks*3/20;
-					this._gtsLegatoAttacks ??= new Map();
-					this._gtsLegatoAttacks.set(target,start+ticks);
-					add(0,ticks-sample,key);
-					add(ticks-sample,sample,key+(short?-1:1),200);
-				} else {
-					const origin = kind === 21 ? beat : beat.previousBeat;
-					if (ticks !== (kind === 21 ? 240 : 720) || !this._getGtsStraightVibratoDyad(origin)) return false;
-					if (kind === 22) {
-						this._gtsTiedBendTails ??= new Map();
-						this._gtsTiedBendTails.set(note.tieDestination,start+720);
-					}
-					add(0,kind === 21 ? 240 : 1680,key);
-				}
-				return true;
-			}
-			if (kind === 16 && !note.gtsTiedBend) {
-				const target = ticks === 960 && this._getGtsSwungRelease(note,start);
-				if (!target) return false;
-				this._gtsTiedBendTails ??= new Map();
-				this._gtsTiedBendTails.set(note.tieDestination,start + 960);
-				this._gtsLegatoAttacks ??= new Map();
-				this._gtsLegatoAttacks.set(target,start + 1920);
-				this._handler.addNoteBend(track.index,start,channel,key,MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index,start,1920,key,velocity,channel);
-				return true;
-			}
-			if (kind === 17) {
-				const target = note.slideTarget;
-				if (ticks !== 960 || beat.playbackStart !== 960 || bar.tripletFeel !== 2 ||
-					beat.notes.length !== 2 || target?.beat !== beat.nextBeat || target.beat.voice !== beat.voice ||
-					target.beat.notes.length !== 2 || !beat.notes.every(n => {
-						const d = n.slideTarget;
-						return n.gtsSourceArticulation === 17 && n.slideOrigin?.isTieDestination &&
-							n.slideOrigin.tieOrigin?.gtsSourceArticulation === 16 && n.slideOutType === 2 &&
-							!n.hasBend && !n.isTieOrigin && !n.isTieDestination && !n.isLetRing &&
-							d?.beat === target.beat && d.string === n.string && d.fret === n.fret + 5 &&
-							!d.hasBend && !d.isTieOrigin && !d.isTieDestination && d.slideOutType === 0;
-					})) return false;
-				this._gtsLegatoAttacks ??= new Map();
-				this._gtsLegatoAttacks.set(target,start + 960);
-				this._handler.addNoteBend(track.index,start,channel,key,MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index,start,816,key,velocity,channel);
-				for (let i = 0; i < 4; i++) {
-					const tick = start + 816 + 36*i, pitch = key + 1 + i;
-					this._handler.addNoteBend(track.index,tick,channel,pitch,MidiFileGenerator.getPitchWheel(0));
-					this._handler.addNote(track.index,tick,36,pitch,velocity,channel,200);
-				}
-				return true;
-			}
-			if (kind === 12 || note.tieDestination?.gtsSourceArticulation === 12) {
-				const restart = kind === 12 ? note : note.tieDestination;
-				const hold = ticks === 960 && this._getGtsSwungRestart(restart, start + (kind === 12 ? 0 : 960));
-				if (!hold) return false;
-				if (kind === 12) {
-					this._gtsTiedBendTails ??= new Map();
-					this._gtsTiedBendTails.set(hold, start + 960);
-					const ratio = Math.pow(2, 2 / 12) - 1;
-					for (let t = 0; t <= 4800; t += 5)
-						this._handler.addNoteBend(track.index, start + t, channel, key,
-							Math.round(MidiFileGenerator.getPitchWheel(24 * Math.log2(1 + ratio * t / 4800))));
-				} else this._handler.addNoteBend(track.index, start, channel, key, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index, start, kind === 12 ? 4800 : 960, key, velocity, channel);
-				return true;
-			}
-			if (kind === 13) {
-				const origin = note.hammerPullOrigin, restart = origin?.beat.notes.find(n => n.gtsSourceArticulation === 12);
-				if (ticks !== 3840 || !restart || !this._getGtsSwungRestart(restart,start - 960) ||
-					origin.beat.nextBeat !== beat || !origin.isTieDestination || origin.isTieOrigin ||
-					origin.string !== note.string || note.fret !== origin.fret + 1 || note.isTieOrigin || note.isTieDestination ||
-					note.isDead || note.isGhost || note.isLetRing || note.isStaccato || note.isPalmMute || note.hasBend ||
-					note.isHarmonic || note.slideInType !== 0 || note.slideOutType !== 0 ||
-					note.vibrato !== 0 || beat.graceType !== 0) return false;
-				this._handler.addNoteBend(track.index, start, channel, key, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index, start, ticks, key, MidiFileGenerator._getNoteVelocity(origin), channel, 200);
-				return true;
-			}
-			if (kind === 11) {
-				const octave = ticks === 640 && beat.ottava === 1 && beat.duration === 4 &&
-					beat.tupletNumerator === 3 && beat.tupletDenominator === 2;
-				const quarter = ticks === 960 && beat.ottava === 2 && beat.playbackStart === 2880 &&
-					beat.duration === 4 && beat.tupletNumerator <= 1 && beat.dots === 0;
-				if (track.playbackInfo.program !== 27 || bar.timeSignatureNumerator !== 4 ||
-					bar.timeSignatureDenominator !== 4 || bar.tripletFeel !== 2 ||
-					!(octave || quarter) || beat.notes.length !== 2 || beat.graceType !== 0 ||
-					beat.notes.some(n => n.gtsSourceArticulation !== 11 || !n.isStaccato ||
-						n.accentuated !== 1 || n.hasBend || n.isTieOrigin || n.isTieDestination ||
-						n.isGhost || n.isDead || n.isPalmMute || n.isLetRing || n.isHarmonic ||
-						n.slideInType !== 0 || n.slideOutType !== 0)) return false;
-				this._handler.addNoteBend(track.index, start, channel, key, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index, start, ticks / 4, key, velocity, channel);
-				return true;
-			}
-			if (kind === 10) {
-				const origin = note.hammerPullOrigin;
-				if (track.playbackInfo.program !== 27 || ticks !== 480 || bar.timeSignatureNumerator !== 4 ||
-					bar.timeSignatureDenominator !== 4 || bar.tripletFeel !== 0 ||
-					!origin || origin.beat.nextBeat !== beat || origin.beat.voice !== beat.voice ||
-					origin.beat.notes.length !== 3 || beat.notes.length !== 2 || ![1, 2].includes(Math.abs(note.fret - origin.fret)) ||
-					note.string !== origin.string || origin.hasBend || note.hasBend || note.isTieOrigin || note.isTieDestination ||
-					origin.isTieOrigin || origin.isTieDestination || note.isDead || note.isGhost || note.isStaccato ||
-					note.isPalmMute || note.isLetRing || note.isHarmonic || note.slideInType !== 0 ||
-					note.slideOutType !== 0 || note.vibrato !== 0 ||
-					beat.graceType !== 0 || !beat.notes.some(n => n !== note && n.tieOrigin?.gtsTiedBend &&
-						n.tieOrigin.beat === origin.beat)) return false;
-				this._handler.addNoteBend(track.index, start, channel, key, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index, start, ticks, key, MidiFileGenerator._getNoteVelocity(origin), channel, 200);
-				return true;
-			}
-			if (kind === 8) {
-				const target = this._getGtsPairedPeakTarget(note, start);
-				if (!target || ticks !== 320 || note.hasBend || note.isPalmMute || note.isStaccato ||
-					note.isDead || note.isGhost || note.isLetRing || note.tieDestination.hasBend) return false;
-				this._gtsTiedBendTails ??= new Map();
-				this._gtsTiedBendTails.set(note.tieDestination, start + 320);
-				this._gtsLegatoAttacks ??= new Map();
-				this._gtsLegatoAttacks.set(target, start + 960);
-				this._handler.addNoteBend(track.index, start, channel, key, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index, start, 960, key, velocity, channel);
-				return true;
-			}
-			if (track.playbackInfo.program !== 27 || beat.graceType !== 0 || note.hasBend ||
-				note.isTieOrigin || note.isTieDestination || kind !== 5 && note.slideOrigin || note.slideInType !== 0) return false;
-			if (kind === 5 || kind === 6) {
-				if (bar.timeSignatureNumerator !== 4 || bar.timeSignatureDenominator !== 4 ||
-					bar.tripletFeel !== 2 || ![320,640].includes(ticks) ||
-					beat.duration !== 8 || beat.notes.length !== 1 || note.isStaccato ||
-					note.isDead || note.isGhost || note.isLetRing) return false;
-				const add = (offset, duration, pitch, sampleOffset = 0) => {
-					this._handler.addNoteBend(track.index, start + offset, channel, pitch, MidiFileGenerator.getPitchWheel(0));
-					this._handler.addNote(track.index, start + offset, duration, pitch, velocity, channel, sampleOffset);
-				};
-				if (kind === 6) {
-					if (!note.isPalmMute || note.slideOutType !== 0 ||
-						beat.playbackStart !== 3360 || ticks !== 320) return false;
-					add(0, 40, key, 400);
-					return true;
-				}
-				const target = note.slideTarget;
-				if (note.isPalmMute || note.slideOutType !== 2 || !target ||
-					target.beat !== beat.nextBeat || target.string !== note.string ||
-					target.hasBend || target.isTieOrigin || target.isTieDestination) return false;
-				const distance = target.fret - note.fret;
-				if (target.beat.voice === beat.voice) {
-					if (Math.abs(distance) !== 1) return false;
-				} else {
-					const visit = this._getGtsRepeatTieSuccessors().get(start - 3520);
-					if (beat.playbackStart !== 3360 || ticks !== 320 || distance !== 5 ||
-						target.beat.playbackStart !== 0 || visit?.from !== bar ||
-						visit.to !== target.beat.voice.bar.masterBar) return false;
-				}
-				this._gtsLegatoAttacks ??= new Map();
-				this._gtsLegatoAttacks.set(target, start + ticks);
-				const steps = Math.abs(distance) - 1;
-				const lead = steps ? ticks * 0.85 : ticks;
-				add(0, lead, key);
-				for (let i = 0; i < steps; i++)
-					add(lead + i * 12, 12, key + (i + 1) * Math.sign(distance), 200);
-				return true;
-			}
-			const swung = bar.timeSignatureNumerator === 3 && bar.timeSignatureDenominator === 4 &&
-				bar.tripletFeel === 2 && ticks === 640;
-			const singleSwing = bar.timeSignatureNumerator === 4 && bar.timeSignatureDenominator === 4 &&
-				bar.tripletFeel === 2 && [480,640].includes(ticks) &&
-				beat.playbackStart % 960 === 0 && beat.duration === 8 && beat.notes.length === 1;
-			if (note.gtsSourceArticulation === 1 && note.isStaccato && note.slideOutType === 0 &&
-				(singleSwing || swung && beat.playbackStart === 0 && beat.notes.length === 3)) {
-				this._handler.addNoteBend(track.index, start, channel, key, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index, start, ticks / 4, key, velocity, channel);
-				return true;
-			}
-			const straight = bar.timeSignatureNumerator === 4 && bar.timeSignatureDenominator === 4 &&
-				bar.tripletFeel === 0 && ticks === 480;
-			if (kind === 15) {
-				const target = beat.nextBeat;
-				if (!straight || beat.playbackStart !== 1440 || beat.notes.length !== 1 || note.isStaccato ||
-					note.isLetRing || note.isPalmMute || note.isGhost || note.isDead ||
-					note.slideOutType !== 3 || target?.voice !== beat.voice ||
-					target.ottava !== 1 || target.notes.length !== 2 ||
-					!target.notes.some(n => n.string === note.string && n.fret === note.fret + 8)) return false;
-				for (const [offset, duration, pitch, sampleOffset] of [[408,36,key+2,200],[444,36,key+3,200],[0,408,key,0]]) {
-					this._handler.addNoteBend(track.index, start + offset, channel, pitch, MidiFileGenerator.getPitchWheel(0));
-					this._handler.addNote(track.index, start + offset, duration, pitch, velocity, channel, sampleOffset);
-				}
-				return true;
-			}
-			if (note.gtsSourceArticulation !== 2 || !(swung || straight) || beat.notes.length !== 1 ||
-				note.isStaccato || note.slideOutType !== 4 || key < 3) return false;
-			const step = ticks * 3 / 40, lead = ticks - 2 * step;
-			for (const [offset, duration, pitch, sampleOffset] of [[0, lead, key, 0],
-				[lead, step, key - 2, 200], [lead + step, step, key - 3, 200]]) {
-				this._handler.addNoteBend(track.index, start + offset, channel, pitch, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index, start + offset, duration, pitch, velocity, channel, sampleOffset);
-			}
-			return true;
-		}
-		_tryGtsSampledBlues(note, ticks, start, key, velocity, channel, tempo) {
-			const {beat} = note, {staff, masterBar: bar} = beat.voice.bar, {track} = staff;
-			const plain = n => n?.gtsSlidePlayback === 4 && n.isStringed && n.string >= 2 && n.string <= 4 &&
-				!n.hasBend && !n.isTieOrigin && !n.isTieDestination && !n.isStaccato && !n.isLetRing &&
-				!n.isPalmMute && !n.isGhost && !n.isDead && !n.isHarmonic && !n.isTrill &&
-				!n.isHammerPullOrigin && !n.isHammerPullDestination && !n.isRightHandTapped && !n.isLeftHandTapped &&
-				n.ornament === 0 && n.vibrato === 0;
-			if (this._handler._smf1Mode || this._score.tracks.length !== 1 ||
-				track.staves.length !== 1 || staff.capo || staff.tuning.join() !== "64,59,55,50,45,40" ||
-				track.playbackInfo.program !== 27 || track.playbackInfo.primaryChannel === track.playbackInfo.secondaryChannel ||
-				beat.graceType !== 0 || beat.brushType !== 0 || beat.hasWhammyBar ||
-				bar.timeSignatureNumerator !== 4 || bar.timeSignatureDenominator !== 4) return false;
-			const add = (offset, length, pitch, sampleOffset = 0, lane = channel) => {
-				this._handler.addNoteBend(track.index, start+offset, lane, pitch, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index, start+offset, length, pitch, velocity, lane, sampleOffset);
-			};
-			const swing = bar.tripletFeel === 2;
-			const simpleRelease = !note.hasBend && !note.isTieOrigin && !note.isTieDestination &&
-				note.slideInType === 0 && note.slideOutType === 0 &&
-				!note.slideOrigin && !note.isDead && !note.isHarmonic && !note.isTrill &&
-				!note.isHammerPullOrigin && !note.isHammerPullDestination && !note.isRightHandTapped &&
-				!note.isLeftHandTapped && note.ornament === 0 && note.vibrato === 0;
-			if (simpleRelease && tempo === 160 && bar.tripletFeel === 0 &&
-				note.isStaccato && !note.isPalmMute && !note.isLetRing && !note.isGhost && beat.playbackStart === 0 &&
-				(ticks === 960 && beat.notes.length === 3 && beat.notes.every(n => n.gtsSlidePlayback === 4 && n.isStaccato) ||
-				 ticks === 480 && beat.notes.length === 1 && (key === 40 || key === 45))) {
-				add(0,ticks/4,key);
-				return true;
-			}
-			if (simpleRelease && tempo === 100 && swing && beat.duration === 8 &&
-				(ticks === 640 || ticks === 320) && !note.isStaccato) {
-				if (note.isPalmMute && !note.isLetRing && beat.notes.length <= 2 &&
-					beat.notes.every(n => n.gtsSlidePlayback === 4 && n.isPalmMute)) {
-					add(0,ticks/8,key,400);
-					return true;
-				}
-				if (note.isLetRing && !note.isPalmMute && !note.isGhost && ticks === 320 && key === 51 &&
-					beat.playbackStart === 2400 && beat.notes.length === 1 &&
-					beat.previousBeat?.notes.some(n => n.string === note.string && n.isTieDestination && n.isLetRing) &&
-					beat.nextBeat?.notes.every(n => n.string !== note.string)) {
-					add(0,ticks,key);
-					return true;
-				}
-			}
-			if (tempo !== 160 || bar.tripletFeel !== 0 || !plain(note)) return false;
-			const sameChord = (b, size, mode) => b.notes.length === size &&
-				b.notes.filter(n => plain(n) && mode(n)).length === 3;
-			const out = type => n => n.slideOutType === type && n.slideInType === 0;
-			const inAbove = n => n.slideInType === 2 && n.slideOutType === 0;
-			if (ticks === 960 && beat.playbackStart === 0 && sameChord(beat, 3, out(4)) &&
-				[52,59,64].includes(key)) {
-				add(0,816,key); add(816,72,key-2,200); add(888,72,key-3,200);
-				return true;
-			}
-			if (ticks === 480 && beat.playbackStart === 1440 && sameChord(beat, 3, inAbove) &&
-				beat.previousBeat?.isRest && beat.previousBeat.playbackDuration === 480 && [47,54,59].includes(key)) {
-				const step = tempo * MidiUtils.QuarterTime / 1200;
-				add(-2*step,step,key+2,200); add(-step,step,key+1,200); add(0,ticks,key,200);
-				return true;
-			}
-			const connection = (origin, dest) => {
-				if (!plain(origin) || !plain(dest) || origin.string !== dest.string ||
-					origin.beat.nextBeat !== dest.beat || dest.beat.playbackDuration !== 480 ||
-					!sameChord(dest.beat, 3, out(0))) return false;
-				const b = origin.beat, distance = dest.fret-origin.fret, mode = origin.slideOutType;
-				if (b.voice === dest.beat.voice) {
-					return mode === 2 && distance === 7 && b.playbackStart === 1920 &&
-						b.playbackDuration === 960 && sameChord(b, 4, out(mode)) &&
-						b.notes.some(n => n.string === 5 && n.realValue === 59 && n.slideOutType === 0) ||
-						mode === 1 && distance === 5 && b.playbackStart === 480 &&
-						b.playbackDuration === 480 && sameChord(b, 3, out(mode));
-				}
-				const from = b.voice.bar.masterBar, to = dest.beat.voice.bar.masterBar;
-				if (mode !== 1 || distance !== -2 || b.playbackStart !== 2880 ||
-					b.playbackDuration !== 960 || dest.beat.playbackStart !== 0 || to.index !== from.index+1 ||
-					!sameChord(b, 3, out(mode))) return false;
-				const visit = this._getGtsRepeatTieSuccessors().get(beat === b ? start-2880 : start-3840);
-				return visit?.from === from && visit.to === to;
-			};
-			if (note.slideTarget && connection(note, note.slideTarget)) {
-				const distance = note.slideTarget.fret-note.fret, steps = Math.abs(distance)-1;
-				const step = ticks*3/(20*steps), lead = ticks*17/20;
-				add(0,lead,key);
-				for (let i=0; i<steps; i++) {
-					const pitch = key+(i+1)*Math.sign(distance);
-					// The held B string and one sampled G-string step both use MIDI 59.
-					const lane = note.slideOutType === 2 && pitch === 59 ?
-						track.playbackInfo.secondaryChannel : channel;
-					add(lead+i*step,step,pitch,200,lane);
-				}
-				return true;
-			}
-			if (ticks === 480 && connection(note.slideOrigin,note)) {
-				add(0,ticks,key,200);
-				return true;
-			}
-			return false;
-		}
-		_tryGtsSlidePlayback(note, beatDuration, start, length, key, velocity, channel, tempo) {
-			if (note.gtsSlidePlayback === 4) return this._tryGtsSampledBlues(note, beatDuration, start, key, velocity, channel, tempo);
-			if (note.gtsSlidePlayback === 3) return this._tryGtsLegatoApproach(note, beatDuration, start, key, velocity, channel, tempo);
-			if (this._handler._smf1Mode || tempo !== 124 || !note.isStringed || note.beat.graceType !== 0 ||
-				note.isGhost || note.isDead || note.hasBend || note.isHarmonic || note.isTrill || note.isPalmMute ||
-				note.isLeftHandTapped || note.isRightHandTapped || note.beat.tap || note.ornament !== 0 || note.isTieDestination || note.isHammerPullOrigin || note.isHammerPullDestination || note.vibrato !== 0) return false;
-			const track = note.beat.voice.bar.staff.track.index;
-			const add = (offset, ticks, pitch) => {
-				this._handler.addNoteBend(track, start + offset, channel, pitch, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track, start + offset, ticks, pitch, velocity, channel);
-			};
-			if (note.gtsSlidePlayback === 1 && beatDuration === 480 && note.isStaccato && !note.isLetRing && !note.isTieOrigin &&
-				note.slideInType === 0 && note.beat.notes.length === 5 &&
-				note.beat.notes.every(n => n.gtsSlidePlayback === 1) &&
-				note.beat.notes.map(n => n.realValue).join() === "40,50,54,59,66") {
-				if (note.realValue === 40 && note.slideOutType === 3) {
-					add(0, 102, key); add(102, 9, key + 2); add(111, 9, key + 3);
-				} else if (note.realValue === 54 && note.slideOutType === 1 && note.slideTarget?.realValue === 59) {
-					add(0, 102, key);
-					for (let i = 0; i < 4; i++) add(102 + i * 4.5, 4.5, key + i + 1);
-				} else if (note.slideOutType === 0 && note.realValue !== 40 && note.realValue !== 54) add(0, 120, key);
-				else return false;
-				return true;
-			}
-			if (note.gtsSlidePlayback === 2 && beatDuration === 3840 && length === 7680 && note.beat.notes.length === 1 &&
-				note.realValue === 43 && key >= 2 && note.isTieOrigin && note.tieDestination?.realValue === 43 &&
-				note.slideInType === 1 && note.slideOutType === 0) {
-				const step = tempo * MidiUtils.QuarterTime / 1200;
-				if (start < 2 * step) return false;
-				add(-2 * step, step, key - 2); add(-step, step, key - 1); add(0, length, key);
-				return true;
-			}
-			return false;
-		}
-		_tryGtsLegatoApproach(note, beatDuration, start, key, velocity, channel, tempo) {
-			if (this._handler._smf1Mode || beatDuration !== 960 || tempo !== 130) return false;
-			const beat = note.beat, next = beat.nextBeat, track = beat.voice.bar.staff.track;
-			if (!next || next.voice !== beat.voice || next.playbackDuration !== 960 || track.playbackInfo.program !== 27 ||
-				beat.notes.length !== 2 || next.notes.length !== 2 || !next.notes.some(n => n.gtsTiedBend)) return false;
-			const plain = n => n.isStringed && !n.isGhost && !n.isDead && !n.isHarmonic && !n.isTrill && !n.isPalmMute &&
-				!n.isStaccato && !n.isLetRing && !n.isRightHandTapped && !n.isLeftHandTapped && !n.isTieDestination &&
-				!n.isHammerPullOrigin && !n.isHammerPullDestination && n.ornament === 0 && n.vibrato === 0;
-			if (!beat.notes.every(n => n.gtsSlidePlayback === 3 && plain(n) && !n.hasBend && !n.isTieOrigin &&
-				!n.slideOrigin && n.slideInType === 0 && n.slideOutType === 2 &&
-				n.slideTarget?.beat === next && plain(n.slideTarget) && n.slideTarget.fret === n.fret + 3 &&
-				n.slideTarget.string === n.string && n.slideTarget.slideOutType === 0 &&
-				(n.slideTarget.gtsTiedBend || !n.slideTarget.hasBend && !n.slideTarget.isTieOrigin))) return false;
-			this._gtsLegatoAttacks ??= new Map();
-			this._gtsLegatoAttacks.set(note.slideTarget, start + beatDuration);
-			for (const [offset, ticks, pitch, sampleOffsetMs] of [[0, 816, key, 0], [816, 72, key + 1, 200], [888, 72, key + 2, 200]]) {
-				this._handler.addNoteBend(track.index, start + offset, channel, pitch, MidiFileGenerator.getPitchWheel(0));
-				this._handler.addNote(track.index, start + offset, ticks, pitch, velocity, channel, sampleOffsetMs);
-			}
-			return true;
-		}
 		_generateSlide(note, noteStart, noteDuration, noteKey, channel, tempoOnBeatStart) {
 			const duration = note.slideOutType === 2 ? noteDuration.noteOnly : noteDuration.untilTieOrSlideEnd;
 			const playedBendPoints = [];
@@ -50148,47 +48580,7 @@
 				this._handler.addNoteBend(track.index, tick, channel, noteKey, value);
 			});
 		}
-		_hasGtsFineBendPlayback(note, ticks) {
-			return note.gtsFineBendMidpoint === 12 && ticks === 480 && note.isStringed && note.isLetRing &&
-				note.beat.notes.length === 1 && note.beat.graceType === 0 &&
-				!note.isTieOrigin && !note.isTieDestination && !note.isHammerPullOrigin && !note.isHammerPullDestination &&
-				!note.isGhost && !note.isDead && !note.isPalmMute && !note.isStaccato && !note.isLeftHandTapped && !note.isRightHandTapped && !note.beat.tap &&
-				note.vibrato === 0 && !note.isTrill && note.harmonicType === 0 &&
-				note.slideInType === 0 && note.slideOutType === 0 &&
-				note.bendPoints?.length === 2 && note.bendPoints[0].offset === 0 && note.bendPoints[0].value === 0 &&
-				note.bendPoints[1].offset === BendPoint.MaxPosition && note.bendPoints[1].value === 1;
-		}
 		_generateBend(note, noteStart, noteDuration, noteKey, channel, tempoOnBeatStart) {
-			const ticks = noteDuration.noteOnly;
-			const {beat} = note, {masterBar:bar,staff} = beat.voice.bar;
-			const points = note.bendPoints;
-			const legacy = this._hasGtsFineBendPlayback(note,ticks);
-			const shortProfile = note.gtsSourceArticulation === 25 && !this._handler._smf1Mode && tempoOnBeatStart === 116 && note.isStringed &&
-			  !staff.capo && staff.track.playbackInfo.program === 27 && staff.tuning.join() === "64,59,55,50,45,40" &&
-			  bar.timeSignatureNumerator === 4 && bar.timeSignatureDenominator === 4 && bar.tripletFeel === 2 &&
-			  beat.notes.length === 1 && beat.graceType === 0 && !note.isLetRing && !note.isStaccato &&
-			  !note.isTieOrigin && !note.isTieDestination && !note.isHammerPullOrigin && !note.isHammerPullDestination &&
-			  !note.isGhost && !note.isDead && !note.isPalmMute && !note.isHarmonic && !note.isTrill &&
-			  !note.isLeftHandTapped && !note.isRightHandTapped && !beat.tap && !note.slideOrigin &&
-			  note.slideInType === 0 && note.slideOutType === 0 &&
-			  note.ornament === 0 && note.vibrato === 0 &&
-			  points?.length === 2 && points[0].offset === 0 && points[0].value === 0 && points[1].offset === BendPoint.MaxPosition;
-			let endpoint = legacy ? 2 : 0;
-			if(shortProfile){
-			  const fine = note.gtsFineBendMidpoint === 12 && ticks === 240 && beat.playbackStart === 720 && noteKey === 43 && points[1].value === 1;
-			  const quarter = ticks === 960 && beat.playbackStart === 0 && noteKey === 79 && points[1].value === 4;
-			  const triplet = ticks === 320 && beat.playbackStart === 640 && noteKey === 69 && points[1].value === 2;
-			  if(fine)endpoint=2;
-			  else if(note.gtsSourceArticulation===25&&(quarter||triplet))endpoint=points[1].value;
-			}
-			if(endpoint){
-			  const ratio = Math.pow(2,endpoint/24)-1;
-			  for(let tick=0;tick<=ticks;tick+=5){
-			    const value=Math.round(MidiFileGenerator.getPitchWheel(24*Math.log2(1+ratio*tick/ticks)));
-			    this._handler.addNoteBend(staff.track.index,noteStart+tick,channel,noteKey,value);
-			  }
-			  return;
-			}
 			const bendPoints = note.bendPoints;
 			const track = note.beat.voice.bar.staff.track;
 			const addBend = (tick, value) => {
@@ -64091,9 +62483,6 @@
 		},
 		placementCategory: 1
 	};
-	function usesBeatRightHandTap(beat) {
-		return beat.tap || (!beat.slap && !beat.pop && beat.notes.length > 0 && beat.notes.every(n => n.isRightHandTapped));
-	}
 	// src/rendering/effects/TapEffectInfo.ts
 	/**
 	* @internal
@@ -64104,7 +62493,7 @@
 		hideOnMultiTrack: false,
 		sizingMode: 1,
 		shouldCreateGlyph: (_renderer, beat) => {
-			return beat.slap || beat.pop || usesBeatRightHandTap(beat);
+			return beat.slap || beat.pop || beat.tap;
 		},
 		createNewGlyph: (renderer, beat) => {
 			const res = renderer.resources;
@@ -67456,62 +65845,6 @@
 			}
 		}
 	};
-	var RightHandTapGlyph = class extends Glyph {
-		marks = [];
-		constructor(parent, notes, view) {
-			super(0, 0);
-			this.parent = parent;
-			this.notes = notes;
-			this.view = view;
-		}
-		static addTo(parent, view, hasHead) {
-			const beat = parent.container.beat;
-			if (!parent.renderer.settings.notation.isNotationElementVisible(32) ||
-				beat.deadSlapped || usesBeatRightHandTap(beat)) return;
-			const notes = beat.notes.filter(n => n.isRightHandTapped && n.isVisible && hasHead(n));
-			if (notes.length === 0) return;
-			const glyph = new RightHandTapGlyph(parent, notes, view);
-			parent.addEffect(glyph);
-			return glyph;
-		}
-		doLayout() {
-			const canvas = this.renderer.scoreRenderer.canvas;
-			const font = this.renderer.resources.elementFonts.get(32);
-			this.font = font.withSize(Math.min(font.size, 10));
-			const oldFont = canvas.font;
-			canvas.font = this.font;
-			this.width = 0;
-			this.marks = [];
-			for (const note of this.notes) {
-				const y = this.parent.getNoteY(note, 2);
-				const tuning = note.beat.voice.bar.staff.tuning;
-				// Add a string number only when two written noteheads share a row.
-				const sameRow = this.view === "score" && note.isStringed && note.beat.notes.some(other =>
-					other !== note && other.isVisible && this.parent.getNoteY(other, 2) === y);
-				const label = sameRow ? `T${tuning.length - note.string + 1}` : "T";
-				const width = canvas.measureText(label).width;
-				let x = 3;
-				for (const mark of this.marks) if (Math.abs(mark.y - y) < this.font.size * 1.25) x = Math.max(x, mark.x + mark.width + 3);
-				this.marks.push({ note, label, x, y, width });
-				this.width = Math.max(this.width, x + width + 2);
-			}
-			canvas.font = oldFont;
-		}
-		paint(cx, cy, canvas) {
-			const oldFont = canvas.font, oldAlign = canvas.textAlign, oldBaseline = canvas.textBaseline;
-			canvas.font = this.font;
-			canvas.textAlign = 0;
-			canvas.textBaseline = 1;
-			for (const mark of this.marks) {
-				canvas.beginGroup(`at-right-hand-tap at-right-hand-tap-${this.view} at-right-hand-tap-note-${mark.note.id}`);
-				canvas.fillText(mark.label, cx + this.x + mark.x, cy + this.y + mark.y);
-				canvas.endGroup();
-			}
-			canvas.font = oldFont;
-			canvas.textAlign = oldAlign;
-			canvas.textBaseline = oldBaseline;
-		}
-	};
 	// src/rendering/glyphs/BeatOnNoteGlyphBase.ts
 	/**
 	* @internal
@@ -68091,7 +66424,6 @@
 	var TabBeatGlyph = class TabBeatGlyph extends BeatOnNoteGlyphBase {
 		slash = null;
 		noteNumbers = null;
-		rightHandTap = null;
 		restGlyph = null;
 		get mainGlyph() {
 			if (this.slash) return this.slash;
@@ -68197,7 +66529,6 @@
 				restGlyph.renderer = this.renderer;
 				if (this.container.beat.dots > 0 && tabRenderer.showRests) for (let i = 0; i < this.container.beat.dots; i++) this.addEffect(new AugmentationDotGlyph(0, y));
 			}
-			this.rightHandTap = this.noteNumbers ? RightHandTapGlyph.addTo(this, "tab", n => this.noteNumbers.getNoteGlyphForString(n.string)?.note === n) : null;
 			if (this.isEmpty) return;
 			super.doLayout();
 			if (this.container.beat.isEmpty) this.onTimeX = this.width / 2;
@@ -70423,13 +68754,6 @@
 			for (let v = 0, nv = voices.length; v < nv; v++) {
 				const voice = voices[v];
 				for (let b = 0, nb = voice.length; b < nb; b++) {
-					const tap = voice[b].onNotes.rightHandTap;
-					if (tap) for (const mark of tap.marks) {
-						const line = tuningLen - mark.note.string;
-						if (line >= 0 && line < drawnLineCount) {
-							bucketCount[line]++; total++;
-						}
-					}
 					const noteNumbers = voice[b].onNotes.noteNumbers;
 					if (noteNumbers) {
 						const noteGlyphs = noteNumbers.noteGlyphs;
@@ -70471,13 +68795,6 @@
 					const bg = voice[b];
 					const noteNumbers = bg.onNotes.noteNumbers;
 					if (noteNumbers) {
-						const tap = bg.onNotes.rightHandTap;
-						if (tap) for (const mark of tap.marks) {
-							const line = tuningLen - mark.note.string;
-							if (line >= 0 && line < drawnLineCount) {
-								const idx = fwdCursor[line]++; relXAndWidth[idx * 2] = tap.x + mark.x - padding; relXAndWidth[idx * 2 + 1] = mark.width + padding * 2; beatRefs[idx] = bg;
-							}
-						}
 						const relativeXBase = noteNumbers.x - padding;
 						const fullWidth = noteNumbers.width + padding * 2;
 						const noteGlyphs = noteNumbers.noteGlyphs;
@@ -72848,29 +71165,14 @@
 	* @internal
 	*/
 	var ParchmentLayout = class extends VerticalLayoutBase {
-		get usesNaturalRows() {
-			return this.renderer.settings.display.systemsLayoutMode === 1;
-		}
-		_fitSystem(system) {
-			if (!this.usesNaturalRows) return super._fitSystem(system);
-			const scale = this.renderer.settings.display.scale;
-			const available = this.renderer.width / scale - this.pagePadding[0] - this.pagePadding[2];
-			system.x = this.pagePadding[0] + Math.max(0, (available - system.width) / 2);
-			this.width = Math.max(this.width, Math.ceil((system.x + system.width + this.pagePadding[2]) * scale));
-			this._scaleToWidth(system, system.width);
-			system.finalizeSystem();
-		}
 		get name() {
 			return "Parchment";
 		}
 		getBarsPerSystem(systemIndex) {
-			const tracks = this.renderer.tracks;
-			const source = tracks.length === 1 ? tracks[0] : this.renderer.score;
-			if (this.usesNaturalRows && !source.systemsLayout.length && source.defaultSystemsLayout === 3) return Number.MAX_SAFE_INTEGER;
 			return ModelUtils.getSystemLayout(this.renderer.score, systemIndex, this.renderer.tracks);
 		}
 		get shouldApplyBarScale() {
-			return !this.usesNaturalRows;
+			return true;
 		}
 	};
 	// src/rendering/glyphs/NumberedTieGlyph.ts
@@ -75145,7 +73447,6 @@
 				}
 				this.addEffect(group);
 			}
-			if (!this.container.beat.slashed) RightHandTapGlyph.addTo(this, "score", n => noteHeads.getNoteGlyph(n));
 			if (this.renderer.bar.isMultiVoice) {
 				let highestNotePosition = 0;
 				let lowestNotePosition = 0;
@@ -79065,16 +77366,7 @@
 				this._writeSimplePropertyNode(properties, "Tone", "Step", note.tone.toString());
 				this._writeSimplePropertyNode(properties, "Midi", "Number", note.realValue.toString());
 			}
-			if (note.isRightHandTapped || note.beat.tap) this._writeSimplePropertyNode(properties, "Tapped", "Enable", null);
-			if (note.ghostReleaseAtBeatEnd) this._writeSimplePropertyNode(properties, "GtsGhostReleaseAtBeatEnd", "Enable", null);
-			if (note.gtsRepeatTieRelease) this._writeSimplePropertyNode(properties, "GtsRepeatTieRelease", "Enable", null);
-			if (note.gtsTiedBend) this._writeSimplePropertyNode(properties, "GtsTiedBend", "Enable", null);
-			if (note.gtsFallingTie) this._writeSimplePropertyNode(properties, "GtsFallingTie", "Enable", null);
-			if (note.gtsWrittenVibrato) this._writeSimplePropertyNode(properties, "GtsWrittenVibrato", "Enable", null);
-			if (note.gtsTappedHarmonicTicks) this._writeSimplePropertyNode(properties, "GtsTappedHarmonicTicks", "Number", note.gtsTappedHarmonicTicks.toString());
-			if (note.gtsPinchHarmonicSemitones === 5) this._writeSimplePropertyNode(properties, "GtsPinchHarmonicSemitones", "Number", "5");
-			if (note.gtsSlidePlayback === 1 || note.gtsSlidePlayback === 2 || note.gtsSlidePlayback === 3 || note.gtsSlidePlayback === 4) this._writeSimplePropertyNode(properties, "GtsSlidePlayback", "Number", note.gtsSlidePlayback.toString());
-			if (Number.isInteger(note.gtsSourceArticulation) && note.gtsSourceArticulation >= 1 && note.gtsSourceArticulation <= 32) this._writeSimplePropertyNode(properties, "GtsSourceArticulation", "Number", note.gtsSourceArticulation.toString());
+			if (note.beat.tap) this._writeSimplePropertyNode(properties, "Tapped", "Enable", null);
 			if (note.harmonicType !== 0) {
 				switch (note.harmonicType) {
 					case 1:
@@ -79166,10 +77458,9 @@
 			pitch.addElement("Octave").innerText = octave;
 		}
 		_writeBend(properties, note) {
-			if (note.hasBend && note.bendPoints.length <= 4) this._writeStandardBend(properties, note.bendPoints, note.gtsFineBendMidpoint);
+			if (note.hasBend && note.bendPoints.length <= 4) this._writeStandardBend(properties, note.bendPoints);
 		}
-		_writeStandardBend(properties, bendPoints, gtsFineBendMidpoint = 0) {
-			if (gtsFineBendMidpoint === 12) this._writeSimplePropertyNode(properties, "GtsFineBendMidpoint", "Number", "12");
+		_writeStandardBend(properties, bendPoints) {
 			this._writeSimplePropertyNode(properties, "Bended", "Enable", null);
 			const bendOrigin = bendPoints[0];
 			const bendDestination = bendPoints[bendPoints.length - 1];
@@ -79192,7 +77483,7 @@
 			this._writeSimplePropertyNode(properties, "BendDestinationValue", "Float", this._toBendValue(bendDestination.value).toString());
 			this._writeSimplePropertyNode(properties, "BendMiddleOffset1", "Float", this._toBendOffset(bendMiddle1.offset).toString());
 			this._writeSimplePropertyNode(properties, "BendMiddleOffset2", "Float", this._toBendOffset(bendMiddle2.offset).toString());
-			this._writeSimplePropertyNode(properties, "BendMiddleValue", "Float", (gtsFineBendMidpoint === 12 ? 12 : this._toBendValue(bendMiddle1.value)).toString());
+			this._writeSimplePropertyNode(properties, "BendMiddleValue", "Float", this._toBendValue(bendMiddle1.value).toString());
 			this._writeSimplePropertyNode(properties, "BendOriginOffset", "Float", this._toBendOffset(bendOrigin.offset).toString());
 			this._writeSimplePropertyNode(properties, "BendOriginValue", "Float", this._toBendValue(bendOrigin.value).toString());
 		}
@@ -79892,7 +78183,6 @@
 			masterBarNode.addElement("Time").innerText = `${masterBar.timeSignatureNumerator}/${masterBar.timeSignatureDenominator}`;
 			if (masterBar.actualBeamingRules) this._writeBarXProperties(masterBarNode, masterBar);
 			if (masterBar.isFreeTime) masterBarNode.addElement("FreeTime");
-			if (masterBar.gtsPerformedBarTicks) masterBarNode.addElement("GtsPerformedBarTicks").innerText = masterBar.gtsPerformedBarTicks.toString();
 			const bars = [];
 			for (const tracks of masterBar.score.tracks) for (const staves of tracks.staves) bars.push(staves.bars[masterBar.index].id.toString());
 			masterBarNode.addElement("Bars").innerText = bars.join(" ");

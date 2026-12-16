@@ -30,13 +30,13 @@ Run `tests/tie-hold-boundary.test.js` with native rest/timeline, interval/explan
 
 ## alphaTab maintenance
 
-Before changing a bundled version, follow the [alphaTab upgrade inventory](ALPHATAB-UPGRADES.md). When changing an alphaTab patch or host adapter, update the inventory and its regression alongside the code.
+Before changing a bundled version, follow the [alphaTab upgrade inventory](ALPHATAB-UPGRADES.md). Keep the official package intact. Update the inventory and regression tests alongside changes to Trainer's host adapters.
 
 ## Per-note Guitar Pro tapping checks
 
-Run `node --test tests/right-hand-tap.test.js` and `node tests/run-right-hand-tap-browser.cjs`. The browser runner uses the existing Playwright/Chrome options, a temporary local server and an isolated browser profile. Set `GTS_TAP_REFERENCE` to the existing read-only Lesson Bridge root to include its six saved GPX cases and original-mask evidence. Set `GTS_TAP_BASELINE` to the pre-patch `alphaTab.js` to compare the old native connections and full MIDI event stream and reproduce the old loss on the same synthetic witness. Neither input is needed for the self-contained tests. `GTS_SCREENSHOT_DIR` optionally stores private screen/print evidence under an ignored output directory.
+Run `node --test tests/right-hand-tap.test.js tests/stock-gp-cues.test.js` and `node tests/run-stock-gp-cues-browser.cjs`. The isolated browser check verifies the stock renderer worker, staff, TAB, print, continued bend release and exact original GP bytes. A mixed chord uses a string label identifying the tapped notes.
 
-The tests inspect the actual GP archive's raw note masks independently of the importer, then reopen it and check note addresses, flags, musical connections, MIDI and repeated visits. The browser checks the rendered T against its notehead/fret bounds, native printing, and the real renderer worker. No test runs Lesson Bridge's converter or changes its saved inputs. An owner can hard-refresh Live Server and open a saved GPX to check the T beside the intended notes; legacy whole-beat T and left-hand marks still have their familiar forms. Physical MIDI, actual print destinations and audible playback are separate checks.
+Use the [historical comparison command](ALPHATAB-UPGRADES.md#historical-comparison) to exercise the old per-note glyphs against the preserved customized build. That command runs the original tapping browser test. Physical MIDI, actual print destinations and audible playback are separate checks.
 
 ## Native score layout checks
 

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Validate one same-window offer, then orchestrate injected existing app loaders.
-import {validateLesson,validateRecordingFile,verifyLessonScoreHash} from './lesson-import-data.js';
+import {validateLesson,validateRecordingFile,verifyLessonScoreHash,FIT_CAPABILITY} from './lesson-import-data.js';
 import {DRAFT_FORMAT,DRAFT_CAPABILITY} from './draft-timing.js';
 import {INTERVAL_TIMING_FORMAT,timingPlanIntervals} from './explanation-timing.js';
+import {hasPulseVerifier,verifyPulseOffer,verifyFitOffer,equalScorePulse} from './reviewed-pulse.js';
+import {readerHash} from './score-compatibility.js';
 export const LESSON_AUTO_IMPORT_KEY='gts.lessonImport.auto';
 
 function repeatAdjustment(plan) {
@@ -17,8 +19,8 @@ function repeatAdjustment(plan) {
   return `Skip ${omitted.every(visit=>passes[visit-1]===2)?'the second pass of':'extra repeats of'} ${measures.length===1?'measure':'measures'} ${label} to match this recording. Original score stays unchanged.`;
 }
 
-export function initLessonImport({loadFile,mediaControls,state,practiceReference=null}) {
-  let pending=null,busy=false,reviewing=false,generation=0,ownLoad=false,recordingFile=null;
+export function initLessonImport({loadFile,mediaControls,state,practiceReference=null,hasPendingLoad=()=>false}) {
+  let pending=null,busy=false,reviewing=false,checkingPulse=false,generation=0,ownLoad=false,recordingFile=null;
   let autoImport=true;
   try{autoImport=window.localStorage?.getItem(LESSON_AUTO_IMPORT_KEY)!=='false';}catch{ /* Keep the first-use default if storage is unavailable. */ }
   const autoOption=document.getElementById('lesson-import-auto');
@@ -33,6 +35,24 @@ export function initLessonImport({loadFile,mediaControls,state,practiceReference
   const supportsReference=()=>practiceReference?.capability==='reference-only-v1';
   const supportsDraft=()=>mediaControls.draftTimingCapability===DRAFT_CAPABILITY;
   const supportsScoreTimingMatch=()=>mediaControls.scoreTimingMatchCapability==='score-timing-match-v1';
+  const pulseReader=()=>{
+    const hash=readerHash();
+    return hasPulseVerifier() && typeof hash==='string' && /^[0-9a-f]{64}$/.test(hash)?hash:null;
+  };
+  const adjustment='Original metronome and count-in included.';
+  const needsCheck=lesson=>Boolean(lesson?.scorePulse || lesson?.timingFit);
+  const supportsFit=()=>mediaControls.timingFitCapability===FIT_CAPABILITY && Boolean(pulseReader());
+  function requireCheckedSupport(lesson) {
+    if(lesson.scorePulse && lesson.scorePulse.reader!==pulseReader())throw Error('This metronome adjustment needs the matching verified score reader.');
+    if(lesson.timingFit && (!supportsFit() || lesson.timingFit.reader!==pulseReader()))
+      throw Error('This Trainer cannot review fitted timing for that reader.');
+  }
+  async function verifyCheckedLesson(lesson,isCurrent,file){
+    requireCheckedSupport(lesson);
+    if(lesson.timingFit)await verifyFitOffer(lesson,isCurrent);
+    else lesson.scorePulse=await verifyPulseOffer(lesson,isCurrent,file);
+    requireCheckedSupport(lesson);
+  }
   function requirePlanSupport(plan) {
     if(plan.format===INTERVAL_TIMING_FORMAT) {
       if(!supportsScoreTimingMatch())throw new Error('This trainer cannot apply matched score timing.');
@@ -92,7 +112,11 @@ export function initLessonImport({loadFile,mediaControls,state,practiceReference
       current(token);
       const score=state.currentScoreFile;
       if(state.playerReady && state.playbackTimeline && score?.fileName===lesson.score.fileName &&
-        score.bytes?.length===lesson.score.bytes.length && score.bytes.every((b,i)=>b===lesson.score.bytes[i]))return;
+        score.bytes?.length===lesson.score.bytes.length && score.bytes.every((b,i)=>b===lesson.score.bytes[i])) {
+        if(lesson.scorePulse && (!score.scorePulse || !equalScorePulse(lesson.scorePulse,score.scorePulse)))
+          throw Error('The loaded score does not match the checked metronome adjustment.');
+        return;
+      }
       await new Promise(resolve=>setTimeout(resolve,40));
     }
     throw new Error('The score player did not become ready. Check the score, then retry.');
@@ -101,23 +125,38 @@ export function initLessonImport({loadFile,mediaControls,state,practiceReference
     if(busy || !pending)return;
     if(pending.recording?.kind==='local-choice' && !recordingFile){status.textContent='Choose a recording before importing.';return;}
     const lesson=pending,recording=lesson.recording?.kind==='local-choice'?{kind:'local',file:recordingFile,label:recordingFile.name,...(lesson.timingPlan||lesson.draftTiming?{id:lesson.recording.id}:{})}:lesson.recording,token=++generation;let success=false;
+    const isCurrent=()=>token===generation;
     busy=true;accept.disabled=cancel.disabled=choose.disabled=true;status.textContent=lesson.score?'Opening score…':'Loading recording…';
     if(automatic)notify('Importing lesson…',true);
     try {
-      practiceReference?.clear();
+      // For v7, leave the previous reference intact until the host actually
+      // replaces the score. Recheck after a manual review or local choice.
+      if(!needsCheck(lesson))practiceReference?.clear();
       if(lesson.recordingMode==='reference-only'&&!supportsReference())throw new Error('Independent reference recordings are unsupported.');
       if(lesson.draftTiming && !supportsDraft())throw new Error('Draft timing is unsupported.');
       if(lesson.timingPlan)requirePlanSupport(lesson.timingPlan);
+      if(needsCheck(lesson)) {
+        requireCheckedSupport(lesson);
+        if(!automatic) {
+          await verifyCheckedLesson(lesson,isCurrent,recordingFile);
+          current(token);
+        }
+      }
       const retained=lesson.score && !lesson.recording && lesson.keepRecording?mediaControls.captureRecording():null;
       if(lesson.keepRecording && lesson.score && !lesson.recording && !retained)throw new Error('There is no current recording to retain. Choose no recording or provide a link.');
       if(retained?.source.kind==='embedded')throw new Error('Embedded backing audio belongs to the current score. Provide a recording link or choose no recording.');
       if(lesson.score) {
-        ownLoad=true;let accepted;
-        try{accepted=await loadFile(new File([lesson.score.bytes],lesson.score.fileName));}finally{ownLoad=false;}
+        const file=new File([lesson.score.bytes],lesson.score.fileName);
+        ownLoad=needsCheck(lesson)?isCurrent:true;
+        let accepted;
+        try {
+          accepted=needsCheck(lesson)?await loadFile(file,{scorePulse:lesson.scorePulse,isCurrent}):await loadFile(file);
+          current(token);
+        } finally {ownLoad=false;}
         if(!accepted)throw new Error('The score could not be opened, or its loading was superseded.');
         await waitForScore(lesson,token);current(token);
       } else if(!state.currentScoreFile || !state.playerReady)throw new Error('Load a score in Guitar Trainer before sending recording/timing alone.');
-      let readyToPractice=true,timingWarning=lesson.timingWarning??null;
+      let readyToPractice=true,timingWarning=lesson.timingWarning??null,review='';
       if(lesson.recordingMode==='reference-only'){
         await practiceReference.load(recording);current(token);mediaControls.finishEditing();readyToPractice=true;
       } else if(lesson.draftTiming) {
@@ -125,22 +164,35 @@ export function initLessonImport({loadFile,mediaControls,state,practiceReference
       } else if(lesson.timingPlan) {
         status.textContent='Validating musical visits, recording breaks and the selected recording…';
         const result=await mediaControls.importLesson(recording,null,{timingPlan:lesson.timingPlan,recordingId:lesson.recording.id});current(token);
-        if(!result?.readyToPractice || result.timingWarning)throw new Error(result?.timingWarning || 'Imported timing was not applied.');
-        readyToPractice=true;
+        if(!result?.review && (!result?.readyToPractice || result.timingWarning))throw new Error(result?.timingWarning || 'Imported timing was not applied.');
+        review=result.review;readyToPractice=result.readyToPractice;
       } else if(lesson.recording || lesson.syncPoints || retained || !lesson.score && timingWarning) {
         status.textContent='Applying selected recording and alignment…';
         const result=await mediaControls.importLesson(recording,lesson.syncPoints,{retained,
-          timingWarning,rejectedSyncPoints:lesson.rejectedSyncPoints??null});current(token);
+          timingWarning,rejectedSyncPoints:lesson.rejectedSyncPoints??null,paired:Boolean(lesson.score&&lesson.recording),
+          ...(lesson.scorePulse?{reviewedPulse:true}:{}),...(lesson.timingFit?{timingFit:lesson.timingFit}:{})});current(token);
+        if(lesson.timingFit && (!result?.review || result.readyToPractice || result.timingWarning))
+          throw Error('The timing fit needs review in Media Sync.');
+        if(lesson.scorePulse && (result?.timingWarning || !result?.readyToPractice && !result?.review))
+          throw Error(result?.timingWarning || 'The modified score timing could not be applied.');
+        review=result.review;
         readyToPractice=result.readyToPractice;timingWarning=result.timingWarning??timingWarning;
       } else mediaControls.finishEditing();
-      notify(lesson.recordingMode==='reference-only'?'Practice score ready. Reference recording is independent and unsynchronized. Use its own controls; Wait and grading follow the score.':lesson.draftTiming?'Draft timing loaded — needs review in Media Sync. Recording grading is paused. Export the draft to keep your work.':timingWarning?'Imported timing was not applied. '+timingWarning+(readyToPractice?' Score loaded; practice with synth or add a recording.':' Review alignment in Media Sync before practicing with the recording.'):
-        readyToPractice?'Lesson ready. Press Play to practice. Saving is optional.':'Recording loaded. Add alignment in Media Sync, then Finish editing to practice.');
+      const message=review?'Preview the timing in Media Sync before practicing. Recording grading is paused.':lesson.recordingMode==='reference-only'?'Practice score ready. Reference recording is independent and unsynchronized. Use its own controls; Wait and grading follow the score.':lesson.draftTiming?'Draft timing loaded — needs review in Media Sync. Recording grading is paused. Export the draft to keep your work.':timingWarning?'Imported timing was not applied. '+timingWarning+(readyToPractice?' Score loaded; practice with synth or add a recording.':' Review alignment in Media Sync before practicing with the recording.'):
+        readyToPractice?'Lesson ready. Press Play to practice. Saving is optional.':'Recording loaded. Add alignment in Media Sync, then Finish editing to practice.';
+      notify(lesson.scorePulse?adjustment+' '+message:message);
       success=true;
-    } catch(error) {hideNotice();heading.textContent='Import needs attention';status.textContent=error.message+' The import did not finish; any successfully opened score remains available.';}
+    } catch(error) {
+      if(!needsCheck(lesson) || isCurrent()) {
+        hideNotice();heading.textContent='Import needs attention';
+        status.textContent=error.message+' The import did not finish. Any successfully opened score remains available.';
+      }
+    }
     finally {
       pending=null;resetRecording();busy=false;note.hidden=true;accept.hidden=true;cancel.disabled=false;cancel.textContent='Close';
       if(lesson.timingPlan){description.hidden=true;resources.hidden=false;}
-      if(success){dialog.close();document.getElementById('play-pause-button')?.focus();}
+      if(needsCheck(lesson) && !isCurrent())dialog.close();
+      else if(success){dialog.close();document.getElementById('play-pause-button')?.focus();}
       else {if(!dialog.open)dialog.showModal();cancel.focus();}
     }
   }
@@ -148,8 +200,10 @@ export function initLessonImport({loadFile,mediaControls,state,practiceReference
   window.addEventListener('message',async event=>{
     if(event.source!==window || event.origin!==location.origin || typeof event.data?.id!=='string' || event.data.id.length>100)return;
     if(event.data.type==='gts-lesson-capabilities-request') {
-      const supported=supportsExplanationTiming(),matched=supportsScoreTimingMatch(),draft=supportsDraft();
-      window.postMessage({type:'gts-lesson-capabilities',id:event.data.id,lessonVersions:[...(draft?[1,2,3,4,5]:supported||matched?[1,2,3,4]:[1,2,3]),...(supportsReference()?[6]:[])],
+      const supported=supportsExplanationTiming(),matched=supportsScoreTimingMatch(),draft=supportsDraft(),reader=pulseReader();
+      window.postMessage({type:'gts-lesson-capabilities',id:event.data.id,lessonVersions:[...(draft?[1,2,3,4,5]:supported||matched?[1,2,3,4]:[1,2,3]),...(supportsReference()?[6]:[]),...(reader?[7]:[]),...(supportsFit()?[8]:[])],
+        ...(supportsFit()?{timingFits:[{capability:FIT_CAPABILITY,reader}]}:{}),
+        ...(reader?{scorePulses:[{capability:'reviewed-pulse-v1',reader}]}:{}),
         ...(supportsReference()?{recordingModes:['reference-only-v1']}:{}),
         timingPlans:[...(supported?[{format:'musical-visits-and-explanations',version:1,capability:'explanation-timing-v1'}]:[]),
           ...(matched?[{format:INTERVAL_TIMING_FORMAT,version:1,capability:'score-timing-match-v1'}]:[]),
@@ -158,7 +212,9 @@ export function initLessonImport({loadFile,mediaControls,state,practiceReference
     if(event.data.type!=='gts-lesson-offer')return;
     const reply=(ok,message)=>window.postMessage({type:'gts-lesson-reply',id:event.data.id,ok,message},location.origin);
     if(busy || reviewing || dialog.open){reply(false,'Another lesson import is in progress or awaiting review. Finish or close it first.');return;}
-    const token=++generation;
+    // The sender gives an offer four seconds. A late check must not
+    // replace an open session after the sender has reported a timeout.
+    const token=++generation,deadline=performance.now()+3800;
     try {
       reviewing=true;resetRecording();
       const lesson=validateLesson(event.data.payload);
@@ -171,6 +227,15 @@ export function initLessonImport({loadFile,mediaControls,state,practiceReference
         await verifyLessonScoreHash(lesson);current(token);
       }
       if(lesson.recordingMode==='reference-only'&&!supportsReference())throw new Error('Independent reference recordings are unsupported.');
+      if(needsCheck(lesson)) {
+        if(Object.keys(event.data).length!==3 || !event.data.id)throw Error('Unexpected modified score offer fields.');
+        if(hasPendingLoad())throw Error('A score is already opening. Wait for it to finish before sending.');
+        checkingPulse=true;
+        await verifyCheckedLesson(lesson,()=>token===generation);
+        current(token);
+        if(hasPendingLoad())throw Error('Another score is opening. Send this lesson again.');
+        if(performance.now()>=deadline)throw Error('Checking the modified score took too long. Try sending again.');
+      }
       pending=lesson;
       hideNotice();
       heading.textContent='Import lesson from Lesson Bridge?';note.hidden=false;
@@ -196,13 +261,37 @@ export function initLessonImport({loadFile,mediaControls,state,practiceReference
       }
       if(pending.recordingMode==='reference-only'){heading.textContent='Import practice score with reference recording?';note.textContent='The recording uses independent controls. No alignment is supplied or estimated. Video play and seek do not affect score transport, Wait or grading. Nothing plays or saves automatically.';status.textContent='Reference only — not synchronized.';}
       if(pending.draftTiming){heading.textContent='Import draft timing?';status.textContent='Draft timing needs review. Recording grading stays paused until reviewed timing passes validation.';}
+      if(pending.timingFit){
+        heading.textContent='Fit timing for review?';
+        status.textContent='This timing ends at '+pending.syncPoints.at(-1)[1].toFixed(2)+' s. Trainer will shorten it proportionally to '+pending.timingFit.duration.toFixed(2)+' s. Check the alignment before enabling grading.';
+      }
+      if(pending.scorePulse)note.textContent+=' '+adjustment;
       localRecording.hidden=pending.recording?.kind!=='local-choice';syncAccept();
       if(autoImport && pending.recording?.kind!=='local-choice') {
         // Acknowledge receipt before awaiting score/media loads; the sender has a short reply timeout.
         reply(true,'Importing lesson in Guitar Trainer.');void importPendingLesson({automatic:true});
       } else {dialog.showModal();cancel.focus();reply(true,'Review the lesson in Guitar Trainer.');}
-    } catch(error) {pending=null;resetRecording();reply(false,error.message.includes('Load a score') || [4,5,6].includes(event.data.payload?.version)?error.message:'The lesson payload is invalid or unsupported. Rescan and select supported resources.');}
-    finally{reviewing=false;}
+    } catch(error) {
+      pending=null;resetRecording();
+      const version=event.data.payload?.version;
+      if((version===7 || version===8) && token===generation)notify('Lesson declined. '+error.message);
+      reply(false,error.message.includes('Load a score') || [4,5,6,7,8].includes(version)?error.message:
+        'The lesson payload is invalid or unsupported. Rescan and select supported resources.');
+    }
+    finally{reviewing=false;checkingPulse=false;}
   });
-  return {scoreLoading(){practiceReference?.clear();if(!ownLoad){hideNotice();generation++;pending=null;resetRecording();if(dialog.open && !busy)dialog.close();}}};
+  return {
+    // A newer file request owns the next load even while its worker is
+    // preparing. Keep live references and playback until it really opens.
+    scoreRequested(){
+      if(!checkingPulse && !needsCheck(pending))return;
+      hideNotice();clear();
+    },
+    scoreLoading(owner){
+      practiceReference?.clear();
+      if(ownLoad===true || ownLoad && owner===ownLoad)return;
+      hideNotice();generation++;pending=null;resetRecording();
+      if(dialog.open && !busy)dialog.close();
+    }
+  };
 }

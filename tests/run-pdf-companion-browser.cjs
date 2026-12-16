@@ -616,16 +616,41 @@ function twoBarMidi() {
     await saveCurrent();await openSaved();
     await page.waitForFunction(()=>document.querySelector('#media-status').textContent.includes('Saved alignment restored'));
     assert.equal(await page.locator('#media-url').inputValue(),url);
+    const readLibrary=()=>page.evaluate(async()=>new (await import('/js/library-store.js')).LibraryStore().backup());
+    const beforeMove=await readLibrary();
+    const prior=beforeMove.mediaProfiles.find(p=>p.id===beforeMove.scores[0].recordingProfileId);
+    assert.equal(prior.source.url,url);
     unavailable=true;await openSaved();
     await page.locator('#media-reconnect').click();
     await page.locator('#media-url').fill(newUrl);
     page.once('dialog',dialog=>dialog.accept());await page.locator('#media-load-link').click();
-    await page.waitForFunction(()=>document.querySelector('#media-status').textContent.includes('Saved alignment restored'));
+    // A new URL changes the recording fingerprint. Reconnecting brings the
+    // points back for review, even when the recording duration is unchanged.
+    await page.locator('#media-timing-review').waitFor();
+    assert(await page.locator('#media-save-profile').isDisabled());
+    assert.equal(await page.locator('#media-profile-select').inputValue(),'');
+    const pending=await page.evaluate(async()=>{
+      const {AppState:s}=await import('./js/app-state.js');
+      return [s.media.editing,s.isPlaying,s.media.points.map(p=>p.millisecondOffset)];
+    });
+    assert.deepEqual(pending,[true,false,[500,2500,5750]]);
+    const verifyUnchanged=async()=>{
+      const snapshot=await readLibrary();
+      assert.equal(snapshot.scores[0].recording.url,url);
+      assert.equal(snapshot.scores[0].recordingProfileId,prior.id);
+      assert.deepEqual(snapshot.mediaProfiles,beforeMove.mediaProfiles);
+    };
+    await verifyUnchanged();
+    await page.getByRole('button',{name:'Use checked timing'}).click();
+    await verifyUnchanged();
+    await saveCurrent();
     await openSaved();
     await page.waitForFunction(()=>document.querySelector('#media-status').textContent.includes('Saved alignment restored'));
     assert.equal(await page.locator('#media-url').inputValue(),newUrl);
-    const linked=await page.evaluate(async()=>new (await import('/js/library-store.js')).LibraryStore().backup());
+    const linked=await readLibrary();
     const online=linked.mediaProfiles.find(p=>p.id===linked.scores[0].recordingProfileId);
+    assert.deepEqual(linked.mediaProfiles.find(p=>p.id===prior.id),prior);
+    assert.notEqual(online.id,prior.id);
     assert.equal(online.source.url,newUrl);assert.deepEqual(online.points.map(p=>p.millisecondOffset),[500,2500,5750]);
     // Import into an empty browser. Its old handles and local markup cache are absent.
     const fresh=await browser.newPage();await fresh.goto(page.url());

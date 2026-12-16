@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateLesson,soundslicePoints,validateRecordingFile,lessonTimelineKey} from '../js/lesson-import-data.js';
+import {validateLesson,soundslicePoints,fittedSoundslicePoints,validateRecordingFile,lessonTimelineKey} from '../js/lesson-import-data.js';
 import {repeatFixture,repeatCases} from './media-repeat-fixtures.js';
 import {pointTick} from '../js/media-sync.js';
 const payload=()=>({format:'gts-lesson',version:1,title:'Lesson',lessonUrl:'https://truefire.com/lesson/v32684',score:{fileName:'test.gp5',base64:btoa('test score')},recording:null,syncPoints:null});
@@ -67,6 +67,25 @@ test('Soundslice conversion maps native expanded repeats/jumps, fractions and te
     assert.equal(result.at(-1).barOccurence,timeline.measures.at(-1).occurrence-1);
   }
 });
+test('explicit fit compresses seconds from zero without changing repeated visits, fractions or original rows',()=>{
+  for(const spec of repeatCases){
+    const {timeline}=repeatFixture(spec),n=timeline.measures.length;
+    const rows=[[0,1],[1,4,240],[n-1,20,480]],original=structuredClone(rows);
+    const raw=soundslicePoints(rows,timeline);
+    const fitted=fittedSoundslicePoints(rows,timeline,15000,15);
+    assert.deepEqual(fitted,raw.map(point=>({...point,millisecondOffset:point.millisecondOffset*.75})));
+    assert.deepEqual(rows,original);
+    assert.throws(()=>soundslicePoints(rows,timeline,15000),/beyond/);
+    for(const ms of [0,-1,NaN,Infinity,19999,20000,30000])assert.throws(()=>fittedSoundslicePoints(rows,timeline,ms));
+    assert.throws(()=>fittedSoundslicePoints(rows,timeline,15000,15.02),/changed/);
+    for(const broken of [[[0,0],[n-1,20]],[[0,0],[n,20,0,1]],[[0,0],[n,20],[0,30]],[[0,0],[n,86401]]])
+      assert.throws(()=>fittedSoundslicePoints(broken,timeline,15000));
+  }
+  for(const version of [1,2,3,4,5,6,7]){
+    assert.throws(()=>validateLesson({...payload(),version,timingFit:{version:1}}),/version-8/);
+  }
+});
+
 test('timing mismatches and unsupported playhead semantics fail before anchors are applied',()=>{
   const {timeline}=repeatFixture();const n=timeline.measures.length;
   for(const data of [[[0,1],[96,200]],[[0,1],[n,20,240]],[[0,1],[n,20,0,1]],[[0,1],[n,20],[n+1,21]],[[0,1],[0,2,480],[1,3],[n,20]]])

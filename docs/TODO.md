@@ -1,5 +1,39 @@
 # Guitar Trainer Studio status and to-do
 
+## Stock reader installed locally, December 16, 2026
+
+- [x] Install the official alphaTab 1.9.0 package in the main project. Verify all 17 files and retain a separate customized reference for comparison and recovery. Use the [stock updater](ALPHATAB-UPGRADES.md) for future updates.
+- [x] Rehearse historical backups and a larger test library in disposable profiles. Keep the original profile intact when reviewing a recording at a new URL.
+- [ ] Before using the current personal library, keep a full backup including practice history and separate copies of local media. Rehearse that backup in a fresh browser profile using [the migration checklist](STOCK-READER.md).
+- [ ] Before a release, finish hardware and listening checks with the installed build. Inspect dense labels at phone and print widths, compare expressive playback on adjusted scores and check timing on actual takes.
+
+### Starting over in Media Sync
+
+- [x] [Reset timing](MEDIA-SYNC.md) keeps the score and recording, clears the working alignment after confirmation and preserves saved profiles. Chrome checks covered standard, fitted, explanation, draft and alternate auto-sync timing.
+- [ ] Owner check with a familiar recording. Cancel once, then confirm on disposable edits and check that Start and End are the only remaining points.
+
+### Reviewing timing that exceeds a recording
+
+- [x] Accept an explicit [version 8 review request](LESSON-BRIDGE.md#proportional-timing-review-lesson-version-8) or offer a fit in Media Sync for complete continuous timing that ends past the recording. Keep grading paused until the user checks the result. Older sends retain their duration checks.
+- [ ] Listen to the beginning, middle and end of any fitted recording before approving its timing. A proportion alone cannot account for edits or breaks.
+
+### Importing a modified score with a recording
+
+- [x] Distinguish a hidden Trainer tab from an unavailable recording. Reject a stalled recording or timing outside the media duration and keep the open lesson. [Verification details](DEV-NOTES.md#recording-verification-december-16-2026)
+
+### Pausing on a repeat
+
+- [x] Keep the current pass and beat when pausing synthesized playback, including in a loop on a later pass. Verify Resume and retained grades with the [repeat regression](DEV-NOTES.md#pausing-on-a-repeat-december-16-2026).
+
+### Launcher startup
+
+- [x] Check that a failed module load offers a retry and the menus work after reloading, even with MIDI permission pending. See [startup checks](DEV-NOTES.md#launcher-startup-december-16-2026).
+
+### Metronome corrections on received scores
+
+- [x] Verify meter changes, count-in, worker clicks and every repeated visit on receipt and library reopen. Preserve per-file corrections in portable full and folder backups. See [the receiver checks](DEV-NOTES.md#reviewed-metronome-and-count-in-transfers-december-15-2026).
+- [ ] Listen to a corrected count-in and a recorded changed measure at full and reduced speed. Compare the first attack with a physical controller and reopen a saved copy. Keep the original installation and backup until these checks pass.
+
 ## Recording practice
 
 - [x] Switch between synth and recording from Audio and play a metronome aligned with recorded music. [Implementation and checks](DEV-NOTES.md#recording-metronome-and-source-choice)

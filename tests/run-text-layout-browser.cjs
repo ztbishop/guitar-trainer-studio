@@ -74,6 +74,7 @@ async function textBoxes(labels) {
     page.setDefaultTimeout(20000);
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.locator('#fretboard-content svg').waitFor({state:'attached'});
     await page.evaluate(async()=>{
       window.state=(await import('./js/app-state.js')).AppState;
       window.host=await import('./js/alphatab-host.js');
@@ -81,7 +82,7 @@ async function textBoxes(labels) {
       window.timelineTools=await import('./js/score-playback.js');
       window.lessonTools=await import('./js/lesson-import-data.js');
       window.projection=new (await import('./js/score-display.js')).ScoreDisplayProjection();
-      window.renders=0;host.getAlphaTabApi().postRenderFinished.on(()=>renders++);
+      window.renders=0;
       window.signature=()=>{
         const api=host.getAlphaTabApi(),score=api.score,at=window.alphaTab;
         const midi=new at.midi.MidiFile(),gen=new at.midi.MidiFileGenerator(score,api.settings,new at.midi.AlphaSynthMidiFileHandler(midi,true));gen.generate();
@@ -100,7 +101,8 @@ async function textBoxes(labels) {
     for(const input of inputs){
       const started=Date.now();
       await page.locator('#score-file-input').setInputFiles({name:input.name,mimeType:'application/octet-stream',buffer:input.bytes});
-      await page.waitForFunction(()=>state.playerReady && host.getAlphaTabApi().boundsLookup?.isFinished);
+      await page.waitForFunction(name=>state.currentScoreFile?.fileName===name && state.playerReady && host.getAlphaTabApi().boundsLookup?.isFinished,input.name);
+      await page.evaluate(()=>{host.getAlphaTabApi().postRenderFinished.on(()=>renders++);});
       assert.deepEqual(await page.evaluate(()=>{
         const api=host.getAlphaTabApi();
         return {engine:api.settings.core.engine,minWidth:api.container.element.style.minWidth};

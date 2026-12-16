@@ -1,6 +1,54 @@
 # alphaTab upgrade checklist
 
+## Installed stock 1.9.0
+
+The [stock package record](../tools/alphatab/stock/1.9.0.json) identifies the exact official archive and all 17 files approved by the installation workflow. The former customized build reported the same version. Use the file hashes to distinguish the two. Keep the customized build available for [recovery and historical comparisons](STOCK-READER.md).
+
+### Replacement rules
+
+Use the [Trainer updater](../tools/alphatab/README.md) for staging, testing, installation and recovery. Stock preparation is an independent path. It has no patch selection, source transformations or fallback to older package records. A failed check leaves the candidate unqualified. Only an explicit installation run promotes the tested version.
+
+1. The updater checks package identity and version, the official registry URL, SHA-512, archive entries, script headers, fonts, Sonivox and original notices. Offline preparation requires an existing exact package record. The SHA-256 values of all 17 files must match any existing record. The generated manifest contains the same original and installed hashes, an empty modifications object and a build ID derived from the complete package integrity.
+2. The qualifier copies the app to a disposable test folder, substitutes the staged stock assets there, and runs offline updater tests, the whole Node suite and Chrome gates. See `tools/alphatab/qualify-alphatab.cjs` for the gate list. The browser gates cover a synthetic lesson send, worker loading, stock reader checks, playback, repeated measures, clicks, pauses, speed, timing, Wait, library, layout and print. Inspect optional fixture skips in the report logs. The automated gate does not approve physical MIDI, listening or actual library migration.
+3. Before installing, exercise the manual checks in this inventory. Verify score and timing fingerprints against a backup in a separate profile. Test quiet measures, possible ringing across breaks and the first note on a recording. Check authored rows at phone and print widths. Compare pulse and count-in at altered meters, then verify the owner's controller in Realtime and Wait.
+4. The install command repeats the tests. Only a passing run registers the exact version, package integrity and official hashes. The installer verifies the tested archive again, makes a directory backup and rehashes installed assets and manifest. Failed replacement or post-swap verification attempts to restore the complete backup. Restore the preserved app and profile together for a migration rollback. Close and reload every tab to prevent mixed builds. Do not overwrite the owner's library.
+
+### Historical comparison
+
+The [historical fingerprints](../tools/alphatab/legacy-hashes.json) preserve original and customized bundle hashes for 1.8.4 and 1.9.0 and the identities of 32 original test files. Those archived cases remain available as `tests/*.legacy.js`. Compare the stock candidate against the preserved customized checkout with the following separate test command.
+
+```powershell
+node .\tools\alphatab\check-legacy.cjs "C:\path\to\preserved-customized-Trainer"
+```
+
+The command verifies the expected customized 1.9.0 assets and all archived test sources against the preserved checkout, runs its 105 tests and exercises its renderer with two synthetic tapping probes. It cannot install a reader. The stock suite keeps the applicable unmodified cases and checks how Trainer handles historical files. A successful reference check says nothing about a new stock release's compatibility.
+
+| Retired source patch | Required comparison on stock updates |
+|---|---|
+| Marked scores | Keep originals recoverable. Verify pitch, string, Wait groups, attacks, ties, bend ranges, holds and performed measure boundaries on each proposed alternative. Never infer compatibility from the filename. |
+| Marked playback | Compare generated MIDI, recording anchor positions, pulse and count-in. Keep the changed sample starts and expressive performance audible for side-by-side acceptance. |
+| Worker compatibility | Require one build across renderer, synth, worklet and entry point. Reload original bytes. Test warm and cold tabs and rejected mismatches before changing installations. |
+| Native tapping | Check the repeated-measure donor guard and unresolved ties. Test note-specific markings on staff, TAB, zoom, print and the active replacement renderer. |
+| Authored lines | Keep common line starts and readable full-width Book rows. Check Fit, mobile, scrolling, loops and print. |
+
+## Trainer integration gates
+
+**Startup and recording links.** The qualifier runs the multipart practice, score display and Reset checks after a real worker render. Keep the saved highlight and viewport checks on reload. The PDF companion test reconnects a moved recording, checks that the stored link and profiles survive review and approval, then explicitly saves and reopens the new link. A changed URL still needs review when the duration matches.
+
+**Startup and migration.** Check the original npm package against all 17 shipped assets. Keep js/alphatab-host.js on a single verified classic source URL for the UI, renderer, player and worklet. The guard in tests/run-stock-reader-browser.cjs checks an update during an existing session and refusal at the next cold start if the bytes differ. Validate replacement and old-score refusal with tests/score-compatibility.test.js. Check the actual MIDI event filter and count-in in both the first score and a replacement. Exercise the real audio queue through Pause, retry and destroy in tests/audio-startup.test.js.
+
+**Reviewed metronome transfers.** Exercise `tests/reviewed-pulse.test.js`, `tests/lesson-import-v7.test.js`, `tests/pulse-library.test.js`, `tests/lesson-import-dialog.test.js`, `tests/stage1.test.js` and `tests/run-reviewed-pulse-browser.cjs`. Verify first load and replacement, clean and marked GPs, every pass of a changed measure, a count-in-only change, a lengthened measure and exact recording points. Compare all non-click MIDI and Wait events. Confirm that another reader invalidates prior corrections before loading, saving or merging. Do not transfer a reader approval based on a version number. Confirm no pulse leaks across files and that older reports still work without double removal. Check the displayed playhead at loop wrap separately from the raw grading position.
+
+**Saved recordings.** Run tests/media-review.test.js and tests/run-media-review-browser.cjs. Check ambiguous holds at old explanation cuts, timing-only pastes on original scores, legacy profile review and saving a separate verified profile. Confirm no attack or endpoint changes on compressed rest spans. Check that an approved plan reopens without repeated prompts and that changed break positions prompt again. Verify that MIDI input stays ungraded through a count-in after commentary and that the next attack counts. Compare recorded clicks against actual music. See [the stock rehearsal](STOCK-READER.md).
+
+
+**GP notation and repeated measures.** Keep Trainer's stock GPIF cue adapter in `js/gp-cues.js` and `js/alphatab-host.js`. Verify bounded GPX sector extraction, explicit string and fret matches, and the physical string label for a partially tapped chord. A chord where all notes are tapped still uses the ordinary T. Preserve the original bytes. Check continued release curves with two equal offsets and an explicit midpoint below both endpoints. The five-point stock Custom representation repeats the same baseline sample to avoid automatic flattening on worker readback. Compare the generated pitch wheel, practice bend range, synth, written view and print on each future reader. No duration or pitch may be added. Test a missing midpoint separately.
+
+Run `node --test tests/stock-gp-cues.test.js tests/native-simile.test.js tests/stage1.test.js`, `node tests/run-stock-gp-cues-browser.cjs` and `node tests/run-note-spacing-browser.cjs`. In the repeat proof, a native beat tap can label only a sounding donor with notes. Keep empty placeholders, unsupported ties and all other attack or clock checks guarded.
+
 **Recording metronome and direct source changes.** This integration lives in the trainer. The bundled external media player supplies no audible metronome. In `js/alphatab-host.js`, verify that the generated MIDI still exposes `MidiEventType.AlphaTabMetronome` events and `tickShift` before selecting external media. The host mutes the native click for that output and sends only the captured beat ticks to `js/recording-metronome.js`. If upstream adds a click, check for doubling. Run `tests/recording-metronome.test.js`, `tests/metronome-host.test.js` and the recording-click, explanation, full-recording, sync-practice and loop-media-repeats browser checks. Verify that switching via Audio restores the active range on the new player after omitted visits are resolved. Preserve count-ins, silent breaks, source changes and the independent Wait pulse. No vendor patch is required.
+
+**Synthesized Pause on repeats.** Stock 1.9.0 can resolve the current beat to its first visit. The host functions `expectPauseSnap` and `repeatPauseTarget` use the performed timeline and the public `tickPosition` setter. Run `node --test tests/stage1.test.js` and `node tests/run-loop-media-repeats-browser.cjs`. Check both callback orders, grades, Resume, an intentional seek to pass one and the beat inside a loop on pass three. A reader that already returns the correct visit should need no second seek.
 
 For independent Play and Resume counts, run `node --test tests/stage1.test.js tests/count-in-wait-time.test.js`, plus the explanation, sync practice and practice history browser checks. Native Pause can snap to the current beat before or after the state callback. Both orders must retain Resume, including at tick zero. Deliberate seeks, Reset and new scores restore Play. Check that recording breaks and loop passes follow their own switches. In `tests/run-score-loops-browser.cjs`, verify that a replacement score retains the loop count choice and gets its own range. This uses the host adapter only. No vendor changes.
 
@@ -24,15 +72,17 @@ For Wait scrolling, check paused seek acknowledgements, rendered `.at-cursor-bar
 
 Score feedback uses the native note bounds after layout. Keep the host regression in `tests/stage1.test.js` that retains unchanged staff and mistake SVG nodes across MIDI updates and rebuilds them after native render events. Check the independent staff, tab highlight and fret-number switches.
 
-Book mode (use score line breaks) preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
+Book mode (use score line breaks) preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The host measures stock horizontal bar bounds to size a shared surface for the widest authored row. Short rows can stretch across that width. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
 
-The opt-in is Parchment plus UseModelLayout. Keep ordinary Parchment fitting for print. Revisit the patch when upstream supports natural-width authored systems. Supply GTS_BOOK_GP with the 20-bar jazz-98027 GPX to exercise actual loop playback and GTS_BOOK_XML with a single-track MusicXML with explicit breaks to check all line starts. Use the Recuerdos de la Alhambra guitar tab MXL for GTS_BOOK_XML and set GTS_BOOK_XML_LOOP=1 to check barline pans, new lines and loop restarts at 390 px with Roomy spacing.
+Use stock Parchment for GP row counts. Files with only common explicit breaks use Page and a bar count large enough to avoid accidental divisions every three bars. Reset layout to automatic Page fitting for print. Supply GTS_BOOK_GP with the 20-bar jazz-98027 GPX to exercise actual loop playback and GTS_BOOK_XML with a single-track MusicXML with explicit breaks to check all line starts. Use the Recuerdos de la Alhambra guitar tab MXL for GTS_BOOK_XML and set GTS_BOOK_XML_LOOP=1 to check barline pans, new lines and loop restarts at 390 px with Roomy spacing.
 
 Run tests/run-note-spacing-browser.cjs to verify rendered spacing and file grouping at fixed zoom. Note spacing adapter regression: tests/stage1.test.js checks native stretchForce for all three presets, including Normal against the bundled default, and verifies that changes trigger a render.
 
 Score layout adapter regression: tests/stage1.test.js checks native Horizontal, OffScreen, Parchment and automatic fallback. Retain native surface widths for the single-line renderer.
 
-Guitar Trainer Studio v1.1.0 ships the qualified alphaTab 1.9.0 bundles. Use the procedure and five replay patches below for the current reader. The 1.8.4 inventory and the initial 1.9.0 staging checkpoint document earlier work and rollback. [Installed upgrade and verification](DEV-NOTES.md#installed-alphatab-190--2026-11-20)
+## Historical reader and rollback notes
+
+The preserved customized alphaTab 1.9.0 build used five replay patches. The following notes document historical behavior only. The 1.8.4 inventory and the initial 1.9.0 staging checkpoint document earlier work and rollback. [Installed upgrade and verification](DEV-NOTES.md#installed-alphatab-190--2026-11-20)
 
 ## Replacement score loading
 
@@ -60,42 +110,15 @@ Retain the recording-break regressions in `tests/tie-hold-boundary.test.js`. Ver
 
 For Loop Speed Trainer, retain the native Finished notification on both continuous synth repeats and non-looping range completion. The host forwards deliberate score and paused fretboard navigation so a partial pass can be excluded. Bootstrap applies the next speed before the host schedules a loop count-in. Run `tests/run-speed-trainer-browser.cjs` against the candidate to check actual pass cadence, the target cap and audio-clock click spacing.
 
-From the GuitarTrainerStudio root in PowerShell, run the following command. Replace the version for the next release. Omit `--install` for a staged report.
+For the current qualification and rollback commands see the [stock updater guide](../tools/alphatab/README.md).
 
-```powershell
-.\tools\alphatab\qualify-alphatab.cmd 1.9.0 --install
-```
+## Archived customization history
 
-The command uses Node, Windows PowerShell, Git, tar, Python, Chrome, Playwright, and the adjacent Lesson Bridge checkout with the saved private controls. Set `GTS_BRIDGE_ROOT` if that checkout is elsewhere. Set `GTS_PYTHON` or `GTS_PLAYWRIGHT_MODULE` for a custom Python or Playwright installation. The package comes from the official npm registry. Private inputs are read locally. Checks run in an isolated Trainer and Chrome profile. The printed report location in Lesson Bridge, `dist/alphatab-qualification/<run>/report.json`, lists each gate, its log and the installation backup path.
-
-The updater checks the npm SHA-512, package files and licenses, then replays the nearest registered patch set in staging. The checks cover stock Basic portability, saved classic/core readback, actual Trainer import/Wait, native layout, tapping, verified and draft sync, and startup. A passing install run registers that exact version, integrity and bundle hashes under `tools/alphatab/ports`. The updater then installs and all installed asset hashes are compared to the tested candidate. A failed qualification keeps the previous vendor folder active. A future upstream change that breaks patch context or musical behavior will identify the failed check for maintenance.
-
-**Rollback after a future upgrade.** If the final installed-file comparison fails after the swap, automatic rollback does not run. The previous copy is retained under `tools/alphatab/.backups`. The run's `install.log` gives its exact path. From the Trainer folder, reinstall the last working qualified version. For example, to return to 1.9.0, run:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\alphatab\update-alphatab.ps1 -Version 1.9.0
-```
-
-**Rollback from 1.9.0 to the previous 1.8.4 reader** from the same Trainer folder:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\alphatab\update-alphatab.ps1 -Version 1.8.4
-```
-
-Hard-refresh Trainer after installing or rolling back to load its matching main script and worker. The previous vendor folder is also retained in `tools/alphatab/.backups`. The November 5 spacing adapter stays removed.
-
-| 1.9 replay file | Behavior protected |
-| --- | --- |
-| `alphaTab-marked-scores.patch` | Imports, preserves and exports registered note markings, harmonic pitches, ties, short bars and the final tied measure of an uneven part. |
-| `alphaTab-marked-playback.patch` | Produces the intended attacks, bends, releases, repeat behavior and sampled playback for previously supported techniques. |
-| `alphaTab-worker-compatibility.patch` | Preserves marked score fields and measure clocks across worker serialization. A local schema ID rejects a mixed stock/patched pair. The coordinated MIDI wire preserves a sampled note's start offset. |
-| `alphaTab-native-tapping.patch` | Displays the tap on the specified note of a GPX chord in notation, TAB, print and renderer worker. |
-
-The four diffs apply to both classic and core. Native 1.9 covers the former invalid-string TAB gap patch. Its 1.8.4 patch stays in the rollback plan. The historical inventory below identifies the individual technique contracts carried by the four diffs. The console helper retains its independent writer. Older marked exports still need the compatible reader.
+The remaining customization entries record historical decisions for the preserved reference. The current stock workflow above supersedes all directions below to apply patches, register modified hashes or install older releases. Retain the behavioral comparisons when replacing integrations.
 
 ### 1.8.4 inventory and initial staging history
 
-This is the 1.8.4 inventory of Guitar Trainer's alphaTab changes. The app uses the pinned local classic, core, worker and worklet bundles. Do not copy upstream bundles over them or approve a version just because it loads. The [updater](../tools/alphatab/README.md) replays the registered vendor patches on a staged package and only installs the version and bundle hashes qualified in [`patches.json`](../tools/alphatab/patches.json).
+The original 1.8.4 inventory is kept for interpreting saved files. Its historical runtime fingerprints are recorded in [legacy-hashes.json](../tools/alphatab/legacy-hashes.json).
 
 ### alphaTab 1.9.0 staging checkpoint — 2026-11-20
 
@@ -158,30 +181,25 @@ The native simile adaptation is a host projection; its bounds and retirement che
 | Verified silent score omissions and unscored recording intervals | Host passes the original score to `buildPlaybackTimeline`; `score-playback.js:nativeSilenceEvidence` reads all native tracks/staves/voices, `Beat.isRest`, explicit playback spans, grace timing and hold markers. Complete plain native ties use reciprocal links, membership and exact pitch/string/fret clocks; cross-bar chains also require actual contiguous written/performed occurrences. Known standalone vibrato is duration-neutral in `_getNoteDuration` and only qualifies with otherwise plain finite native evidence; `tie-hold-boundary.test.js` and `run-tie-hold-browser.cjs` retain actual sustain and reject cross-break/expressive/malformed ties. Detached `isFullRest`, `ambiguousHoldRanges` and `ambiguousHoldEvidenceComplete` fail closed for missing/unsupported evidence, pedal/simile playback or ambiguous sustain. `planCursor` accepts the generic interval boundary while keeping original native ticks. `omittedPlanSeekTime` projects native score clicks/paused browsing to the next retained visit or final held boundary, preserving deliberate recording scrubs and Pause snaps without reentering native Pause/Play during Stop. No vendor modification. | `score-rests.test.js` covers classic/core and worker score roundtrips, all tracks including muted/hidden parts, whole/split rests, grace/dead notes, missing evidence and expressive carry. `interval-timing.test.js`, `explanation-practice.test.js` and `run-interval-browser.cjs` cover leading/interior/trailing rest omissions, both interval kinds, retained ordinary rests, loops/Wait/Reset/seeks (including paused omitted-bar cursor/provider agreement) and synth restoration. Preserve the conservative proof when native fields change; retire it only for an equally complete native silence/hold API, never based on practice-track note absence. |
 | Fast Pause during audio startup | `installAlphaTabAudioStartupCompatibility` in the host. Inspect `AlphaSynthAudioWorkletOutput.play`, `pause`, and the asynchronous `addModule` callback. The adapter is version- and signature-gated. | `audio-startup.test.js` and `run-fast-pause-browser.cjs`. Pause, restart or destruction must not leave an obsolete callback that starts sound. |
 
-1. Keep a known-good checkout. Run `update-alphatab.ps1 -Version <version> -PrepareOnly`. This verifies the official archive and tries the patches in order without touching the installed assets. A patch conflict retains the verified archive for porting. Start over from the archive before replaying revised patches; the candidate may already have earlier patches applied.
-2. Use the search anchors above on the **new** bundles. For example: `rg -n 'collectSpaces|notesPerString|isRightHandTapped|_getNoteDuration|GtsSlidePlayback|GtsRepeatTieRelease|loadedMidiInfo|AlphaSynthAudioWorkletOutput' <candidate-folder>`. Port any unmatched patch to the new code and retry against a fresh candidate. If upstream already provides a fix, retire the local patch only after the existing regression proves equivalent behavior. Requalify version-gated host adapters in an isolated checkout before updating their version checks.
-3. In that isolated checkout, use the staged bundles to run `node --test tests/*.test.js` and the relevant browser checks in the inventory, including `run-lesson-import-browser.cjs` and `run-loop-media-repeats-browser.cjs`. Hard-refresh and check installed playback, rapid Pause, seeking, repeat loops, print and recording alignment. Keep manual MIDI/hardware acceptance separate from automation.
-4. Once the candidate passes, update `patches.json` with the qualified version and exact upstream and patched SHA-256 values, then run the updater against the same version. It regenerates `vendor-manifest.json` from the verified inputs and patched files. Check licenses/source notices and run `test-updater.ps1`. Record the upgrade and evidence in [DEV-NOTES.md](DEV-NOTES.md). Keep the old bundle until acceptance.
-
-When adding or changing an alphaTab adaptation, update this inventory and its regression in the same change. For vendor edits, also update or add the reapplicable patch, its entry and hashes in `patches.json`, the installed manifest, and the MPL source references. List source-only patches under `referencePatches`; the updater rejects missing or unregistered patch files. Cover the classic and core/worker paths where the feature uses them. For host adapters, record the upstream search anchors, version or signature gate, and criteria for retiring the workaround. A proposed feature belongs here once implemented, not before.
-
-## Approved marked tapped node 4 — 2026-11-17
+### Approved marked tapped node 4 — 2026-11-17
 
 The separately authorized [alphaTab-tap-node-four.patch](licenses/alphaTab-tap-node-four.patch) is registered after the earlier patches: **43 total**, still alphaTab 1.8.4. Port only the stringed Tap/node-4/numeric--2 branch in Note.harmonicPitch: captured +4, native duration/whammy. Preserve unmarked node 4 at native +28 and node-4 -1/fixed-duration behavior; do not broaden the whole node list. Keep earlier 3.2/5/7/12 profiles unchanged and retain the existing -2 GPIF/writer/cloning/worker allowlists.
 
 Before qualifying any future version, stage the official candidate with tools/alphatab/update-alphatab.ps1 -PrepareOnly. Run tests/tap-node-four-reader.test.js and retained tapped/pinch/clock/bend/timeline tests, GP re-export, both worker codecs, normal/SMF MIDI, full repeated ties/chord partners, native whammy and malformed/unmarked/other-marker controls. Recheck the two complete prepared saved captures through actual Trainer. The coordinated tests/run-tap-node-four-browser.cjs must refuse old classic/core, missing/mixed/cached core and altered proof, handle a marked later part, and preserve ordinary-score isolation. Actual loaded-reader pitch/whammy equality matters, not its version string. Replay all patches and updater maintenance before refreshing plan/manifest hashes and MPL notices. Retire the patch only after equal marked/unmarked pitch and full tie/duration/whammy behavior is proved. [Complete task evidence](<../../../Lesson Bridge/docs/NODE4-HARMONIC-RECOVERY.md>).
 
-## Porting the approved clock and valley fixes
+### Porting the approved clock and valley fixes
 
 Owner authorized both shared practice-critical corrections on 2026-11-16. Keep all 41 registered patches in order when staging a new version. Port the GPIF parser/writer, model validation and worker codec together; merely importing or rendering a score does not establish correct timing or pitch. Do not retire the short-clock patch unless upstream preserves the printed 12/8 meter, exact 5520-tick internal extent and contiguous full tie without padding. Do not retire the valley patch unless explicit zero and positive interior valleys survive GP and worker roundtrips with every sounding pitch and unchanged monotonic controls.
 
 Run node --test tests/short-clock-valley-reader.test.js and retained explicit-playback, written-bend, tie-hold, tied/pre-bent, harmonic and grace controls. Check both classic/core, both worker codecs, GP export, normal/SMF MIDI, repeats, invalid clock values/shapes and absent-midpoint controls. Coordinate the Bridge full saved 95578 source/Trainer readback, actual Prepare/Send/Import and run-tie-clock-browser.cjs using frozen old readers: old/mixed/missing/cached-old support must send nothing, including independent clock/valley and a valley in a second part. Preserve ordinary-score isolation and existing harmonic checks. Replay all registered patches from fresh verified upstream bytes, run test-updater.ps1 and qualify hashes/manifests only after the complete relevant checks pass. Keep MPL patches and notices with future updates; do not simply overwrite the bundles. [Bridge evidence and current inventory](<../../../Lesson Bridge/docs/TIE-CLOCK-RECOVERY.md>).
 
-## Required terminal-clock port checks
+### Required terminal-clock port checks
 
 Owner authorization: 2026-11-16. Keep alphaTab-terminal-clock.patch after all prior patches (42 at that checkpoint; current count is 43), or prove upstream equivalence before retirement. Port GPIF numeric 4440 parsing/writing, MasterBar duration, complete final Score.finish shape validation and worker serializer together in classic/core. Preserve printed 4/4, every native voice event, the full tied sustain and explicit final rest; do not pad or shorten companion music. Unmarked GP must bypass the extension, and malformed marked shapes must reject.
 
 Run terminal-clock-reader.test.js plus existing explicit/short-clock, bend, tie-hold and harmonic controls. Verify complete source/Trainer 97232 readback, both parts and each selected part, normal/SMF MIDI, both worker codecs and GP re-export. Compare ordinary saved originals against the previous reader (model notes/clocks/ties/curves and SMF), and retain prior complete timelines. Coordinate Bridge run-terminal-clock-browser.cjs against frozen old readers: old/mixed/missing/cached-old support or altered per-part proof must send nothing, reversed parts must work, and ordinary scores must avoid the extra core probe. Replay every registered patch from fresh upstream, run test-updater.ps1, then qualify exact hashes/manifests and retain MPL/source notices. Mere successful parsing does not qualify a port. [Bridge terminal evidence and inventory](<../../../Lesson Bridge/docs/TERMINAL-PART-RECOVERY.md>).
+## Additional host checks
+
 ### Guitar Pro fingering companion
 
 Qualify the host’s independent score reader, MIDI generator, repeat lookup, string ordering, tuning and capo. Run `tests/fingering-score.test.js` and `tests/run-fingering-score-browser.cjs` with Arirang. Verify that attaching the GPX preserves the MIDI score and attack times, projects the written positions and restores the companion from the library.

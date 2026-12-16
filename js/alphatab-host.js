@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// Contains compatibility adaptations of alphaTab 1.8.4 native methods.
+// Trainer integration with the official alphaTab runtime.
 // Copyright (c) 2026 Daniel Kuschny and Contributors; ztbishop and contributors.
 // This file is available under MPL 2.0; see assets/vendor/alphatab/LICENSE.
 // See docs/LICENSING.md for the AGPL larger-work distribution and source links.
+import {registerPulseReader,verifyScorePulse,checkPulseBinding} from './reviewed-pulse.js';
+import {setReaderHash,readGpif,checkScoreCompatibility,applyReviewedPulses,countInView} from './score-compatibility.js';
 // alphatab-host.js
 // Owns: all alphaTab integration (loading, rendering, playback, events)
 // Do NOT: put trainer logic here
@@ -30,6 +32,8 @@ import {chooseNotationTabPair,cancelNotationTabChoice} from './musicxml-pairing-
 import {rebuildPairedMusicXml,readCrossVoiceTies,readXmlTrills,readTabDoublings} from './musicxml-repair.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
 import {scoreTargetForBeat} from './media-timeline.js';
+import {gpCues} from './gp-cues.js';
+import {bookRows,bookWidth} from './book-layout.js';
 import {ScoreDisplayProjection,usesFileLineBreaks} from './score-display.js';
 
 const scoreDisplayProjection=new ScoreDisplayProjection();
@@ -54,12 +58,38 @@ function createBookScrollHandler() {
   return {forceScrollTo:beat=>reveal(beat,true),onBeatCursorUpdating:beat=>reveal(beat)};
 }
 
+const bookMeasurements=new WeakMap();
+function measureBook(score,tracks,settings,plan) {
+  const at=window.alphaTab,display=settings.display;
+  const indices=tracks.map(t=>t.index);
+  const key=JSON.stringify([indices,display.scale,display.stretchForce,settings.notation.rhythmMode,
+    score.stylesheet?.globalDisplayChordDiagramsOnTop,score.stylesheet?.globalDisplayChordDiagramsInScore,
+    tracks.map(t=>t.staves.map(s=>[s.showStandardNotation,s.showTablature,s.showSlashNotation,s.showNumberedNotation]))]);
+  const previous=bookMeasurements.get(score);
+  if(previous?.key===key)return previous.width;
+  const measurement=new at.Settings();
+  Object.assign(measurement.display,display,{layoutMode:at.LayoutMode.Horizontal,
+    systemsLayoutMode:at.SystemsLayoutMode.Automatic,barsPerRow:-1});
+  Object.assign(measurement.notation,settings.notation);
+  measurement.core.enableLazyLoading=true;
+  const renderer=new at.rendering.ScoreRenderer(measurement);
+  try {
+    renderer.width=1024;
+    renderer.renderScore(score,indices);
+    const width=bookWidth(plan,score,tracks,i=>renderer.boundsLookup?.findMasterBarByIndex(i)?.realBounds?.w,display.scale);
+    if(width)bookMeasurements.set(score,{key,width});
+    return width;
+  } catch {
+    // A failed optional measurement should never prevent importing a score.
+    return 0;
+  } finally {renderer.destroy();}
+}
+
 function applyScoreLayout(tracks,api=alphaTabApi,container=notationContainer,state=AppState) {
   const {LayoutMode,ScrollMode}=window.alphaTab;
   const {display,player}=api.settings;
   const single=state.ui.scoreLayout==='single';
-  const fileBreaks=usesFileLineBreaks(state,tracks);
-  const layout=single ? LayoutMode.Horizontal : fileBreaks ? LayoutMode.Parchment : LayoutMode.Page;
+  const plan=usesFileLineBreaks(state,tracks) && bookRows(state.score,tracks);
   const engraving=display.resources.engravingSettings;
   const spacing=state.ui.noteSpacing;
   const compact=spacing==='compact';
@@ -67,10 +97,24 @@ function applyScoreLayout(tracks,api=alphaTabApi,container=notationContainer,sta
   engraving.beatContentPadding=engraving.oneStaffSpace*(compact ? 0.2 : 0.5);
   engraving.barlineContentPadding=engraving.oneStaffSpace*(compact ? 0.5 : 1);
   const stretchForce={compact:0.55,normal:1,roomy:1.85}[spacing] ?? 1;
-  const changed=display.layoutMode!==layout || display.stretchForce!==stretchForce;
+  const spacingChanged=display.stretchForce!==stretchForce;
   display.stretchForce=stretchForce;
+  const width=plan && measureBook(state.score,tracks,api.settings,plan);
+  const fileBreaks=Boolean(width);
+  const layout=single ? LayoutMode.Horizontal : fileBreaks && plan.explicit ? LayoutMode.Parchment : LayoutMode.Page;
+  // For XML with common system breaks, avoid the GP default of three bars.
+  const barsPerRow=fileBreaks && !plan.explicit ? state.score.masterBars.length : -1;
+  const changed=display.layoutMode!==layout || display.barsPerRow!==barsPerRow || spacingChanged;
   display.layoutMode=layout;
-  display.systemsLayoutMode=fileBreaks ? window.alphaTab.SystemsLayoutMode.UseModelLayout : window.alphaTab.SystemsLayoutMode.Automatic;
+  display.barsPerRow=barsPerRow;
+  // Parchment can compress a dense bar on the last row even when the
+  // whole line would fit. Distribute that row across the measured width too.
+  display.lastSystemFillThreshold=fileBreaks ? 0 : 1;
+  display.systemsLayoutMode=window.alphaTab.SystemsLayoutMode.Automatic;
+  if(container?.style) {
+    container.style.width=fileBreaks ? width+'px' : '';
+    container.style.marginInline=fileBreaks ? 'auto' : '';
+  }
   if(fileBreaks && state.ui.autoScroll)api.customScrollHandler??=createBookScrollHandler();
   else api.customScrollHandler=undefined;
   container?.classList.toggle('book-layout',Boolean(fileBreaks));
@@ -295,81 +339,39 @@ function revealScoreCursor(reason='seek') {
   }));
 }
 
-// Upstream 1.8.4's worker getter returns itself rather than its cached field.
-// Guard the exact defect; later fixed bundles retain their own implementation.
-export function installAlphaTabCompatibility(at) {
-  const audioPatched=installAlphaTabAudioStartupCompatibility(at);
-  const prototype=at?.synth?.AlphaSynthWebWorkerApi?.prototype;
-  const property=prototype && Object.getOwnPropertyDescriptor(prototype,'loadedMidiInfo');
-  if(property?.get && /return this\.loadedMidiInfo\s*;/.test(String(property.get))) {
-    Object.defineProperty(prototype,'loadedMidiInfo',{...property,get(){return this._loadedMidiInfo;}});
-    return true;
-  }
-  return audioPatched;
-}
-
-// The bundled classic-script 1.8.4 output starts its source after addModule,
-// but Pause can stop that unstarted source and leave the async start alive.
-// Keep native sample handling/cleanup; cancel only obsolete startup callbacks.
-const patchedAudioOutputs=new WeakSet();
-export function installAlphaTabAudioStartupCompatibility(at) {
-  const prototype=at?.synth?.AlphaSynthAudioWorkletOutput?.prototype;
-  const base=at?.synth?.AlphaSynthWebAudioOutputBase?.prototype;
-  // 1.9 queues worklet operations. A paused or superseded Play may still
-  // be waiting for addModule. Let native code start only the current request.
-  if(/^1\.9\.\d+$/.test(at.meta?.version) && prototype && !patchedAudioOutputs.has(prototype) &&
-      typeof prototype._loadWorklet==='function' && String(prototype._start).includes('await this._loadWorklet(ctx)')) {
-    const start=prototype._start,load=prototype._loadWorklet;
-    prototype._start=function(context,pending) {
-      if(this._pendingEvents===pending)return start.call(this,context,pending);
-    };
-    prototype._loadWorklet=async function(context) {
-      const pending=this._pendingEvents;
-      try {return await load.call(this,context) && pending===this._pendingEvents;}
-      catch(error) {if(pending===this._pendingEvents)throw error;return false;}
-    };
-    patchedAudioOutputs.add(prototype);
-    return true;
-  }
-  if(!prototype || !base || at.meta?.version!=='1.8.4' || patchedAudioOutputs.has(prototype)
-      || !String(prototype.play).includes('BrowserUiFacade.createAlphaSynthAudioWorklet'))return false;
-  const nativePause=prototype.pause,starts=new WeakMap();
-  prototype.pause=function() {
-    const pending=starts.get(this);
-    starts.delete(this);
-    // stop() is invalid before start(). A disconnected, unstarted node needs
-    // no stop; native pause still clears worklet messages and connections.
-    if(pending && !pending.started && this.source===pending.source) {
-      this.source.disconnect();this.source=null;
-    }
-    nativePause.call(this);
+// The HTML, worker and audio worklet must never resolve different revisions
+// of the same named bundle. Keep this tab's verified bytes alive until unload.
+let runtimeUrl;
+export async function loadStockReader(){
+  if(runtimeUrl)return;
+  const directory=new URL('../assets/vendor/alphatab/',import.meta.url);
+  const get=async name=>{
+    const response=await fetch(new URL(name,directory),{cache:'no-store'});
+    if(!response.ok)throw Error('Missing reader file '+name+'.');
+    return response;
   };
-  prototype.play=function() {
-    this.pause();
-    base.play.call(this);
-    const context=this.context,source=this.source,start={source,started:false};
-    starts.set(this,start);this._pendingEvents=undefined;
-    // This app loads alphaTab.js as a classic script. Match that bundle's
-    // native module URL; do not introduce a CDN or a second audio engine.
-    context.audioWorklet.addModule(this._settings.core.scriptFile).then(()=>{
-      if(starts.get(this)!==start || this.context!==context)return;
-      const worklet=new AudioWorkletNode(context,'alphatab',{
-        numberOfOutputs:1,outputChannelCount:[2],
-        processorOptions:{bufferTimeInMilliseconds:this._bufferTimeInMilliseconds},
-      });
-      this._worklet=worklet;
-      worklet.port.addEventListener('message',this._boundHandleMessage);worklet.port.start();
-      source.connect(worklet);source.start(0);start.started=true;
-      worklet.connect(context.destination);
-      const pending=this._pendingEvents;this._pendingEvents=undefined;
-      if(pending)for(const event of pending)worklet.port.postMessage(event);
-    }).catch(error=>{
-      if(starts.get(this)!==start)return;
-      this.pause();console.error('alphaTab audio startup failed',error);
+  const manifest=await (await get('vendor-manifest.json')).json();
+  const sha=manifest.files?.['alphaTab.js'];
+  if(manifest.package!=='@coderline/alphatab'||!(/^[a-f0-9]{64}$/).test(sha)||
+      Object.keys(manifest.modifications||{}).length||manifest.upstreamFiles?.['alphaTab.js']!==sha)
+    throw Error('The installed reader is not the verified stock build.');
+  if(!globalThis.crypto?.subtle)throw Error('Open Trainer over HTTPS or localhost to verify the score reader.');
+  const bytes=new Uint8Array(await (await get('alphaTab.js')).arrayBuffer());
+  if(await fingerprint(bytes)!==sha)throw Error('The reader files have changed. Reload after the update finishes.');
+  const url=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));
+  try{
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      window.ALPHATAB_FONT=new URL('font/',directory).href;
+      script.src=url;
+      script.onload=resolve;
+      script.onerror=()=>reject(Error('Could not start the verified score reader.'));
+      document.head.append(script);
     });
-  };
-  patchedAudioOutputs.add(prototype);
-  return true;
+    if(window.alphaTab?.meta?.version!==manifest.version)throw Error('Reader version mismatch. Reload Trainer.');
+    setReaderHash(sha);
+    runtimeUrl=url;
+  }catch(error){URL.revokeObjectURL(url);throw error;}
 }
 
 // Select external playback while retaining the original score timeline and
@@ -565,7 +567,7 @@ export function seekMediaTime(timeMs,{planTransition=false,nativeSeek=false,skip
   if(AppState.media.editing || full)cursorRevealTick=Math.min(cursorRevealTick,Math.max(0,AppState.playbackTimeline.endTick-4));
   // Explicit scrubbing supersedes any delayed native Pause beat snap. Its
   // seek acknowledgement must reset practice at the requested recording time.
-  pauseSeekPending=false;
+  pendingPause=null;
   const seekTick=cursorRevealTick;
   if(mediaTimingPlan)explicitPlanSeek={tick:seekTick,timeMs:time,acknowledged:false,expires:performance.now()+1000};
   issuingPlanSeek=Boolean(mediaTimingPlan);
@@ -825,7 +827,7 @@ function reloadMixerMidi(time=alphaTabApi.timePosition,range=alphaTabApi.playbac
     } catch {finishMixerReload(false);}
   });
 }
-let pauseSeekPending = false;
+let pendingPause = null;
 // A native Pause can snap back to the beat, including to tick zero. Only
 // another Play at that paused position counts as Resume, even in Listen only.
 let resumePending = false;
@@ -833,15 +835,39 @@ function practiceCountIn() {
   return resumePending ? AppState.countInOnResume : AppState.countInOnPlay;
 }
 
-function expectPauseSnap() {
-  // Cursor rendering and worker position events are asynchronous. The API's
-  // current beat can differ from a beat inferred from our last received tick.
-  pauseSeekPending = true;
+function expectPauseSnap(manual=false) {
+  // Snapshot the performed visit at the gesture, before queued worker blocks.
+  // Only a manual synth pause may redirect the native beat seek.
+  const {mode,media,playbackTimeline,tickPosition,practiceLoop}=AppState;
+  const visit=manual && mode==='realtime' && !media.preview && !media.editing && !media.returning
+    ? playbackTimeline?.measures.find(m=>m.occurrence>1 && m.startTick<=tickPosition && tickPosition<m.endTick)
+    : null;
+  pendingPause={visit,range:practiceLoop.range};
+}
+
+function repeatPauseTarget(tick,range) {
+  const {visit}=pendingPause;
+  pendingPause.visit=null; // The corrective seek can acknowledge synchronously.
+  const {media,mode,playbackTimeline:timeline}=AppState;
+  if(media.preview || media.editing || media.returning || mode!=='realtime' ||
+     range!==pendingPause.range || timeline?.measures[visit.playbackMeasureIndex]!==visit)return null;
+
+  // alphaTab 1.9.0 resolves a written beat to its first visit on Pause. Retain
+  // its beat choice, including rests, but seek the exact start on this visit.
+  // A synth acknowledgement can be one tick past the requested beat.
+  const first=timeline.measures.find(m=>m.measureNumber===visit.measureNumber);
+  if(!first || tick<first.startTick || tick>=first.endTick)return null;
+  const mapped=visit.startTick+(tick-first.startTick);
+  const beat=timeline.events.find(e=>e.playbackMeasureIndex===visit.playbackMeasureIndex &&
+    Math.abs(e.startTick-mapped)<=1);
+  if(!beat || beat.startTick<visit.startTick || beat.startTick>=visit.endTick ||
+     (range && (beat.startTick<range.startTick || beat.startTick>=range.endTick)))return null;
+  return beat.startTick;
 }
 
 function beginManualPause() {
   resumePending = !AppState.media.editing;
-  expectPauseSnap();
+  expectPauseSnap(true);
   AppState.isPlaying = false;
   updatePlayPauseLabel();
   setStatus('Paused');
@@ -1327,7 +1353,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     renderMissingLibraryMessage();
     return null;
   }
-  installAlphaTabCompatibility(alphaTabGlobal);
+
 
   const wrapperEl = document.getElementById('alphatab-wrapper');
 
@@ -1360,6 +1386,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
   }
 
   alphaTabApi=createPlayer(containerEl,wrapperEl);
+  registerPulseReader(inspectPulseScore);
   notationContainer=containerEl;
   bindPlayer(wrapperEl);
   void initializeSoundFont(alphaTabApi);
@@ -1373,7 +1400,8 @@ function createPlayer(containerEl,wrapperEl) {
     core: {
       engine: 'svg',
       includeNoteBounds: true,
-      scriptFile: getAssetUrl('./assets/vendor/alphatab/alphaTab.js'),
+      scriptFile: runtimeUrl,
+      fontDirectory: getAssetUrl('./assets/vendor/alphatab/font/'),
     },
     display: {
       // Keep all musical voices equally readable; correctness overlays own
@@ -1393,6 +1421,26 @@ function createPlayer(containerEl,wrapperEl) {
       scrollMode: AppState.ui.autoScroll ? alphaTabGlobal.ScrollMode?.Continuous : alphaTabGlobal.ScrollMode?.Off,
     },
   });
+}
+
+// Project onto the disposable playback model only. Library and download bytes
+// retain every original GP flag. Standard beat text survives worker and print.
+function applyGpCues(score,gpif) {
+  const {BendPoint,BendType}=detectAlphaTabGlobal().model;
+  for(const {beat,strings,note,offset} of gpCues(gpif,score)) {
+    if(beat) {
+      const label='Tap str '+strings.join('+');
+      if(!beat.text?.endsWith(label))beat.text=beat.text ? beat.text+' · '+label : label;
+      beat.tap=false;
+    } else {
+      // Four-point automatic bend classification flattens an interior valley
+      // on worker readback. Spell the same curve as a native five-point
+      // custom bend. Repeating the identical midpoint adds no pitch or time.
+      const [start,end]=note.bendPoints;
+      note.bendPoints=[start,new BendPoint(offset,0),new BendPoint(offset,0),new BendPoint(offset,0),end];
+      note.bendType=BendType.Custom;
+    }
+  }
 }
 
 // Extra source evidence is optional. Keep it out of saved file data and
@@ -1497,6 +1545,7 @@ function bindPlayer(wrapperEl,prepared=null) {
   const generatedMidi=new WeakMap();
   function midiLoad(file) {
     finishMixerReload(false);
+    applyReviewedPulses(file,AppState.currentScoreFile?.compatibility,window.alphaTab.midi.MidiEventType.AlphaTabMetronome);
     mixerMidi=file;
     mixerEvents=null;
     applyMixerPrograms();
@@ -1572,7 +1621,7 @@ function bindPlayer(wrapperEl,prepared=null) {
     const state = event?.state ?? event;
     const normalizedState = typeof state === 'number' ? state : String(state).toLowerCase();
     if (normalizedState === 1 || normalizedState === 'playing' || event?.stopped) {
-      pauseSeekPending = false;
+      pendingPause = null;
       resumePending = false;
     }
     else if (AppState.isPlaying) expectPauseSnap();
@@ -1609,6 +1658,12 @@ function bindPlayer(wrapperEl,prepared=null) {
       return;
     }
     const range=AppState.media.editing?null:AppState.practiceLoop.range;
+    if(event?.isSeek && pendingPause?.visit && !scoreDragging) {
+      // Redirect before loop clamping. Only the final acknowledgement should
+      // reach grading, still as a pause rather than an intentional seek.
+      const target=repeatPauseTarget(event.currentTick,range);
+      if(target!==null){api.tickPosition=target;return;}
+    }
     if(event?.isSeek && range && !scoreDragging && (event.currentTick<range.startTick || event.currentTick>=range.endTick)) {
       // External playback reports tick zero until its recording handler is attached.
       // Seeking during that transition would synchronously report zero again.
@@ -1616,7 +1671,7 @@ function bindPlayer(wrapperEl,prepared=null) {
       alphaTabApi.tickPosition=range.startTick;return;
     }
     const explicitSeekAck=explicitPlanSeek && !explicitPlanSeek.acknowledged && performance.now()<=explicitPlanSeek.expires && event.isSeek && Math.abs(event.currentTick-explicitPlanSeek.tick)<=4;
-    if(event?.isSeek && !pauseSeekPending && !explicitSeekAck && !scoreDragging) {
+    if(event?.isSeek && !pendingPause && !explicitSeekAck && !scoreDragging) {
       const recordingTime=omittedPlanSeekTime(event.currentTick);
       if(recordingTime!==null) {
         // Native score clicks seek the provider but do not project its new time
@@ -1633,15 +1688,20 @@ function bindPlayer(wrapperEl,prepared=null) {
     if (event?.isSeek) cancelRealtimePulses();
     // The full alphaTab API seeks to the current beat's start on Pause.
     // This acknowledgement is transport positioning, not a new practice attempt.
-    const isPauseSnap = Boolean(event?.isSeek && pauseSeekPending);
+    const isPauseSnap = Boolean(event?.isSeek && pendingPause);
     const isPlanTransition=Boolean(event?.isSeek && mediaPlanTransitionTick!==null && Math.abs(event.currentTick-mediaPlanTransitionTick)<=4);
     if(isPlanTransition)mediaPlanTransitionTick=null;
-    if (event?.isSeek) pauseSeekPending = false;
+    if (event?.isSeek) pendingPause = null;
     if (isPauseSnap) AppState.isPlaying = false;
     else if (event?.isSeek) resumePending = false;
     const currentTime = event?.currentTime ?? 0;
     AppState.timePositionMs = currentTime;
-    AppState.tickPosition = event?.currentTick ?? 0;
+    const currentTick=event?.currentTick ?? 0;
+    // The final native audio block can report a position just beyond a
+    // loop before it wraps. Keep the displayed playhead inside the loop.
+    // Practice still gets the untouched tick and time of every block.
+    const synthLoop=range && api.isLooping && !AppState.media.preview && !event?.isSeek;
+    AppState.tickPosition=synthLoop?Math.min(currentTick,range.endTick-1):currentTick;
     if(cursorRevealTick!==null && Math.abs(AppState.tickPosition-cursorRevealTick)<=3){cursorRevealTick=null;revealScoreCursor(cursorRevealReason);}
     AppState.playbackSpeed = alphaTabApi.playbackSpeed || 1;
     setPlaybackPosition(currentTime);
@@ -1649,7 +1709,7 @@ function bindPlayer(wrapperEl,prepared=null) {
     if(explicitPlanSeek && performance.now()>explicitPlanSeek.expires)explicitPlanSeek=null;
     if(!explicitSeekAck)hostCallbacks.onPlayerPositionChanged?.({
       currentTime,
-      currentTick: AppState.tickPosition,
+      currentTick,
       at: performance.now(),
       speed: AppState.playbackSpeed,
       isSeek: Boolean(event?.isSeek),
@@ -1663,7 +1723,7 @@ function bindPlayer(wrapperEl,prepared=null) {
   listen(api.beatMouseDown,beat => {
     resumePending=false;
     hostCallbacks.onPracticeSeek?.();
-    mediaPausePosition=null;explicitPlanSeek=null;pauseSeekPending=false;if(AppState.mode!=='wait')cancelCountIn();scoreMouseDown=beat.id;
+    mediaPausePosition=null;explicitPlanSeek=null;pendingPause=null;if(AppState.mode!=='wait')cancelCountIn();scoreMouseDown=beat.id;
   });
   listen(api.beatMouseMove,beat => {if(scoreMouseDown!==null && scoreMouseDown!==beat.id)scoreDragging=true;});
   listen(api.beatMouseUp,beat => {
@@ -1788,7 +1848,10 @@ async function prepareReplacement(score,source,generation,beforeReplace) {
       cancelPreparation=cancel;
       unsubscribe.push(
         api.error.on(error=>queueMicrotask(()=>{if(!soundFontErrors.has(error))fail(error);})),
-        api.midiLoad.on(file=>{midiFile=file;check();}),
+        api.midiLoad.on(file=>{
+          applyReviewedPulses(file,source.compatibility,window.alphaTab.midi.MidiEventType.AlphaTabMetronome);
+          midiFile=file;check();
+        }),
         api.midiLoaded.on(()=>{loaded=true;check();}),
         api.postRenderFinished.on(()=>{rendered=api.score===score;check();}),
         api.playerReady.on(()=>{ready=true;check();})
@@ -1841,7 +1904,7 @@ function beginScoreReplacement(file) {
   AppState.currentScoreFile=null;
   pendingScoreFile=file;
   resumePending = false;
-  pauseSeekPending = false;
+  pendingPause = null;
   cancelCountIn();
   releaseWaitTransport();
   alphaTabApi.pause();
@@ -1867,7 +1930,44 @@ function beginScoreReplacement(file) {
   if (wrapperEl) wrapperEl.scrollTop = 0;
 }
 
-export async function loadScoreFile(file, beforeReplace) {
+// Use a disposable native score. Generating MIDI mutates its model, so this
+// score never enters the renderer or the current practice session.
+export function inspectPulseScore(bytes,gpif,at=detectAlphaTabGlobal()){
+  const settings=new at.Settings();
+  const score=at.importer.ScoreLoader.loadScoreFromBytes(bytes,settings);
+  if(!score.tracks.length || !score.masterBars.length)throw Error('No playable Guitar Pro score.');
+  const bars=[];
+  for(const [index,master] of score.masterBars.entries()){
+    for(const track of score.tracks)for(const staff of track.staves){
+      for(const voice of staff.bars[index].voices){
+        for(const line of (voice.beats[0]?.text??'').split(/\r?\n/)){
+          const cue=/^Written (\d+)\/(\d+)$/.exec(line);
+          if(cue)bars.push([index+1,Number(cue[1]),Number(cue[2]),
+            master.timeSignatureNumerator,master.timeSignatureDenominator]);
+        }
+      }
+    }
+  }
+  const file=new at.midi.MidiFile(),types=at.midi.MidiEventType;
+  const generator=new at.midi.MidiFileGenerator(score,settings,new at.midi.AlphaSynthMidiFileHandler(file));
+  generator.generate();
+  const timeline=buildPlaybackTimeline(generator.tickLookup,{score,midiFile:file,midiTypes:types,
+    ticksPerQuarter:file.division,tempo:score.tempo || 120});
+  const visits=generator.tickLookup.masterBars.map(v=>[v.masterBar.index+1,v.start,v.end]);
+  if(!visits.length || visits.length!==timeline.measures.length || timeline.similePracticeIssues?.length ||
+    !score.tracks.some(t=>getPracticeEvents(timeline,t.index).length) ||
+    visits.some(([number,start,end],i)=>{
+      const m=timeline.measures[i];
+      return m.measureNumber!==number || m.startTick!==start || m.endTick!==end;
+    }))throw Error('The performed measures could not be verified for this correction.');
+  const ticks=[];
+  for(const track of file.tracks)for(const e of track.events)
+    if(e.type===types.AlphaTabMetronome)ticks.push(e.tick-(file.tickShift||0));
+  ticks.sort((a,b)=>a-b);
+  return {bars,visits,ticks,division:file.division,timeline};
+}
+
+export async function loadScoreFile(file, beforeReplace, scorePulse) {
   if (!alphaTabApi) throw new Error('alphaTab is not ready yet. Fix the alphaTab asset path first.');
   if (!file) return false;
   const generation=++scoreLoadGeneration;
@@ -1878,6 +1978,16 @@ export async function loadScoreFile(file, beforeReplace) {
   const bytes = new Uint8Array(buffer);
   let hash=null;
   try {hash=await fingerprint(bytes);} catch { /* Display still works without persistence. */ }
+  if(generation!==scoreLoadGeneration)return false;
+  const gpif=await readGpif(bytes);
+  const compatibility=checkScoreCompatibility(hash,gpif);
+  if(scorePulse!==undefined){
+    if(!/\.gp$/i.test(file.name))throw Error('Metronome adjustments require a Guitar Pro .gp file.');
+    scorePulse=await verifyScorePulse(bytes,scorePulse);
+    if(generation!==scoreLoadGeneration)return false;
+    checkPulseBinding(scorePulse,hash,gpif);
+    compatibility.pulse=scorePulse.pulse;
+  }
   if(generation!==scoreLoadGeneration)return false;
   let input=bytes;
   if (/\.midi?$/i.test(file.name)) {
@@ -1946,16 +2056,27 @@ export async function loadScoreFile(file, beforeReplace) {
   if(generation!==scoreLoadGeneration)return false;
   // Parse a replacement once, with the same settings as the native byte loader.
   // Pass the resulting Score to the player, as for combined MusicXML parts.
-  if(AppState.currentScoreFile && input instanceof Uint8Array) {
+  const inspectCues=gpif && /\bname\s*=\s*["'](?:Tapped|BendMiddleValue)["']/.test(gpif);
+  if((AppState.currentScoreFile || compatibility.pulse || inspectCues) && input instanceof Uint8Array) {
     input=detectAlphaTabGlobal().importer.ScoreLoader.loadScoreFromBytes(input,alphaTabApi.settings);
   }
   if(AppState.currentScoreFile && (!input?.tracks?.length || !input.masterBars?.length))
     throw new Error('This file has no playable score. Your current score is still open.');
-  const source={fileName:file.name,bytes,hash};
+  if(inspectCues && input?.tracks)applyGpCues(input,gpif);
+  if(compatibility.pulse)countInView(input,compatibility);
+  const source={fileName:file.name,bytes,hash,compatibility,...(scorePulse?{scorePulse}:{})};
+  // The reader or a personal report can change while the worker prepares
+  // a replacement. Recheck before retiring the old player.
+  const canReplace=async()=>{
+    if(beforeReplace && !await beforeReplace())return false;
+    if(generation!==scoreLoadGeneration)return false;
+    if(scorePulse)checkPulseBinding(scorePulse,hash,gpif);
+    return true;
+  };
   if (notation.crossVoiceTies?.length || notation.xmlTrills || notation.tabDoublings?.length) sourceNotation.set(source,notation);
-  if(AppState.currentScoreFile)return prepareReplacement(input,source,generation,beforeReplace);
-  if(beforeReplace && !await beforeReplace())return false;
+  if(AppState.currentScoreFile)return prepareReplacement(input,source,generation,canReplace);
   if(soundFontChange)await soundFontChange;
+  if(!await canReplace())return false;
   if(generation!==scoreLoadGeneration)return false;
   beginScoreReplacement(source);
   const accepted=alphaTabApi.load(input);
@@ -2050,7 +2171,7 @@ export function printScore() {
   if(!alphaTabApi || !AppState.score || !AppState.playerReady)return false;
   // Native print builds a clean, noninteractive renderer of the visible tracks.
   // App feedback, fretboard and media UI never enter that renderer.
-  alphaTabApi.print(undefined,{display:{systemsLayoutMode:window.alphaTab.SystemsLayoutMode.Automatic,startBar:1,barCount:-1,resources:scoreColors('light',{print:true})}});
+  alphaTabApi.print(undefined,{display:{layoutMode:window.alphaTab.LayoutMode.Page,barsPerRow:-1,lastSystemFillThreshold:1,systemsLayoutMode:window.alphaTab.SystemsLayoutMode.Automatic,startBar:1,barCount:-1,resources:scoreColors('light',{print:true})}});
   return true;
 }
 
@@ -2181,7 +2302,8 @@ export function startCountIn(tick,onComplete) {
   cancelRealtimePulses();waitMetronome?.stop();
   alphaTabApi?.player?.output?.activate();
   setStatus('Count-in…');hostCallbacks.onCountInChanged?.();
-  const timing=countInTiming(AppState.playbackTimeline,AppState.score,tick,AppState.playbackSpeed,
+  const pulseScore=countInView(AppState.score,AppState.currentScoreFile?.compatibility);
+  const timing=countInTiming(AppState.playbackTimeline,pulseScore,tick,AppState.playbackSpeed,
     AppState.mode==='wait' ? waitMetronomeState.bpm : null);
   if(AppState.media.preview && AppState.mode==='realtime') {
     // Use the local slope inside the upcoming measure. At a shared barline
@@ -2195,7 +2317,7 @@ export function startCountIn(tick,onComplete) {
     // A held note or a long recording gap between close score anchors
     // measures elapsed playback time, but gives no useful pulse to count.
     const stretch=a!=null && b!=null && scoreStep>0?(b-a)/scoreStep:NaN;
-    if(stretch>0 && stretch<=2)timing.secondsPerBeat*=stretch;
+    if(stretch>0 && stretch<=2 && timing.secondsPerBeat*stretch>=0.05)timing.secondsPerBeat*=stretch;
   }
   (async()=>{
     const context=clickContext();
@@ -2268,7 +2390,7 @@ export function seekPausedTick(tick) {
   resumePending=false;
   hostCallbacks.onPracticeSeek?.();
   cancelCountIn();alphaTabApi.pause();
-  pauseSeekPending=false;
+  pendingPause=null;
   AppState.isPlaying=false;
   const recordingTime=omittedPlanSeekTime(tick);
   if(recordingTime!==null)seekMediaTime(recordingTime,{nativeSeek:true});
@@ -2282,7 +2404,7 @@ export function stop() {
   resumePending=false;
   mediaPausePosition=null;explicitPlanSeek=null;
   if (!alphaTabApi) return false;
-  pauseSeekPending = false;
+  pendingPause = null;
   mediaScoreFinished=false;
   cancelCountIn();
   // Stop is asynchronous with the native worker. Reveal again when its reset

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {mediaUrl,youtubeId,validateSource,sourceMatches,matchMediaProfile,validatePoints,pointTick,defaultPoints,tempoAlignedPoints,validateProfile,parseProfileExport,MEDIA_PROFILE_FORMAT,mediaTimeAtTick,tickAtMediaTime,continuousSyncPoints} from '../js/media-sync.js';
 import {validateBackup,LIBRARY_FORMAT,encodeBytes} from '../js/library-store.js';
-import {installAlphaTabCompatibility} from '../js/alphatab-host.js';
+
 const native=createRequire(import.meta.url)('../assets/vendor/alphatab/alphaTab.js');
 const timeline={endTick:11520,durationMs:6000,ticksPerQuarter:960,tempoMap:[{tick:0,bpm:120,timeMs:0},{tick:7680,bpm:240,timeMs:4000}],
   measures:[{measureNumber:1,occurrence:1,startTick:0,endTick:3840},{measureNumber:1,occurrence:2,startTick:3840,endTick:7680},{measureNumber:2,occurrence:1,startTick:7680,endTick:11520}]};
@@ -56,15 +56,10 @@ test('missing profile placement defaults left while valid saved placements remai
   for(const layout of [undefined,null,'invalid'])assert.equal(validateProfile({...profile(),layout}).layout,'left');
 });
 
-test('native 1.8.4 worker info compatibility fixes only the recursive getter and is idempotent',()=>{
-  const recursive={synth:{AlphaSynthWebWorkerApi:class {get loadedMidiInfo(){return this.loadedMidiInfo;}}}};
-  assert.ok(installAlphaTabCompatibility(recursive));
-  assert.equal(installAlphaTabCompatibility(recursive),false);
-  installAlphaTabCompatibility(native);
-  const worker=Object.create(native.synth.AlphaSynthWebWorkerApi.prototype),info={currentTick:42};worker._loadedMidiInfo=info;
-  assert.equal(worker.loadedMidiInfo,info);assert.equal(installAlphaTabCompatibility(native),false);
-  const untouched={synth:{AlphaSynthWebWorkerApi:class {get loadedMidiInfo(){return 'correct';}}}};
-  assert.equal(installAlphaTabCompatibility(untouched),false);assert.equal(new untouched.synth.AlphaSynthWebWorkerApi().loadedMidiInfo,'correct');
+test('stock worker returns its MIDI metadata without a getter override',()=>{
+  const worker=Object.create(native.synth.AlphaSynthWebWorkerApi.prototype),info={currentTick:42};
+  worker._loadedMidiInfo=info;
+  assert.equal(worker.loadedMidiInfo,info);
 });
 
 test('media sources accept playable URL schemes and explicit YouTube link forms',()=>{

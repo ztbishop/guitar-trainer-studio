@@ -1,5 +1,11 @@
 # Media & Sync
 
+To start over, open **Media Sync → Reset timing**. Confirm to pause the recording, return to the beginning and open a new alignment with just **Start** and **End**. These points span the whole recording and all score repeats. Move them to match the music, then add any other points you need. Choose **Save profile** to keep a separate copy.
+
+Reset discards unsaved points, fitted timing, explanation breaks, drafts, alternate alignments and undo history for the loaded recording. Save any work you want to keep first. For a draft, choose **Export draft and original evidence** before resetting. The score, recording, saved profiles and library links stay in place.
+
+If **Reconnect recording** opens a timing review, listen to the new recording and check the first note, any breaks and the ending. Choose **Use checked timing** when the music lines up. Then choose **Save to Library** to keep the new link and timing. Reviewing alone leaves the old link and profiles in place. Saving during review can replace the recording link without saving the unapproved timing. The previous timing profile remains available separately.
+
 After loading a recording, open the speaker icon and choose **Audio → Playback source → Recording** or **Synth audio**. This works with the editor closed. Switching pauses playback and starts a new Realtime attempt. Your sync points stay in place. Save the profile if you want to keep edits after reloading.
 
 For a click during recorded practice, finish editing and turn on **Tempo → Metronome**. In Realtime, the click and optional pulse follow the score beats at their mapped recording times. Click accuracy depends on the sync points. Only mapped music has a pulse. Mark spoken breaks explicitly so the trainer knows to leave them silent. **Click volume** and **Synced media volume** both affect the sound. Wait keeps its independent metronome while the recording is paused.

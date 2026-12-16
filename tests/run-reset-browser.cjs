@@ -13,13 +13,21 @@ const assert=require('node:assert/strict'),path=require('node:path');
     // The shorter multistring fixture can fit on one system, with its cursor
     // already visible at the bottom. Exercise a real move between systems.
     await page.locator('#score-file-input').setInputFiles(path.join(__dirname,'../assets/demos/gentle-picking.gp'));
-    await page.waitForFunction(async()=>{
+    await page.evaluate(async()=>{
       window.resetHost=await import('./js/alphatab-host.js');
       window.resetState=(await import('./js/app-state.js')).AppState;
-      return resetState.playerReady && resetState.playbackTimeline;
     });
-    await page.evaluate(()=>{const c=document.querySelector('#score-zoom');c.value='150';c.dispatchEvent(new Event('input'));c.dispatchEvent(new Event('change'));});
-    await page.waitForTimeout(800);
+    await page.waitForFunction(()=>!document.body.inert && resetState.playerReady &&
+      resetState.playbackTimeline && resetHost.getAlphaTabApi()?.boundsLookup?.isFinished);
+    await page.evaluate(()=>{
+      const api=resetHost.getAlphaTabApi();
+      window.initialBounds=api.boundsLookup;
+      const c=document.querySelector('#score-zoom');c.value='150';c.dispatchEvent(new Event('input'));c.dispatchEvent(new Event('change'));
+    });
+    await page.waitForFunction(()=>{
+      const bounds=resetHost.getAlphaTabApi().boundsLookup;
+      return resetState.ui.zoomPercent===150 && bounds!==initialBounds && bounds?.isFinished;
+    });
     for(const follow of [true,false]) {
       await page.evaluate(follow=>{const c=document.querySelector('#score-auto-scroll');c.checked=follow;c.dispatchEvent(new Event('change'));},follow);
       await page.evaluate(()=>{const api=resetHost.getAlphaTabApi();api.tickPosition=resetState.playbackTimeline.measures.at(-1).startTick;});

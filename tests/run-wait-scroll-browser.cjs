@@ -29,12 +29,13 @@ const {createAppServer} = require('../local-web-server.cjs');
         };
       });
       await page.goto('http://127.0.0.1:' + server.address().port);
+      await page.locator('#fretboard-content svg').waitFor({state:'attached'});
       await page.locator('#score-file-input').setInputFiles({name:'rows.gp', mimeType:'application/octet-stream', buffer:score});
-      await page.waitForFunction(async () => {
+      await page.evaluate(async () => {
         window.state = (await import('/js/app-state.js')).AppState;
         window.api = (await import('/js/alphatab-host.js')).getAlphaTabApi();
-        return state.playerReady && api.boundsLookup?.isFinished;
       });
+      await page.waitForFunction(() => state.playerReady && api.boundsLookup?.isFinished && document.querySelector('#midi-input-select option[value="scroll-test"]'));
       if (view === 'split') {
         await page.locator('#pdf-file').setInputFiles({name:'companion.pdf', mimeType:'application/pdf', buffer:pdf});
         await page.locator('#pdf-view-button').click();

@@ -162,7 +162,7 @@ function timelineKey(timeline) {
   return JSON.stringify([timeline.ticksPerQuarter,timeline.endTick,measures,tempos]);
 }
 
-function guardBoundaries(timeline,visits,explanations,ambiguousHolds,reviewedPassages) {
+function guardBoundaries(timeline,visits,explanations,ambiguousHolds,reviewedPassages,legacy) {
   const cuts=new Set(),intervalCuts=new Set();
   if(visits[0].startTick>0)cuts.add(visits[0].startTick);
   for(let i=1;i<visits.length;i++)if(visits[i].startMs>visits[i-1].endMs || visits[i].originalVisit!==visits[i-1].originalVisit+1) {
@@ -185,12 +185,19 @@ function guardBoundaries(timeline,visits,explanations,ambiguousHolds,reviewedPas
       throw new CrossingSustainError('A tied or sustained note crosses the recording boundary near measure '+(side?.scoreMeasure??'?')+'.');
     }
   }
-  if(reviewedPassages)return;
+  if(reviewedPassages)return [];
+  // Legacy explanation plans did not certify ambiguous releases. Keep the
+  // original plan intact for listening, but mark every questionable cut.
+  const review=new Set();
+  if(legacy && ambiguousHolds===null)return [...cuts];
   // A fresh attack may close a native let-ring range exactly at this tick, but
   // inserting recording time before that attack would delay its termination.
   for(const hold of ambiguousHolds)for(const cut of cuts)
-    if(hold.startTick<cut&&(cut<hold.endTick||(hold.openEnded||intervalCuts.has(cut))&&cut===hold.endTick))
+    if(hold.startTick<cut&&(cut<hold.endTick||(hold.openEnded||intervalCuts.has(cut))&&cut===hold.endTick)){
+      if(legacy){review.add(cut);continue;}
       throw new CrossingSustainError('An ambiguous expressive or let-ring hold crosses an unscored interval or omitted traversal boundary.');
+    }
+  return [...review];
 }
 
 function nativeAmbiguousHolds(timeline) {
@@ -253,15 +260,16 @@ export function compileTimingPlan(input,{timeline,scoreSha256,recordingId,durati
   });
   const intervals=timingPlanIntervals(plan).map(interval=>({...interval,kind:interval.kind??'explanation',startMs:interval.startSeconds*1000,endMs:interval.endSeconds*1000}));
   const explanations=intervals.filter(interval=>interval.kind==='explanation');
-  const ambiguousHolds=plan.format===EXPLANATION_TIMING_FORMAT?[]:nativeAmbiguousHolds(timeline);
+  const legacy=plan.format===EXPLANATION_TIMING_FORMAT;
+  const ambiguousHolds=legacy && timeline.ambiguousHoldEvidenceComplete!==true?null:nativeAmbiguousHolds(timeline);
   const reviewedPassages=plan.format===REVIEWED_PASSAGES_FORMAT;
   const omissions=verifiedScoreOmissions(timeline,plan.scoreOmissions??[],ambiguousHolds,reviewedPassages);
   if(reviewedPassages && omissions.length!==plan.scoreOmissions.length)plan={...plan,scoreOmissions:omissions};
-  guardBoundaries(timeline,visits,intervals,ambiguousHolds,reviewedPassages);
+  const reviewCuts=guardBoundaries(timeline,visits,intervals,ambiguousHolds,reviewedPassages,legacy);
   const segments=[...visits.map(visit=>({kind:'music',startMs:visit.startMs,endMs:visit.endMs,visit})),
     ...intervals.map(interval=>({kind:interval.kind,startMs:interval.startMs,endMs:interval.endMs,interval,
       ...(interval.kind==='explanation'?{explanation:interval}:{})}))].sort((a,b)=>a.startMs-b.startMs);
-  const compiled={plan,visits,intervals,explanations,segments,startMs:segments[0].startMs,endMs:segments.at(-1).endMs,originalTimelineKey};
+  const compiled={plan,visits,intervals,explanations,segments,reviewCuts,startMs:segments[0].startMs,endMs:segments.at(-1).endMs,originalTimelineKey};
   if(durationMs!==null)validateTimingPlanDuration(compiled,durationMs);
   return freeze(compiled);
 }

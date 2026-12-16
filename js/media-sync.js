@@ -54,7 +54,10 @@ export function matchMediaProfile(profiles,scoreHash,source,pendingProfile=null)
     // to a recovered/renamed copy of that recording.
     if(pendingProfile.source.kind==='local' && source.kind==='local')return pendingProfile;
   }
-  return profiles.find(profile=>profile.scoreHash===scoreHash && sourceMatches(profile.source,source)) || null;
+  const matches=profiles.filter(profile=>profile.scoreHash===scoreHash && sourceMatches(profile.source,source));
+  // After approving a copy, leave the previous unbound profile accessible by
+  // name without making random database key order force another review.
+  return matches.find(profile=>profile.alignmentHash) ?? matches[0] ?? null;
 }
 export function pointTick(point,timeline) {
   const measure=timeline?.measures.find(m=>m.measureNumber===point.barIndex+1 && m.occurrence===point.barOccurence+1);
@@ -163,6 +166,10 @@ export function validateProfile(data) {
     throw new Error('Invalid sync profile metadata.');
   const metadata={id:data.id,scoreHash:data.scoreHash,scoreName:String(data.scoreName || 'Score').slice(0,240),name:data.name.trim().slice(0,240),source:validateSource(data.source),
     durationMs:data.durationMs,layout:MEDIA_LAYOUTS.includes(data.layout)?data.layout:'left'};
+  if(Object.hasOwn(data,'alignmentHash')){
+    if(typeof data.alignmentHash!=='string'||!/^[a-f0-9]{64}$/.test(data.alignmentHash))throw new Error('Invalid alignment fingerprint.');
+    metadata.alignmentHash=data.alignmentHash;
+  }
   if(Object.hasOwn(data,'timingPlan')) {
     if(Object.hasOwn(data,'points'))throw new Error('Explanation profiles cannot contain ordinary sync points.');
     const timingPlan=validateTimingPlan(data.timingPlan,{allowReviewed:true});

@@ -1,5 +1,52 @@
 # Guitar Trainer Studio architecture
 
+## Resetting timing in Media Sync
+
+After confirmation, `media-controls.js` keeps the current player, recording source and score. It uses `defaultPoints` for just the start and end of the entire performed score. It leaves an active explanation plan through the normal synth transition before reselecting the same player. A reset cannot finish on a different score or recording.
+
+Reset clears both working alignments, draft evidence, timing review, pasted points, suggestions and edit history. The new alignment starts in paused preview without a profile ID. The first edit marks it unsaved. Auto-sync is available immediately. Saving creates a separate profile. There is no profile lookup, library write or media reload during reset.
+
+## Reviewing a proportional timing adjustment
+
+`lesson-import-data.js` resolves the original continuous timing against the performed measures before shortening the time offsets. This keeps the same repeat visits and positions within bars. `reviewed-pulse.js` checks the version 8 request, score and playable recording before receipt. The actual player must confirm the duration again.
+
+`media-controls.js` keeps the original JSON in the editor and places fitted points under the existing timing review controls. Editing and switching sources preserve the review requirement. Approval and saving are separate actions. This path leaves explanation plans, draft intervals, existing profiles and the score unchanged.
+
+## Checking a recording before accepting a corrected score
+
+When an existing library recording is reconnected, `media-controls.js` checks the saved alignment against the new source. A pending review prevents the immediate library relink, which would also change the source of existing profiles. Approval enables practice in memory. An explicit library save associates a new profile with the replacement recording and retains the earlier profile.
+
+For a version 7 offer with a direct recording, `reviewed-pulse.js` probes a separate media element. It requires a finite duration, playable data and, for synchronized lessons, valid timing against both the score and that duration. The three-second probe fits inside the 3.8-second offer check and the sender's four-second reply window. Chrome may defer the initial network request for a hidden tab. Trainer reports that condition on timeout and disposes of the probe. A late event cannot accept the offer or replace the open lesson. The sender can avoid the delay by making the destination visible before the offer.
+
+## Pausing synthesized playback on a repeat
+
+On a manual Realtime or Listen pause, `js/alphatab-host.js` remembers the active later visit and loop before the worker responds. Stock alphaTab 1.9.0 can seek to the first performance of the written beat. The host checks that the timeline and loop still match and looks for the corresponding beat start in the remembered visit, allowing one tick for native rounding. It redirects once before the loop boundary check. Only the final position reaches practice as a pause, preserving grades and the Resume count-in choice.
+
+Recorded playback retains its separate recording clock. Wait, score clicks, explicit navigation and Reset do not use this correction.
+
+## Startup and recovery
+
+The page imports the bootstrap module inside an error handler so a missing dependency can be reported even if no app code ran. Controls stay inactive through reader verification and toolbar setup. They unlock before the browser asks for MIDI access. A failed import or verification replaces the inactive controls with an alert and a reload button. Reloading starts normal verification again.
+
+## Reviewed score pulses
+
+A v7 lesson carries its own score-scoped correction. `js/reviewed-pulse.js` validates the envelope, file binding, full meter and visit evidence, and the exact removal list. `js/alphatab-host.js` supplies the inspector after startup and rechecks the original GP at load. The receiver and library share that verifier and the byte hash in `js/file-sha256.js`. The app passes a frozen correction with its own request. Cancellation and replacement do not leave a pending global value.
+
+The score’s normal compatibility decision still controls whether it can open. Only a validated pulse reaches the metronome filter and count-in view. The current file separately holds the versioned value for explicit storage. Both initial and prepared-worker MIDI paths filter clicks before recording scheduling. A native synth block can finish beyond a looping range. Trainer bounds the visible playhead and forwards the original block tick and time for grading.
+
+Portable backup v6 stores an optional score field without changing the database schema. The store rehashes the bytes, checks the reader and compares duplicates before any merge writes. No general compatibility report is embedded. [Protocol and validation](LESSON-BRIDGE.md#reviewed-metronome-and-count-in-lesson-version-7).
+
+## Stock reader and saved-score compatibility
+
+The installed reader is the official alphaTab 1.9.0 package. Earlier implementation entries describing customized GP properties, renderer patches or prototype overrides refer to the preserved historical build. The [upgrade inventory](ALPHATAB-UPGRADES.md) lists the current checks for those behaviors. The updater verifies the archive, installs the complete asset directory and retains the previous directory for rollback. Installing the reader does not open a browser library or rewrite saved scores.
+
+The host loads one same-origin manifest and verifies the official classic bundle with SHA-256 before executing it. A tab retains a single blob URL for the classic script, renderer, synthesizer and audio worklet. The music font has an explicit base directory. The app never swaps alphaTab prototypes. The updater stages the complete asset set together and checks every file.
+
+The import preflight in js/score-compatibility.js uses the original bytes and optional per-browser report. It rejects unsupported or changed files before initial play or replacement. Report keys are scoped to the reader hash. The library offers a separately checked copy by its own identity. No history, media or timing is transferred across score hashes. The offline comparison is in tools/alphatab/review-library.cjs. See [stock reader rehearsal](STOCK-READER.md).
+
+The host supplies reviewed pulse corrections to native MIDI before player loading and to count-in calculations. These do not change target ticks, performance tempo or score meters. The GP cue projection and Book sizing live in js/gp-cues.js and js/book-layout.js. Saved timing has a separate fingerprint of the score, grading targets, ornaments, clock, recording, anchors and reviewed breaks. Reopening the same checked alignment preserves its approval. Unverified plans stay in review. The recording metronome suppresses collapsed, attack-free measures without shortening the performance. A live recording sample can place the first note accurately between provider updates. With a count-in after a break, grading waits for the host to resume.
+
+
 ## Recording metronome and playback source
 
 The Audio panel and Media Sync editor share the source transitions in `js/media-controls.js`. The selected source follows the player, including loading, failure and return to synth. The host restores a missing practice range after the new recording player is ready and the app has checked for omitted measures. Audio can switch sources without changing the editor layout.
@@ -163,11 +210,11 @@ When a fresh attack completes a multi-pitch Wait target immediately before a wri
 
 The MIDI recorder keeps score-target descriptions by event object for the current capture. It retains the latest published feedback for marked, stopped and limit snapshots, copying the relevant feedback marks for each individual message. The live count refreshes at most five times per second during input plus immediate control and limit updates. Export includes the initial tolerance settings and the effective values on each message, including Wait chord mode and window.
 
-Book mode (use score line breaks) preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The opt-in Parchment patch centers naturally sized rows and expands the score surface for long rows. The host follows native measure bounds on bar changes, including backward jumps. A forced reveal of the first measure on a line uses the same left alignment as entering the line during playback. Fit to window is the default and the fallback for ungrouped files.
+Book mode (use score line breaks) preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. Trainer measures the widest authored row and gives the stock renderer a shared width. Short rows can stretch to fill it. The host follows native measure bounds on bar changes, including backward jumps. A forced reveal of the first measure on a line uses the same left alignment as entering the line during playback. Fit to window is the default and the fallback for ungrouped files.
 
 The host applies the saved notation/tab spacing preset through native stretch force, rhythmic spacing ratio and engraving padding whenever it applies the score layout.
 
-The alphaTab host resolves the saved score layout for the visible tracks. Single line uses native horizontal layout and measure-edge scrolling. File grouping uses native Parchment when the model carries row counts or a distinguishable default. An empty list with the model default of three is treated as ungrouped.
+The alphaTab host resolves the saved score layout for the visible tracks. Single line uses native horizontal layout and measure-edge scrolling. File grouping uses native Parchment when the model carries row counts or a distinguishable default. Common explicit breaks alone use Page layout. With neither row counts nor common breaks, a model default of three is treated as ungrouped.
 
 Whole-recording and ranged Auto-sync share the same local, embedded and readable URL analysis path. The browser fetches a direct recording into a Blob. Large or long inputs open the primary audio track with Mediabunny's seekable Blob reader. Eight-second offline audio renders place decoded packets at their original times, resample to the matcher rate and preserve channel separation for energy selection. The analysis identifier uses the library's block-based recording fingerprint across the entire file, cached for the selected File. Smaller recordings retain their existing raw SHA-256 identifier. Pin refinement and PDF passage comparisons also read the needed interval. Local waveform drawing accumulates peak bins progressively for large or long recordings and cancels on replacement. Ranged searches retain their features on a relative frame index so a late start does not allocate storage for the preceding hours.
 

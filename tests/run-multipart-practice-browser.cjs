@@ -55,11 +55,18 @@ function fixture() {
     await close();
     assert(await page.evaluate(()=>JSON.parse(localStorage.getItem('gts.practicePreferences')).feedback.highlightCurrentMeasure));
     await el('score-file-input').setInputFiles(fixture());
-    await page.waitForFunction(async()=>{
-      window.s=(await import('/js/app-state.js')).AppState;
-      window.api=(await import('/js/alphatab-host.js')).getAlphaTabApi();
-      return s.playerReady && s.expectedEvents.length && api.boundsLookup?.isFinished;
-    });
+    const waitForScore=async fileName=>{
+      await page.evaluate(async()=>{
+        window.s=(await import('/js/app-state.js')).AppState;
+        window.host=await import('/js/alphatab-host.js');
+      });
+      await page.waitForFunction(name=>{
+        window.api=host.getAlphaTabApi();
+        return !document.body.inert && s.currentScoreFile?.fileName===name &&
+          s.playerReady && s.expectedEvents.length && api?.boundsLookup?.isFinished;
+      },fileName);
+    };
+    await waitForScore(fixture().name);
     const events=()=>page.evaluate(()=>s.expectedEvents.map(e=>[e.startTick,e.pitches]));
     const treble=[[0,[60]],[960,[62]],[1920,[64]]];
     assert.deepEqual(await events(),treble);
@@ -180,10 +187,7 @@ function fixture() {
     assert.deepEqual([correct,wrong,missed,pending],[0,0,0,total]);
     await page.reload();
     await el('score-file-input').setInputFiles('assets/demos/first-notes.gp');
-    await page.waitForFunction(async()=>{
-      window.s=(await import('/js/app-state.js')).AppState;
-      return s.playerReady && s.expectedEvents.length;
-    });
+    await waitForScore('first-notes.gp');
     assert(await el('highlight-current-measure').isChecked(),'Highlighting should follow the browser to a different score');
     assert.deepEqual(await page.evaluate(()=>s.additionalPracticeTrackIds),[]);
     await practice();
@@ -203,10 +207,7 @@ function fixture() {
     assert.deepEqual(await page.evaluate(()=>s.additionalPracticeTrackIds),[]);
     await page.reload();
     await el('score-file-input').setInputFiles(fixture());
-    await page.waitForFunction(async()=>{
-      window.s=(await import('/js/app-state.js')).AppState;
-      return s.playerReady && s.expectedEvents.length;
-    });
+    await waitForScore(fixture().name);
     assert.equal(await el('practice-track-select').inputValue(),'1');
     assert.deepEqual(await page.evaluate(()=>s.additionalPracticeTrackIds),[]);
     console.log('Passed separate treble and bass, offbeat and unison grading, mixer, narrow selection and global measure highlighting.');

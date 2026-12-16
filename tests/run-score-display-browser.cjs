@@ -35,12 +35,15 @@ const {createAppServer}=require('../local-web-server.cjs');
     assert(await page.locator('#score-print').isDisabled());
     const load=async()=>{
       await page.locator('#score-file-input').setInputFiles({name:'display.gp',mimeType:'application/octet-stream',buffer:fixture});
-      await page.waitForFunction(async()=>{
+      await page.evaluate(async()=>{
         window.displayState=(await import('./js/app-state.js')).AppState;
-        window.displayApi=(await import('./js/alphatab-host.js')).getAlphaTabApi();
-        return displayState.playerReady && displayApi.boundsLookup?.isFinished;
+        window.displayHost=await import('./js/alphatab-host.js');
       });
-      await page.waitForTimeout(500);
+      await page.waitForFunction(()=>{
+        window.displayApi=displayHost.getAlphaTabApi();
+        return !document.body.inert && displayState.currentScoreFile?.fileName==='display.gp' &&
+          displayState.playerReady && displayApi?.boundsLookup?.isFinished;
+      });
     };
     await load();
     const highlight=page.locator('#highlight-current-measure');

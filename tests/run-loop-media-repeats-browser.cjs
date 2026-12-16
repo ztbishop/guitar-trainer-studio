@@ -95,6 +95,56 @@ function wav() {
       assert.equal(await page.evaluate(()=>s.trainer.sessionStarted),true,'ordinary recording playback grades after count-in');
       console.log(`PASS ${spec.name}: native GP import, per-visit media seeks and continuous recording/cursor traversal`);
     }
+
+    // Synthesized playback must keep the performed visit, including a beat
+    // inside a later-pass loop. A wrong seek to pass one would otherwise either
+    // leave the repeat or be clamped to the loop start, losing the beat.
+    const synth=repeatFixture({tex:String.raw`\tempo 120 . \ro 0.6.4 1.6.4 2.6.4 3.6.4 | \rc 3 5.6.1`});
+    await load(synth.bytes,'repeat-pause.gp');
+    await change('count-in-on-play',false);await change('count-in-on-resume',false);
+    const press=()=>page.locator('#play-pause-button').click();
+    // The host sets isPlaying and the native position optimistically. Wait
+    // for the worker's seek event before requesting a different visit.
+    await page.evaluate(()=>{
+      window.seekTick=null;
+      h.getAlphaTabApi().playerPositionChanged.on(e=>{if(e.isSeek)window.seekTick=e.currentTick;});
+    });
+    const settled=async tick=>{
+      await page.waitForFunction(t=>s.playerReady && !s.isPlaying && window.seekTick!==null &&
+        [window.seekTick,s.tickPosition,h.getAlphaTabApi().tickPosition].every(x=>Math.abs(x-t)<4),
+        tick,{timeout:3500});
+    };
+    const pauseOnSecondBeat=async start=>{
+      await page.evaluate(()=>{window.seekTick=null;});
+      await press();
+      await settled(start+960);
+    };
+    for(const [visit,speed,loop] of [[1,1,false],[2,.75,false],[3,1,true]]) {
+      if(loop){
+        await change('practice-loop-enabled',true);
+        await change('practice-loop-start',5);await change('practice-loop-end',5);
+      }
+      const start=await page.evaluate(({visit,speed})=>{
+        const m=s.playbackTimeline.measures.find(v=>v.measureNumber===1 && v.occurrence===visit);
+        h.setPlaybackSpeed(speed);
+        window.seekTick=null;
+        if(!h.seekPausedTick(m.startTick))throw Error('Could not seek to visit '+visit);
+        return m.startTick;
+      },{visit,speed});
+      if(loop)assert.deepEqual(await page.evaluate(()=>s.practiceLoop.range),{startTick:start,endTick:start+3840});
+      await settled(start);
+      await press();
+      await page.waitForFunction(t=>s.isPlaying && s.tickPosition>t+1130,start);
+      await pauseOnSecondBeat(start);
+      const missed=await page.evaluate(()=>s.trainer.results.missed);
+      assert(missed>0,'the first graded beat survives Pause');
+      await press();
+      await page.waitForFunction(t=>s.isPlaying && s.tickPosition>t+1100,start,{timeout:2500});
+      assert(await page.evaluate(({start,missed})=>s.tickPosition<start+3840 &&
+        s.trainer.results.missed>=missed,{start,missed}),'resume stays on the same visit with its grade');
+      await pauseOnSecondBeat(start);
+    }
+    console.log('PASS synth Pause and Resume on first, second and looped third visits');
     assert.deepEqual(errors,[]);
   } finally {if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

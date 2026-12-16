@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as core from '../assets/vendor/alphatab/alphaTab.core.mjs';
 import { tapProbe } from './right-hand-tap-fixtures.cjs';
 
 const probe = tapProbe(), a = probe.at;
@@ -40,24 +39,6 @@ function playback(library,score,smf=false){
     e instanceof library.midi.NoteOffEvent?[e.tick,e.noteKey,0]:null).filter(Boolean);
   return {bars,notes};
 }
-
-test('repeat-ending release survives GP, classic and core readers, and worker score transport',()=>{
-  const bytes=probe.gp(fixture()),score=probe.read(bytes),codec=probe.p.JsonConverter;
-  const worker=codec.jsObjectToScore(structuredClone(codec.scoreToJsObject(score)),new a.Settings());
-  const readCore=gp=>core.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(gp),new core.Settings());
-  const reexport=readCore(new core.exporter.Gp7Exporter().export(readCore(bytes),new core.Settings()));
-  const expected=playback(a,score);
-  assert.deepEqual(expected.bars.map(b=>b[0]),[0,1,2,3,0,1,4]);
-  assert.deepEqual(expected.notes.filter(e=>e[1]===57),[[7440,57,1],[7920,57,0],[20400,57,1],[20850,57,0]]);
-  assert.equal([...probe.xml(bytes).matchAll(/name="GtsRepeatTieRelease"/g)].length,1);
-  for(const [library,model] of [[a,worker],[a,probe.read(probe.gp(score))],[core,reexport]]){
-    const note=origin(model);
-    assert.equal(note.gtsRepeatTieRelease,true);
-    assert.equal(note.tieDestination.beat.voice.bar.index,2);
-    assert.equal(note.hammerPullOrigin.fret,5);
-    assert.deepEqual(playback(library,model),expected);
-  }
-});
 
 test('unmarked playback, standard MIDI and a forged ending clock keep the native release',()=>{
   const score=probe.read(probe.gp(fixture()));

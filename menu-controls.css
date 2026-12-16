@@ -685,16 +685,16 @@
   color: white; background: #195e91; border-color: #195e91;
 }
 #start-open:hover, #media-replace [value="save"]:hover { background: #164970; }
-#media-replace {
+#media-replace, #media-reset-dialog {
   color: var(--text); background: var(--panel-strong); width: min(30rem,92vw);
   border: 1px solid var(--border); border-radius: 14px; padding: 22px; overflow-wrap: anywhere;
 }
-#media-replace h2 { font-size: 1.15rem; margin: 0; }
-#media-replace p { line-height: 1.45; }
-#media-replace form > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-#media-replace::backdrop { background: rgb(20 29 42 / 48%); }
-#media-replace [value="discard"] { color: #a23830; }
-:root[data-appearance='dark'] #media-replace [value="discard"] { color: #ffb1a7; }
+#media-replace h2, #media-reset-dialog h2 { font-size: 1.15rem; margin: 0; }
+#media-replace p, #media-reset-dialog p { line-height: 1.45; }
+#media-replace form > div, #media-reset-dialog form > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#media-replace::backdrop, #media-reset-dialog::backdrop { background: rgb(20 29 42 / 48%); }
+#media-replace [value="discard"], #media-reset-dialog [value="reset"] { color: #a23830; }
+:root[data-appearance='dark'] #media-replace [value="discard"], :root[data-appearance='dark'] #media-reset-dialog [value="reset"] { color: #ffb1a7; }
 
 /* The instrument can be hidden, automatic or manually resized. Start by
    tightening whitespace, then leave the oldest shortcuts in Scores. */
@@ -737,3 +737,7 @@
   #start-recent, .score-empty-copy { display: none; }
   .score-empty-state { padding-bottom: 6px; }
 }
+
+.library-action-dialog.reader-preview { width: min(36rem, 90vw); max-height: 85vh; overflow: auto; }
+.reader-preview ul { max-height: 44vh; overflow: auto; line-height: 1.45; padding-left: 1.25em; overflow-wrap: anywhere; }
+.reader-preview li { margin-bottom: .6em; }

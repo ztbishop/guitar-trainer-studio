@@ -1,3 +1,7 @@
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {setReaderHash} from '../js/score-compatibility.js';
+import {registerPulseReader} from '../js/reviewed-pulse.js';
 import {draftLesson} from './draft-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -5,7 +9,7 @@ import {initLessonImport,LESSON_AUTO_IMPORT_KEY} from '../js/lesson-import.js';
 import {explanationLesson} from './lesson-import-v4-fixture.js';
 import {intervalLesson} from './lesson-import-interval-fixture.js';
 
-function harness(t,{importLesson=async()=>({readyToPractice:false,timingWarning:'Timing length does not match.'}),timingSupport=false,draftSupport=false,intervalSupport=false,referenceSupport=false,
+function harness(t,{hasPendingLoad,importLesson=async()=>({readyToPractice:false,timingWarning:'Timing length does not match.'}),timingSupport=false,draftSupport=false,intervalSupport=false,referenceSupport=false,
   // Existing manual-review fixtures explicitly retain the saved off choice.
   loadFile=async()=>true,storageValue='false',storageError=null}={}) {
   const originals=Object.fromEntries(['window','document','location'].map(key=>[key,globalThis[key]]));
@@ -31,9 +35,9 @@ function harness(t,{importLesson=async()=>({readyToPractice:false,timingWarning:
   Object.assign(globalThis,{window,document,location:{origin:'http://localhost:8081'}});
   const state={currentScoreFile:{fileName:'current.gp',bytes:new Uint8Array([1])},playerReady:true,playbackTimeline:{}};
   let finishCount=0;
-  const receiver=initLessonImport({state,practiceReference:referenceSupport?{capability:"reference-only-v1",async load(r){references.push(r);},clear(){clears++;}}:null,loadFile:async file=>{
-    loads.push(file);const accepted=await loadFile(file);if(!accepted)return accepted;
-    state.currentScoreFile={fileName:file.name,bytes:new Uint8Array(await file.arrayBuffer())};return true;
+  const receiver=initLessonImport({state,hasPendingLoad,practiceReference:referenceSupport?{capability:"reference-only-v1",async load(r){references.push(r);},clear(){clears++;}}:null,loadFile:async(file,options)=>{
+    loads.push(file);const accepted=await loadFile(file,options);if(!accepted)return accepted;
+    state.currentScoreFile={fileName:file.name,bytes:new Uint8Array(await file.arrayBuffer()),...(options?.scorePulse?{scorePulse:options.scorePulse}:{})};return true;
   },mediaControls:{explanationTimingCapability:timingSupport?'explanation-timing-v1':undefined,
     draftTimingCapability:draftSupport?'draft-timing-v1':undefined,async importDraft(...args){imports.push(args);return {draft:true,readyToPractice:false};},
     scoreTimingMatchCapability:intervalSupport?'score-timing-match-v1':undefined,
@@ -380,4 +384,208 @@ test('unsupported reference never loads and local reference requires explicit fi
 });
 test('reference respects the saved automatic import preference without autoplay requests',async t=>{
  const h=harness(t,{referenceSupport:true,storageValue:'true'});await h.offer(referenceOffer());await waitUntil(()=>h.references.length===1);assert.equal(h.imports.length,0);assert.equal(h.loads.length,1);assert.equal(h.auto.checked,true);
+});
+
+// Simulate one performed measure. The GP bytes still go through the real
+// archive, fingerprint and compatibility checks before the injected reader.
+const reader='a'.repeat(64),demo=readFileSync(new URL('../assets/demos/first-notes.gp',import.meta.url));
+const pulseOffer=()=>({...offer(),version:7,score:{fileName:'practice.gp',base64:demo.toString('base64')},
+  recording:null,syncPoints:null,keepRecording:false,
+  scorePulse:{version:1,reader,hash:createHash('sha256').update(demo).digest('hex'),
+    pulse:{bars:[[1,3,4,8,8]],remove:[480,1440,2400,3360]}}});
+function pulseHarness(t,options) {
+  const h=harness(t,options);
+  const read=()=>({bars:[[1,3,4,8,8]],visits:[[1,0,3840]],ticks:Array.from({length:8},(_,i)=>480*i),division:960,
+    timeline:{measures:[{measureNumber:1,occurrence:1,startTick:0,endTick:3840}]}});
+  setReaderHash(reader);registerPulseReader(read);
+  t.after(()=>{setReaderHash(null);registerPulseReader(null);});
+  return h;
+}
+
+test('pulse support requires a verified reader and verifier, and preserves the import preference',async t=>{
+  const h=pulseHarness(t,{storageValue:'false'});
+  const request={type:'gts-lesson-capabilities-request',id:'pulse-test'};
+  await h.message(request);
+  assert.deepEqual(h.messages.at(-1).scorePulses,[{capability:'reviewed-pulse-v1',reader}]);
+  assert.deepEqual(h.messages.at(-1).lessonVersions,[1,2,3,7]);
+  assert.equal(h.messages.at(-1).id,request.id);
+  for(const disable of [()=>setReaderHash(null),()=>{setReaderHash(reader);registerPulseReader(null);}]){
+    disable();await h.message(request);
+    assert.equal(h.messages.at(-1).scorePulses,undefined);
+    assert.deepEqual(h.messages.at(-1).lessonVersions,[1,2,3]);
+    await h.offer(pulseOffer());assert.equal(h.messages.at(-1).ok,false);
+  }
+  assert(!h.auto.checked);assert.equal(h.loads.length,0);assert.deepEqual(h.writes,[]);
+});
+
+test('a pulse is checked before acknowledgment and cannot replace an active score on failure',async t=>{
+  const h=pulseHarness(t,{storageValue:'true',referenceSupport:true}),original=h.state.currentScoreFile;
+  for(const edit of [x=>x.reader='b'.repeat(64),x=>x.hash='0'.repeat(64),
+      x=>x.pulse.remove.pop(),x=>x.pulse.bars[0][1]=4]){
+    const offer=pulseOffer();edit(offer.scorePulse);await h.offer(offer);
+    assert.equal(h.messages.at(-1).ok,false);
+    assert.match(h.document.getElementById('lesson-import-notice').textContent,/declined/i);
+  }
+  assert.equal(h.clears,0);assert.equal(h.loads.length,0);assert.equal(h.state.currentScoreFile,original);
+  assert.equal(h.imports.length,0);assert(!h.dialog().open);assert.deepEqual(h.writes,[]);
+});
+
+test('supersession during the pulse check or manual review cannot replace the newer session',async t=>{
+  const h=pulseHarness(t);
+  const checking=h.offer(pulseOffer());
+  await h.offer(pulseOffer());assert.match(h.messages.at(-1).message,/progress/);
+  h.receiver.scoreLoading();await checking;assert.equal(h.messages.at(-1).ok,false);
+  await h.offer(pulseOffer());assert(h.dialog().open);
+  await h.nodes.find(n=>n.textContent==='Cancel').fire();
+  await h.accept();assert.equal(h.loads.length,0);
+  await h.offer(pulseOffer());assert(h.dialog().open);
+  setReaderHash('b'.repeat(64));await h.accept();
+  assert.match(h.text(),/Import needs attention/);assert.equal(h.loads.length,0);
+});
+
+for(const automatic of [true,false])test('verified pulse follows just its own load, automatic = '+automatic,async t=>{
+  const h=pulseHarness(t,{storageValue:String(automatic),loadFile:async(file,options)=>{
+    h.receiver.scoreLoading(options?.isCurrent);
+    return true;
+  }});
+  const input=pulseOffer();
+  await h.offer(input);assert(h.messages.at(-1).ok,h.messages.at(-1).message);
+  if(!automatic){
+    assert(h.dialog().open);assert.equal(h.loads.length,0);
+    assert.match(h.text(),/metronome and count-in/i);
+    input.scorePulse.pulse.bars[0][1]=4;
+    await h.accept();
+  }
+  await waitUntil(()=>h.finishCount===1);
+  assert.deepEqual(h.state.currentScoreFile.scorePulse,pulseOffer().scorePulse);
+  assert.match(h.document.getElementById('lesson-import-notice').textContent,/metronome and count-in/i);
+  const {scorePulse,...ordinary}=pulseOffer();
+  await h.offer({...ordinary,version:2});if(!automatic)await h.accept();
+  await waitUntil(()=>h.finishCount===2);
+  assert.equal(h.state.currentScoreFile.scorePulse,undefined);
+  assert.equal(h.imports.length,0);assert.deepEqual(h.writes,[]);
+});
+
+test('an already opening score takes precedence, including requests started during offer verification',async t=>{
+  let opening=true;
+  const h=pulseHarness(t,{hasPendingLoad:()=>opening,referenceSupport:true}),original=h.state.currentScoreFile;
+  await h.offer(pulseOffer());
+  assert.equal(h.messages.at(-1).ok,false);assert.match(h.messages.at(-1).message,/already opening/);
+  opening=false;
+  const check=h.offer(pulseOffer());h.receiver.scoreRequested();await check;
+  assert.equal(h.messages.at(-1).ok,false);assert(!h.dialog().open);
+  await h.offer(pulseOffer());assert(h.dialog().open);
+  h.receiver.scoreRequested();await h.accept();assert(!h.dialog().open);
+  await h.offer(pulseOffer());assert(h.dialog().open);
+  const accepting=h.accept();h.receiver.scoreRequested();await accepting;
+  assert(!h.dialog().open);assert.equal(h.loads.length,0);
+  assert.equal(h.clears,0);assert.equal(h.state.currentScoreFile,original);
+});
+
+test('a late preflight response never opens a lesson following sender timeout',async t=>{
+  const h=pulseHarness(t,{storageValue:'true'});
+  let now=0;
+  t.mock.method(performance,'now',()=>now);
+  const checking=h.offer(pulseOffer());
+  now=4000;await checking;
+  assert.equal(h.messages.at(-1).ok,false);assert.match(h.messages.at(-1).message,/too long/);
+  assert.equal(h.loads.length,0);assert(!h.dialog().open);
+});
+
+test('an unrelated replacement while the host is preparing a reviewed file cancels the import',async t=>{
+  const h=pulseHarness(t,{loadFile:async(file,{isCurrent})=>{
+    assert(isCurrent());h.receiver.scoreLoading();assert(!isCurrent());return false;
+  }});
+  const previous=h.state.currentScoreFile;
+  await h.offer(pulseOffer());await h.accept();
+  assert.equal(h.loads.length,1);assert.equal(h.finishCount,0);
+  assert.equal(h.state.currentScoreFile,previous);
+});
+
+// Media preflight uses a detached element. It must never play or replace a
+// live recording if a measured duration rejects the timing.
+function mediaProbe(h) {
+  const probe={duration:4,checked:0};
+  const create=h.document.createElement;
+  h.document.createElement=tag=>tag!=='video'?create(tag):new class extends EventTarget {
+    load(){if(this.src){this.duration=probe.duration;this.readyState=2;probe.checked++;this.dispatchEvent(new Event('loadeddata'));}}
+    removeAttribute(){this.src='';}
+    pause(){}
+  };
+  return probe;
+}
+
+test('duration and score bounds are checked before acknowledgment and repeated after manual review',async t=>{
+  const h=pulseHarness(t,{referenceSupport:true,importLesson:async()=>({readyToPractice:true})}),probe=mediaProbe(h);
+  const timed={...pulseOffer(),recording:{url:'https://example.test/audio',label:'Test'},syncPoints:[[0,0,0,0],[1,3,0,0]]};
+  await h.offer({...timed,syncPoints:[[0,0,0,0],[2,3,0,0]]});
+  assert.equal(h.messages.at(-1).ok,false);assert.equal(probe.checked,0);
+  probe.duration=2;await h.offer(timed);assert.equal(h.messages.at(-1).ok,false);
+  probe.duration=4;await h.offer(timed);assert(h.messages.at(-1).ok,h.messages.at(-1).message);
+  probe.duration=2;await h.accept();
+  assert.equal(h.loads.length,0);assert.equal(h.imports.length,0);assert.equal(h.clears,0);
+  assert.equal(probe.checked,3);
+});
+
+test('a hidden or metadata-only recording cannot replace a lesson before playback data arrives',async t=>{
+  const h=pulseHarness(t,{storageValue:'true',importLesson:async()=>({readyToPractice:true})});
+  const create=h.document.createElement,previous=h.state.currentScoreFile;
+  let video;
+  t.mock.timers.enable({apis:['setTimeout']});
+  h.document.createElement=tag=>tag!=='video'?create(tag):video=new class extends EventTarget {
+    load(){
+      if(!this.src)return;
+      if(h.document.hidden){this.readyState=0;return;}
+      this.readyState=1;this.duration=210;
+      this.dispatchEvent(new Event('loadedmetadata'));
+    }
+    removeAttribute(){this.src='';}
+    pause(){}
+  };
+  const timed={...pulseOffer(),recording:{url:'https://example.test/video.mp4',label:'Test'},syncPoints:[[0,0,0,0],[1,3,0,0]]};
+  for(const mode of ['hidden','metadata','success']){
+    video=null;
+    h.document.hidden=mode==='hidden';
+    const replies=h.messages.length;
+    const pending=h.offer(timed);
+    await waitUntil(()=>video?.readyState===(h.document.hidden?0:1));
+    assert.equal(h.messages.length,replies);
+    assert.equal(h.state.currentScoreFile,previous);
+    assert.equal(h.loads.length,0);
+    if(mode==='success'){
+      video.readyState=2;video.dispatchEvent(new Event('loadeddata'));
+    }else t.mock.timers.tick(3000);
+    await pending;
+    assert.equal(h.messages.at(-1).ok,mode==='success');
+    assert.equal(video.src,'');
+    if(mode!=='success'){
+      assert.match(h.messages.at(-1).message,h.document.hidden?/background.*visible/i:/playback data/i);
+      video.readyState=2;video.dispatchEvent(new Event('loadeddata'));
+      assert.equal(h.loads.length,0);
+      assert.equal(h.messages.length,replies+1);
+    }
+  }
+  await waitUntil(()=>h.imports.length===1);
+  assert.equal(h.loads.length,1);
+  assert.deepEqual(h.imports[0][1],timed.syncPoints);
+});
+
+test('automatic timed lesson verifies once and requires checked timing in the media loader',async t=>{
+  const h=pulseHarness(t,{storageValue:'true',importLesson:async()=>({readyToPractice:true})}),probe=mediaProbe(h);
+  const timed={...pulseOffer(),recording:{url:'https://example.test/audio',label:'Test'},syncPoints:[[0,0,0,0],[1,3,0,0]]};
+  await h.offer(timed);assert(h.messages.at(-1).ok,h.messages.at(-1).message);
+  await waitUntil(()=>h.imports.length===1);
+  assert.equal(probe.checked,1);assert.equal(h.imports[0][2].reviewedPulse,true);
+  assert.deepEqual(h.imports[0][1],timed.syncPoints);
+});
+
+test('local independent reference always needs an explicit file and its own player',async t=>{
+  const input={...referenceOffer(true),version:7,score:pulseOffer().score,scorePulse:pulseOffer().scorePulse};
+  const h=pulseHarness(t,{referenceSupport:true,storageValue:'true'}),probe=mediaProbe(h);
+  await h.offer(input);assert(h.messages.at(-1).ok,h.messages.at(-1).message);
+  assert(h.dialog().open);assert(h.acceptButton().disabled);assert.equal(probe.checked,0);
+  const picker=h.document.getElementById('lesson-recording-file');
+  picker.files=[new File(['clip'],'clip.wav',{type:'audio/wav'})];await picker.fire('change');
+  await h.accept();
+  assert.equal(h.references.length,1);assert.equal(h.imports.length,0);assert.equal(probe.checked,1);
 });

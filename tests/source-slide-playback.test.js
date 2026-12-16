@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as core from '../assets/vendor/alphatab/alphaTab.core.mjs';
 import {tapProbe} from './right-hand-tap-fixtures.cjs';
 import {buildPlaybackTimeline} from '../js/score-playback.js';
 
@@ -37,24 +36,6 @@ function playback(at,score,smf=false){
   bars:timeline.measures.map(b=>[b.startTick,b.endTick]),practice:timeline.events.flatMap(e=>e.notes.map(n=>[e.startTick,n.midi,n.sourceString]))};
 }
 const has=(data,tick,key,on)=>data.notes.some(e=>Math.abs(e[0]-tick)<1e-8&&e[1]===key&&e[2]===on);
-test('slide profiles survive GP, worker score transport and both bundles with fractional note steps',()=>{
- const gp=probe.gp(fixture()),s=probe.read(gp),codec=probe.p.JsonConverter,settings=new core.Settings();
- const worker=codec.jsObjectToScore(structuredClone(codec.scoreToJsObject(s)),new a.Settings());
- const coreRead=bytes=>core.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(bytes),settings);
- const reexport=coreRead(new core.exporter.Gp7Exporter().export(coreRead(gp),settings));
- const expected=playback(a,s),xml=probe.xml(probe.gp(s));assert.equal([...xml.matchAll(/name="GtsSlidePlayback"/g)].length,6);
- for(const [library,model] of [[a,worker],[a,probe.read(probe.gp(s))],[core,reexport]]){
-  const bars=model.tracks[0].staves[0].bars,chord=bars[0].voices[0].beats[3].notes,tied=bars[1].voices[1].beats[0].notes[0];
-  assert(chord.every(n=>n.gtsSlidePlayback===1&&n.isStaccato));assert.equal(chord[0].slideOutType,library.model.SlideOutType.OutUp);
-  assert.equal(chord[2].slideTarget.realValue,59);assert.equal(tied.gtsSlidePlayback,2);assert.equal(tied.tieDestination.gtsSlidePlayback,0);
-  const actual=playback(library,model);assert.deepEqual(actual.notes,expected.notes);assert.deepEqual(actual.bars,expected.bars);assert.deepEqual(actual.practice,expected.practice);
- }
- assert(has(expected,1546.5,56,1)&&has(expected,1551,56,0));
- assert(has(expected,1721.6,41,1)&&has(expected,1820.8,42,1)&&has(expected,1920,43,1)&&has(expected,9600,43,0));
- assert(!has(expected,5760,43,1));
- const workerMidi=codec.jsObjectToMidiFile(structuredClone(codec.midiFileToJsObject(expected.midi)));
- assert(Array.from(workerMidi.events).some(e=>e.tick===1546.5&&e.noteKey===56));
-});
 test('ordinary GP keeps its native slide playback and SMF export does not get fractional source steps',()=>{
  const s=probe.read(probe.gp(fixture())),smf=playback(a,s,true);assert(smf.notes.every(x=>Number.isInteger(x[0])));
  const marked=playback(a,s);for(const bar of s.tracks[0].staves[0].bars)for(const v of bar.voices)for(const b of v.beats)for(const n of b.notes)n.gtsSlidePlayback=0;

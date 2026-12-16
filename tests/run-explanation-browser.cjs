@@ -85,7 +85,10 @@ function wav(seconds=12) {
     };
     await change('midi-input-select','explanation-test');
     const capabilities=await page.evaluate(()=>deliverExplanationMessage('gts-lesson-capabilities-request'));
-    assert.deepEqual(capabilities.lessonVersions,[1,2,3,4,5,6]);
+    assert.deepEqual(capabilities.lessonVersions,[1,2,3,4,5,6,7,8]);
+    const reader=await page.evaluate(async()=>(await import('/js/score-compatibility.js')).readerHash());
+    assert.match(reader,/^[a-f0-9]{64}$/);
+    assert.deepEqual(capabilities.scorePulses,[{capability:'reviewed-pulse-v1',reader}]);
     assert.deepEqual(capabilities.timingPlans.find(plan=>plan.format==='musical-visits-and-explanations'),
       {format:'musical-visits-and-explanations',version:1,capability:'explanation-timing-v1'});
     assert.deepEqual(capabilities.timingPlans.find(plan=>plan.format==='musical-visits-and-intervals'),
@@ -378,6 +381,42 @@ function wav(seconds=12) {
     await seek(4.2);await page.waitForFunction(()=>Math.abs(s.tickPosition-3836)<6);
     await assertOriginal();
     console.log('PASS no automatic saves; explicit profile save, Synth and saved Recording restore the original plan/runtime');
+
+    // A saved explanation skips a whole repeat. Reset must detach it and
+    // immediately restore all five performed visits on the same recording.
+    await click('media-edit-sync');
+    const reset=page.locator('#media-reset-timing'),dialog=page.locator('#media-reset-dialog');
+    await page.evaluate(()=>{
+      window.beforeReset={file:s.currentScoreFile,score:s.score,src:document.querySelector('#media-audio').currentSrc};
+    });
+    await reset.click();
+    await dialog.locator('button[value=cancel]').click();
+    assert.deepEqual(await page.evaluate(()=>s.media.timingPlan.plan),payload.timingPlan);
+    assert.equal(await page.locator('#media-profile-select').inputValue(),profile.id);
+    assert.deepEqual(await page.evaluate(()=>p.practiceEvents(s).map(event=>event.startTick)),[0,3840,15360]);
+    await reset.click();
+    await dialog.locator('button[value=reset]').click();
+    await page.waitForFunction(()=>s.playerReady && s.media.preview && s.media.editing && !s.media.timingPlan &&
+      s.media.points.length===2 && !document.querySelector('#media-reset-timing').disabled);
+    await assertOriginal();
+    assert(await page.evaluate(()=>{
+      const audio=document.querySelector('#media-audio');
+      return s.currentScoreFile===beforeReset.file && s.score===beforeReset.score && beforeReset.src &&
+        audio.currentSrc===beforeReset.src && audio.paused && !s.isPlaying && !s.countInActive;
+    }));
+    assert.deepEqual(await page.evaluate(()=>s.media.points),[
+      {barIndex:0,barOccurence:0,barPosition:0,millisecondOffset:0},
+      {barIndex:2,barOccurence:0,barPosition:1,millisecondOffset:12000}
+    ]);
+    assert.deepEqual(await page.evaluate(()=>p.practiceEvents(s).map(event=>event.startTick)),[0,3840,7680,11520,15360]);
+    assert(await page.locator('#media-explanation-tools').isHidden());
+    assert(await page.locator('#media-timing-review').isHidden());
+    assert(await page.locator('#media-add-point').isEnabled());
+    assert.equal(await page.locator('#media-profile-select').inputValue(),'');
+    assert.equal(await page.locator('#media-sync-json').inputValue(),'');
+    assert.deepEqual(await page.evaluate(()=>store.listProfiles()),[profile]);
+    assert.equal(await page.evaluate(async()=>(await store.list()).scores.length),0);
+    console.log('PASS cancel preserves saved explanation and reset restores both repeat passes without replacing the profile');
 
     const shortOffer=await page.evaluate(payload=>deliverExplanationMessage('gts-lesson-offer',payload),payload);
     assert.equal(shortOffer.ok,true,shortOffer.message);

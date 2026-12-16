@@ -10,10 +10,13 @@ import {validateDraft,checkDraftBinding,DRAFT_CAPABILITY} from './draft-timing.j
 import {AppState} from './app-state.js';
 import {recordingScoreRange,recordingRegion,nextMusicStart} from './media-score-range.js';
 import {LibraryStore,fingerprint,recordingContentId} from './library-store.js';
-import {MEDIA_PROFILE_FORMAT,MEDIA_LAYOUTS,mediaUrl,youtubeId,sourceMatches,matchMediaProfile,validatePoints,tempoAlignedPoints,parseProfileExport,pointTick,mediaTimeAtTick,continuousSyncPoints} from './media-sync.js';
+import {MEDIA_PROFILE_FORMAT,MEDIA_LAYOUTS,mediaUrl,youtubeId,sourceMatches,matchMediaProfile,validatePoints,defaultPoints,tempoAlignedPoints,parseProfileExport,pointTick,mediaTimeAtTick,continuousSyncPoints} from './media-sync.js';
 import {htmlMediaPlayer,youtubeMediaPlayer,waveformPeaks} from './media-player.js';
 import {timelineGuides,moveAnchors,timeFromClientX,zoomWindow,anchorIndex,visibleWaveform,syncPointLabel,timelineRuler} from './media-timeline.js';
-import {soundslicePoints,lessonTimelineKey} from './lesson-import-data.js';
+import {soundslicePoints,fittedSoundslicePoints,FIT_CAPABILITY,lessonTimelineKey} from './lesson-import-data.js';
+import {readerHash} from './score-compatibility.js';
+import {profileFingerprint,profileReview,holdReview,rawTimingReview} from './media-review.js';
+import {setRecordingClock} from './media-practice.js';
 import {compileTimingPlan,planPositionAtTime,timingPlanIntervals,INTERVAL_TIMING_FORMAT} from './explanation-timing.js';
 
 const svg=(tag,attrs={},text)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));if(text!==undefined)node.textContent=text;return node;};
@@ -38,6 +41,11 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   get('move-help').before(get('nudge-left'),get('nudge-right'));
   get('popup').firstElementChild.append(get('extra-tools'));
   get('extra-tools').before(get('paste-sync'));
+  const fitButton=document.createElement('button');
+  fitButton.id='media-fit-sync';fitButton.type='button';fitButton.hidden=true;
+  fitButton.textContent='Fit to recording for review';
+  fitButton.title='Shorten all times in proportion to the recording length. Listen and adjust before using them for practice.';
+  get('apply-pasted-sync').after(fitButton);
   get('timeline').parentElement.before(get('zoom-toolbar'));
   get('extra-tools').append(get('workflow-help'));
   const timelineSpacer=document.createElement('div');timelineSpacer.className='media-timeline-spacer';
@@ -72,6 +80,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     }
   }
   let timingPlan=null,draftTiming=null,draftPreviewEnd=null,reviewedPlayback=null;
+  let pendingReview='';
   let audition=null;
   function stopAudition() {
     if(!audition)return;
@@ -115,10 +124,10 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   switchAlignment.type='button';switchAlignment.id='media-continuous-points';
   editMeasures.after(switchAlignment);
   function captureAlignment() {
-    return {timingPlan,points,selected,undo,redo,dirty,profileId,name:get('profile-name').value};
+    return {timingPlan,points,selected,undo,redo,dirty,profileId,pendingReview,name:get('profile-name').value};
   }
   function useAlignment(alignment) {
-    ({timingPlan,points,selected,undo,redo,dirty,profileId}=alignment);
+    ({timingPlan,points,selected,undo,redo,dirty,profileId,pendingReview=''}=alignment);
     get('profile-name').value=alignment.name;
     get('profile-select').value=profileId;
   }
@@ -213,7 +222,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         'Reviewed timing applied. Press Play to practice. Save profile is optional; Export draft retains original evidence.');
       if(keepEditorOpen)editMeasures.focus();
     }});
-  let generation=0,scoreBytes=null,busy=false,pendingDelete=null,playhead=null,dirty=false;
+  let generation=0,scoreBytes=null,busy=false,savingProfile=false,pendingDelete=null,playhead=null,dirty=false;
   let waveformHint='Waveform unavailable';
   let zoom=1,waveformBusy=false,waveformGeneration=0,dragging=false,lastTimelineInteraction=0,buffering=false;
   let waveformController=null;
@@ -279,6 +288,16 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     }
   });
   get('editor-toolbar').after(get('action-status'));
+  const reviewNotice=document.createElement('div'),reviewText=document.createElement('span'),approve=document.createElement('button');
+  reviewNotice.className='media-actions';reviewNotice.id='media-timing-review';reviewNotice.hidden=true;
+  reviewText.setAttribute('role','status');
+  approve.type='button';approve.textContent='Use checked timing';
+  reviewNotice.append(reviewText,approve);get('action-status').after(reviewNotice);
+  approve.addEventListener('click',()=>{
+    if(!pendingReview || busy || draftTiming || !AppState.media.preview || !AppState.media.editing || recordingError)return;
+    pendingReview='';
+    finishEditing();sync();
+  });
   // A new editor action owns the transport, including scrubbing and selecting
   // a different suggestion. Capture runs before its own seek or play action.
   const editor=get('editor');
@@ -299,6 +318,9 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     get('info-button').setAttribute('aria-expanded',String(open));
   }
   function renderLayout() {
+    if(pendingReview && AppState.media.preview)showEditor=true;
+    reviewNotice.hidden=!pendingReview;
+    reviewText.textContent=pendingReview?pendingReview+' Preview with grading paused. Choose Use checked timing only after listening.':'';
     if(!showEditor)stopAudition();
     if(showEditor && reviewedPlayback){stopDraftPreview();reviewedPlayback=null;}
     const pauseGrading=showEditor || Boolean(reviewedPlayback);
@@ -377,12 +399,15 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       AppState.mode==='wait' && !AppState.media.editing ? 'Wait keeps playback silent with either source.' :
       'Switching pauses playback and starts a new attempt. Sync points stay in place.');
     if(audioHint.textContent!==hint)audioHint.textContent=hint;
-    get('unload').disabled=!player || busy;get('save-profile').disabled=Boolean(draftTiming) || !ready || !scoreHash;
+    approve.disabled=!ready || !AppState.media.preview || Boolean(recordingError) || Boolean(draftTiming);
+    get('reset-timing').disabled=!canResetTiming();
+    get('unload').disabled=!player || busy;get('save-profile').disabled=Boolean(draftTiming || pendingReview || savingProfile) || !ready || !scoreHash;
     get('delete-profile').disabled=!profileId || busy;get('export-profile').disabled=!profiles.length || busy;
     get('waveform').disabled=!localFile || busy || waveformBusy;get('undo').disabled=!undo.length || busy || dragging;get('redo').disabled=!redo.length || busy || dragging;
     get('remove-point').disabled=selected<0 || !ready;
     get('apply-time').disabled=get('add-point').disabled=!ready;
     get('apply-pasted-sync').disabled=!ready;
+    fitButton.disabled=!ready || Boolean(timingPlan || draftTiming || recordingError);
     explanationTools.hidden=!timingPlan;
     listenExplanation.disabled=!ready || !timingPlan?.intervals.length;
     const selectedInterval=timingPlan?.intervals.find(interval=>interval.id===explanationSelect.value);
@@ -480,8 +505,10 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     get('local-controls').hidden=kind!=='local';get('link-controls').hidden=!['url','youtube'].includes(kind);get('embedded-controls').hidden=kind!=='embedded';
   }
   function disposal() {
+    setRecordingClock(AppState.media,null);
     sourceError='';
     if(get('replace').open)get('replace').close('cancel');
+    if(get('reset-dialog').open)get('reset-dialog').close('cancel');
     dirty=false;
     alternateAlignment=null;
     stopPointRefinement();
@@ -491,11 +518,11 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     cancelDrag?.();
     timelineBar.hidden=true;
     showRecordingInfo(false);
-    reviewedPlayback=null;draftTiming=null;draftEditor.clear();
+    pendingReview='';reviewedPlayback=null;draftTiming=null;draftEditor.clear();
     player?.destroy();recordingError=null;reloadInProgress=false;buffering=false;player=null;source=null;localFile=null;peaks=[];timingPlan=null;
     resetMovement();
     get('point-time').value='0.000';renderTarget(0);seekGeneration++;
-    get('sync-json').value='';get('paste-status').textContent='';get('paste-sync').open=false;
+    get('sync-json').value='';get('paste-status').textContent='';get('paste-sync').open=false;fitButton.hidden=true;
     waveformController?.abort();waveformController=null;
     waveformGeneration++;waveformBusy=false;waveformHint='Waveform unavailable';
     if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=null;
@@ -546,23 +573,32 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         get('video').hidden=audioOnly;
       }
       await player.ready;if(token!==generation)return;
+      setRecordingClock(AppState.media,player);
       player.masterVolume=AppState.audio.mediaPercent/100;
       if(!(player.backingTrackDuration>0))throw new Error('Choose a recording with a known duration.');
       if(linkedProfile && Math.abs(linkedProfile.durationMs-player.backingTrackDuration)>250)
         throw new Error('This recording has a different duration. Choose the same performance to restore its sync points.');
       get('player-panel').classList.toggle('audio-only',source.kind!=='youtube' && (get('video').hidden || !get('video').videoWidth));
-      let matched=deferSelection?null:linkedProfile || matchMediaProfile(profiles,scoreHash,source,pendingProfile);
-      timingPlan=matched?.timingPlan?compileSavedPlan(matched):null;
-      points=timingPlan || deferSelection?[]:matched?validatePoints(matched.points,AppState.playbackTimeline,player.backingTrackDuration):
+      // File names and timestamps can change when moving a backup. Use actual
+      // content before matching, limited to plausible saved candidates.
+      if(!deferSelection && file && !source.contentId && profiles.some(p=>p.scoreHash===scoreHash &&
+          p.source.kind==='local' && p.source.size===file.size && p.source.contentId)){
+        const contentId=await recordingContentId(file);
+        if(token!==generation)return;
+        source.contentId=contentId;
+      }
+      const matched=deferSelection?null:linkedProfile || matchMediaProfile(profiles,scoreHash,source,pendingProfile);
+      const restored=matched && await checkSavedProfile(matched);
+      if(token!==generation)return;
+      pendingReview=restored?.review || '';
+      timingPlan=restored?.plan??null;
+      points=timingPlan || deferSelection?[]:matched?restored.points:
         source.kind==='embedded' && host.embeddedMedia().points.length>=2?validatePoints(host.embeddedMedia().points,AppState.playbackTimeline,player.backingTrackDuration):tempoAlignedPoints(AppState.playbackTimeline,player.backingTrackDuration);
       const relinked=Boolean(!linkedProfile && matched && pendingProfile?.id===matched.id && source.kind==='local' && !sourceMatches(matched.source,source));
-      if(relinked) {
-        matched={...matched,source,durationMs:player.backingTrackDuration};
-        if(!timingPlan)await store.saveProfile(matched);
-      }
-      profileId=matched?.id || '';get('profile-name').value=matched?.name || source.label;
+      // Keep an unverified original available. Saving a reviewed version creates a separate profile.
+      profileId=pendingReview?'':matched?.id || '';get('profile-name').value=matched?.name || source.label;
       if(matched)layout=matched.layout;
-      pendingProfile=null;selected=-1;undo=[];redo=[];dirty=Boolean(relinked && timingPlan);
+      pendingProfile=null;selected=-1;undo=[];redo=[];dirty=Boolean(relinked);
       renderExplanationSummary();
       get('seek').max=String(player.backingTrackDuration/1000);
       renderPoints();await refreshProfiles();if(token!==generation)return;renderLayout();
@@ -572,25 +608,31 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       catch(error) {message(`Recording loaded, but playback selection failed: ${error.message} Choose Recording to retry.`);return;}
       if(token!==generation)return;
       showMissing(null);
-      message(relinked && timingPlan?'Imported timing restored for the selected recording. Check alignment; Save profile keeps this file choice.':relinked?'Saved alignment restored and linked to this local file.':matched?'Saved alignment restored.':'Recording selected. Press Preview to listen; choose a measure and recording time, then add/update its sync point.');
+      message(pendingReview?'Check this alignment before practicing. The original profile is unchanged.':matched?'Saved alignment restored.':'Recording selected. Press Preview to listen; choose a measure and recording time, then add/update its sync point.');
       if(localFile)buildWaveform();
 
     } catch(error) {if(token===generation){disposal();message(error.message);renderLayout();throw error;}}
     finally {if(token===generation){busy=false;sync();}}
   }
+  async function startRecording(nextPoints,plan) {
+    const selectedPlayer=player,token=generation;
+    beforeListen();
+    if(token!==generation || selectedPlayer!==player)return;
+    if(!host.beginMediaPlayback(selectedPlayer,nextPoints,{timingPlan:plan}))throw new Error('Wait for the score player to become ready.');
+    const deadline=performance.now()+5000;
+    while(!AppState.playerReady && performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,20));
+    if(token!==generation || selectedPlayer!==player)return;
+    if(!AppState.playerReady)throw new Error('The sync player is still preparing. Try Listen again.');
+  }
   async function selectRecording({loading=false}={}) {
     if(recordingError){message(recordingError.message);sync();return;}
     if(draftTiming && !timingPlan)throw new Error('Review Draft timing first.');
     if(!player || (busy && !loading))return;
-    const selectedPlayer=player,token=generation;
+    const token=generation;
     if(!AppState.media.preview) {
-      beforeListen();
-      if(token!==generation || selectedPlayer!==player)return;
-      if(!host.beginMediaPlayback(selectedPlayer,points,{timingPlan}))throw new Error('Wait for the score player to become ready.');
-      const deadline=performance.now()+5000;
-      while(!AppState.playerReady && performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,20));
-      if(token!==generation || selectedPlayer!==player)return;
-      if(!AppState.playerReady)throw new Error('The sync player is still preparing. Try Listen again.');
+      if(pendingReview){showEditor=true;renderLayout();}
+      await startRecording(points,timingPlan);
+      if(token!==generation)return;
     }
     if(!AppState.media.preview || AppState.media.returning)return;
     message(AppState.media.editing?'Editing sync · Scoring paused. Use main Play/Pause; click the timeline to seek.':AppState.mode==='wait'?'Recording selected. Wait stays silent and seeks the video as you solve each target.':'Recording selected. Main Play/Pause and Tempo control it; Realtime grading remains active.');sync();
@@ -603,8 +645,24 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     return compileTimingPlan(profile.timingPlan,{allowReviewed:true,timeline:AppState.playbackTimeline,scoreSha256:scoreHash,
       recordingId:profile.timingPlan.recordingId,durationMs:player.backingTrackDuration});
   }
+  async function checkSavedProfile(profile) {
+    const token=generation,timeline=AppState.playbackTimeline,durationMs=player.backingTrackDuration;
+    const plan=profile.timingPlan?compileSavedPlan(profile):null;
+    const savedPoints=plan?[]:validatePoints(profile.points,timeline,durationMs);
+    if(localFile && profile.source.contentId && !source.contentId){
+      const contentId=await recordingContentId(localFile);
+      if(token!==generation)throw new Error('The recording changed during verification.');
+      source.contentId=contentId;
+    }
+    const review=await profileReview(profile,{source,durationMs,timeline,scoreHash,reviewCuts:plan?.reviewCuts});
+    if(token!==generation || lessonTimelineKey(timeline)!==lessonTimelineKey(AppState.playbackTimeline))
+      throw new Error('The score or recording changed during verification.');
+    // A verified profile already includes the exact checked cuts. If the
+    // score or any cut changes, ask for a fresh listen before grading.
+    return {plan,points:savedPoints,review:review?[review,holdReview(plan)].filter(Boolean).join(' '):''};
+  }
   function renderExplanationSummary() {
-    explanationSelect.replaceChildren();if(!timingPlan)return;
+    explanationSelect.replaceChildren();explanationSummary.textContent='';if(!timingPlan)return;
     const omitted=timingPlan.plan.repeatResolution.omittedOriginalVisits.length,rests=timingPlan.intervals.filter(interval=>interval.kind==='unmatched-source-rest').length,silent=timingPlan.plan.scoreOmissions?.length??0;
     explanationSummary.textContent=`${timingPlan.explanations.length} explanation breaks${rests?` · ${rests} unscored breaks`:''}. ${omitted?`${omitted} extra repeat visits are skipped in this recording. `:''}${silent?`${silent} verified silent measure visits are skipped in this recording. `:''}Original score unchanged. This imported timing is read-only; import a revised lesson to change it.`;
     if(audioPlan(timingPlan.plan))explanationSummary.textContent='Use Edit timed measures to adjust individual matches. For an uninterrupted performance, Fill gaps with standard sync points estimates the timing between matches.';
@@ -1005,6 +1063,12 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     const token=generation+1;
     await loadRecording(next,file,{handle,linkedProfile:libraryProfile(link)});
     if(token!==generation || !player)return;
+    // Relinking in storage also retargets the saved profiles for this score.
+    // A changed recording must stay in preview until the owner saves a copy.
+    if(pendingReview){
+      message('Check the timing, then choose Use checked timing and Save to Library to keep this recording. The saved link and profiles are unchanged.');
+      return;
+    }
     await store.updateRecordingLink(link.scoreId,link.recording,next,handle,file,profileId);
     if(token===generation)await refreshProfiles();
   }
@@ -1110,6 +1174,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   reloadRecording.addEventListener('click',action(()=>reloadSource()));
   async function selectSynth() {
     await returnToPractice();
+    if(pendingReview){showEditor=false;renderLayout();sync();}
     if(reviewedPlayback){reviewedPlayback=null;renderLayout();sync();}
     message('Practice restored with synthesized audio. Recording alignment is retained.');
   }
@@ -1153,6 +1218,10 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   });
   function finishEditing() {
     if(draftTiming){message('Draft timing needs review. Recording grading remains paused.');return;}
+    if(pendingReview && AppState.media.preview){
+      showEditor=true;renderLayout();message('Listen first, then choose Use checked timing. Grading remains paused.');
+      approve.focus();return;
+    }
     showEditor=false;renderLayout();persistLayout();
     message('Editing finished. Press Play to practice with the selected audio source. Save profile to keep unsaved alignment changes.');
     document.getElementById('play-pause-button').focus();
@@ -1166,16 +1235,102 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   get('seek').addEventListener('input',action(()=>draftTiming?player?.seekTo(Number(get('seek').value)*1000):seekRecording(Number(get('seek').value)*1000)));
   get('point-time').addEventListener('input',()=>{renderSelectedTime();renderTarget();});
   get('add-point').addEventListener('click',action(addPoint));
+  function canResetTiming() {
+    return player && Number.isFinite(player.backingTrackDuration) && player.backingTrackDuration>0 &&
+      AppState.playbackTimeline?.measures.length && AppState.playerReady && !AppState.audio.changingSoundFont &&
+      !busy && !dragging && !recordingError && !AppState.media.returning && !savingProfile;
+  }
+  get('reset-timing').addEventListener('click',action(async()=>{
+    const dialog=get('reset-dialog');
+    if(!canResetTiming() || dialog.open)return;
+    const token=generation,recording=player,score=AppState.currentScoreFile;
+    const current=()=>token===generation && player===recording && score===AppState.currentScoreFile;
+    dialog.returnValue='cancel';
+    dialog.showModal();
+    await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+    if(dialog.returnValue!=='reset' || !current() || !canResetTiming())return;
+
+    // Start with the two anchors required by the player, even for a score
+    // with embedded sync, tempo changes or a matching saved profile.
+    const fresh=defaultPoints(AppState.playbackTimeline,player.backingTrackDuration);
+    busy=true;seekGeneration++;
+    try {
+      stopDraftPreview();player.pause();host.pauseMediaPlayback();
+      suggestions.reset({keepAudio:true});stopPointRefinement();sync();
+      // Plans temporarily change how the player maps performed measures.
+      // Leave that mode through the normal transport before replacing points.
+      if(AppState.media.timingPlan)await returnToPractice();
+      if(!current())return;
+      if(AppState.media.preview)host.applyMediaSyncPoints(fresh);
+      else await startRecording(fresh,null);
+      if(!current())return;
+      if(recordingError || !AppState.media.preview || AppState.media.returning || AppState.media.timingPlan)
+        throw Error('The recording could not be opened with fresh timing.');
+
+      alternateAlignment=acceptedAudioDraft=reviewedPlayback=draftTiming=pendingProfile=null;
+      draftEditor.clear();
+      const names=new Set(profiles.filter(p=>p.scoreHash===scoreHash).map(p=>p.name));
+      let name='New timing';
+      for(let i=2;names.has(name);i++)name='New timing '+i;
+      useAlignment({points:fresh,timingPlan:null,profileId:'',name,dirty:false,selected:-1,undo:[],redo:[]});
+      get('sync-json').value='';get('paste-status').textContent='';get('paste-sync').open=false;fitButton.hidden=true;
+      resetMovement();get('timeline').parentElement.scrollLeft=0;
+      renderExplanationSummary();sync();openEditor();selectPoint(0);
+      host.seekMediaTime(0);
+      message('Timing reset to Start and End. Adjust the points before practice, then save a new profile to keep your changes.');
+    } catch(error) {
+      if(!current())return;
+      if(AppState.media.preview && !AppState.media.returning && (draftTiming || timingPlan))await returnToPractice();
+      if(current())throw error;
+    } finally {
+      if(current()){busy=false;sync();renderPoints();}
+    }
+  }));
+
+  function pastedTiming(){
+    if(!player || busy || AppState.media.returning || !AppState.playbackTimeline)throw new Error('Load a score and recording before applying sync points.');
+    const text=get('sync-json').value.trim();
+    if(text.length>1000000)throw new Error('Use at most 1 MB of sync-point JSON.');
+    try{return JSON.parse(text);}catch{throw new Error('Paste a complete Soundslice sync-point JSON array.');}
+  }
+  function offerTimingFit(){
+    fitButton.hidden=true;
+    if(timingPlan || draftTiming || !player)return;
+    try{
+      const data=pastedTiming();
+      if(!Array.isArray(data) || !(data.at(-1)?.[1]*1000>player.backingTrackDuration+1))return;
+      fittedSoundslicePoints(data,AppState.playbackTimeline,player.backingTrackDuration);
+      fitButton.hidden=false;
+    }catch{ /* Apply still reports the exact validation error. */ }
+  }
+  function reviewTimingFit(data){
+    const end=data.at(-1)[1],duration=player.backingTrackDuration/1000;
+    const percent=Number((100*duration/end).toFixed(3));
+    pendingReview=`Estimated timing. Shortened ${end.toFixed(3)} s to ${duration.toFixed(3)} s (${percent}% of the original times). Check the performance and adjust the points as needed.`;
+    profileId='';pendingProfile=null;get('profile-select').value='';
+    fitButton.hidden=true;
+    get('paste-status').textContent='The original times are shown here. Only the editable preview has been shortened.';
+    openEditor();sync();
+  }
+  get('sync-json').addEventListener('input',offerTimingFit);
+  fitButton.addEventListener('click',action(async()=>{
+    if(fitButton.hidden || fitButton.disabled)return;
+    const data=pastedTiming(),next=fittedSoundslicePoints(data,AppState.playbackTimeline,player.backingTrackDuration);
+    showEditor=true;renderLayout();
+    edit(next);
+    reviewTimingFit(data);
+    await selectRecording();
+  }));
   get('apply-pasted-sync').addEventListener('click',()=>{
     try {
-      if(!player || busy || AppState.media.returning || !AppState.playbackTimeline)throw new Error('Load a score and recording before applying sync points.');
-      const text=get('sync-json').value.trim();
-      if(text.length>1000000)throw new Error('Use at most 1 MB of sync-point JSON.');
-      let data;try{data=JSON.parse(text);}catch{throw new Error('Paste a complete Soundslice sync-point JSON array.');}
+      const data=pastedTiming();
       const next=soundslicePoints(data,AppState.playbackTimeline,player.backingTrackDuration),changed=JSON.stringify(next)!==JSON.stringify(points);
+      const review=changed && rawTimingReview(AppState.currentScoreFile,AppState.playbackTimeline,next);
+      if(review){showEditor=true;renderLayout();}
       edit(next);
+      if(review){pendingReview=review;profileId='';renderLayout();sync();}
       get('paste-status').textContent=changed?'Sync points applied. Review alignment; Undo restores the previous points. Save profile to keep changes.':'These sync points are already applied.';
-    } catch(error) {get('paste-status').textContent=error.message;}
+    } catch(error) {get('paste-status').textContent=error.message;offerTimingFit();}
   });
   get('apply-time').addEventListener('click',()=>{if(player){selectTime(player.currentTime);message('Playhead time selected. Add or update the sync point to apply it.');}});
   for(const key of ['measure','beat'])get(key).addEventListener('change',()=>{
@@ -1265,12 +1420,21 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     cancelDrag=cleanup;
     timeline.addEventListener('pointermove',move);timeline.addEventListener('pointerup',finish);timeline.addEventListener('pointercancel',cancel);
   });
-  function buildProfile(alignment,recording,name){
+  async function buildProfile(alignment,recording,name){
+    if(alignment.pendingReview)throw new Error('Review the timing in Media Sync before saving it.');
     const durationMs=player.backingTrackDuration,plan=alignment.timingPlan?.plan;
-    if(plan)compileSavedPlan({timingPlan:plan});
+    const checkedPlan=plan?compileSavedPlan({timingPlan:plan}):null;
+    if(JSON.stringify(checkedPlan?.reviewCuts??[])!==JSON.stringify(alignment.timingPlan?.reviewCuts??[]))
+      throw new Error('The recording breaks have changed. Review the timing again before saving.');
     const timing=plan?{timingPlan:plan}:{points:validatePoints(alignment.points,AppState.playbackTimeline,durationMs)};
     const existing=profiles.find(p=>p.id===alignment.profileId && sourceMatches(p.source,recording));
-    return {id:existing?.id || crypto.randomUUID(),scoreHash,scoreName:AppState.score.title || AppState.currentScoreFile.fileName,name,source:recording,durationMs,...timing,layout};
+    const profile={id:existing?.id || crypto.randomUUID(),scoreHash,scoreName:AppState.score.title || AppState.currentScoreFile.fileName,name,source:recording,durationMs,...timing,layout};
+    const token=generation;
+    if(localFile && !recording.contentId)recording.contentId=await recordingContentId(localFile);
+    if(token!==generation)throw new Error('The recording changed. Save again.');
+    profile.alignmentHash=await profileFingerprint(profile,AppState.playbackTimeline,checkedPlan?.reviewCuts);
+    if(token!==generation)throw new Error('The recording changed. Save again.');
+    return profile;
   }
   async function captureLibraryRecording(){
     if(busy)throw new Error('Wait for the recording to finish loading, then save to the library.');
@@ -1285,10 +1449,11 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       source.contentId=contentId;
     }
     const active=captureAlignment(),alternate=alternateAlignment;
-    const profile=draftTiming?null:buildProfile(active,source,active.name.trim() || source.label);
-    const other=alternate && buildProfile(alternate,source,alternate.name.trim() || source.label);
+    const unreviewed=Boolean(draftTiming || active.pendingReview);
+    const profile=unreviewed?null:await buildProfile(active,source,active.name.trim() || source.label);
+    const other=alternate && !alternate.pendingReview && await buildProfile(alternate,source,alternate.name.trim() || source.label);
     return {recording:source,handle:recordingHandle,file:recordingHandle?null:localFile,
-      profileId:profile?.id || '',profiles:[profile,other].filter(Boolean),unreviewed:Boolean(draftTiming),
+      profileId:profile?.id || '',profiles:[profile,other].filter(Boolean),unreviewed,
       async saved(){
         if(token!==generation)return;
         if(profile && profileId===active.profileId && points===active.points && timingPlan===active.timingPlan){
@@ -1299,10 +1464,15 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       }};
   }
   async function saveProfile() {
+    if(savingProfile)throw Error('A profile is already being saved.');
+    savingProfile=true;sync();
+    try {await saveCurrentAlignment();} finally {savingProfile=false;sync();}
+  }
+  async function saveCurrentAlignment() {
     if(draftTiming)throw new Error('Export the draft to keep unresolved work.');
     const token=generation,alignment=captureAlignment(),name=alignment.name.trim();
     if(!name)throw new Error('Enter a profile name.');
-    const profile=buildProfile(alignment,source,name);
+    const profile=await buildProfile(alignment,source,name);
     await store.saveProfile(profile);if(token!==generation)return;profileId=profile.id;
     dirty=points!==alignment.points || timingPlan!==alignment.timingPlan || get('profile-name').value!==alignment.name;
     await refreshProfiles();sync();message(dirty?'Sync profile saved; newer alignment edits still need saving.':'Sync profile saved.');
@@ -1353,12 +1523,21 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     const requested=get('profile-select').value;
     get('profile-select').value=profileId;
     if((requested || alternateAlignment?.dirty) && !await confirmReplacement('switch profiles'))return;
+    const token=generation,profile=profiles.find(p=>p.id===requested && p.scoreHash===scoreHash);
+    const restored=profile && player && sourceMatches(profile.source,source) && await checkSavedProfile(profile);
+    if(token!==generation)return;
     alternateAlignment=null;
-    await returnToPractice();profileId=requested;get('profile-select').value=requested;
-    const profile=profiles.find(p=>p.id===profileId);pendingProfile=profile || null;
+    await returnToPractice();if(token!==generation)return;
+    profileId=requested;get('profile-select').value=requested;
+    pendingProfile=profile || null;
     if(!profile){sync();return;}
     get('profile-name').value=profile.name;layout=profile.layout;persistLayout();renderLayout();
-    if(player && sourceMatches(profile.source,source)){timingPlan=profile.timingPlan?compileSavedPlan(profile):null;points=timingPlan?[]:validatePoints(profile.points,AppState.playbackTimeline,player.backingTrackDuration);selected=-1;undo=[];redo=[];dirty=false;renderExplanationSummary();renderPoints();message('Saved alignment restored.');}
+    if(restored){
+      timingPlan=restored.plan;points=restored.points;pendingReview=restored.review;
+      if(pendingReview){profileId='';get('profile-select').value='';}
+      selected=-1;undo=[];redo=[];dirty=false;renderExplanationSummary();renderLayout();
+      message(pendingReview?'Choose Recording to check the saved timing before practicing.':'Saved alignment restored.');
+    }
     else {disposal();points=[];get('source-kind').value=profile.source.kind;sourceControls();if(profile.source.kind==='url')get('url').value=profile.source.url;if(profile.source.kind==='youtube')get('url').value='https://www.youtube.com/watch?v='+profile.source.videoId;renderLayout();renderPoints();message(profile.source.kind==='local'?`Choose ${profile.source.fileName} again to restore this alignment.`:'Load the saved source to restore its alignment.');}
     sync();
   }));
@@ -1446,6 +1625,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         return true;
       }
       if(audition){stopAudition();if(action!=='reset')return true;}if(!draftTiming||!player||(!showEditor&&!reviewedPlayback))return false;if(action==='reset'){stopDraftPreview();player.seekTo(0);}else if(player.playing)stopDraftPreview();else{beforeEdit();draftPreviewEnd=player.backingTrackDuration;player.play();}return true;},
+    timingFitCapability:FIT_CAPABILITY,
     draftTimingCapability:DRAFT_CAPABILITY,
     async importDraft(recording,input){
       const draft=validateDraft(input),score=AppState.currentScoreFile,initial=generation;
@@ -1462,12 +1642,15 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     captureRecording() {
       return source && player?{source:structuredClone(source),file:localFile,score:AppState.currentScoreFile}:null;
     },
-    async importLesson(recording,syncPoints,{retained=null,timingWarning=null,rejectedSyncPoints=null,timingPlan:incomingPlan=null,recordingId=null}={}) {
+    async importLesson(recording,syncPoints,{retained=null,timingWarning=null,rejectedSyncPoints=null,timingPlan:incomingPlan=null,recordingId=null,paired=false,reviewedPulse=false,timingFit=null}={}) {
       const score=AppState.currentScoreFile,initialGeneration=generation;
       await timelineReady();
       if(score!==AppState.currentScoreFile || initialGeneration!==generation)throw new Error('Lesson import was superseded by a score/source change.');
       const expectedTimeline=AppState.playbackTimeline,expectedTimelineKey=lessonTimelineKey(expectedTimeline);
       if(expectedTimelineKey===null)throw new Error('The score playback timeline is not ready.');
+      if(timingFit && (timingFit.version!==1 || timingFit.hash!==scoreHash || timingFit.reader!==readerHash() ||
+          !paired || !recording?.url || recording.kind || !syncPoints || retained || incomingPlan || timingWarning || rejectedSyncPoints))
+        throw Error('The timing estimate needs the checked score, recording and original points together.');
       if(incomingPlan) {
         if(syncPoints || retained || !recording)throw new Error('A timing plan needs its selected recording and cannot use legacy timing.');
         compileTimingPlan(incomingPlan,{timeline:expectedTimeline,scoreSha256:scoreHash,recordingId});
@@ -1480,6 +1663,9 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         try {imported=soundslicePoints(syncPoints,expectedTimeline);}
         catch(error){timingWarning=error.message;}
       }
+      if(timingFit && !imported)throw Error(timingWarning || 'The original timing could not be verified.');
+      if(reviewedPulse && (!imported || !recording || timingWarning || !score?.scorePulse))
+        throw Error(timingWarning || 'The reviewed recording needs its exact score and sync points.');
       if(!recording && !retained && !player)throw new Error('Load a recording before sending timing alone.');
       const replacing=Boolean(recording || retained),loadGeneration=generation+(replacing?1:0);
       if(recording?.kind==='local') {
@@ -1488,7 +1674,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       } else if(recording) {
         const url=mediaUrl(recording.url),hostName=new URL(url).hostname;
         const isYoutube=['youtube.com','www.youtube.com','youtu.be','www.youtube-nocookie.com'].includes(hostName);
-        await loadRecording(isYoutube?{kind:'youtube',videoId:youtubeId(url),label:recording.label}:{kind:'url',url,label:recording.label},null,{deferSelection:Boolean(incomingPlan)});
+        if(timingFit && isYoutube)throw Error('Use a direct recording to review a timing estimate.');
+        await loadRecording(isYoutube?{kind:'youtube',videoId:youtubeId(url),label:recording.label}:{kind:'url',url,label:recording.label},null,{deferSelection:Boolean(incomingPlan || reviewedPulse || timingFit)});
       } else if(retained) {
         if(retained.source.kind==='embedded')throw new Error('Embedded backing audio cannot be retained across a score replacement. Choose a recording link instead.');
         await loadRecording(retained.source,retained.file);
@@ -1500,35 +1687,61 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       checkImport();
       if(incomingPlan) {
         timingPlan=compileTimingPlan(incomingPlan,{timeline:AppState.playbackTimeline,scoreSha256:scoreHash,recordingId,durationMs:player.backingTrackDuration});
+        pendingReview=holdReview(timingPlan);
         points=[];profileId='';dirty=true;undo=[];redo=[];selected=-1;renderExplanationSummary();renderPoints();
         const importedPlan=timingPlan;
         await selectRecording();checkImport();
         if(!AppState.media.preview || AppState.media.returning || AppState.media.timingPlan!==importedPlan)
           throw new Error('Recording selection changed before imported timing was activated. Choose Recording to retry.');
+        if(pendingReview){openEditor();sync();return {readyToPractice:false,review:pendingReview};}
         finishEditing();sync();
         message(incomingPlan.format===INTERVAL_TIMING_FORMAT?'Matched timing ready. Recording breaks pause grading; reviewed repeats and verified silent score omissions are skipped. Press Play to begin. Saving is optional.':'Explanation timing ready. Breaks pause grading; extra repeat visits shown in review are skipped. Press Play to begin. Saving is optional.');
         return {readyToPractice:true,timingWarning:null};
+      }
+      if(timingFit) {
+        // Only the explicit review path may shorten timestamps. Recheck the
+        // actual player before attaching any points, even after preflight.
+        if(timingFit.reader!==readerHash())throw Error('The score reader changed. Prepare the lesson again.');
+        points=fittedSoundslicePoints(syncPoints,AppState.playbackTimeline,player.backingTrackDuration,timingFit.duration);
+        get('sync-json').value=JSON.stringify(syncPoints);
+        dirty=true;undo=[];redo=[];selected=-1;
+        reviewTimingFit(syncPoints);
+        await selectRecording();checkImport();
+        if(!pendingReview || !AppState.media.preview || AppState.media.returning || !AppState.media.editing)
+          throw Error('The recording changed before the timing could open for review.');
+        return {readyToPractice:false,review:pendingReview};
       }
       if(imported) {
         try {checked=validatePoints(imported,AppState.playbackTimeline,player.backingTrackDuration);}
         catch(error){timingWarning=error.message;}
       }
+      if(reviewedPulse && !checked)throw Error(timingWarning || 'The recording cannot use these reviewed points.');
       openEditor();
       if(checked && !replacing)edit(checked);
       else if(checked) {
         // Loading already selected Recording with its provisional alignment.
         // Publish imported anchors to that active native player as well as the editor.
-        host.applyMediaSyncPoints(checked);
+        // A reviewed transfer defers selection until the actual duration
+        // has passed validation. Never activate a provisional tempo map.
+        if(!reviewedPulse)host.applyMediaSyncPoints(checked);
         profileId='';points=checked;dirty=true;undo=[];redo=[];selected=-1;
         get('profile-name').value=recording?.label || retained?.source.label || 'Imported alignment';renderPoints();sync();
       }
       if(replacing)await selectRecording();
       checkImport();
+      if(checked){
+        pendingReview=rawTimingReview(AppState.currentScoreFile,AppState.playbackTimeline,checked,paired);
+        if(pendingReview){
+          profileId='';openEditor();sync();
+          return {readyToPractice:false,review:pendingReview};
+        }
+      }
       if(checked)finishEditing();
       if(timingWarning) {
         const evidence=rejectedSyncPoints ?? syncPoints;
         get('sync-json').value=evidence?JSON.stringify(evidence):'';
         get('paste-sync').open=true;
+        offerTimingFit();
         get('paste-status').textContent=`Imported timing was not applied: ${timingWarning}${evidence?' Original timing is kept here for reference.':''}`;
         message(`Score and recording are loaded. Imported timing was not applied: ${timingWarning} ${replacing?'Review the alignment manually':'Existing alignment is unchanged; review it in the editor'}, then Save profile.`);
       } else message(checked?'Lesson ready. Press Play to practice. Save profile to keep the imported alignment.':'Recording loaded. Align it manually, then Save profile.');
