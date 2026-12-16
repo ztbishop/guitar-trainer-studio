@@ -1,5 +1,26 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Headless score collections
+
+December 16, 2026. Run `node tests/score-collection-browser.cjs "path/to/scores" "new-report.jsonl"` from the repository with Node 22+, Playwright and Chrome. Keep third-party inputs and reports outside the public app. The [collection test](../tests/score-collection-browser.cjs) starts a temporary loopback server, opens each file through the real picker and waits for a rendered score, bounds and player timeline. It keeps the default practice track and leaves optional notation and TAB pairs separate. It runs synthetic Poly attacks through Wait and Realtime sessions at each performed group. It repeats eligible scores with additional hidden and grace attacks. Chord pitches stay down together to avoid simulating a bend continuation on the next string.
+
+Use `GTS_PREFIX` to select a filename prefix, `GTS_JOBS` for concurrency (default 3) or `GTS_TIMEOUT_MS` for each input (default 20000). Omit the report argument for standard output. A successful exit indicates the scan finished. Check both the baseline `status` and the separate `optional` result. Conflicts with required notes and attacks beyond the active session are listed separately. The report records the first 100 visited measure numbers and the complete visit count. Matching the reader's own targets cannot establish musical accuracy. These tests do not measure live timing, listen to output or use real MIDI devices.
+
+| External source | Files | Opened | Required attacks credited per mode |
+|---|---:|---:|---:|
+| [LilyPond 2.26](https://lilypond.org/doc/v2.26/input/regression/musicxml/collated-files.html) | 161 | 161 | 1,953 |
+| [alphaTab 1.9.0 GP3–8](https://github.com/CoderLine/alphaTab/tree/v1.9.0/packages/alphatab/test-data) | 220 | 220 | 12,160 |
+| [MuseScore GP and bends](https://github.com/musescore/MuseScore/tree/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/guitarpro/tests) | 318 | 315 | 2,959 |
+| [MuseScore XML inputs](https://github.com/musescore/MuseScore/tree/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/musicxml/tests/data) | 310 | 305 | 3,886 |
+| [OSMD 3.0.0](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/tree/7194ae69ccaf2f333f6c1ea1940ac2ab21aefc06/test/data) | 503 | 503 | 20,691 |
+| [MusicXML.com XML and MXL pairs](https://www.musicxml.com/music-in-musicxml/example-set/) | 36 | 36 | 2,286 |
+
+Of 1,548 files, 1,540 opened, 155 had no practice targets on the selected track and two had invalid pitches. The 20 LilyPond files without targets contained only rests. The 1,383 graded scores credited 43,935 required pitches in each mode. Across 90 scores with eligible optional input, Wait accepted another 375 grace and 32 hidden pitches and Realtime accepted 384 grace and 74 hidden pitches without changing the grades. Ten other files had only overlapping or out-of-session optional candidates.
+
+Three MuseScore GP probes contain intentionally unsupported headers. Five MuseScore XML inputs (testBuzzRoll, testInferCodaII, testInferSegnoII, testInferredCrescLines and testInferredTempoText) use UTF-16LE without a byte order mark. The stock importer accepted all five after adding the mark to in-memory copies. The original files remain unchanged. Two GP files rendered but exposed MIDI values outside 0–127, −1 in all-percussion.gp and 148 in high-pitch.gp3. Whether these can stall a real Wait session remains open.
+
+LilyPond 45i exposes a repeat issue independent of grading. Both the stock reader and Trainer visit 1, 2, 3, 5, 6, 7. The written nested repeats and endings call for 1, 2, 3, 3, 4, 1, 5, 5, 6, 7, also observed in Piano Trainer. The simple repeat with two endings (45b) correctly visits 1, 2, 1, 3, 4. Keep this separate from the optional note fix.
+
 ## Graces with zero duration
 
 December 16, 2026. In MuseScore's `testCueGraceNotes.xml`, the reader assigns the F sharp in measure 11 a start and end at tick 38,400. Realtime counted the exact onset as late. Seeking into that passage also dropped the grace in measure 12 because both were stored with the final required target several measures earlier. Realtime now checks each optional pitch at its own onset, using the existing short late allowance when there is no positive duration. Wait had already completed.
