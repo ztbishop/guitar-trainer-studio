@@ -34,12 +34,6 @@ node --test tests/*.test.js
 
 No browser screenshot or physical MIDI check was performed here. Local checks above are required, especially outline alignment and scrolling/resize behavior.
 
-## Push after validation
+## After validation
 
-```powershell
-git add -A
-git commit -m "Stage 6: add notation feedback and virtual fretboard"
-git push origin main
-```
-
-Confirm the working directory is your Guitar Trainer project. This stages all non-ignored changes, including the project notes and TODO.
+Follow the current [development and publishing instructions](PUBLISHING.md#development-and-the-live-site). Routine backups go to `dev`.

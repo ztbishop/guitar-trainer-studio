@@ -35,12 +35,8 @@ node --test tests/*.test.js
 
 56 tests pass. Stage 5 adds occurrence-range validation, onset filtering, speed input limits, silent Wait looping, pause/reset at loop boundaries, Realtime range grading/reset, and UI form checks. Tests use the bundled synthesizer and soundfont to confirm native half-speed section looping without dispatching the excluded future attack. Existing stage tests remain green. Application JavaScript syntax and module imports are checked.
 
-## Git commands after validation
+## After validation
 
-```powershell
-git add index.html js/alphatab-host.js js/app-bootstrap.js js/app-state.js js/practice-engine.js js/practice-range.js js/transport-controls.js js/wait-controller.js tests/stage1.test.js tests/stage5.test.js docs/
-git commit -m "Stage 5: add playback speed and section looping"
-git push origin main
-```
+Follow the current [development and publishing instructions](PUBLISHING.md#development-and-the-live-site). Routine backups go to `dev`.
 
-Use your actual branch name if it is not `main`. Proposed next work is notation/fretboard feedback after local Stage 5 checks.
+Proposed next work is notation/fretboard feedback after local Stage 5 checks.

@@ -34,12 +34,6 @@ node --test tests/*.test.js
 
 Actual Chrome/MIDI timing still requires the checks above, especially rolled guitar strums and window expiry feedback.
 
-## Push after validation
+## After validation
 
-```powershell
-git add -A
-git commit -m "Stage 7: add configurable Wait chord matching and update project notes"
-git push origin main
-```
-
-Run from the Guitar Trainer project folder. All non-ignored updates, including TODO, are staged.
+Follow the current [development and publishing instructions](PUBLISHING.md#development-and-the-live-site). Routine backups go to `dev`.

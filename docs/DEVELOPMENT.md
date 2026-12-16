@@ -1,3 +1,7 @@
+## Working branch
+
+Use `dev` for all work, local testing and routine GitHub backups. The existing project folder tracks `origin/dev`. For a fresh checkout, use `git clone --branch dev https://github.com/ztbishop/guitar-trainer-studio.git` and read [AGENTS.md](../AGENTS.md). GitHub opens the public repository on `main`, which serves the live site. Each merge to `main` needs the owner's explicit approval. See [Publishing](PUBLISHING.md).
+
 ## Qualifying an alphaTab update
 
 Use the [versioned staging command and rollback procedure](ALPHATAB-UPGRADES.md#qualifying-19-and-later-releases). It checks saved scores, real Trainer imports, worker compatibility, timing controls and native layout before replacing assets. [1.9.0 result](DEV-NOTES.md).
@@ -72,7 +76,7 @@ For manual acceptance in the normal Live Server/browser/Fishman setup:
 Browser-origin storage and library backup exclusions remain unchanged. A score with different bytes gets a new identity. Cross-track chord overlays remain deferred. Record physical MIDI/audible/user acceptance separately from automated native/browser results.
 
 
-The root README is the player guide shared by GitHub and README.html. Use [Current status and to-do](TODO.md) for shipped work and open checks, [Development notes](DEV-NOTES.md) for implementation history, and [Architecture](ARCHITECTURE.md) for module contracts. Read [AGENTS.md](../AGENTS.md) before editing. The stable baseline is [v1.12](releases/v1.12.md). The owner authorizes agents to commit and push completed, verified updates with descriptive messages. See [Publishing](PUBLISHING.md) for the separate release workflow and owner-controlled visibility and Pages settings.
+The root README is the player guide shared by GitHub and README.html. Use [Current status and to-do](TODO.md) for shipped work and open checks, [Development notes](DEV-NOTES.md) for implementation history, and [Architecture](ARCHITECTURE.md) for module contracts. The stable baseline is [v1.12](releases/v1.12.md).
 
 ## Licensing maintenance
 

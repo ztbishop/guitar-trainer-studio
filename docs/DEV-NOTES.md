@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Development and production branches — 2026-12-16
+
+Created `dev` at stable v1.12 (`69a6924`) and switched the normal project folder to track `origin/dev`. The owner limited routine pushes to `dev`. [AGENTS.md](../AGENTS.md) requires explicit approval for each merge into `main`. GitHub returned active pull request, deletion and force-push protections for `main`, with no bypass actors and no rules on `dev`. The [publishing guide](PUBLISHING.md) describes how the sole maintainer can approve a live update without a second reviewer.
+
+GitHub's public default and the Pages source remain `main`. The branch setup changes no application files, release tags, local server settings or browser data.
+
 ## Stable release v1.12 — 2026-12-16
 
 The owner selected a stable release after the stock migration in `93f2ee3`. The [release notes](releases/v1.12.md) cover the changes since v1.11, backup compatibility and remaining listening and device checks. The release update affects version metadata, project guidance and the shared player guide. The runtime and verified stock assets are unchanged from the migration checks below. The existing GitHub Pages site follows the root of `main`.

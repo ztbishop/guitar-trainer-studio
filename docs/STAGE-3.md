@@ -46,12 +46,8 @@ node --test tests/stage1.test.js tests/stage2.test.js tests/stage3.test.js
 
 31 tests pass, plus syntax checks for every application JavaScript module. Tests cover earlier foundations/actual alphaTab playback mapping plus timing edges, new attacks for repeated pitches, chord accumulation/spread, wrong-note penalties, overlapping windows, single/hex unisons, latency, playback speed, completion, seeks, paused input and pause/resume. Browser audio and physical MIDI are not available in this environment; the local checks above remain required.
 
-## Commit after local validation
+## After validation
 
-```powershell
-git add index.html js/alphatab-host.js js/app-bootstrap.js js/app-state.js js/practice-engine.js js/realtime-session.js tests/stage1.test.js tests/stage3.test.js docs/STAGE-3.md
-git commit -m "Stage 3: add realtime note attack grading and session results"
-git push origin main
-```
+Follow the current [development and publishing instructions](PUBLISHING.md#development-and-the-live-site). Routine backups go to `dev`.
 
 Next: Stage 4 Wait Mode, beginning with a controlled alphaTab pause/seek/resume experiment. Tempo/loop controls and score-note coloring remain later work.

@@ -1,5 +1,9 @@
 # Guitar Trainer Studio status and to-do
 
+## Development after v1.12
+
+- [x] Use `dev` for everyday work and GitHub backups. Protect the live `main` branch with a [pull request rule](PUBLISHING.md#development-and-the-live-site). Each merge needs explicit owner approval.
+
 ## Stable v1.12, December 16, 2026
 
 [Release notes](releases/v1.12.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.12) · [Historical to-do entries](TODO-HISTORY.md)

@@ -1,9 +1,16 @@
 # Guitar Trainer Studio: instructions for coding agents
 
+## Branches and owner approval
+
+- Do all development, testing, fixes, documentation and release preparation on `dev`, tracking `origin/dev`. Leave the working folder on `dev`. The owner authorized routine backups to this branch only on 2026-12-16. This supersedes older instructions and stage examples.
+- `main` serves the live site. Never push directly to `main`. Only merge a `dev` → `main` pull request when the owner explicitly approves sending those specific changes to `main` or the live site. A request to save, commit, push to GitHub, back up, prepare a release or fix a bug is insufficient. Approval applies once. If the scope changes, get fresh approval.
+- Never enable auto-merge, bypass or weaken branch rules, change the Pages source, or deploy through another route to avoid this approval. A release request alone does not authorize changing `main`. The owner can explicitly request both the merge and the release in one message.
+
 ## Start each task
 
+- Before editing, check `git status -sb`, the current branch and its upstream. If this folder is clean on `main`, switch to `dev` (track `origin/dev` on a fresh clone) and read its instructions. If switching could disturb local work, preserve it and resolve the branch issue before editing. Leave unrelated worktrees alone.
 - Read `README.md`, `docs/TODO.md`, `docs/DEV-NOTES.md`, and `docs/ARCHITECTURE.md`, then relevant stage notes and source files.
-- Check Git status before editing. Preserve existing user changes.
+- Preserve existing user changes.
 - The user's latest instructions and agreed feedback specification take precedence over older suggestions. Dated implementation entries and stage notes record history; do not reintroduce superseded behavior.
 - The owner describes intended behavior and is not a developer. Explain changes, results, and local checks in plain language.
 
@@ -40,7 +47,7 @@
 - Update relevant TODO, development notes, and architecture documentation as changes are made. Distinguish implemented behavior, automated evidence, user-confirmed behavior, and pending hardware/browser acceptance.
 - Run checks appropriate to the change. The regression suite is `node --test tests/*.test.js` with Node 22 or newer; use `node --check` for changed application modules where relevant.
 - Automated tests do not substitute for physical MIDI/browser checks. Briefly describe what the owner should test locally.
-- After completing and verifying an authorized update, review the diff, stage only files belonging to that update, create a descriptive commit explaining the change and relevant validation, and push the current working branch to its configured remote. This is the owner's standing authorization (2026-10-24); no separate confirmation is needed for routine commits/pushes. Preserve unrelated user changes. If checks fail or publishing is blocked, explain what remains rather than claiming success. Report the commit ID and push result in the handoff. Repository: https://github.com/ztbishop/guitar-trainer-studio.
-- Routine commits/pushes do not bump the version, create tags, publish releases or deploy separately. Do not force-push, rewrite history, replace existing tags or publish to a different branch/remote without explicit authorization.
-- Treat an explicit request to publish/create a new version or release as authorization to prepare consistent version metadata/documentation, run checks, commit/push, create and push a new annotated version tag, and publish a GitHub Release with descriptive changes, validation and known limitations. Use prerelease status for a beta. If the version number or beta/stable intent is unclear, propose the next unused version and clarify before publishing. A question about versions is not a release request; an explicit hold overrides this workflow.
+- After verification, review the diff and outgoing commits. Stage only the task's files and make a descriptive commit with validation details. Recheck that the branch is `dev`, the upstream is `origin/dev` and `origin` points to [this repository](https://github.com/ztbishop/guitar-trainer-studio). Push with `git push --no-follow-tags origin refs/heads/dev:refs/heads/dev`. No confirmation is needed for this routine backup. Report the commit ID, branch and push result. Explain any failed checks or blocked steps.
+- Routine updates do not change versions, tags or releases. Never force-push, rewrite history, replace tags or push all branches. Keep unrelated changes private.
+- For an explicitly requested release, follow [Publishing](docs/PUBLISHING.md). Prepare metadata, notes and checks on `dev`. Publish only from the approved, verified `main` commit. If that requires a merge, the approval rule above applies. Use a new annotated tag and include changes, validation and known limitations. Mark betas as prereleases. Clarify an unclear version or beta/stable choice before publishing. Honor any explicit hold.
 - Current baseline is **v1.12 (stable)**. `version.json` records `1.12`. The owner authorized this stable release on 2026-12-16. Use two decimal places for new releases and advance by one hundredth unless the owner specifies a different version. The v1.0.0 release remains the first stable release. Preserve all existing tags, including the historical local `v0.0.3` and remote `v0.0.2`. Never replace them. Routine later updates still do not bump versions or create releases. Repository visibility and Pages activation are separate from release publication. See docs/PUBLISHING.md.

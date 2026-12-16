@@ -24,12 +24,6 @@ Count-in, loop, and prior playback-range settings are captured and restored on S
 
 JavaScript syntax checks pass. Chrome worker/audio behavior and the physical guitar still require the local check above. Vendor alphaTab and CSS are unchanged. The package excludes `.git`; nothing has been pushed or deployed.
 
-## Commit after validation
+## After validation
 
-```powershell
-git add index.html js/alphatab-host.js js/app-bootstrap.js js/app-state.js js/wait-session.js js/wait-controller.js tests/stage1.test.js tests/stage4.test.js docs/STAGE-4.md
-git commit -m "Fix Wait Mode to advance immediately and keep accompaniment paused"
-git push origin main
-```
-
-Use your branch name if it is not `main`.
+Follow the current [development and publishing instructions](PUBLISHING.md#development-and-the-live-site). Routine backups go to `dev`.
