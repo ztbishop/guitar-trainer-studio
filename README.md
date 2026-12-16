@@ -340,7 +340,7 @@ Choose a measure or adjust a loop to try again. **Previous results** keeps the l
 
 You may play or skip written grace notes. For a marked trill, play the main pitch once. You can alternate with its indicated neighbor without penalty during the trill. Wait allows a brief finish after advancing. If the next chord needs that pitch, it counts toward the chord. Ordinary notes, including fast passages in MIDI files, still count when the file has no ornament marking.
 
-Some scores include hidden playback notes to reproduce the sound of a rolled chord or an extra voice. Realtime and Wait ask for the printed notes in that chord. You can leave hidden notes unplayed. Changing which tracks or staves you display keeps your practice targets the same.
+Some scores include hidden playback notes to reproduce the sound of a rolled chord or an extra voice. You can play or skip those pitches in the selected part without penalty. In Realtime, play them near their written onset. In Wait, play them with their chord or between the two printed attacks where they occur. The printed notes still count. Changing which tracks or staves you display keeps your practice targets the same.
 
 When a MusicXML tie continues in a different voice on the same staff, both modes can recognize the continuation even when it appears earlier in the file. Play the new pitches in that chord. The built-in player may still sound the held pitch again.
 

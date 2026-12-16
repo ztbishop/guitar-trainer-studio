@@ -39,7 +39,10 @@ export class WaitSession {
     this.bendGestures.clear();this.spikeCandidates.clear();this.singlePrecursors.clear();
   }
   releaseKey(note){return this.hex?note.channel:note.channel+':'+note.midi;}
-  skipBefore(index) { this.records.forEach((r,i)=>r.skipped=i<index); }
+  skipBefore(index,tick=this.events[index]?.startTick) {
+    this.fromTick=tick;
+    this.records.forEach((r,i)=>r.skipped=i<index);
+  }
   expire(index,at) {
     const record=this.records[index];
     if(this.chordMode!=='together' || !record || record.skipped || record.slots.length<=1 ||
@@ -176,7 +179,7 @@ export class WaitSession {
     const record=this.records[index];if(!record || record.skipped) return null;
     const event=this.events[index],key=this.hex?`${note.channel}:${note.midi}`:String(note.midi);
     if (!correcting && !event.isPercussive && !matchesRecord(record,note,this.allowWrittenBendRanges)) {
-      const ornament=waitOrnament(this.events,this.records,index,note.midi,at);
+      const ornament=waitOrnament(this.events,this.records,index,note.midi,at,this.fromTick??0,this.chordWindowMs);
       if (ornament) return this.ignoreOrnament(ornament,note);
     }
     // Hex channels describe monophonic strings. A changed pitch invalidates the

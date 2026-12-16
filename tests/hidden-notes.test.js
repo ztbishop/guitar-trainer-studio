@@ -4,6 +4,7 @@ import * as core from '../assets/vendor/alphatab/alphaTab.core.mjs';
 import {tapProbe} from './right-hand-tap-fixtures.cjs';
 import {buildPlaybackTimeline,getPracticeEvents} from '../js/score-playback.js';
 import {RealtimeSession} from '../js/realtime-session.js';
+import {practiceEvents} from '../js/media-practice.js';
 import {WaitSession} from '../js/wait-session.js';
 import {buildPdfIndex,pointAt,visibleAnchor} from '../js/pdf-attack-index.js';
 import {createPdfBeatGuide} from '../js/pdf-beat-guide.js';
@@ -19,9 +20,9 @@ const xml='<score-partwise version="4.0"><part-list><score-part id="P1"><part-na
   '</measure></part></score-partwise>';
 
 const probe=tapProbe();
-function example(at,worker=false) {
+function example(at,worker=false,source=xml) {
   const settings=new at.Settings();
-  let score=at.importer.ScoreLoader.loadScoreFromBytes(new TextEncoder().encode(xml),settings);
+  let score=at.importer.ScoreLoader.loadScoreFromBytes(new TextEncoder().encode(source),settings);
   if (worker) {
     const {JsonConverter}=probe.p;
     score=JsonConverter.jsObjectToScore(structuredClone(JsonConverter.scoreToJsObject(score)),settings);
@@ -55,6 +56,144 @@ test('MusicXML hidden notes stay in playback but create no Wait stops or Realtim
       assert.equal(wait.stats().pending,0);
     }
   }
+});
+
+const input=(midi,at)=>({type:'note-on',midi,channel:1,at});
+
+for(const hex of [false,true]) {
+  test('hidden chord tones and isolated onsets are neutral only where written, Hex='+hex,()=>{
+    const events=getPracticeEvents(example(core),'0');
+    const wait=new WaitSession(events,{hex}), live=new RealtimeSession(events,{hex});
+    live.started=true;
+    function play(index,midi,at,type) {
+      const n=input(midi,at);
+      assert.equal(wait.noteOn(index,n).type,type);
+      assert.equal(live.noteOn(n,at).type,type);
+      wait.noteOff(n,index);live.noteOff(n);
+    }
+    play(0,64,0,'ignored-ornament');
+    assert.equal(wait.held.size+live.held.size,0);
+    play(0,60,10,'correct');
+    play(0,67,20,'correct');
+    play(1,71,30,'ignored-ornament'); // Last string after Wait moved.
+    play(1,62,events[0].endTimeMs,'ignored-ornament');
+    play(1,65,events[0].endTimeMs*2,'ignored-ornament');
+    assert.equal(wait.stats().pending,1);
+    assert.equal(live.stats().pending,1);
+    play(1,64,events[1].startTimeMs-100,'wrong'); // Old chord.
+    play(1,66,events[1].startTimeMs-50,'wrong'); // Unrelated pitch.
+    play(1,69,events[1].startTimeMs,'correct');
+    live.finish();
+    for (const s of [wait,live]) {
+      const {correct,wrong,missed,pending}=s.stats();
+      assert.deepEqual([correct,wrong,missed,pending],[3,2,0,0]);
+    }
+  });
+
+  test('a required unison wins over an optional hidden pitch, Hex='+hex,()=>{
+    const timeline=example(core);
+    const hiddenNote=timeline.events[0].notes.find(n=>n.playbackOnly);
+    hiddenNote.midi=60;
+    const events=getPracticeEvents(timeline,'0');
+    const wait=new WaitSession(events,{hex}),live=new RealtimeSession(events,{hex});
+    live.started=true;
+    assert.equal(wait.noteOn(0,input(60,0)).type,'correct');
+    assert.equal(live.noteOn(input(60,0),0).type,'correct');
+  });
+
+  test('visible and hidden grace notes can be played or omitted, Hex='+hex,()=>{
+    for(const attr of ['',hidden]) {
+      const source=xml.replace('<note><pitch><step>A','<note'+attr+'><grace/><pitch><step>G</step><octave>4</octave></pitch>'+
+        '<type>eighth</type></note><note><pitch><step>A');
+      const timeline=example(probe.at,true,source);
+      const events=getPracticeEvents(timeline,0);
+      assert.deepEqual(events.map(e=>e.pitches),[[60,67],[69]]);
+      assert.deepEqual(events[1].gracePitches,[67]);
+      for(const include of [false,true]) {
+        const wait=new WaitSession(events,{hex}),live=new RealtimeSession(events,{hex});
+        live.started=true;
+        for(const [index,event] of events.entries()) {
+          if(index && include) {
+            const grace=input(67,event.graceStartTimeMs);
+            assert.equal(wait.noteOn(index,grace).type,'ignored-ornament');
+            assert.equal(live.noteOn(grace,grace.at).type,'ignored-ornament');
+            wait.noteOff(grace,index);live.noteOff(grace);
+          }
+          for(const pitch of event.pitches) {
+            const n=input(pitch,event.startTimeMs);
+            wait.noteOn(index,n);live.noteOn(n,n.at);
+            wait.noteOff(n,index);live.noteOff(n);
+          }
+        }
+        live.finish();
+        for(const session of [wait,live])assert.equal(session.stats().accuracy,100);
+      }
+    }
+  });
+}
+
+const graceNote=(step,staff=2)=>'<note><grace/><pitch><step>'+step+'</step><octave>4</octave></pitch>'+
+  '<type>16th</type><staff>'+staff+'</staff></note>';
+const twoStaves=xml.slice(0,xml.indexOf('<note')).replace('</attributes>','<staves>2</staves></attributes>')+
+  graceNote('D')+graceNote('F')+note('A').replace('</note>','<staff>1</staff></note>')+
+  '<note><rest/><duration>3</duration><type>half</type><dot/><staff>1</staff></note>'+
+  '<backup><duration>4</duration></backup><note><rest measure="yes"/><duration>4</duration><voice>2</voice><staff>2</staff></note>'+
+  '</measure></part></score-partwise>';
+
+test('a cross-staff grace group remains optional without a principal on that staff',()=>{
+  const timeline=example(core,false,twoStaves),events=getPracticeEvents(timeline,0);
+  assert.deepEqual(events.map(e=>[e.startTick,e.pitches]),[[0,[69]]]);
+  const graces=timeline.events.filter(e=>e.grace);
+  assert.deepEqual(graces.map(e=>e.startTick),[0,60]);
+  for(const hex of [true,false]) {
+    const wait=new WaitSession(events,{hex}),live=new RealtimeSession(events,{hex});
+    live.started=true;
+    for(const grace of graces) {
+      const n=input(grace.notes[0].midi,grace.startTimeMs);
+      assert.equal(wait.noteOn(0,n).type,'ignored-ornament');
+      assert.equal(live.noteOn(n,n.at).type,'ignored-ornament');
+    }
+    assert.equal(wait.stats().pending,1);
+    assert.equal(live.stats().pending,1);
+    assert.equal(wait.noteOn(0,input(69,80)).type,'correct');
+    assert.equal(live.noteOn(input(69,80),80).type,'correct');
+  }
+});
+
+test('a grace before a hidden principal keeps its own optional onset on the selected track',()=>{
+  const grace=graceNote('B',1).replace('<note>','<note'+hidden+'>');
+  const timeline=example(core,false,xml.replace(note('D',hidden),grace+note('D',hidden)));
+  const beat=timeline.events.find(e=>e.grace),events=getPracticeEvents(timeline,0);
+  const wait=new WaitSession(events),live=new RealtimeSession(events);
+  live.started=true;
+  const n=input(71,beat.startTimeMs);
+  assert.equal(wait.noteOn(1,n).type,'ignored-ornament');
+  assert.equal(live.noteOn(n,n.at).type,'ignored-ornament');
+  beat.trackId='1';
+  assert.equal(new WaitSession(getPracticeEvents(timeline,0)).noteOn(1,n).type,'wrong');
+});
+
+test('a seek, loop or media projection bounds isolated hidden attacks',()=>{
+  const timeline=example(core),events=getPracticeEvents(timeline,0);
+  const seek=new WaitSession(events);
+  seek.skipBefore(1,1920);
+  assert.equal(seek.noteOn(1,input(62,0)).type,'wrong');
+  assert.equal(seek.noteOn(1,input(65,10)).type,'ignored-ornament');
+  const state={expectedEvents:events,playbackTimeline:timeline,media:{preview:true,
+    points:[{barIndex:0,barOccurence:0,barPosition:0,millisecondOffset:1000},
+      {barIndex:0,barOccurence:0,barPosition:1,millisecondOffset:5000}]}};
+  const projected=practiceEvents(state);
+  const live=new RealtimeSession(projected);live.started=true;
+  const play=(ms,speed=1)=>live.noteOn(input(62,ms),ms,speed).type;
+  assert.equal(play(500),'wrong'); // The original synth time.
+  assert.equal(play(1900,0.5),'wrong'); // Beyond the speed-adjusted early window.
+  assert.equal(play(2000),'ignored-ornament');
+  assert.equal(play(2160),'wrong');
+  const loop=practiceEvents({...state,expectedEvents:[events[1]],practiceLoop:{range:{startTick:1920,endTick:3840}}});
+  const wait=new WaitSession(loop);
+  assert.equal(wait.noteOn(0,input(62,0)).type,'wrong');
+  assert.equal(wait.noteOn(0,input(65,10)).type,'ignored-ornament');
+  assert.deepEqual(events[1].optionalAttacks.map(h=>h.midi),[62,65]);
 });
 
 test('a cross-bar practice tie requires the exact performed predecessor and leaves true reattacks intact',()=>{

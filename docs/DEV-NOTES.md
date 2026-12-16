@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Playing hidden notes and graces
+
+December 16, 2026. A one-measure MusicXML exercise with printed C4 and G4 scored 100% when the player left out hidden D4. Playing D4 on its own beat reduced the result to 67% in both Realtime and Wait. A hidden chord member and a note with a null notehead behaved the same way. Playing a written grace without a principal on its own staff could also add an error. The [practice rules](ARCHITECTURE.md#printed-practice-targets) now keep those pitches optional at their own positions.
+
+Isolated Chrome with simulated MIDI scored 100% when the player skipped the extra notes or played the hidden chord tone, isolated hidden pitch, null notehead and grace. Both a visible and a hidden grace were checked. Adding unrelated F sharp still scored 67%. On [LilyPond 24e](https://lilypond.org/doc/v2.26/input/regression/musicxml/collated-files.html), both modes scored 100% with or without the three cross-staff grace pitches and 67% for the unrelated pitch. The ornament and cross-voice tie browser checks passed.
+
+The stock reader and synthetic Wait and Realtime sessions on LilyPond 24a through 24h gave 28 of 28 required pitches in each mode and input layout, with zero wrong notes. Wait ends at the last required target. Six trailing grace inputs fell outside its active session. The [focused tests](../tests/hidden-notes.test.js) also cover the required pitch taking priority, other tracks, seeks, loops and projected media timing. Syntax checks passed. The full Node suite passed 1,184 tests with six optional skips. Physical guitar input and listening remain untested.
+
 ## Development and production branches — 2026-12-16
 
 Created `dev` at stable v1.12 (`69a6924`) and switched the normal project folder to track `origin/dev`. The owner limited routine pushes to `dev`. [AGENTS.md](../AGENTS.md) requires explicit approval for each merge into `main`. GitHub returned active pull request, deletion and force-push protections for `main`, with no bypass actors and no rules on `dev`. The [publishing guide](PUBLISHING.md) describes how the sole maintainer can approve a live update without a second reviewer.

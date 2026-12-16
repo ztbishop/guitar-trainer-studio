@@ -71,7 +71,7 @@ export class WaitController {
     this.session=new WaitSession(this.events,{hex:this.hex,...this.chordSettings});this.pass=1;this.lastPassResults=null;this.passHistory=[];
     this.index=practiceTargetIndex(this.events,tick);
     if(this.index<0) {this.index=0;this.position=0;tick=0;}
-    this.session.skipBefore(this.index);
+    this.session.skipBefore(this.index,tick);
     this.beginGate(this.index,'play',paused);
   }
   beginGate(index,source,paused=false) {
@@ -167,7 +167,7 @@ export class WaitController {
     // No native seek or release/acquire is needed to clear an attempt's results.
     const index=this.active ? this.index : practiceTargetIndex(this.events,tick);
     this.session=new WaitSession(this.events,{hex:this.hex,...this.chordSettings});
-    this.session.skipBefore(index<0 ? this.events.length : index);
+    this.session.skipBefore(index<0 ? this.events.length : index,tick);
     this.pass=1;this.lastPassResults=null;this.passHistory=[];
     this.pauseOffset=0;this.pausedAt=this.manualPaused ? this.now() : null;
     if(!this.active) {this.index=index;this.phase='idle';this.position=tick;this.desiredTick=null;}
