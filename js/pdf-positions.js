@@ -2,6 +2,7 @@
 // Only explicitly accepted drafts can change the saved overlays.
 import {practiceTrackKey} from './practice-tracks.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
+import {decodeScoreXml} from './musicxml-encoding.js';
 import {followScore} from './pdf-generated-scan.js';
 import {importPositions} from './pdf-audiveris.js';
 import {buildPdfIndex, visibleAnchor, pointAt, reviewPoints} from './pdf-attack-index.js';
@@ -210,7 +211,7 @@ export function initPdfPositions(state, reader, context) {
       };
       check();
       if (file && file.size>32*1024*1024) throw Error('Choose an Audiveris MXL up to 32 MB.');
-      const xml=file ? await extractMusicXmlFromMxl(file) : new TextDecoder().decode(state.currentScoreFile.bytes);
+      const xml=file ? await extractMusicXmlFromMxl(file) : decodeScoreXml(state.currentScoreFile.bytes);
       check();
       const {score,sourceFor}=getIndex();
       const frames={...boxes};

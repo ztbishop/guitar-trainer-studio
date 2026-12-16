@@ -698,6 +698,10 @@ export function practiceRepeatIssue(timeline, trackId) {
   return timeline.similePracticeIssues.find(issue=>ids.includes(issue.trackId));
 }
 
+// The native model can include unassigned percussion (-1), microtones
+// and tuning + fret combinations beyond the last possible MIDI key.
+const playablePitch=midi=>Number.isInteger(midi) && midi>=0 && midi<=127;
+
 export function getPracticeEvents(timeline, trackId) {
   if (!timeline || practiceRepeatIssue(timeline,trackId)) return [];
   const selected = new Set(String(trackId).split(','));
@@ -707,7 +711,7 @@ export function getPracticeEvents(timeline, trackId) {
     // A grace can lead into a rest, another staff or a barline, leaving
     // no principal in this voice. Its own played onset is still optional.
     for (const note of event.notes) {
-      if ((event.grace || note.playbackOnly) && note.attack && !note.isDead) optional.push({
+      if ((event.grace || note.playbackOnly) && note.attack && !note.isDead && playablePitch(note.midi)) optional.push({
         midi:note.midi,startTick:event.startTick,endTick:event.endTick,
         startTimeMs:event.startTimeMs,endTimeMs:event.endTimeMs,graceGroupStartTick:event.graceGroupStartTick
       });
@@ -715,7 +719,8 @@ export function getPracticeEvents(timeline, trackId) {
     if (event.grace) continue;
     // Keep the full sounding timeline for audio, ties and repeat timing.
     // Only visible principal attacks open a grading slot or stop Wait for Me.
-    const attacks = event.notes.filter(note=>note.attack && !note.playbackOnly);
+    const attacks = event.notes.filter(note=>note.attack && !note.playbackOnly &&
+      (note.isDead || playablePitch(note.midi)));
     if (!attacks.length) continue;
     let group = groups.get(event.startTick);
     if (!group) {
@@ -723,7 +728,7 @@ export function getPracticeEvents(timeline, trackId) {
       groups.set(event.startTick,group);
     }
     if (event.gracePitches || event.hiddenGrace) {
-      group.gracePitches=[...new Set([...(group.gracePitches??[]),...(event.gracePitches??[]),...(event.hiddenGrace?.pitches??[])])];
+      group.gracePitches=[...new Set([...(group.gracePitches??[]),...(event.gracePitches??[]),...(event.hiddenGrace?.pitches??[])])].filter(playablePitch);
       group.graceStartTick=Math.min(group.graceStartTick??Infinity,event.graceStartTick??event.hiddenGrace.from);
       group.graceStartTimeMs=tickToTimeMs(timeline,group.graceStartTick);
     }

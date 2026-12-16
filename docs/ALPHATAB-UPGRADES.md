@@ -4,6 +4,19 @@
 
 The [stock package record](../tools/alphatab/stock/1.9.0.json) identifies the exact official archive and all 17 files approved by the installation workflow. The former customized build reported the same version. Use the file hashes to distinguish the two. Keep the customized build available for [recovery and historical comparisons](STOCK-READER.md).
 
+### MusicXML playback adapter
+
+In `js/alphatab-host.js`, Trainer subclasses the stock API for the synchronous `loadMidiForScore` and `updateSyncPoints` calls. It scopes edits to the current score, rebuilds repeat groups where needed and restores notation in `finally`. Preview uses the same wrapper. The stock package, worker, original file and displayed directions remain unchanged.
+
+Recheck these assumptions when evaluating a new reader.
+
+- A nested repeat in each ending can borrow the outer ending mask. For the supported implicit two-pass form, a temporary native D.C. al Coda handles the outer return. Other supported structures use the native repeat start, ending mask or repeat count. Require explicit single-part MusicXML evidence. Preserve explicit counts, other native jumps and ambiguous paths.
+- Plain D.C. and D.S. need the corresponding Fine or Coda variant only when all native signs match a single well-ordered set of MusicXML sound markers. Verify target IDs and bar edges. Never infer jumps from text.
+- An empty buzz roll in stock 1.9.0 can produce an endless stream of zero-length notes. A zero-stroke buzz can be silent. During generation, omit the picking effect for a nonpositive or invalid subdivision or a zero-stroke buzz. Preserve positive measured subdivisions and the printed glyph.
+- Recheck raw UTF-16LE and UTF-16BE reads before retiring the temporary XML byte order mark.
+
+Run `node tests/run-musicxml-repeats-browser.cjs` and `node --test tests/score-import.test.js`. The browser case is also in the qualification list. Verify synchronous generation, repeat-group rebuilding, native tick cache, unchanged printed model, preview, sync updates, actual MIDI note-on ticks and [external examples](DEV-NOTES.md#musicxml-playback-recheck). Retire a workaround only after the unmodified reader passes the relevant examples.
+
 ### Replacement rules
 
 Use the [Trainer updater](../tools/alphatab/README.md) for staging, testing, installation and recovery. Stock preparation is an independent path. It has no patch selection, source transformations or fallback to older package records. A failed check leaves the candidate unqualified. Only an explicit installation run promotes the tested version.

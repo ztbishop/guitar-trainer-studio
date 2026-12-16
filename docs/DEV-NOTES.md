@@ -1,5 +1,21 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## MusicXML playback recheck
+
+The second December 16 scan opened 1,545 of 1,548 files with stock alphaTab 1.9.0. Only the three unsupported GP headers failed. Of these scores, 156 had no selected-track targets and 1,389 graded all 44,385 required attacks per mode. There were no grading mismatches. The optional pass accepted 375 graces and 32 hidden pitches in Wait, 384 graces and 74 hidden pitches in Realtime. The [initial run](#headless-score-collections) below records the baseline.
+
+All five previously rejected unmarked UTF-16LE files opened. The empty buzz roll in testBuzzRoll.xml produced repeated zero-length events at tick 1920 in the stock generator. The fallback now plays one sustained attack per unmeasured buzz. A separate Chrome test counts note-on ticks for both buzz rolls and a measured tremolo. The three unassigned percussion notes and four over-range pitches are excluded from grading. Both modes credited the other 58 and 16 attacks in those files.
+
+The [playback adapter](ALPHATAB-UPGRADES.md#musicxml-playback-adapter) changed 13 routes.
+
+- LilyPond 45i now visits 1, 2, 3, 3, 4, 1, 5, 5, 6, 7. All ten attacks earn credit in each mode. 45d now has all 28 visits across eight endings. 45e repeats bars 8 and 9. The earlier unnumbered endings in 45e still differ from Piano Trainer.
+- MuseScore testVolta1 and testVolta2 now make 13 and 9 visits. testDCalFine stops at measure 2 on the return. testDSalCoda jumps from measure 3 to 11 on the return.
+- Six OSMD examples use the explicit Fine or Coda signs. They include the German and French instructions, the Coda after a repeat, the overlapping chord symbols in 1689 and two other Fine examples.
+
+Forty cross-app route differences remain, down from 52. These include incomplete excerpts, text-only or conflicting directions, empty endings and GP conversion differences. Disagreement alone cannot establish the correct route. The adapter deliberately leaves ambiguous forms to the native reader.
+
+`node tests/run-musicxml-repeats-browser.cjs` exercises first open, replacement, regenerated MIDI, sync updates, preview, model restoration, both grading modes and malformed sign controls. The Node suite passed 1,188 tests with five optional saved-file checks skipped. Hardware MIDI, listening and existing personal recording alignments remain unverified.
+
 ## Headless score collections
 
 December 16, 2026. Run `node tests/score-collection-browser.cjs "path/to/scores" "new-report.jsonl"` from the repository with Node 22+, Playwright and Chrome. Keep third-party inputs and reports outside the public app. The [collection test](../tests/score-collection-browser.cjs) starts a temporary loopback server, opens each file through the real picker and waits for a rendered score, bounds and player timeline. It keeps the default practice track and leaves optional notation and TAB pairs separate. It runs synthetic Poly attacks through Wait and Realtime sessions at each performed group. It repeats eligible scores with additional hidden and grace attacks. Chord pitches stay down together to avoid simulating a bend continuation on the next string.

@@ -54,7 +54,10 @@ async function grade() {
   const {RealtimeSession}=await import('/js/realtime-session.js');
   const {state:s}=window.probe;
   const events=s.expectedEvents, timeline=s.playbackTimeline;
+  const validMidi=midi=>Number.isInteger(midi) && midi>=0 && midi<=127;
   const info={
+    unsupportedPitches:timeline.events.reduce((n,e)=>n+e.notes.filter(note=>note.attack &&
+      !e.grace && !note.playbackOnly && !note.isDead && !validMidi(note.midi)).length,0),
     measures:s.score.masterBars.length, visits:timeline.measures.length, tracks:s.tracks.length,
     track:s.practiceTrackId, events:events.length, targets:0,
     route:timeline.measures.slice(0,100).map(m=>m.measureNumber),routeTruncated:timeline.measures.length>100,
@@ -65,7 +68,6 @@ async function grade() {
   if(!info.measures || !info.visits)return {...info,status:'error',error:'No performed measures'};
   if(!events.length)return {...info,status:'no-targets'};
   const {attackAssignment}=await import('/js/bend-matching.js');
-  const validMidi=midi=>Number.isInteger(midi) && midi>=0 && midi<=127;
   // One unpitched stroke per fully muted group.
   const pitches=e=>e.isPercussive ? [60] : e.pitches;
   for(const [i,e] of events.entries()) {
@@ -177,7 +179,7 @@ async function open(page,file) {
     return s.currentScoreFile!==probe.previous && s.currentScoreFile?.fileName===name &&
       s.playerReady && s.playbackTimeline && api.score===s.score && api.boundsLookup?.isFinished &&
       !!document.querySelector('#alphatab-wrapper .at-surface-svg');
-  },path.basename(file));
+  },typeof file==='string' ? path.basename(file) : file.name);
   return page.evaluate(grade);
 }
 
@@ -255,4 +257,5 @@ async function main() {
     server.close();
   }
 }
-main().catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={start,open};
+if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -16,7 +16,7 @@ const files = [
   'soundfont/sonivox.sf2', 'soundfont/LICENSE', 'soundfont/README.md', 'LICENSE', 'LICENSE.header'
 ];
 const browserChecks = [
-  'guide-demos', 'stock-reader', 'practice-workflow', 'lesson-import', 'import-timeline', 'library-backup',
+  'guide-demos', 'stock-reader', 'practice-workflow', 'lesson-import', 'import-timeline', 'musicxml-repeats', 'library-backup',
   'wait-scroll', 'stock-gp-cues', 'written-bends', 'text-layout', 'note-spacing',
   'tab-doublings', 'track-sounds', 'speed-trainer', 'loop-slider', 'loop-media-repeats',
   'recording-click', 'full-recording', 'audio-sync', 'sync-practice', 'interval',

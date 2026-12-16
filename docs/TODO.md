@@ -3,8 +3,9 @@
 ## Development after v1.12
 
 - [x] Add [headless collection checks](DEV-NOTES.md#headless-score-collections) for opening, rendering, played measure order and optional MIDI input in both modes.
-- [ ] **Reproduced playback issue.** LilyPond 45i skips measure 4 and the nested repeats in both stock alphaTab and Trainer. Investigate upstream handling of alternate endings. [Observed routes](DEV-NOTES.md#headless-score-collections)
-- [ ] **Reproduced import gaps.** Investigate the five UTF-16LE inputs without a byte order mark and two out-of-range GP targets. Whether Wait stalls on these pitches remains unverified. [Files and limits](DEV-NOTES.md#headless-score-collections)
+- [x] Correct LilyPond 45i and twelve other verified repeat and jump routes without editing alphaTab. [Playback recheck](DEV-NOTES.md#musicxml-playback-recheck)
+- [x] Open five unmarked UTF-16LE exports, prevent unmeasured buzz rolls from hanging MIDI generation and exclude seven impossible GP pitches from practice. [Results](DEV-NOTES.md#musicxml-playback-recheck)
+- [ ] Check saved recording alignment and physical MIDI on affected repeats. Revisit [remaining route differences](DEV-NOTES.md#musicxml-playback-recheck) only with a reliable written or recorded reference.
 
 - [x] Preserve [zero-duration and trailing graces](DEV-NOTES.md#graces-with-zero-duration) in Realtime after a seek. Browser and automated checks covered the MuseScore example and the late cutoff.
 - [x] Allow players to skip or play explicitly hidden pitches and grace notes at the matching position in Wait and Realtime. [Automated and browser checks](DEV-NOTES.md#playing-hidden-notes-and-graces) covered unrelated wrong notes and cross-staff graces. Physical MIDI acceptance remains open.

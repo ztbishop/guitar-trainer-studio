@@ -29,8 +29,9 @@ import {planPositionAtTime,planTimeAtTick,validateTimingPlanDuration} from './ex
 import {effectiveChordDiagramPlacement} from './display-preferences.js';
 import {findNotationTabPairs,combineNotationTabPair} from './musicxml-pairing.js';
 import {chooseNotationTabPair,cancelNotationTabChoice} from './musicxml-pairing-controls.js';
-import {rebuildPairedMusicXml,readCrossVoiceTies,readXmlTrills,readTabDoublings} from './musicxml-repair.js';
+import {rebuildPairedMusicXml,readCrossVoiceTies,readXmlTrills,readTabDoublings,readXmlPlayback} from './musicxml-repair.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
+import {xmlReaderBytes,decodeScoreXml} from './musicxml-encoding.js';
 import {scoreTargetForBeat} from './media-timeline.js';
 import {gpCues} from './gp-cues.js';
 import {bookRows,bookWidth} from './book-layout.js';
@@ -1394,9 +1395,136 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
   return alphaTabApi;
 }
 
+// The MusicXML reader can attach an outer ending number to a new inner
+// repeat. Restrict corrections to unambiguous ending runs. GP scores,
+// explicit pass counts and unsupported combinations stay native.
+const xmlPlayback=new WeakMap();
+
+// A plain native D.C. or D.S. drops the matching Fine or To Coda.
+// Require agreement on every sign between the XML and the stock reader.
+function jumpEdits(bars,d,plan) {
+  const ds=plan.segno!==undefined, fine=plan.fine!==undefined;
+  const signs=[[plan.jump,ds ? d.JumpDalSegno : d.JumpDaCapo],
+    [plan.segno,d.TargetSegno],[plan.fine,d.TargetFine],
+    [plan.tocoda,d.JumpDaCoda],[plan.coda,d.TargetCoda]].filter(([i])=>i!==undefined);
+  if (bars.some(b=>b.alternateEndings) ||
+      bars.reduce((n,b)=>n+(b.directions?.size || 0),0)!==signs.length ||
+      !signs.every(([i,sign])=>bars[i]?.directions?.has(sign))) return [];
+  const jump=ds ? (fine ? d.JumpDalSegnoAlFine : d.JumpDalSegnoAlCoda)
+    : (fine ? d.JumpDaCapoAlFine : d.JumpDaCapoAlCoda);
+  return [[bars[plan.jump],{directions:new Set([jump])}]];
+}
+
+function repeatEdits(bars,direction,plan) {
+  if (plan.jump!==undefined) return jumpEdits(bars,direction,plan);
+  if (bars.some(b=>b.directions?.size || (b.repeatCount && b.repeatCount!==2))) return [];
+  const runs=[];
+  for (const bar of bars) {
+    if (!bar.alternateEndings) continue;
+    const last=runs.at(-1);
+    if (last && last.at(-1).index===bar.index-1 && last[0].alternateEndings===bar.alternateEndings) last.push(bar);
+    else runs.push([bar]);
+  }
+  const [first,second]=runs, changes=[];
+  const opens=bars.filter(b=>b.isRepeatStart), closes=bars.filter(b=>b.repeatCount);
+  const adjacent=(a,b)=>a.at(-1).index+1===b[0].index;
+
+  // Implicit outer repeat with a one-bar repeat inside each ending.
+  // Express the outer return as a native D.C. al Coda for playback only.
+  // This lets both inner repeats use their own pass counter.
+  if (runs.length===2 && first[0].alternateEndings===1 && second[0].alternateEndings===2 &&
+      adjacent(first,second) && first[0].index>0 && opens.length===2 && closes.length===3 &&
+      first.slice(1,-1).includes(opens[0]) && opens[0]===closes[0] &&
+      first.at(-1)===closes[1] && second[0]===opens[1] && opens[1]===closes[2]) {
+    return [
+      [bars[first[0].index-1],{directions:new Set([direction.JumpDaCoda])}],
+      [opens[0],{alternateEndings:0}],
+      [closes[1],{repeatCount:0,directions:new Set([direction.JumpDaCapoAlCoda])}],
+      [opens[1],{alternateEndings:0,directions:new Set([direction.TargetCoda])}]
+    ];
+  }
+
+  // Independent pairs can both omit their opening. Start the second
+  // at the first free bar following the preceding pair's last ending.
+  if (plan.paired && !opens.length && closes.length===2 && runs.length===4 &&
+      runs.every(([bar],i)=>bar.alternateEndings===1+i%2) && adjacent(first,second) &&
+      adjacent(runs[2],runs[3]) && !adjacent(second,runs[2]) &&
+      first.at(-1)===closes[0] && runs[2].at(-1)===closes[1])
+    return [[bars[second.at(-1).index+1],{isRepeatStart:true}]];
+
+  // A complete set of disjoint numbered endings shares one pass count.
+  // The last ending is the only one without a backward repeat.
+  if (runs.length>=2 && !opens.length && closes.length===runs.length-1 &&
+      closes.every((bar,i)=>runs[i].at(-1)===bar && adjacent(runs[i],runs[i+1]))) {
+    let used=0;
+    for (const [bar] of runs) {
+      const mask=bar.alternateEndings;
+      if (mask<=0 || mask>255 || (used & mask)) return [];
+      used|=mask;
+    }
+    const passes=Math.log2(used+1);
+    if (Number.isInteger(passes) && passes>2 && runs.at(-1)[0].alternateEndings===2**(passes-1))
+      return closes.map(bar=>[bar,{repeatCount:passes}]);
+  }
+
+  // The second ending of a completed pair can itself open a new repeat.
+  for (const bar of opens) {
+    const prev=bars[bar.index-1], group=bar.repeatGroup;
+    if (prev?.alternateEndings===1 && prev.repeatCount===2 && bar.alternateEndings===2 &&
+        group.opening===bar && group.closings.length===1 && group.closings[0]!==bar &&
+        group.masterBars.every(b=>b===bar || !b.alternateEndings))
+      changes.push([bar,{alternateEndings:0}]);
+  }
+  return changes;
+}
+
+// Register overrides against the actual score, never the saved bytes.
+// A buzz roll can carry zero or missing strokes. In 1.9.0 this either
+// silences the attack or generates zero-length MIDI events indefinitely.
+// Use one ordinary attack for the written duration. Keep measured rolls.
+function prepareXmlPlayback(score,notation,at) {
+  const edits=notation.playback ? repeatEdits(score.masterBars,at.model.Direction,notation.playback) : [];
+  const rebuild=edits.length>0;
+  if (notation.tremolos) {
+    for (const track of score.tracks) for (const staff of track.staves)
+      for (const bar of staff.bars) for (const voice of bar.voices) for (const beat of voice.beats) {
+        const effect=beat.tremoloPicking;
+        if (effect && (!(effect.getDurationAsTicks(beat.duration)>0) ||
+            (effect.style===at.model.TremoloPickingStyle.BuzzRoll && effect.marks===0)))
+          edits.push([beat,{tremoloPicking:undefined}]);
+      }
+  }
+  if (edits.length) xmlPlayback.set(score,{edits,rebuild});
+}
+
+// Both native methods consume this model synchronously. Restore the
+// actual notation before rendering, including when MIDI generation fails.
+function withXmlPlayback(score,generate) {
+  const plan=xmlPlayback.get(score);
+  if (!plan) return generate();
+  const {edits,rebuild}=plan;
+  const original=edits.map(([item,fields])=>[item,Object.fromEntries(Object.keys(fields).map(k=>[k,item[k]]))]);
+  try {
+    for (const [item,fields] of edits) Object.assign(item,fields);
+    if (rebuild) score.rebuildRepeatGroups();
+    return generate();
+  } finally {
+    for (const [item,fields] of original) Object.assign(item,fields);
+    if (rebuild) score.rebuildRepeatGroups();
+  }
+}
+
 function createPlayer(containerEl,wrapperEl) {
   const alphaTabGlobal=detectAlphaTabGlobal();
-  return new alphaTabGlobal.AlphaTabApi(containerEl, {
+  class TrainerPlayer extends alphaTabGlobal.AlphaTabApi {
+    loadMidiForScore() {
+      return withXmlPlayback(this.score,()=>super.loadMidiForScore());
+    }
+    updateSyncPoints() {
+      return withXmlPlayback(this.score,()=>super.updateSyncPoints());
+    }
+  }
+  return new TrainerPlayer(containerEl, {
     core: {
       engine: 'svg',
       includeNoteBounds: true,
@@ -1448,10 +1576,16 @@ function applyGpCues(score,gpif) {
 // receives the original file, including compressed MusicXML.
 const sourceNotation=new WeakMap();
 function xmlNotation(xml) {
+  // Keep the tremolo safeguard even when other optional metadata cannot be read.
+  const notation={};
   try {
     const root=typeof xml==='string' ? new DOMParser().parseFromString(xml,'application/xml').documentElement : xml;
-    return {crossVoiceTies:readCrossVoiceTies(root),xmlTrills:readXmlTrills(root),tabDoublings:readTabDoublings(root)};
-  } catch { return {}; }
+    notation.tremolos=!!root.querySelector('ornaments > tremolo');
+    notation.playback=readXmlPlayback(root);
+    Object.assign(notation,{crossVoiceTies:readCrossVoiceTies(root),
+      xmlTrills:readXmlTrills(root),tabDoublings:readTabDoublings(root)});
+  } catch { /* Keep native links when reading supplemental metadata fails. */ }
+  return notation;
 }
 
 function playbackTimelineFor(api,score,midiFile,source=AppState.currentScoreFile) {
@@ -1764,13 +1898,16 @@ function bindPlayer(wrapperEl,prepared=null) {
 // replacing the open score. Keep the temporary score out of the live player.
 export function previewPracticeScore(bytes) {
   const at=detectAlphaTabGlobal(), settings=new at.Settings();
-  const score=at.importer.ScoreLoader.loadScoreFromBytes(bytes,settings);
+  const readerBytes=xmlReaderBytes(bytes);
+  const score=at.importer.ScoreLoader.loadScoreFromBytes(readerBytes,settings);
   if (score.tracks.length!==1 || !score.masterBars.length) throw Error('Choose a single playable notation part.');
   const file=new at.midi.MidiFile();
   const generator=new at.midi.MidiFileGenerator(score,settings,new at.midi.AlphaSynthMidiFileHandler(file));
-  generator.generate();
+  const notation=xmlNotation(decodeScoreXml(readerBytes));
+  prepareXmlPlayback(score,notation,at);
+  withXmlPlayback(score,()=>generator.generate());
   const timeline=buildPlaybackTimeline(generator.tickLookup,{score,midiFile:file,midiTypes:at.midi.MidiEventType,
-    tempo:score.tempo || 120,ticksPerQuarter:file.division,...xmlNotation(new TextDecoder().decode(bytes))});
+    tempo:score.tempo || 120,ticksPerQuarter:file.division,...notation});
   const events=getPracticeEvents(timeline,score.tracks[0].index).filter(e=>e.pitches.length);
   if (!events.length) throw Error('No playable pitches were recognized in this part.');
   const visited=new Set(timeline.measures.map(v=>v.measureNumber));
@@ -1989,7 +2126,9 @@ export async function loadScoreFile(file, beforeReplace, scorePulse) {
     compatibility.pulse=scorePulse.pulse;
   }
   if(generation!==scoreLoadGeneration)return false;
-  let input=bytes;
+  const plainXml=/\.(xml|musicxml)$/i.test(file.name);
+  const readerBytes=plainXml ? xmlReaderBytes(bytes) : bytes;
+  let input=readerBytes;
   if (/\.midi?$/i.test(file.name)) {
     try {
       const {midiToMusicXml} = await import('./midi-score-import.js');
@@ -2007,8 +2146,8 @@ export async function loadScoreFile(file, beforeReplace, scorePulse) {
   }
   // Only explicit partwise MusicXML pairs qualify. Other formats retain their
   // native loader path; bulk library storage never parses or repairs scores.
-  if(/\.(xml|musicxml)$/i.test(file.name) && typeof DOMParser!=='undefined') {
-    const xml=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml');
+  if(plainXml && typeof DOMParser!=='undefined') {
+    const xml=new DOMParser().parseFromString(decodeScoreXml(readerBytes),'application/xml');
     const root=xml.documentElement;
     if(root?.localName==='score-partwise' && !xml.querySelector('parsererror')) {
       notation=xmlNotation(root);
@@ -2026,7 +2165,7 @@ export async function loadScoreFile(file, beforeReplace, scorePulse) {
       }
       if(groups.some(group=>group.length===2)) {
         const at=detectAlphaTabGlobal();
-        input=at.importer.ScoreLoader.loadScoreFromBytes(bytes,alphaTabApi.settings);
+        input=at.importer.ScoreLoader.loadScoreFromBytes(readerBytes,alphaTabApi.settings);
         const pairs=findNotationTabPairs(input,groups);
         if(pairs.length) {
           const selected=[];
@@ -2042,10 +2181,10 @@ export async function loadScoreFile(file, beforeReplace, scorePulse) {
               input=at.importer.ScoreLoader.loadScoreFromBytes(repairedBytes,alphaTabApi.settings);
               const repairs=selected.map(pair=>({notation:input.tracks[pair.notation.index],tab:input.tracks[pair.tab.index],transfers:[]}));
               for(const pair of repairs)combineNotationTabPair(input,pair);
-              notation={}; // Combined tracks no longer have the original part indices.
+              notation={tremolos:notation.tremolos}; // Combined tracks no longer have the original part indices.
             } catch(error) {
               // Fail closed: never partially merge or conceal a reconciliation failure.
-              input=bytes;
+              input=readerBytes;
               window.alert(`The parts were kept separate. ${error.message}`);
             }
           }
@@ -2057,11 +2196,12 @@ export async function loadScoreFile(file, beforeReplace, scorePulse) {
   // Parse a replacement once, with the same settings as the native byte loader.
   // Pass the resulting Score to the player, as for combined MusicXML parts.
   const inspectCues=gpif && /\bname\s*=\s*["'](?:Tapped|BendMiddleValue)["']/.test(gpif);
-  if((AppState.currentScoreFile || compatibility.pulse || inspectCues) && input instanceof Uint8Array) {
+  if((AppState.currentScoreFile || compatibility.pulse || inspectCues || notation.playback || notation.tremolos) && input instanceof Uint8Array) {
     input=detectAlphaTabGlobal().importer.ScoreLoader.loadScoreFromBytes(input,alphaTabApi.settings);
   }
   if(AppState.currentScoreFile && (!input?.tracks?.length || !input.masterBars?.length))
     throw new Error('This file has no playable score. Your current score is still open.');
+  if(notation.playback || notation.tremolos)prepareXmlPlayback(input,notation,detectAlphaTabGlobal());
   if(inspectCues && input?.tracks)applyGpCues(input,gpif);
   if(compatibility.pulse)countInView(input,compatibility);
   const source={fileName:file.name,bytes,hash,compatibility,...(scorePulse?{scorePulse}:{})};

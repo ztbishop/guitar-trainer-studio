@@ -1,5 +1,13 @@
 # Guitar Trainer Studio architecture
 
+## MusicXML playback and practice targets
+
+`musicxml-encoding.js` identifies UTF-16 XML declaration bytes. It adds a missing byte order mark only to a temporary reader buffer. Hashes, library entries and downloads keep the input bytes. Pairing, metadata and PDF layout read text in the detected encoding.
+
+`musicxml-repair.js` reads explicit navigation signs and their order. The [host adapter](ALPHATAB-UPGRADES.md#musicxml-playback-adapter) checks the native score and applies supported corrections during MIDI and sync generation. Native ticks drive the player, preview, loops, cursor, recording alignment and grading. Existing alignments made on a different performed route may need review. The adapter does not rewrite saved recording profiles.
+
+`score-playback.js` keeps the native timeline for playback and filters the practice projection to integer MIDI pitches from 0 to 127. This keeps playable chord members. An all-muted group still takes a single unpitched stroke. Wait, Realtime, Poly and Hex use the same eligible targets.
+
 ## Resetting timing in Media Sync
 
 After confirmation, `media-controls.js` keeps the current player, recording source and score. It uses `defaultPoints` for just the start and end of the entire performed score. It leaves an active explanation plan through the normal synth transition before reselecting the same player. A reset cannot finish on a different score or recording.

@@ -3,6 +3,7 @@ import {fingerprint} from './library-store.js';
 import {readScoreSelection} from './score-drop.js';
 import {printedMeasure} from './printed-measure.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
+import {decodeScoreXml} from './musicxml-encoding.js';
 import {parseScanLayout, findScanHint, markScanIssue, revealScanIssue} from './pdf-scan-hints.js';
 import {prepareScanReview, scanReviewControls} from './pdf-scan-review.js';
 import {midiToNoteName} from './note-utils.js';
@@ -26,7 +27,7 @@ async function scoreScanLayout(file,writtenCount) {
       !/\.(xml|musicxml|mxl)$/i.test(file.fileName)) return null;
   try {
     const xml=/\.mxl$/i.test(file.fileName) ? await extractMusicXmlFromMxl(file.bytes)
-      : new TextDecoder().decode(file.bytes);
+      : decodeScoreXml(file.bytes);
     return parseScanLayout(xml,writtenCount);
   } catch { return null; }
 }
