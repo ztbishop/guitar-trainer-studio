@@ -24,6 +24,7 @@ export class RealtimeSession extends WaitSession {
       firstHitMs:null,wrong:0,wrongNotes:[],retries:0,burst:null,finalized:false,
       skipped:realtimeWindowExpired(this.window(index,speed),scoreMs)}));
     this.mutedStroke=null;
+    this.fromMs=scoreMs;
     this.ornaments=this.records.filter(r=>r.event.optionalAttacks?.length || r.event.gracePitches || r.event.notes.some(n=>n.trillMidi!=null));
     this.recordsById=new Map(this.records.map(record=>[record.eventId,record]));
     this.orphanWrong=[];this.orphanRecord={wrong:0,wrongNotes:this.orphanWrong};this.liveWrong=new Map();this.lastFeedback=null;this.started=false;this.completed=false;
@@ -127,7 +128,7 @@ export class RealtimeSession extends WaitSession {
     this.inputClock={scoreMs:correctedMs,speed};
     if (this.ornaments.length && !record?.event.isPercussive &&
         (!record || !attackAssignment(record.slots,preview,{allow:this.allowWrittenBendRanges,hex:this.hex}))) {
-      const ornament=realtimeOrnament(this.ornaments,preview.midi,correctedMs,this.timing.earlyMs*speed,this.timing.lateMs*speed);
+      const ornament=realtimeOrnament(this.ornaments,preview.midi,correctedMs,this.timing.earlyMs*speed,this.timing.lateMs*speed,this.fromMs);
       if (ornament) {
         const ignored=this.ignoreOrnament(ornament,preview);
         this.advance(correctedMs,speed,at);

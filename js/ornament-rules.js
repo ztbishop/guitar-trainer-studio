@@ -52,13 +52,16 @@ export function waitOrnament(events,records,index,midi,at,fromTick,chordWindowMs
 
 // Realtime follows score time (or its recording projection), including trills
 // held in one voice across other attacks. A seek skips the earlier ornament.
-export function realtimeOrnament(records,midi,time,early,late) {
+export function realtimeOrnament(records,midi,time,early,late,fromMs) {
   for (const record of records) {
-    if (record.skipped) continue;
     const e=record.event;
     if (time<e.practiceSectionStartMs || time>=e.practiceSectionEndMs) continue;
-    if (e.optionalAttacks?.some(a=>a.midi===midi && time>=a.startTimeMs-early &&
-        time<Math.min(a.endTimeMs,a.startTimeMs+late))) return e;
+    // A trailing grace may outlive its adjacent target or have no duration.
+    // Check its own onset after a seek and keep the short late limit in both cases.
+    if (e.optionalAttacks?.some(a=>a.midi===midi && a.startTimeMs>=fromMs &&
+        time>=a.startTimeMs-early && time<a.startTimeMs+late &&
+        (a.endTimeMs<=a.startTimeMs || time<a.endTimeMs))) return e;
+    if (record.skipped) continue;
     if (e.gracePitches?.includes(midi) && time>=Math.min(e.startTimeMs-early,e.graceStartTimeMs) &&
         time<Math.min(e.startTimeMs+early,e.targetEndTimeMs)) return e;
     if (time>=e.startTimeMs-early && trill(e,record,midi,note=>time<note.endTimeMs)) return e;

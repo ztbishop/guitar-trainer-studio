@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Graces with zero duration
+
+December 16, 2026. In MuseScore's `testCueGraceNotes.xml`, the reader assigns the F sharp in measure 11 a start and end at tick 38,400. Realtime counted the exact onset as late. Seeking into that passage also dropped the grace in measure 12 because both were stored with the final required target several measures earlier. Realtime now checks each optional pitch at its own onset, using the existing short late allowance when there is no positive duration. Wait had already completed.
+
+Isolated Chrome with simulated MIDI after a seek ignored F sharp at tick 38,403 and F natural at 42,130. G natural at 38,403 still counted as an error. Poly and Hex session tests confirmed the exact onset and the late cutoff at normal and reduced speed, the earlier positive-duration end and a seek past the onset. LilyPond 24a through 24h still passed. Syntax checks and 1,185 Node tests passed with six optional skips. Physical MIDI and listening remain untested.
+
 ## Playing hidden notes and graces
 
 December 16, 2026. A one-measure MusicXML exercise with printed C4 and G4 scored 100% when the player left out hidden D4. Playing D4 on its own beat reduced the result to 67% in both Realtime and Wait. A hidden chord member and a note with a null notehead behaved the same way. Playing a written grace without a principal on its own staff could also add an error. The [practice rules](ARCHITECTURE.md#printed-practice-targets) now keep those pitches optional at their own positions.

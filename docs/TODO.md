@@ -2,6 +2,7 @@
 
 ## Development after v1.12
 
+- [x] Preserve [zero-duration and trailing graces](DEV-NOTES.md#graces-with-zero-duration) in Realtime after a seek. Browser and automated checks covered the MuseScore example and the late cutoff.
 - [x] Allow players to skip or play explicitly hidden pitches and grace notes at the matching position in Wait and Realtime. [Automated and browser checks](DEV-NOTES.md#playing-hidden-notes-and-graces) covered unrelated wrong notes and cross-staff graces. Physical MIDI acceptance remains open.
 
 - [x] Use `dev` for everyday work and GitHub backups. Protect the live `main` branch with a [pull request rule](PUBLISHING.md#development-and-the-live-site). Each merge needs explicit owner approval.

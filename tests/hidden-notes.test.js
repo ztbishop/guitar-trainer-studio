@@ -173,6 +173,30 @@ test('a grace before a hidden principal keeps its own optional onset on the sele
   assert.equal(new WaitSession(getPracticeEvents(timeline,0)).noteOn(1,n).type,'wrong');
 });
 
+test('a zero-duration grace after the final required target still has a bounded onset after seeking',()=>{
+  const event={id:'first',startTimeMs:0,endTimeMs:500,notes:[{id:'c',midi:60}],optionalAttacks:[
+    {midi:66,startTimeMs:2000,endTimeMs:2000},
+    {midi:65,startTimeMs:2500,endTimeMs:2550}
+  ]};
+  for(const hex of [false,true]) {
+    const session=new RealtimeSession([event],{hex});
+    function press(midi,at) {
+      const n=input(midi,at),result=session.noteOn(n,at,0.5);
+      session.noteOff(n);
+      return result.type;
+    }
+    session.reset(2000,0.5);session.started=true;
+    assert.equal(press(66,2000),'ignored-ornament');
+    assert.equal(press(66,2079),'ignored-ornament');
+    assert.equal(press(66,2080),'wrong');
+    assert.equal(press(65,2500),'ignored-ornament');
+    assert.equal(press(67,2500),'wrong');
+    assert.equal(press(65,2550),'wrong');
+    session.reset(2001,0.5);session.started=true;
+    assert.equal(press(66,2002),'wrong');
+  }
+});
+
 test('a seek, loop or media projection bounds isolated hidden attacks',()=>{
   const timeline=example(core),events=getPracticeEvents(timeline,0);
   const seek=new WaitSession(events);
