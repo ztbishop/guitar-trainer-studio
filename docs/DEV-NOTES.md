@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Independent copies · 2026-12-17
+
+Choose **⋯ → Make a copy** beside a saved song. The new entry appears in the same folder with a name such as *Study (Copy 1)*. Open it before editing. It starts with the saved PDF, markings and loop. You can rename, move, edit or delete either entry independently. Guitar also copies the recording link and saved sync profiles, including separate timing for PDF and recording pairs. Audio and video files stay on the device. Reconnect local recordings when transferring a copy. Backups containing independent copies require a trainer with copy support. Earlier backups still import. Use **Download Trainer File** to transfer one edition.
+
+Disposable Chrome checks in tests/run-library-copies-browser.cjs cover actual score opening, separate loops, profile selection, local file retention, PDF marking changes, standalone pairing replacement, repeat import and deletion. Personal library and hardware checks remain open.
+
 ## Library import preview · 2026-12-17
 
 Phase 2 adds a combined review before Import. The preview retains the current merge rules. Independent copies and replacement remain separate work. Chrome checks in `tests/library-import-browser.cjs` cover invalid files, adding and removing sources, cancellation, overlaps, filtered songs, folder mapping, mobile layout and keeping the local folder on repeat import. The backup checks cover partial sync profiles, loop exclusion, history defaults and restricted storage. Personal libraries and hardware remain untested.

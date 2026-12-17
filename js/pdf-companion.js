@@ -1,3 +1,4 @@
+import {editionKey} from './library-copy.js';
 import {practiceTrackKey} from './practice-tracks.js';
 import {fingerprint} from './library-store.js';
 import {readScoreSelection} from './score-drop.js';
@@ -200,7 +201,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     const markers=positions?.data();
     if(attachedHash && saveLibraryBoxes){
       const version=generation;
-      saveLibraryBoxes(state.currentScoreFile.hash,attachedHash,structuredClone(boxes),visitMapping?.slice(),markers).catch(()=>{
+      saveLibraryBoxes(state.currentScoreFile.hash,attachedHash,structuredClone(boxes),visitMapping?.slice(),markers,state.currentScoreFile.copyId).catch(()=>{
         if(version===generation)message('Could not update the PDF markings in your library. Try Save to Library again.');
       });
     }
@@ -732,7 +733,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
         cMapPacked:true, standardFontDataUrl:new URL('standard_fonts/', assets).href, iccUrl:new URL('iccs/', assets).href, isEvalSupported:false});
       const loaded = await task.promise;
       if (version !== generation || score !== state.currentScoreFile) { await task.destroy(); return; }
-      const storageKey=recording?'gts.pdf.recording.boxes.v1.'+hash:hash && 'gts.pdf.v1.'+score.hash+'.'+hash;
+      const storageKey=recording?'gts.pdf.recording.boxes.v1.'+recording.storageId(hash,selected):hash && 'gts.pdf.v1.'+editionKey(score)+'.'+hash;
       let mapping;
       try {mapping=JSON.parse(localStorage.getItem(storageKey));} catch { /* Session-only. */ }
       // A deliberately empty map is still a known score/PDF pair.
@@ -940,7 +941,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     try {
       if (attachedHash && detachSaved) {
         const removed=await detachSaved(state.currentScoreFile.hash,attachedHash,title=>
-          version===generation && window.confirm('Detach “'+attachedFile.name+'” from this score and its library entry “'+title+'”?'));
+          version===generation && window.confirm('Detach “'+attachedFile.name+'” from this score and its library entry “'+title+'”?'),state.currentScoreFile.copyId);
         if (!removed || version!==generation) return;
       }
       reset();

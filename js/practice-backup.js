@@ -1,3 +1,4 @@
+import {editionKey,copyFields} from './library-copy.js';
 // Optional data alongside the existing portable library format. All storage
 // keys are derived from validated score bytes, never supplied by a backup.
 import {scoreLoopKey} from './score-loops.js';
@@ -6,7 +7,7 @@ import {HISTORY_LIMIT,historySummary,readHistory,mergeHistory} from './practice-
 import {measureIntervals,recordingLoop,tapPassages} from './pdf-recording-timing.js';
 
 export const pdfLoopKey=(hash,mediaHash)=>'gts.pdf.recording.taps.v1.'+hash+'.'+mediaHash+'.loop.v1';
-const keyFor=score=>score.pdfRecording?pdfLoopKey(score.hash,score.pdfRecording.mediaHash):scoreLoopKey(score.hash);
+const keyFor=score=>score.pdfRecording?pdfLoopKey(editionKey(score),score.pdfRecording.mediaHash):scoreLoopKey(editionKey(score));
 
 function cleanLoop(score,value) {
   if(!value || typeof value!=='object')return null;
@@ -37,7 +38,7 @@ export function exportPractice(scores,includeHistory,storage) {
       let loop;
       try {loop=cleanLoop(score,JSON.parse(raw));} catch { /* Skip a damaged selection. */ }
       if(!loop){practice.incomplete=true;continue;}
-      practice.loops.push({hash:score.hash,...(score.pdfRecording?{mediaHash:score.pdfRecording.mediaHash}:{}),loop});
+      practice.loops.push({...copyFields(score.copyId),hash:score.hash,...(score.pdfRecording?{mediaHash:score.pdfRecording.mediaHash}:{}),loop});
     }
     if(includeHistory)practice.history=readHistory(storage);
   } catch {practice.incomplete=true;}
@@ -50,15 +51,15 @@ export function restorePractice(practice,scores,storage) {
   const result={loopsAdded:0,historyAdded:0,incomplete:Boolean(practice?.incomplete)};
   if(practice?.version!==1 || !Array.isArray(practice.loops))return {...result,incomplete:true};
   try {storage??=globalThis.localStorage;} catch {return {...result,incomplete:true};}
-  const byHash=new Map(scores.map(score=>[score.hash,score]));
+  const byHash=new Map(scores.map(score=>[editionKey(score),score]));
   const seen=new Set();
   for(const entry of practice.loops) {
-    const score=byHash.get(entry?.hash);
-    if(!score || seen.has(score.hash) || score.pdfRecording?.mediaHash!==entry.mediaHash) {
+    const score=byHash.get(editionKey(entry));
+    if(!score || entry?.hash!==score.hash || entry?.copyId!==score.copyId || seen.has(editionKey(score)) || score.pdfRecording?.mediaHash!==entry.mediaHash) {
       result.incomplete=true;
       continue;
     }
-    seen.add(score.hash);
+    seen.add(editionKey(score));
     try {
       const key=keyFor(score);
       if(storage.getItem(key)!=null)continue;

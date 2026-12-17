@@ -1,3 +1,4 @@
+import {editionKey} from './library-copy.js';
 // Loop presentation only. Values follow playback order, including repeats.
 import {AppState} from './app-state.js';
 import {activeLoopLabel,resolvePracticeRange,measureOccurrenceLabel} from './practice-range.js';
@@ -56,7 +57,7 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
   }
   function remember() {
     if(!AppState.practiceLoop.beforeReview)
-      saveScoreLoop(AppState.currentScoreFile?.hash,AppState.playbackTimeline,AppState.practiceLoop);
+      saveScoreLoop(editionKey(AppState.currentScoreFile),AppState.playbackTimeline,AppState.practiceLoop);
   }
   function selectSuggestion({startIndex,endIndex}) {
     if(!ready())return 'Wait for the score to load or finish editing sync first.';
@@ -75,7 +76,7 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
   get('save-suggestion')?.addEventListener('click',()=>{
     const loop=AppState.practiceLoop;
     if(!ready() || !loop.beforeReview)return;
-    if(saveScoreLoop(AppState.currentScoreFile?.hash,AppState.playbackTimeline,loop)) {
+    if(saveScoreLoop(editionKey(AppState.currentScoreFile),AppState.playbackTimeline,loop)) {
       delete loop.beforeReview;
       selectionMessage='Loop saved for this score.';
       enabled.focus();
@@ -91,7 +92,7 @@ export function initLoopControls(onLoopChange=()=>{},onTrainingChange=()=>{}) {
   });
   function restore() {
     if(!ready())return;
-    const saved=readScoreLoop(AppState.currentScoreFile?.hash,AppState.playbackTimeline);
+    const saved=readScoreLoop(editionKey(AppState.currentScoreFile),AppState.playbackTimeline);
     if(!saved)return;
     if(!saved.enabled) {
       Object.assign(AppState.practiceLoop,saved);

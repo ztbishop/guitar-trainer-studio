@@ -1,3 +1,4 @@
+import {editionKey} from './library-copy.js';
 import {initPdfCompanion} from './pdf-companion.js';
 import {readDisplayPreferences, DISPLAY_PREFERENCES_KEY} from './display-preferences.js';
 import {LibraryStore,fingerprint,pdfTimingChanged} from './library-store.js';
@@ -8,7 +9,7 @@ import {pdfLoopKey} from './practice-backup.js';
 const el=id=>document.getElementById(id);
 const media=el('recording'), fileInput=el('recording-file'), selected=el('tap-measure'), saved=el('anchors');
 const first=el('loop-first'), last=el('loop-last'), speed=el('speed');
-let pdfHash='', mediaHash='', objectUrl='', loading=0, measures=[], anchors=[], spans=[], loop=null, frame=0;
+let copyId, pdfHash='', mediaHash='', objectUrl='', loading=0, measures=[], anchors=[], spans=[], loop=null, frame=0;
 const status=text=>{el('status').textContent=text;};
 const stamp=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
 const key=()=>pdfHash && mediaHash && 'gts.pdf.recording.taps.v1.'+pdfHash+'.'+mediaHash;
@@ -115,8 +116,10 @@ function current() {
 const display=readDisplayPreferences();
 const editor=initPdfCompanion(display,()=>{},null,{
   current,selectedMeasure:()=>Number(selected.value)||null,loop:()=>loop,boxesChanged:setBoxes,autoFind:()=>el('auto-find').checked,
+  storageId:(hash,file)=>editionKey({hash,copyId:file===restoredPdf?copyId:undefined}),
   opened(hash,name,boxes,file) {
-    media.pause();pdfFile=file;pdfHash=hash;
+    if(file!==restoredPdf)copyId=undefined;
+    media.pause();pdfFile=file;pdfHash=editionKey({hash,copyId});
     if(file!==restoredPdf){restoredPair=null;savedHandle=null;savedScoreId=null;el('reopen-media').hidden=true;}
     el('pdf-attach').textContent=name;
     setBoxes(boxes);restore();
@@ -133,6 +136,7 @@ const editor=initPdfCompanion(display,()=>{},null,{
 });
 document.addEventListener('open-printed-score',async e=>{
   const {pdf, pair, handle, scoreId}=e.detail;
+  copyId=e.detail.copyId;
   savedHandle=handle;
   savedScoreId=scoreId;
   restoredPair=pair;
@@ -141,7 +145,7 @@ document.addEventListener('open-printed-score',async e=>{
   let boxes=pair && structuredClone(pair.boxes);
   if(pair) {
     const hash=await fingerprint(await pdf.arrayBuffer());
-    try {boxes=JSON.parse(localStorage.getItem('gts.pdf.recording.boxes.v1.'+hash)) ?? boxes;}catch {}
+    try {boxes=JSON.parse(localStorage.getItem('gts.pdf.recording.boxes.v1.'+editionKey({hash,copyId}))) ?? boxes;}catch {}
   }
   await editor.open(pdf,boxes);
   if(pair)await reopenRecording(false);
@@ -162,7 +166,7 @@ el('save-pair').onclick=async()=>{
     const handle=recordingHandle;
     const id=await library.savePdfRecording(pdf,handle,pair,previous=>
       pdf===pdfFile && recording===localRecording &&
-      window.confirm('This PDF is saved with “'+previous+'”. Replace that recording and its saved timing with “'+recording.name+'”? Future backups will include only the new pairing.'));
+      window.confirm('This PDF is saved with “'+previous+'”. Replace that recording and its saved timing with “'+recording.name+'”? Future backups will include only the new pairing.'),copyId);
     if(!id)return;
     window.parent.dispatchEvent(new CustomEvent('pdf-library-saved',{detail:id}));
     if(pdf!==pdfFile || recording!==localRecording)return;

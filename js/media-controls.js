@@ -581,13 +581,13 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       get('player-panel').classList.toggle('audio-only',source.kind!=='youtube' && (get('video').hidden || !get('video').videoWidth));
       // File names and timestamps can change when moving a backup. Use actual
       // content before matching, limited to plausible saved candidates.
-      if(!deferSelection && file && !source.contentId && profiles.some(p=>p.scoreHash===scoreHash &&
+      if(!deferSelection && file && !source.contentId && profiles.some(p=>currentEdition(p) &&
           p.source.kind==='local' && p.source.size===file.size && p.source.contentId)){
         const contentId=await recordingContentId(file);
         if(token!==generation)return;
         source.contentId=contentId;
       }
-      const matched=deferSelection?null:linkedProfile || matchMediaProfile(profiles,scoreHash,source,pendingProfile);
+      const matched=deferSelection?null:linkedProfile || matchMediaProfile(profiles.filter(currentEdition),scoreHash,source,pendingProfile);
       const restored=matched && await checkSavedProfile(matched);
       if(token!==generation)return;
       pendingReview=restored?.review || '';
@@ -1020,9 +1020,10 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       button.addEventListener('click',()=>pointRefinement?pickRefinementPoint(index):selectPoint(index,{preserveTime:true}));get('point-list').append(button);
     });
   }
+  const currentEdition=p=>p.scoreHash===scoreHash && p.copyId===AppState.currentScoreFile?.copyId;
   function renderProfiles() {
     get('profile-select').replaceChildren(new Option('New profile',''));
-    for(const profile of profiles.filter(p=>p.scoreHash===scoreHash))get('profile-select').append(new Option(profile.name,profile.id));
+    for(const profile of profiles.filter(currentEdition))get('profile-select').append(new Option(profile.name,profile.id));
     get('profile-select').value=profileId;
     const size=new TextEncoder().encode(JSON.stringify(profiles)).length;
     get('profile-storage').textContent=`${profiles.length} profiles · ${(size/1024).toFixed(1)} KB of settings. Recordings are separate.`;
@@ -1056,8 +1057,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }));
   get('source-kind').addEventListener('change',sourceControls);
   function libraryProfile(link){
-    return profiles.find(p=>p.id===link.profileId && p.scoreHash===scoreHash && sourceMatches(p.source,link.recording)) ||
-      matchMediaProfile(profiles,scoreHash,link.recording);
+    return profiles.find(p=>p.id===link.profileId && currentEdition(p) && sourceMatches(p.source,link.recording)) ||
+      matchMediaProfile(profiles.filter(currentEdition),scoreHash,link.recording);
   }
   async function relinkRecording(link,next,file=null,handle=null){
     const token=generation+1;
@@ -1269,7 +1270,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
 
       alternateAlignment=acceptedAudioDraft=reviewedPlayback=draftTiming=pendingProfile=null;
       draftEditor.clear();
-      const names=new Set(profiles.filter(p=>p.scoreHash===scoreHash).map(p=>p.name));
+      const names=new Set(profiles.filter(currentEdition).map(p=>p.name));
       let name='New timing';
       for(let i=2;names.has(name);i++)name='New timing '+i;
       useAlignment({points:fresh,timingPlan:null,profileId:'',name,dirty:false,selected:-1,undo:[],redo:[]});
@@ -1427,8 +1428,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     if(JSON.stringify(checkedPlan?.reviewCuts??[])!==JSON.stringify(alignment.timingPlan?.reviewCuts??[]))
       throw new Error('The recording breaks have changed. Review the timing again before saving.');
     const timing=plan?{timingPlan:plan}:{points:validatePoints(alignment.points,AppState.playbackTimeline,durationMs)};
-    const existing=profiles.find(p=>p.id===alignment.profileId && sourceMatches(p.source,recording));
-    const profile={id:existing?.id || crypto.randomUUID(),scoreHash,scoreName:AppState.score.title || AppState.currentScoreFile.fileName,name,source:recording,durationMs,...timing,layout};
+    const existing=profiles.find(p=>currentEdition(p) && p.id===alignment.profileId && sourceMatches(p.source,recording));
+    const profile={id:existing?.id || crypto.randomUUID(),scoreHash,copyId:AppState.currentScoreFile.copyId,scoreName:AppState.currentScoreFile.copyTitle || AppState.score.title || AppState.currentScoreFile.fileName,name,source:recording,durationMs,...timing,layout};
     const token=generation;
     if(localFile && !recording.contentId)recording.contentId=await recordingContentId(localFile);
     if(token!==generation)throw new Error('The recording changed. Save again.');
@@ -1523,7 +1524,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     const requested=get('profile-select').value;
     get('profile-select').value=profileId;
     if((requested || alternateAlignment?.dirty) && !await confirmReplacement('switch profiles'))return;
-    const token=generation,profile=profiles.find(p=>p.id===requested && p.scoreHash===scoreHash);
+    const token=generation,profile=profiles.find(p=>p.id===requested && currentEdition(p));
     const restored=profile && player && sourceMatches(profile.source,source) && await checkSavedProfile(profile);
     if(token!==generation)return;
     alternateAlignment=null;

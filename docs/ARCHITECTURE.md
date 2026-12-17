@@ -1,5 +1,9 @@
 # Guitar Trainer Studio architecture
 
+## Independent song copies
+
+The verified music hash remains the timing and reader identity. A validated copy ID extends it for mutable data in library-copy.js. New primary keys carry the suffix for lightweight catalog reads. Original rows retain their old keys. Copy creation clones the saved row, local recording entry and related profiles with fresh profile IDs in one transaction, then copies the saved loop. The PDF asset is shared by hash while markings, local drafts and timing belong to each edition. Version 7 preserves independent copies. Ordinary backups keep the earlier formats.
+
 ## Library import preview
 
 The native dialog in `js/library-import.js` owns the file list, search, selection, destinations and inclusion options. Text from backups uses DOM text nodes. New choices invalidate pending previews. The adapter in `js/guitar-import.js` validates each source, remaps folder and profile IDs, and filters assets, profiles and loops by selected fingerprints. LibraryStore revalidates the combined payload before one atomic library write. Practice storage follows the commit. No backup format or database version change.

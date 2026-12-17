@@ -1,3 +1,4 @@
+import {editionKey} from './library-copy.js';
 import {validateBackup, LIBRARY_FORMAT} from './library-store.js';
 import {historySummary, HISTORY_LIMIT} from './practice-history-data.js';
 
@@ -5,7 +6,7 @@ import {historySummary, HISTORY_LIMIT} from './practice-history-data.js';
 // across backups. The combined payload goes through the normal merge validator.
 export async function previewGuitarImport(files,store,current) {
     const snapshot=await store.listCatalog();
-    const local=new Map(snapshot.scores.map(row=>[row.hash,row]));
+    const local=new Map(snapshot.scores.map(row=>[editionKey(row),row]));
     const read=async payload=>{
         const data=await validateBackup(payload);
         // Keep only the verified portable data while the user changes selections.
@@ -20,12 +21,12 @@ export async function previewGuitarImport(files,store,current) {
         const seen=new Map(), loops=new Set(), history=new Map();
         const selected=new Map(batches.map(b=>[b,new Set()]));
         const links=new Map();
-        for(const g of groups) for(const score of g.rows) selected.get(g.batch).add(score.hash);
+        for(const g of groups) for(const score of g.rows) selected.get(g.batch).add(editionKey(score));
         for(const batch of batches) {
             const hashes=selected.get(batch), ids=new Map();
             links.set(batch,ids);
             if(options.profiles) for(const profile of batch.data.mediaProfiles) {
-                if(!options.all && !hashes.has(profile.scoreHash))continue;
+                if(!options.all && !hashes.has(editionKey(profile)))continue;
                 const id='p'+mediaProfiles.length;
                 ids.set(profile.id,id);
                 mediaProfiles.push({...profile,id});
@@ -36,8 +37,8 @@ export async function previewGuitarImport(files,store,current) {
             if(options.loops) {
                 if(source.incomplete)practice.incomplete=true;
                 for(const loop of source.loops) {
-                    if(hashes.has(loop?.hash) && !loops.has(loop.hash)){
-                        loops.add(loop.hash);practice.loops.push(loop);
+                    if(hashes.has(editionKey(loop)) && !loops.has(editionKey(loop))){
+                        loops.add(editionKey(loop));practice.loops.push(loop);
                     }
                 }
             }
@@ -67,16 +68,16 @@ export async function previewGuitarImport(files,store,current) {
                 if(!options.recordings)delete score.recording;
                 score.recordingProfileId=score.recording ? links.get(batch).get(row.recordingProfileId) : undefined;
                 if(score.pdfRecording)paired=true;
-                const earlier=seen.get(row.hash), existing=local.get(row.hash);
+                const earlier=seen.get(editionKey(row)), existing=local.get(editionKey(row));
                 if(earlier || existing) {
                     const reason=earlier ? 'also in '+(earlier===batch?'this file':earlier.name) : 'already saved as '+existing.title;
                     overlaps.push(row.title+' · '+batch.name+' — '+reason+'. Keep the first version and add missing details.');
                 } else added++;
-                seen.set(row.hash,batch);
+                seen.set(editionKey(row),batch);
                 scores.push(score);
             }
         }
-        const payload={format:LIBRARY_FORMAT,version:scores.some(s=>s.scorePulse)?6:5,
+        const payload={format:LIBRARY_FORMAT,version:scores.some(s=>s.copyId)||mediaProfiles.some(p=>p.copyId)?7:scores.some(s=>s.scorePulse)?6:5,
             folders:[...folders.values()],scores,mediaProfiles,practice,
             pdfs:[...pdfs].map(([hash,data])=>({hash,data}))};
         const summary='New scores: '+added+' · Matches: '+(scores.length-added)+' · Destination folders: '+folders.size+' · '+

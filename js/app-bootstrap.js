@@ -335,7 +335,7 @@ function wireFilePicker(closeMenu) {
     if(AppState.isPlaying || AppState.countInActive || (waitController.active && waitController.phase!=='paused'))
       document.getElementById('play-pause-button').click();
     let frame=room.querySelector('iframe');
-    const openPair=()=>frame.contentDocument.dispatchEvent(new CustomEvent('open-printed-score',{detail:{pdf:file,pair,handle,scoreId:row?.id}}));
+    const openPair=()=>frame.contentDocument.dispatchEvent(new CustomEvent('open-printed-score',{detail:{pdf:file,pair,handle,scoreId:row?.id,copyId:row?.copyId}}));
     if(file)frame?.remove();
     if(!frame || file){
       frame=document.createElement('iframe');
@@ -1171,6 +1171,10 @@ export async function bootstrap() {
         restoreLoopOnReady=true;
         AppState.listenOnly=false;
         pendingLibraryRow=pendingOpen?.libraryRow ?? null;
+        if(pendingLibraryRow?.copyId){
+          AppState.currentScoreFile.copyId=pendingLibraryRow.copyId;
+          AppState.currentScoreFile.copyTitle=pendingLibraryRow.title;
+        }
         if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,revision:pdfCompanion.revision};
         pendingOpen = null;
         printControls.loading(false);

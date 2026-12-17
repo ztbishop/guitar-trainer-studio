@@ -1,3 +1,4 @@
+import {editionKey} from './library-copy.js';
 import {previewGuitarImport} from './guitar-import.js';
 // Library UI owns storage and file intent; loading remains an injected host action.
 import {AppState} from './app-state.js';
@@ -33,7 +34,8 @@ function practiceExportMessage({practice}) {
 }
 
 function confirmPdfBackup(backup){
-  const changed=backup.scores.filter(({hash,pdfRecording:pair})=>{
+  const changed=backup.scores.filter(row=>{
+    const hash=editionKey(row),pair=row.pdfRecording;
     if(!pair)return false;
     const key='gts.pdf.recording.taps.v1.'+hash+'.'+pair.mediaHash;
     try {
@@ -179,7 +181,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   }
 
   async function confirmExport(backup) {
-    const current=backup.scores.find(score=>score.hash===AppState.currentScoreFile?.hash);
+    const current=backup.scores.find(score=>editionKey(score)===editionKey(AppState.currentScoreFile));
     if(current && !current.pdfRecording) {
       const {pdf,timing}=readEditor();
       const markings=item=>JSON.stringify([item?.hash,item?.boxes,item?.mapping,item?.markers]);
@@ -255,7 +257,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
         const rule=storedReview()?.scores.find(entry=>entry.hash===row.hash);
         if(rule?.alternate){
           const files=catalogReady?snapshot:await store.listCatalog();
-          const copy=files.scores.find(score=>score.hash===rule.alternate);
+          const copy=files.scores.find(score=>!score.copyId && score.hash===rule.alternate);
           if(copy){
             const confirmed=await confirmLibraryAction(
               'The original may play or grade differently. Open “'+copy.title+'” as a separate checked copy? Frets, techniques, notation or sound can differ. The original keeps its history, loops and recording.',
@@ -283,7 +285,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   }
   function updateLoadedBadge() {
     list.querySelector('.library-loaded-badge')?.remove();
-    const hash=AppState.currentScoreFile?.hash;
+    const hash=editionKey(AppState.currentScoreFile);
     if(!hash)return;
     for(const button of list.querySelectorAll('.library-score-open')){
       if(button.dataset.scoreHash!==hash)continue;
@@ -376,7 +378,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       open.title=`Open ${score.fileName}`;
       const title=document.createElement('span');title.className='library-score-title';title.textContent=score.title;
       open.append(title);
-      open.dataset.scoreHash=score.hash;
+      open.dataset.scoreHash=editionKey(score);
       const baseName=score.fileName.replace(/\.[^.]+$/,'');
       if(baseName.toLowerCase()!==score.title.toLowerCase()) {
         const fileName=document.createElement('span');fileName.className='library-score-filename';fileName.textContent=score.fileName;
@@ -386,7 +388,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       const menu=document.createElement('button');menu.type='button';menu.className='library-row-menu';
       menu.textContent='⋯';menu.setAttribute('aria-label',`Actions for ${score.title}`);
       menu.addEventListener('click',async()=>{
-        const action=await showActionMenu(score.title,[['rename','Rename'],['move','Move'],['download','Download original file'],['trainer','Download Trainer File'],['delete','Delete','danger']]);
+        const action=await showActionMenu(score.title,[['rename','Rename'],['move','Move'],['copy','Make a copy'],['download','Download original file'],['trainer','Download Trainer File'],['delete','Delete','danger']]);
         if(!action)return;
         await run(async()=>{
           if(action==='rename') {
@@ -398,6 +400,9 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
             if(folderId===undefined)return;
             await store.updateScore(score.id,{title:score.title,folderId:folderId||null});
             activeFolderId=folderId||'__all__';message(`Moved ${score.title} to ${folderName(folderId||'')}.`);
+          } else if(action==='copy') {
+            const {copy,practice}=await store.duplicateScore(score.id);
+            message('Created “'+copy.title+'”. Open it to edit independently.'+(practice.incomplete?' The saved loop could not be copied.':''));
           } else if(action==='trainer') {
             return exportSelection('scores',[score.id],score.title);
           } else if(action==='download') {

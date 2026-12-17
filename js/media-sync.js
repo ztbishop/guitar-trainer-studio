@@ -1,3 +1,4 @@
+import {copyFields} from './library-copy.js';
 // Score/media alignment data only. No alphaTab, player, MIDI or grading calls.
 import {tickToTimeMs} from './score-playback.js';
 import {validateTimingPlan,validateTimingPlanDuration} from './explanation-timing.js';
@@ -164,7 +165,7 @@ export function validateProfile(data) {
   if(!data || typeof data.id!=='string' || !data.id || data.id.length>100 || !/^[a-f0-9]{64}$/.test(data.scoreHash || '') ||
     typeof data.name!=='string' || !data.name.trim() || !finite(data.durationMs) || data.durationMs<=0 || data.durationMs>Number.MAX_SAFE_INTEGER)
     throw new Error('Invalid sync profile metadata.');
-  const metadata={id:data.id,scoreHash:data.scoreHash,scoreName:String(data.scoreName || 'Score').slice(0,240),name:data.name.trim().slice(0,240),source:validateSource(data.source),
+  const metadata={...copyFields(data.copyId),id:data.id,scoreHash:data.scoreHash,scoreName:String(data.scoreName || 'Score').slice(0,240),name:data.name.trim().slice(0,240),source:validateSource(data.source),
     durationMs:data.durationMs,layout:MEDIA_LAYOUTS.includes(data.layout)?data.layout:'left'};
   if(Object.hasOwn(data,'alignmentHash')){
     if(typeof data.alignmentHash!=='string'||!/^[a-f0-9]{64}$/.test(data.alignmentHash))throw new Error('Invalid alignment fingerprint.');
