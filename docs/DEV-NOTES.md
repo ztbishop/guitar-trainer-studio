@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Manage all profiles · 2026-12-17
+
+Phase 5 uses library folders and edition identities to group profiles. Selection survives filtering and shows the hidden count. Confirming deletion checks for changes since review and clears only the selected timing links. Separate profile import accepts several files together.
+
+Isolated Chrome coverage in `tests/run-profile-manager-browser.cjs` includes renamed songs, independent copies, missing scores, current and linked labels, selection across filters, selected JSON, cancellation, stale deletion rollback, recording retention, mixed invalid and valid imports, duplicate handling, rename and individual deletion. Checked desktop and narrow layouts. Personal recordings and physical hardware remain untested.
+
 ## Library import conflicts · 2026-12-17
 
 Phase 4 adds batch decisions and per-song overrides for matching music. Merge stays the default. Copies are numbered automatically. Replacement requires confirmation and keeps the existing folder. Skip excludes the song and its associated data. History remains an independent library option.

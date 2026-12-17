@@ -1,3 +1,4 @@
+import {initProfileManager} from './profile-manager.js';
 import {printedMeasure} from './printed-measure.js';
 // Media UI, browser players and profile intents. Native calls stay in the host.
 import {createDraftEditor} from './draft-controls.js';
@@ -10,14 +11,14 @@ import {validateDraft,checkDraftBinding,DRAFT_CAPABILITY} from './draft-timing.j
 import {AppState} from './app-state.js';
 import {recordingScoreRange,recordingRegion,nextMusicStart} from './media-score-range.js';
 import {LibraryStore,fingerprint,recordingContentId} from './library-store.js';
-import {MEDIA_PROFILE_FORMAT,MEDIA_LAYOUTS,mediaUrl,youtubeId,sourceMatches,matchMediaProfile,validatePoints,defaultPoints,tempoAlignedPoints,parseProfileExport,pointTick,mediaTimeAtTick,continuousSyncPoints} from './media-sync.js';
+import {MEDIA_LAYOUTS,mediaUrl,youtubeId,sourceMatches,matchMediaProfile,validatePoints,defaultPoints,tempoAlignedPoints,pointTick,mediaTimeAtTick,continuousSyncPoints} from './media-sync.js';
 import {htmlMediaPlayer,youtubeMediaPlayer,waveformPeaks} from './media-player.js';
 import {timelineGuides,moveAnchors,timeFromClientX,zoomWindow,anchorIndex,visibleWaveform,syncPointLabel,timelineRuler} from './media-timeline.js';
 import {soundslicePoints,fittedSoundslicePoints,FIT_CAPABILITY,lessonTimelineKey} from './lesson-import-data.js';
 import {readerHash} from './score-compatibility.js';
 import {profileFingerprint,profileReview,holdReview,rawTimingReview} from './media-review.js';
 import {setRecordingClock} from './media-practice.js';
-import {compileTimingPlan,planPositionAtTime,timingPlanIntervals,INTERVAL_TIMING_FORMAT} from './explanation-timing.js';
+import {compileTimingPlan,planPositionAtTime,INTERVAL_TIMING_FORMAT} from './explanation-timing.js';
 
 const svg=(tag,attrs={},text)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));if(text!==undefined)node.textContent=text;return node;};
 const clock=ms=>{const seconds=Math.max(0,ms/1000);return `${Math.floor(seconds/60)}:${(seconds%60).toFixed(1).padStart(4,'0')}`;};
@@ -222,7 +223,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         'Reviewed timing applied. Press Play to practice. Save profile is optional; Export draft retains original evidence.');
       if(keepEditorOpen)editMeasures.focus();
     }});
-  let generation=0,scoreBytes=null,busy=false,savingProfile=false,pendingDelete=null,playhead=null,dirty=false;
+  let generation=0,scoreBytes=null,busy=false,savingProfile=false,playhead=null,dirty=false;
   let waveformHint='Waveform unavailable';
   let zoom=1,waveformBusy=false,waveformGeneration=0,dragging=false,lastTimelineInteraction=0,buffering=false;
   let waveformController=null;
@@ -1025,23 +1026,25 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     get('profile-select').replaceChildren(new Option('New profile',''));
     for(const profile of profiles.filter(currentEdition))get('profile-select').append(new Option(profile.name,profile.id));
     get('profile-select').value=profileId;
-    const size=new TextEncoder().encode(JSON.stringify(profiles)).length;
-    get('profile-storage').textContent=`${profiles.length} profiles · ${(size/1024).toFixed(1)} KB of settings. Recordings are separate.`;
-    const search=get('profile-search').value.trim().toLowerCase();get('profile-list').replaceChildren();
-    for(const profile of profiles.filter(p=>`${p.name} ${p.scoreName} ${p.source.label}`.toLowerCase().includes(search))) {
-      const row=document.createElement('div');row.className='media-profile-row';
-      const label=document.createElement('span');label.textContent=`${profile.name} — ${profile.scoreName} — ${profile.source.label} (${profile.timingPlan?timingPlanIntervals(profile.timingPlan).length+(profile.timingPlan.format===INTERVAL_TIMING_FORMAT?' recording breaks':' explanation breaks'):profile.points.length+' points'})`;
-      const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';remove.setAttribute('aria-label',`Delete ${profile.name}`);remove.addEventListener('click',()=>confirmDelete(profile.id));
-      const rename=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Rename';
-      const name=document.createElement('input');name.value=profile.name;name.maxLength=240;name.setAttribute('aria-label',`New name for ${profile.name}`);
-      const save=document.createElement('button');save.type='button';save.textContent='Save name';
-      save.addEventListener('click',action(async()=>{if(!name.value.trim())throw new Error('Enter a profile name.');await store.saveProfile({...profile,name:name.value.trim()});if(profileId===profile.id)get('profile-name').value=name.value.trim();await refreshProfiles();message('Profile renamed.');}));
-      rename.append(summary,name,save);row.append(label,rename,remove);get('profile-list').append(row);
-    }
     sync();
   }
-  async function refreshProfiles() {profiles=await store.listProfiles();renderProfiles();}
-  function confirmDelete(id) {pendingDelete=id;get('delete-confirm').firstElementChild.textContent=`Delete “${profiles.find(profile=>profile.id===id)?.name || 'this profile'}”? The recording and score will be kept.`;get('delete-confirm').hidden=false;get('delete-cancel').focus();}
+  const updateManager=initProfileManager({get,store,action,message,download,refresh:refreshProfiles,
+    active:()=>profileId,
+    renamed:(id,name)=>{if(profileId===id)get('profile-name').value=name;},
+    removed:ids=>{
+      if(ids.has(profileId))profileId='';
+      if(ids.has(pendingProfile?.id))pendingProfile=null;
+      if(ids.has(alternateAlignment?.profileId))alternateAlignment.profileId='';
+    }
+  });
+  let refreshToken=0;
+  async function refreshProfiles() {
+    const token=++refreshToken,rows=await store.listProfiles();
+    if(token!==refreshToken)return;
+    profiles=rows;
+    renderProfiles();
+    await updateManager(rows);
+  }
   function action(callback) {return ()=>Promise.resolve().then(callback).catch(error=>message(error.message || 'Media action failed.'));}
   explanationSelect.addEventListener('change',sync);
   listenExplanation.addEventListener('click',action(async()=>{
@@ -1542,13 +1545,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     else {disposal();points=[];get('source-kind').value=profile.source.kind;sourceControls();if(profile.source.kind==='url')get('url').value=profile.source.url;if(profile.source.kind==='youtube')get('url').value='https://www.youtube.com/watch?v='+profile.source.videoId;renderLayout();renderPoints();message(profile.source.kind==='local'?`Choose ${profile.source.fileName} again to restore this alignment.`:'Load the saved source to restore its alignment.');}
     sync();
   }));
-  get('delete-profile').addEventListener('click',()=>confirmDelete(profileId));
-  get('delete-cancel').addEventListener('click',()=>{pendingDelete=null;get('delete-confirm').hidden=true;});
-  get('delete-confirm-button').addEventListener('click',action(async()=>{if(!pendingDelete)return;const id=pendingDelete;pendingDelete=null;get('delete-confirm').hidden=true;await store.deleteProfile(id);if(profileId===id)profileId='';if(pendingProfile?.id===id)pendingProfile=null;await refreshProfiles();message('Saved profile deleted; score, recording and current alignment kept.');}));
-  get('profile-search').addEventListener('input',renderProfiles);
-  get('export-profile').addEventListener('click',()=>download({format:MEDIA_PROFILE_FORMAT,version:profiles.some(p=>p.timingPlan)?2:1,profiles},'guitar-trainer-media-sync.json'));
-  get('import-profile').addEventListener('click',()=>{get('profile-file').value='';get('profile-file').click();});
-  get('profile-file').addEventListener('change',action(async()=>{const file=get('profile-file').files[0];if(!file)return;if(file.size>10*1024*1024)throw new Error('Sync settings backup exceeds 10 MB.');const added=await store.mergeProfiles(parseProfileExport(JSON.parse(await file.text())));await refreshProfiles();message(`Imported ${added} new sync profiles; identical settings were skipped.`);}));
+
   const divider=get('divider');
   divider.addEventListener('pointerdown',event=>{
     event.preventDefault();divider.setPointerCapture(event.pointerId);

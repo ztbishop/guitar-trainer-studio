@@ -1,5 +1,9 @@
 # Guitar Trainer Studio architecture
 
+## Media Sync profile management
+
+The profile manager in `js/profile-manager.js` owns grouping, search, selection, individual and batch controls, confirmation and profile JSON transfer. Media controls still own the active alignment, selector and pending profiles. Opening the manager reads folder names and matching score details by edition key. This keeps independent profiles visible and avoids a second folder hierarchy. LibraryStore rechecks each selected profile and its saved link in one write transaction before deleting profiles and clearing affected recordingProfileId fields. Recording files and working timing stay intact. Multi-file import validates the complete batch before one existing mergeProfiles transaction.
+
 ## Independent song copies
 
 The verified music hash remains the timing and reader identity. A validated copy ID extends it for mutable data in library-copy.js. New primary keys carry the suffix for lightweight catalog reads. Original rows retain their old keys. Copy creation clones the saved row, local recording entry and related profiles with fresh profile IDs in one transaction, then copies the saved loop. The PDF asset is shared by hash while markings, local drafts and timing belong to each edition. Version 7 preserves independent copies. Ordinary backups keep the earlier formats.
@@ -828,7 +832,7 @@ The Scores Open File control remains a label wrapping the native file input. men
 
 ## Profile transfer grouping — 2026-10-29
 
-index.html groups the existing media-export-profile, media-import-profile and media-profile-file controls in the initially closed media-profile-transfer details element, separate from Manage all profiles. Existing IDs, media-controls.js handlers, profile JSON format and library backup contents are unchanged. Preferences remain excluded.
+index.html groups the existing media-export-profile, media-import-profile and media-profile-file controls in the initially closed media-profile-transfer details element, separate from Manage all profiles. Profile transfer handlers live in profile-manager.js. Existing IDs, profile JSON format and library backup contents are unchanged. Preferences remain excluded.
 
 
 ## Backup verification and library space — 2026-10-29

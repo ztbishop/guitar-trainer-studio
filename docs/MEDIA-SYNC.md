@@ -150,7 +150,19 @@ When a recording has no waveform, its timeline shows a faint baseline and **Wave
 
 ## Saved profiles
 
-Save stays on the editor toolbar. **Load / options → Profile name & saved profiles** contains the current score's profile picker/name plus Delete, Export/Import and Manage all profiles. New profiles default to the recording name. Save updates a selected matching profile; a different recording creates a new one. Deleting keeps the score, recording and working alignment. Existing version-1 profiles remain compatible. The duplicate point list is in **Alignment help & waveform**: Start/End mark the first/last alignment points; intermediate entries say Measure/beat → recording time. Clicking an entry selects its score target for editing while preserving the selected recording time and playback. Repeat labels appear only after the first occurrence.
+## Managing sync profiles
+
+In **Load / options → Saved profiles → Manage all profiles**, songs are grouped by their saved edition. Moving a song in Scores also changes its folder here. **Unfiled** shows songs outside folders. **No matching score** shows independent profiles whose song or copy is absent from this library. Search includes the saved title, profile name and recording details. Sort by song, folder or linked profiles first.
+
+**Linked to song** identifies the profile saved with a library recording. **Current profile** identifies the current editor selection. A song can have several saved timings. **Select shown** adds the filtered results to your selection. Changing filters keeps earlier selections. **Clear** deselects everything.
+
+**Export selected** saves a profile JSON file with timing and source details. **Delete selected** asks for confirmation and names affected songs. Deleting a linked profile clears that saved timing link. It keeps the music, recording reference, local recording and open alignment. Another matching profile may load when you reopen the song.
+
+Use **Transfer sync profiles only → Import profiles** to choose one or more profile files. The trainer checks all files before adding any profiles. If a file is invalid, correct or omit it and try again. Identical profiles are skipped. To move the songs and their links together, use a library backup.
+
+### Editing profiles
+
+Save stays on the editor toolbar. **Load / options → Saved profiles** contains the current score's profile picker/name plus Delete, Export/Import and Manage all profiles. New profiles default to the recording name. Save updates a selected matching profile; a different recording creates a new one. Deleting keeps the score, recording and working alignment. Existing version-1 profiles remain compatible. The duplicate point list is in **Alignment help & waveform**: Start/End mark the first/last alignment points; intermediate entries say Measure/beat → recording time. Clicking an entry selects its score target for editing while preserving the selected recording time and playback. Repeat labels appear only after the first occurrence.
 
 Profiles in IndexedDB contain the score fingerprint, recording identity, duration, alignment, name and placement. **Save profile** saves an individual profile. **Save to Library** includes the active alignment and any alternate created by **Fill gaps**. Opening that library score loads its selected recording and timing. **Reconnect recording** checks a recovered local file’s contents against the fingerprint saved with the library score. Older references use the stored file details. When an online URL changes, confirm the same performance at the new link. The player checks its duration against the selected profile before relinking.
 

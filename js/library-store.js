@@ -295,7 +295,48 @@ export class LibraryStore {
   }
   listProfiles() {return this.transaction(['mediaProfiles'],'readonly',({mediaProfiles},done)=>{mediaProfiles.getAll().onsuccess=event=>done(event.target.result);});}
   saveProfile(profile) {const checked=validateProfile(profile);return this.transaction(['mediaProfiles'],'readwrite',({mediaProfiles})=>mediaProfiles.put(checked));}
-  deleteProfile(profileId) {return this.transaction(['mediaProfiles'],'readwrite',({mediaProfiles})=>mediaProfiles.delete(profileId));}
+  profileLibrary(profiles) {
+    return this.transaction(['folders','scores'],'readonly',({folders,scores},done)=>{
+      const result={scores:new Map(),folders:[]};
+      folders.getAll().onsuccess=e=>{result.folders=e.target.result;done(result);};
+      for(const [key,p] of new Map(profiles.map(p=>[editionKey(p),p]))){
+        readEdition(scores,p.scoreHash,p.copyId,score=>{
+          if(!score)return;
+          const {id,title,folderId,recordingProfileId}=score;
+          result.scores.set(key,{id,title,folderId,recordingProfileId});
+        });
+      }
+    });
+  }
+  // Recheck the exact selection and the links shown in the warning before
+  // committing. A changed profile or newly linked song needs a fresh review.
+  deleteProfiles(profiles,library) {
+    return this.transaction(['scores','mediaProfiles'],'readwrite',({scores,mediaProfiles},done,fail)=>{
+      const ids=new Set(profiles.map(p=>p.id));
+      const changed='Profiles or song links changed. Reopen Manage all profiles and review the selection.';
+      for(const p of profiles){
+        mediaProfiles.get(p.id).onsuccess=e=>{
+          if(JSON.stringify(e.target.result)!==JSON.stringify(p))return fail(changed);
+          mediaProfiles.delete(p.id);
+        };
+      }
+      for(const [key,p] of new Map(profiles.map(p=>[editionKey(p),p]))){
+        readEdition(scores,p.scoreHash,p.copyId,score=>{
+          const before=library.scores.get(key);
+          if(before?.id!==score?.id || before?.title!==score?.title ||
+              before?.recordingProfileId!==score?.recordingProfileId)return fail(changed);
+          if(score && ids.has(score.recordingProfileId)){
+            score.recordingProfileId='';
+            scores.put(score);
+          }
+        });
+      }
+    });
+  }
+  async deleteProfile(profileId) {
+    const profiles=(await this.listProfiles()).filter(p=>p.id===profileId);
+    return this.deleteProfiles(profiles,await this.profileLibrary(profiles));
+  }
   async mergeProfiles(profiles) {
     const checked=profiles.map(validateProfile);
     return this.transaction(['mediaProfiles'],'readwrite',({mediaProfiles},done)=>{
