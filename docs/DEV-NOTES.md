@@ -1,5 +1,12 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Selected library exports · 2026-12-17
+
+Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Select** in **Scores** or **Folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and linked recording details and saved sync profiles, without the recordings themselves. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Guitar Trainer.
+
+Disposable Chrome checks exercised all three downloads and restored each into a fresh library. The backup test checks unfiled music, loops, related profiles, empty folders and omission of history. Owner verification with personal files remains open.
+
+
 ## PDF box height
 
 The owner confirmed the **Whole row** control during local testing.

@@ -1103,7 +1103,8 @@ export async function bootstrap() {
   scoreLibrary=initScoreLibrary((file,row)=>{
     if(row?.pdfRecording)return openRecordingRoom(file,row);
     return loadScoreFile(file,{libraryRow:row});
-  },libraryStore,async()=>({pdf:pdfCompanion.attachment(),...fingeringControls.attachment(),...await mediaControls?.libraryAttachment()}));
+  },libraryStore,async()=>({pdf:pdfCompanion.attachment(),...fingeringControls.attachment(),...await mediaControls?.libraryAttachment()}),
+  ()=>({pdf:pdfCompanion.attachment(),timing:mediaControls?.hasUnsavedTiming}));
   async function restoreLibraryAttachments(){
     const row=pendingLibraryRow,score=AppState.currentScoreFile;
     if (pendingCompanion && AppState.playerReady && AppState.playbackTimeline && score) {

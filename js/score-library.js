@@ -90,7 +90,7 @@ function displayPreview(lines){
   dialog.append(title,summary,list,close);document.body.append(dialog);dialog.showModal();
 }
 
-export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttachments=()=>({})) {
+export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttachments=()=>({}),readEditor=()=>({})) {
   const get=id=>document.getElementById(id);
   const status=get('library-status'),folderList=get('library-folder-list'),list=get('library-list');
   let snapshot={folders:[],scores:[]},activeFolderId='__all__',busy=false;
@@ -177,6 +177,25 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     row.append(check,text);return row;
   }
 
+  async function confirmExport(backup) {
+    const current=backup.scores.find(score=>score.hash===AppState.currentScoreFile?.hash);
+    if(current && !current.pdfRecording) {
+      const {pdf,timing}=readEditor();
+      const markings=item=>JSON.stringify([item?.hash,item?.boxes,item?.mapping,item?.markers]);
+      if((timing || (pdf && markings(pdf)!==markings(current.pdf))) &&
+          !await confirmLibraryAction('“'+current.title+'” has unsaved PDF or timing edits. Cancel to review and save them first. Continuing exports the last saved copy.','Export saved copy'))return false;
+    }
+    return confirmPdfBackup(backup);
+  }
+
+  async function exportSelection(kind,ids,title) {
+    const backup=await store.backup({kind,ids});
+    if(!await confirmExport(backup))return;
+    const name=title ? (title.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,120)||'Score')+' - Guitar Trainer' : 'guitar-trainer-selected-'+kind;
+    download(JSON.stringify(backup),name+'.json');
+    message('Exported '+backup.scores.length+' scores and '+backup.mediaProfiles.length+' sync profiles.'+practiceExportMessage(backup));
+  }
+
   function renderBulk(kind) {
     const bar=get(`library-${kind}-bulk`);bar.replaceChildren();bar.hidden=!managing[kind];
     if(!managing[kind])return;
@@ -191,6 +210,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       for(const item of items)all?selected[kind].delete(item.id):selected[kind].add(item.id);
       renderFolders();renderList();
     });
+    add('Export',()=>run(()=>exportSelection(kind,[...selected[kind]])),true);
     if(kind==='scores')add('Move',()=>run(async()=>{
       const ids=[...selected.scores];if(!ids.length)return;
       const destination=await requestFolder(snapshot.folders,'',`Move ${ids.length} selected scores`);
@@ -303,7 +323,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
               await store.renameFolder(folder.id,name);message(`Folder renamed to ${name}.`);
             } else if(action==='export') {
               const backup=await store.backup(folder.id);
-              if(!await confirmPdfBackup(backup))return;
+              if(!await confirmExport(backup))return;
               const name=folder.name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,120)||'folder';
               download(JSON.stringify(backup),`guitar-trainer-folder-${name}.json`);
               message(`Folder exported: ${backup.scores.length} scores and ${backup.mediaProfiles.length} sync profiles.`+practiceExportMessage(backup));
@@ -365,7 +385,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       const menu=document.createElement('button');menu.type='button';menu.className='library-row-menu';
       menu.textContent='⋯';menu.setAttribute('aria-label',`Actions for ${score.title}`);
       menu.addEventListener('click',async()=>{
-        const action=await showActionMenu(score.title,[['rename','Rename'],['move','Move'],['download','Download original file'],['delete','Delete','danger']]);
+        const action=await showActionMenu(score.title,[['rename','Rename'],['move','Move'],['download','Download original file'],['trainer','Download Trainer File'],['delete','Delete','danger']]);
         if(!action)return;
         await run(async()=>{
           if(action==='rename') {
@@ -377,6 +397,8 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
             if(folderId===undefined)return;
             await store.updateScore(score.id,{title:score.title,folderId:folderId||null});
             activeFolderId=folderId||'__all__';message(`Moved ${score.title} to ${folderName(folderId||'')}.`);
+          } else if(action==='trainer') {
+            return exportSelection('scores',[score.id],score.title);
           } else if(action==='download') {
             const row=await readScore(score.id);
             download(row.bytes,row.fileName,'application/octet-stream');
@@ -491,7 +513,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   }));
   get('library-backup').addEventListener('click',()=>run(async()=>{
     const backup=await store.backup();
-    if(!await confirmPdfBackup(backup))return;
+    if(!await confirmExport(backup))return;
     download(JSON.stringify(backup),'guitar-trainer-library.json');
     message(`Library backup downloaded: ${backup.scores.length} scores and ${backup.mediaProfiles.length} sync profiles.`+practiceExportMessage(backup));
   }));

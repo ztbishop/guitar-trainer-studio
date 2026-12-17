@@ -1,5 +1,15 @@
 # Guitar Trainer Studio status and to-do
 
+## Library transfers · 2026-12-17
+
+- [x] **Phase 1. Flexible exports.** Download Trainer File below the saved music download, Export beside score and folder selection actions, and one compatible JSON per selection. Include saved attachments, markings, loops and recording references and related sync profiles. Keep personal history exclusive to full backups. Verify with the owner's own marked scores on another device.
+- [ ] **Phase 2. Import preview.** Accept multiple compatible JSON files together. Validate each, allow adding or removing files, explain invalid files and flag overlaps within and across files and the library before writing. Default to everything with optional searchable folder and song checkboxes. Preview totals, include dependencies and preserve locations of existing matches. Keep original folders by default, prefer the current folder for individual files and offer Unfiled, existing or new destinations. Allow advanced per-folder mapping and optional PDF/markings, loops, recording links and profiles and history. Default history on only for a full personal restore.
+- [ ] **Phase 3. Independent song copies.** Give each copy its own title, folder, PDF, markings, loop and recording association and timing profiles. Preserve old libraries and backups. Audit content-based lookups before allowing independent edits. Test editing and deleting one copy without affecting another.
+- [ ] **Phase 4. Conflict management.** Explain differences and offer merge missing information by default, add as a copy (Copy 1, Copy 2…), confirmed replacement or skip. Allow a batch default and per-song overrides. Never replace on title alone.
+- [ ] **Phase 5. Manage all profiles.** Group by song, filter by library folder or no matching score, search and sort, show active links and allow selection, export and confirmed bulk deletion with linked-score warnings. Import multiple profile files. Keep independent profiles accessible without separate profile folders.
+- [ ] **Phase 6. Direct opening.** Recognize compatible Trainer JSON in Open File and drag and drop. Offer import and opening for one song, or the preview for collections. Preserve normal music and PDF opening.
+
+
 ## Development after v1.12
 
 - [x] Resize either edge of a measure or row in Mark measures. See [height checks](DEV-NOTES.md#pdf-box-height).

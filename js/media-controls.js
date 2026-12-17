@@ -1775,6 +1775,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         lastTimelineInteraction=performance.now();renderPoints(true);
       }
     },
+    get hasUnsavedTiming(){return Boolean(dirty || alternateAlignment?.dirty || draftTiming);},
     get dirty(){return dirty;},
     explanationTimingCapability:'explanation-timing-v1',
     scoreTimingMatchCapability:'score-timing-match-v1',

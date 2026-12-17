@@ -525,13 +525,19 @@ export class LibraryStore {
       scores.getAll().onsuccess=event=>{for(const score of event.target.result)if(score.folderId===folderId)scores.put({...score,folderId:null});folders.delete(folderId);};
     });
   }
-  async backup(folderId=undefined) {
+  async backup(scope=undefined) {
     let {folders,scores}=await this.list();
     let mediaProfiles=await this.listProfiles();
-    if(folderId!==undefined) {
-      folders=folders.filter(folder=>folder.id===folderId);
-      if(!folders.length)throw new Error('The folder no longer exists.');
-      scores=scores.filter(score=>score.folderId===folderId);
+    if(scope!==undefined) {
+      const {kind,ids}=typeof scope==='string'?{kind:'folders',ids:[scope]}:scope;
+      const selected=new Set(ids);
+      if(!selected.size || !['scores','folders'].includes(kind))throw Error('Select scores or folders to export.');
+      const byFolder=kind==='folders';
+      scores=scores.filter(score=>selected.has(byFolder?score.folderId:score.id));
+      const folderIds=byFolder?selected:new Set(scores.map(score=>score.folderId).filter(Boolean));
+      folders=folders.filter(folder=>folderIds.has(folder.id));
+      if(folders.length!==folderIds.size)throw Error('A selected folder no longer exists.');
+      if(!byFolder && scores.length!==selected.size)throw Error('A selected score no longer exists.');
       const hashes=new Set(scores.map(score=>score.hash));
       mediaProfiles=mediaProfiles.filter(profile=>hashes.has(profile.scoreHash));
     }
@@ -548,7 +554,7 @@ export class LibraryStore {
       pdfs.push({hash,data:encodeBytes(new Uint8Array(await blob.arrayBuffer()))});
     }
     return {format:LIBRARY_FORMAT,version:corrected?6:scores.some(s=>s.pdfRecording)?5:attachments?4:mediaProfiles.some(p=>p.timingPlan)?3:2,exportedAt:new Date().toISOString(),folders,mediaProfiles,...(attachments || scores.some(s=>s.pdfRecording)?{pdfs}:{}),
-      practice:exportPractice(scores,folderId===undefined),
+      practice:exportPractice(scores,scope===undefined),
       scores:scores.map(({bytes,recordingHandle,fingeringHandle,...score})=>({...score,data:encodeBytes(bytes)}))};
   }
   async merge(data) {

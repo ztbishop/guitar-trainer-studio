@@ -67,6 +67,37 @@ const fs=require('node:fs/promises');
   assert(!folderBuffer.includes('Private study'));
   const empty=JSON.parse(await exportFolder('Empty folder'));
   assert.equal(empty.folders.length,1);assert.equal(empty.scores.length,0);assert.equal(empty.mediaProfiles.length,0);
+  const exportJSON=async button=>{
+   const [file]=await Promise.all([source.waitForEvent('download'),button.click()]);
+   const data=JSON.parse(await fs.readFile(await file.path()));
+   assert(!('history' in data.practice));
+   assert.equal(data.practice.loops.length,data.scores.length);
+   assert.equal(data.mediaProfiles.length,2*data.scores.length);
+   const check=await browser.newPage();await check.goto(url);
+   const restored=await check.evaluate(async data=>{
+    const store=new (await import('./js/library-store.js')).LibraryStore();
+    await store.merge(data);return store.backup();
+   },data);
+   assert.deepEqual(canonical(restored),canonical(data));await check.close();
+   return data;
+  };
+  await source.getByRole('button',{name:'Actions for Renamed score 0',exact:true}).click();
+  const single=await exportJSON(source.getByRole('button',{name:'Download Trainer File'}));
+  assert.deepEqual(canonical(single),canonical(expectedFolder));
+  for(const kind of ['scores','folders']){
+   if(kind==='folders')await source.setViewportSize({width:390,height:840});
+   const manage=source.locator('#library-manage-'+kind);
+   await manage.click();
+   const button=source.locator('#library-'+kind+'-bulk').getByText('Export',{exact:true});
+   assert(await button.isDisabled());
+   const labels=kind==='scores'?['Renamed score 0','Renamed score 2']:['Lessons','Empty folder'];
+   for(const label of labels)await source.locator('.library-selection-row').filter({hasText:label}).click();
+   const data=await exportJSON(button);
+   assert.deepEqual(data.folders.map(f=>f.name).sort(),kind==='scores'?['Lessons']:['Empty folder','Lessons']);
+   assert.deepEqual(data.scores.map(s=>s.title).sort(),kind==='scores'?labels:['Renamed score 0']);
+   await manage.click();
+  }
+  await source.setViewportSize({width:1280,height:800});
   const folderTarget=await browser.newPage();await folderTarget.goto(url);await folderTarget.locator('#btn-scores').click();
   await folderTarget.locator('#library-backup-input').setInputFiles({name:'folder.json',mimeType:'application/json',buffer:folderBuffer});
   await folderTarget.waitForFunction(()=>document.querySelector('#library-status').textContent.startsWith('Library merged:'));

@@ -1,5 +1,10 @@
 # Guitar Trainer Studio architecture
 
+## Selected library exports
+
+LibraryStore.backup filters scores before gathering related profiles by score fingerprint, PDF assets, loops and backup version. The library checks the open editor for unsaved PDF or timing changes when its score is included. A score selection carries its referenced folders. A folder selection retains explicitly selected empty folders. Missing selections fail before download. The complete backup and existing single-folder calls retain their formats.
+
+
 ## Side-by-side navigation
 
 For side-by-side navigation, the alphaTab host reports the transport tick after a single score click and loop clamping. The PDF reader resolves the tick through the visit mapping. A PDF click resolves an eligible visit before the host reveals its written bar. Explicit clicks can reveal an already-active measure with playback Auto-scroll disabled. Saved note frames supply the reading target when a measure has no box.
