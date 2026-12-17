@@ -608,11 +608,11 @@ export class LibraryStore {
       practice:exportPractice(scores,scope===undefined),
       scores:scores.map(({bytes,recordingHandle,fingeringHandle,...score})=>({...score,data:encodeBytes(bytes)}))};
   }
-  async merge(data) {
+  async merge(data,decisions) {
     // Validate every entry before starting the single atomic write transaction.
     const incoming=await validateBackup(data);
-    const practiceScores=[];
-    const result=await this.transaction(['scores','folders','mediaProfiles','pdfs'],'readwrite',(stores,done,fail)=>{
+    const practiceScores=[],resetTiming=new Map();
+    const result=await this.transaction(['scores','folders','mediaProfiles','pdfs','recordingFiles'],'readwrite',(stores,done,fail)=>{
       const folderRequest=stores.folders.getAll(),scoreRequest=stores.scores.getAll(),profileRequest=stores.mediaProfiles.getAll();let folders,scores,profiles;
       const merge=()=>{
         if(!folders || !scores || !profiles)return;
@@ -621,6 +621,24 @@ export class LibraryStore {
         for(const score of incoming.scores)if(hasPulse(score)){
           if(score.scorePulse.reader!==readerHash())return fail('The score reader changed. Check the GP again.');
           if(conflicts(byHash.get(editionKey(score)),score))return fail(pulseConflict);
+        }
+        // Decisions come from this preview only, never from the backup.
+        if(decisions){
+          const unchanged=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+          for(const index of decisions.replace){
+            const key=editionKey(incoming.scores[index]);
+            const current=byHash.get(key);
+            const {bytes,recordingHandle,fingeringHandle,...details}=current || {};
+            if(!unchanged(current && details,decisions.local.get(key)) ||
+                (current && (bytes.length!==incoming.scores[index].bytes.length ||
+                !incoming.scores[index].bytes.every((value,i)=>value===bytes[i]))))
+              return fail('The library changed. Open the import preview again.');
+          }
+          const affected=p=>decisions.replaceProfiles.has(editionKey(p));
+          if(!unchanged(profiles.filter(affected),decisions.localProfiles.filter(affected)))
+            return fail('Sync profiles changed. Open the import preview again.');
+          for(const profile of profiles.filter(affected))stores.mediaProfiles.delete(profile.id);
+          profiles=profiles.filter(p=>!affected(p));
         }
         for(const folder of incoming.folders) {
           let target=folders.find(item=>item.name.toLowerCase()===folder.name.toLowerCase());
@@ -637,8 +655,43 @@ export class LibraryStore {
           }
           profileIds.set(profile.id,bySignature.get(signature));
         }
-        for(const score of incoming.scores) {
-          const existing=byHash.get(editionKey(score));
+        const retired=new Set();
+        for(const [index,score] of incoming.scores.entries()) {
+          const key=editionKey(score), existing=byHash.get(key);
+          const replace=existing && decisions?.replace.has(index);
+          if(replace){
+            existing.title=score.title;
+            if(score.recording && sourceMatches(score.recording,existing.recording) && !decisions.replaceProfiles.has(key)){
+              existing.recording=score.recording;
+              delete score.recording;
+            }
+            if(score.pdf){
+              if(existing.pdf && existing.pdf.hash!==score.pdf.hash){
+                retired.add(existing.pdf.hash);
+                if(existing.fingering?.kind==='pdf')delete existing.fingering;
+              }
+              delete existing.pdf;
+            }
+            if(score.recording){
+              if(!sourceMatches(score.recording,existing.recording)){
+                stores.recordingFiles.delete(existing.id);
+                delete existing.recordingHandle;
+              }
+              delete existing.recording;
+            }
+            if(decisions.replaceProfiles.has(key)){
+              existing.recordingProfileId=profileIds.get(score.recordingProfileId)||'';
+            }
+            if(score.pdfRecording){
+              if(score.pdfRecording.mediaHash!==existing.pdfRecording?.mediaHash)delete existing.recordingHandle;
+              delete existing.pdfRecording;
+              resetTiming.set(key,score.pdfRecording.mediaHash);
+            }
+            if(score.fingering){
+              if(existing.fingering?.fileName!==score.fingering.fileName)delete existing.fingeringHandle;
+              delete existing.fingering;
+            }
+          }
           const addPulse=hasPulse(score) && existing && !hasPulse(existing);
           const addPdf=score.pdf && !existing?.pdf,addRecording=score.recording && !existing?.recording;
           const addPdfRecording=score.pdfRecording && !existing?.pdfRecording;
@@ -648,7 +701,7 @@ export class LibraryStore {
             practiceScores.push(addPdfRecording?score:existing??score);
           const addFingering=score.fingering && !existing?.fingering &&
             (score.fingering.kind!=='pdf' || addPdf || existing?.pdf?.hash===score.fingering.hash);
-          if(existing && !addPulse && !addPdf && !addRecording && !addPdfRecording && !addFingering){skipped++;continue;}
+          if(existing && !replace && !addPulse && !addPdf && !addRecording && !addPdfRecording && !addFingering){skipped++;continue;}
           const row=existing || {...score,id:libraryId(score),folderId:folderMap.get(score.folderId)||null,createdAt:Date.now()};
           if(addPulse)row.scorePulse=score.scorePulse;
           if(addPdf){
@@ -661,12 +714,17 @@ export class LibraryStore {
           stores.scores.put(row);byHash.set(editionKey(row),row);
           if(existing)skipped++;else added++;
         }
+        for(const hash of retired)releasePdf(stores,hash);
         done({added,skipped,profilesAdded});
       };
       folderRequest.onsuccess=event=>{folders=event.target.result;merge();};scoreRequest.onsuccess=event=>{scores=event.target.result;merge();};
       profileRequest.onsuccess=event=>{profiles=event.target.result;merge();};
     });
-    if(data.practice!==undefined)result.practice=restorePractice(data.practice,practiceScores);
+    if(data.practice!==undefined)result.practice=restorePractice(data.practice,practiceScores,undefined,decisions?.replaceLoops);
+    for(const [key,mediaHash] of resetTiming)try{
+      const taps='gts.pdf.recording.taps.v1.'+key+'.'+mediaHash;
+      for(const cache of [taps,taps+'.audio.v1','gts.pdf.recording.boxes.v1.'+key])localStorage.removeItem(cache);
+    }catch{if(result.practice)result.practice.incomplete=true;}
     return result;
   }
 }

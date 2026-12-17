@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Library import conflicts · 2026-12-17
+
+Phase 4 adds batch decisions and per-song overrides for matching music. Merge stays the default. Copies are numbered automatically. Replacement requires confirmation and keeps the existing folder. Skip excludes the song and its associated data. History remains an independent library option.
+
+Isolated Chrome checks in `tests/library-import-browser.cjs` cover mixed decisions, cancellation, confirmed replacement, numbered copies, unrelated music with the same title and narrow screens. `tests/run-library-copies-browser.cjs` checks PDF markings, loops and recording links and sync profiles on copied and replaced songs. Personal backups and hardware remain untested.
+
 ## Independent copies · 2026-12-17
 
 Choose **⋯ → Make a copy** beside a saved song. The new entry appears in the same folder with a name such as *Study (Copy 1)*. Open it before editing. It starts with the saved PDF, markings and loop. You can rename, move, edit or delete either entry independently. Guitar also copies the recording link and saved sync profiles, including separate timing for PDF and recording pairs. Audio and video files stay on the device. Reconnect local recordings when transferring a copy. Backups containing independent copies require a trainer with copy support. Earlier backups still import. Use **Download Trainer File** to transfer one edition.

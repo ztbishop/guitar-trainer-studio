@@ -529,13 +529,13 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     run(async()=>{
       const preview=await previewGuitarImport(files,store,activeFolderId);
       if(!preview){message('Import cancelled. No library changes.');return;}
-      const result=await store.merge(preview.payload);await refresh();
+      const result=await store.merge(preview.payload,preview.decisions);await refresh();
       const practice=result.practice;
       if(practice?.historyAdded)window.dispatchEvent(new Event('practice-history-imported'));
       const summary=practice?` Added ${practice.loopsAdded} loops and ${practice.historyAdded} practice attempts.`:'';
       const warning=practice?.incomplete?' Some practice data was unavailable or could not be restored.':'';
       const reopen=practice?.loopsAdded?' Reopen a score to use its restored loop.':'';
-      message(`Library merged: ${result.added} scores added; ${result.skipped} already saved; ${result.profilesAdded} sync profiles added.`+summary+warning+reopen);}).finally(()=>{event.target.value='';});
+      message(`Library merged: ${result.added} scores added; ${result.skipped} already saved; ${result.profilesAdded} sync profiles added.`+(preview.decisions.replace.size?' Replaced matches: '+preview.decisions.replace.size+'. Reopen the song to see updates.':'')+summary+warning+reopen);}).finally(()=>{event.target.value='';});
   });
 
   // Open File and the demos work without reading any saved scores. Wait for

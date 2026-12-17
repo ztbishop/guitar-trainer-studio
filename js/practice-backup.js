@@ -47,7 +47,7 @@ export function exportPractice(scores,includeHistory,storage) {
 
 // Called only after IndexedDB commits. Missing or blocked browser storage
 // must never roll back the library or prevent an independent row restoring.
-export function restorePractice(practice,scores,storage) {
+export function restorePractice(practice,scores,storage,replaceLoops) {
   const result={loopsAdded:0,historyAdded:0,incomplete:Boolean(practice?.incomplete)};
   if(practice?.version!==1 || !Array.isArray(practice.loops))return {...result,incomplete:true};
   try {storage??=globalThis.localStorage;} catch {return {...result,incomplete:true};}
@@ -62,7 +62,7 @@ export function restorePractice(practice,scores,storage) {
     seen.add(editionKey(score));
     try {
       const key=keyFor(score);
-      if(storage.getItem(key)!=null)continue;
+      if(!replaceLoops?.has(editionKey(score)) && storage.getItem(key)!=null)continue;
       const loop=cleanLoop(score,entry.loop);
       if(!loop){result.incomplete=true;continue;}
       storage.setItem(key,JSON.stringify(loop));

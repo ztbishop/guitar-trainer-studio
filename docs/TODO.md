@@ -7,7 +7,8 @@
 - [ ] Check Phase 2 with personal backups on a second device. Confirm selected PDF markings and recording links and sync profiles after reopening.
 - [x] **Phase 3. Independent song copies.** Give each copy its own title, folder, PDF, markings, loop and recording association and timing profiles. Preserve old libraries and backups. Audit content-based lookups before allowing independent edits. Test editing and deleting one copy without affecting another.
 - [ ] Try an independent copy of a personal song. Change its loop and recording timing, reopen both entries and check the original.
-- [ ] **Phase 4. Conflict management.** Explain differences and offer merge missing information by default, add as a copy (Copy 1, Copy 2…), confirmed replacement or skip. Allow a batch default and per-song overrides. Never replace on title alone.
+- [x] **Phase 4. Conflict management.** Explain differences and offer merge missing information by default, add as a copy (Copy 1, Copy 2…), confirmed replacement or skip. Allow a batch default and per-song overrides. Never replace on title alone.
+- [ ] Check Phase 4 using a spare library and a personal backup. Verify numbered copies and reopen a replaced song to check sync timing and PDF markings.
 - [ ] **Phase 5. Manage all profiles.** Group by song, filter by library folder or no matching score, search and sort, show active links and allow selection, export and confirmed bulk deletion with linked-score warnings. Import multiple profile files. Keep independent profiles accessible without separate profile folders.
 - [ ] **Phase 6. Direct opening.** Recognize compatible Trainer JSON in Open File and drag and drop. Offer import and opening for one song, or the preview for collections. Preserve normal music and PDF opening.
 
