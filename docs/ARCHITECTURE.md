@@ -1,5 +1,9 @@
 # Guitar Trainer Studio architecture
 
+## Local launcher
+
+`local-web-server.cjs` binds to loopback and keeps the localhost browser address for YouTube and browser storage. With `--open`, it opens the browser only after listening and reuses that URL for Enter in the interactive console. Windows starts a minimized console. The Mac launcher passes its Terminal device so the server can minimize that window after the initial browser handoff when it has one tab.
+
 ## MusicXML playback and practice targets
 
 `musicxml-encoding.js` identifies UTF-16 XML declaration bytes. It adds a missing byte order mark only to a temporary reader buffer. Hashes, library entries and downloads keep the input bytes. Pairing, metadata and PDF layout read text in the detected encoding.

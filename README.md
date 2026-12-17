@@ -38,7 +38,8 @@ The included launchers use Node.js to serve the app on your computer. Node.js is
    - Windows: double-click **Guitar Trainer - Windows.bat**.
    - Mac: open **Guitar Trainer - Mac.command**.
 4. The launcher starts a small server on your computer and opens `http://localhost:8081/` in your default browser. The window shows that browser address and the server IP (`127.0.0.1`, this computer only). Use the localhost address for YouTube compatibility. Press **C, then Enter** there to copy it and paste into your preferred Web MIDI browser. If automatic copying fails, select and copy the displayed address.
-5. Keep the launcher/terminal window open while practicing. Press Ctrl+C in it to stop the server when finished.
+5. Keep the launcher open while practicing. Windows starts it minimized. On Mac, Terminal can minimize it after the browser opens.
+6. If you close the browser, restore the launcher from the taskbar or Dock and press **Enter** to reopen the app. Press **Ctrl+C** in the launcher to stop the server.
 
 The app, score playback sounds, demo scores and this guide are bundled. You can practice offline with downloaded score files and local recordings. YouTube, linked online recordings and music download sites still need internet access. Guitar-to-MIDI software may have its own requirements.
 

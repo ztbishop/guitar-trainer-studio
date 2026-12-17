@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Reopen the local app from its launcher
+
+Both platform launchers can reopen the same localhost address with Enter while the server is running. The console still accepts C then Enter to copy that address, and Ctrl+C stops the server. See [local setup](../README.md#download-for-local-and-offline-practice).
+
+Run `node --test tests/guide-launchers.test.js` to check that the console requests the original URL after Enter, a Mac minimization request occurs only on initial success, the clipboard command still works, and busy ports fail cleanly. The opener and Mac automation are simulated.
+
+The Windows batch file started a real minimized console on a temporary port. Sending Enter requested the same localhost address twice. The default-browser opener was intercepted, and isolated Chrome loaded the trainer at that address. The full Node suite passed 1,189 tests with six skipped. The Mac launcher passed Bash syntax checks. Native Finder and Terminal behavior remain pending.
+
 ## Player ZIP contents
 
 The [archive rules](PUBLISHING.md#release-maintenance) keep regression files, experiments and findings in the repository and omit them from source downloads. The candidate ZIP retained both launchers, three demos, the formatted guide and unchanged license and source records. The Mac launcher is executable in Git and passed Bash syntax checks. All six launcher and guide tests passed. Chrome opened all three demos and the guide from the extracted local ZIP. Native macOS launching and verification of the first published ZIP remain open.

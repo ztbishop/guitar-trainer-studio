@@ -53,12 +53,37 @@ function createAppServer(root = ROOT) {
   return server;
 }
 
-function openBrowser(url) {
+function minimizeLauncherTerminal() {
+  const tty = process.env.GTS_LAUNCHER_TTY;
+  if (process.platform !== 'darwin' || process.env.TERM_PROGRAM !== 'Apple_Terminal' || !tty?.startsWith('/dev/')) return;
+
+  // Only minimize the launcher's own window, and leave shared tabbed windows alone.
+  const script = `on run arguments
+    tell application id "com.apple.Terminal"
+      repeat with launcherWindow in windows
+        if (count tabs of launcherWindow) is 1 then
+          if (tty of tab 1 of launcherWindow) is (item 1 of arguments) then
+            set miniaturized of launcherWindow to true
+            return
+          end if
+        end if
+      end repeat
+    end tell
+  end run`;
+  spawn('/usr/bin/osascript', ['-e', script, tty], {stdio:'ignore'}).once('error', () => {});
+}
+
+function openBrowser(url, onOpened) {
   const command = process.platform === 'win32' ? 'powershell.exe' : 'open';
   const args = process.platform === 'win32'
     ? ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', `Start-Process '${url}'`] : [url];
   const child = spawn(command, args, {stdio:'ignore', windowsHide:true});
-  child.on('error', () => console.log(`Open this address in your browser: ${url}`));
+  const manual = () => console.log(`Open this address in your browser: ${url}`);
+  child.once('error', manual);
+  child.once('exit', code => {
+    if (code === 0) onOpened?.();
+    else manual();
+  });
 }
 
 function copyAddress(url, start = spawn) {
@@ -94,17 +119,23 @@ if (require.main === module) {
         // Keep listening private to this computer, but use the hostname for
         // embedded media: some YouTube videos reject a numeric-IP origin.
         const url = `http://localhost:${port}/`;
+        const openOnStart = process.argv.includes('--open');
         console.log(`Guitar Trainer Studio: ${url}\nServer IP: 127.0.0.1 (this computer only), port ${port}.\nUse the localhost address above for YouTube compatibility.\nKeep this window open while practicing. Press Ctrl+C to stop.\nUse a Web MIDI browser such as Chrome for guitar input.`);
         if (process.stdin.isTTY) {
+          if (openOnStart) console.log('Press Enter to reopen the app in your browser.');
           console.log('Press C then Enter to copy the local address for another browser.');
           const input = readline.createInterface({input:process.stdin, output:process.stdout});
           input.on('line', async line => {
+            if (openOnStart && line === '') {
+              openBrowser(url);
+              return;
+            }
             if (line.trim().toLowerCase() !== 'c') return;
             console.log(await copyAddress(url) ? `Copied: ${url}` : `Could not copy automatically. Select and copy this address: ${url}`);
           });
           server.on('close', () => input.close());
         }
-        if (process.argv.includes('--open')) openBrowser(url);
+        if (openOnStart) openBrowser(url, minimizeLauncherTerminal);
       });
     }
   }

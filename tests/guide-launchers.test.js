@@ -8,7 +8,68 @@ import {fileURLToPath} from 'node:url';
 import {EventEmitter} from 'node:events';
 import {nativeAlphaTab} from './fretboard-fixtures.js';
 import {buildPlaybackTimeline, getPracticeEvents} from '../js/score-playback.js';
-const {createAppServer,copyAddress} = createRequire(import.meta.url)('../local-web-server.cjs');
+import {runInNewContext} from 'node:vm';
+const require = createRequire(import.meta.url);
+const {createAppServer,copyAddress} = require('../local-web-server.cjs');
+
+for (const platform of ['win32','darwin']) {
+  test(`${platform} launcher reopens the same localhost URL and still copies it`, async () => {
+    const server = new EventEmitter();
+    const input = new EventEmitter();
+    const logs = [], launches = [];
+    let ready, copied;
+    input.close = () => { input.closed = true; };
+    server.listen = (port, host, callback) => {
+      assert.equal(port, 8193);
+      assert.equal(host, '127.0.0.1');
+      ready = callback;
+    };
+    const module = {exports:{}};
+    const mockRequire = name => {
+      if (name === 'node:http') return {createServer:() => server};
+      if (name === 'node:readline') return {createInterface:() => input};
+      if (name === 'node:child_process') return {spawn(command, args) {
+        const child = new EventEmitter();
+        launches.push({command, args:[...args], child});
+        child.stdin = new EventEmitter();
+        child.stdin.end = value => { copied = value; child.emit('close', 0); };
+        return child;
+      }};
+      return require(name);
+    };
+    mockRequire.main = module;
+    const url = 'http://localhost:8193/';
+    const target = platform === 'win32' ? `Start-Process '${url}'` : url;
+    runInNewContext(readFileSync(new URL('../local-web-server.cjs', import.meta.url), 'utf8'), {
+      __dirname:fileURLToPath(new URL('..', import.meta.url)), require:mockRequire, module,
+      console:{log:line => logs.push(line)},
+      process:{platform, versions:process.versions, argv:['--open'], stdin:{isTTY:true},
+        env:{GTS_PORT:'8193', TERM_PROGRAM:'Apple_Terminal', GTS_LAUNCHER_TTY:'/dev/ttys001'}},
+    });
+    assert.equal(launches.length, 0);
+    ready();
+    assert.match(logs.join('\n'), /Press Enter to reopen/);
+    assert.equal(launches[0].args.at(-1), target);
+    launches[0].child.emit('exit', 0);
+    const initialLaunches = platform === 'darwin' ? 2 : 1;
+    assert.equal(launches.length, initialLaunches);
+    if (platform === 'darwin') {
+      assert.equal(launches[1].command, '/usr/bin/osascript');
+      assert.equal(launches[1].args.at(-1), '/dev/ttys001');
+    }
+    await input.listeners('line')[0]('other');
+    assert.equal(launches.length, initialLaunches);
+    await input.listeners('line')[0]('');
+    assert.equal(launches.at(-1).args.at(-1), target);
+    launches.at(-1).child.emit('exit', 1);
+    assert.ok(logs.includes('Open this address in your browser: ' + url));
+    await input.listeners('line')[0](' C ');
+    assert.equal(copied, url);
+    assert.equal(launches.length, initialLaunches + 2);
+    server.emit('close');
+    assert.ok(input.closed);
+  });
+}
 
 test('launcher copies the exact local URL and handles missing/failed clipboard tools without changing the real clipboard', async () => {
   const url = 'http://localhost:8081/';
