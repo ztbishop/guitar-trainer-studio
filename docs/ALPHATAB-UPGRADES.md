@@ -11,7 +11,9 @@ In `js/alphatab-host.js`, Trainer subclasses the stock API for the synchronous `
 Recheck these assumptions when evaluating a new reader.
 
 - A nested repeat in each ending can borrow the outer ending mask. For the supported implicit two-pass form, a temporary native D.C. al Coda handles the outer return. Other supported structures use the native repeat start, ending mask or repeat count. Require explicit single-part MusicXML evidence. Preserve explicit counts, other native jumps and ambiguous paths.
-- Plain D.C. and D.S. need the corresponding Fine or Coda variant only when all native signs match a single well-ordered set of MusicXML sound markers. Verify target IDs and bar edges. Never infer jumps from text.
+- Verify Fine and Coda IDs, bar edges and native signs, including a jump immediately before the first note and a Segno after a full bar. The host can use complete printed D.C. al Fine, D.S. al Coda or final Da Capo commands without sound attributes. Keep ambiguous timing, offsets and instructions that merely mention a jump out of this fallback.
+- Check independent movements, numbered passes and closing repeats coincident with a jump against the routes in the [navigation review](DEV-NOTES.md#playback-order-review). The adapter uses temporary native repeat counts and endings so Fine can end a movement without terminating the whole score. Check that the next movement starts on the right pass.
+- Verify that an unqualified vocal repeat with complete, equally numbered verses can take one pass per verse. Test partial lyrics, translation tags and explicit counts separately.
 - An empty buzz roll in stock 1.9.0 can produce an endless stream of zero-length notes. A zero-stroke buzz can be silent. During generation, omit the picking effect for a nonpositive or invalid subdivision or a zero-stroke buzz. Preserve positive measured subdivisions and the printed glyph.
 - Recheck raw UTF-16LE and UTF-16BE reads before retiring the temporary XML byte order mark.
 

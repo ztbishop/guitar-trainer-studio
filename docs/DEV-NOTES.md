@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Playback order review
+
+A file-by-file check of the remaining 40 differences found 11 scores with correctable playback order. Guitar changed nine, Piano changed three, including one common Coda correction. Each change has a written or reference route independent of comparing the apps. The 29 other differences include 14 unclosed repeats, 10 GP direction or ending conflicts and five unclear XML cases. Keep the two native interpretations when resolving them would require guessing which passes or commands the player intended.
+
+- The [MuseScore reference](https://github.com/musescore/MuseScore/blob/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/musicxml/tests/data/testDSalCodaMisplaced_ref.mscx) assigns the Segno to bar 2 and To Coda to 3. Both encodings now return from 10 to 2, then go from 3 to 11.
+- OSMD test_repeat_jumps_at_measure_start uses the preceding barline for a jump before beat one, including a sound in the second part. The route is 1, 2, 1, 3, 1, 4. The score authors specify 26 visits for test_repeat_endings_of_several_passes, 32 for test_repeat_jumps_at_repeat_signs and 26 for test_repeat_movements. Each movement restarts its own numbering. In the last section of the repeat-sign study the local D.S. lacks a Segno. The author's intended fallback repeats the local passage once.
+- The two Braille studies print complete return instructions. The split-words study prints Da Capo across style runs. The three-verse study has three complete numbered lyrics on every note before a single unqualified backward repeat. This last rule is an interpretation when no explicit count is supplied. The reader leaves partial lyrics, tagged translations and explicit counts alone.
+
+The [browser regression](../tests/run-musicxml-repeats-browser.cjs) checks generated MIDI pitches, the native tick cache, scoring, sync regeneration, preview and restored notation. All 40 scores opened again. Guitar credited 1,246 attacks per mode with zero wrong. Reopening all 1,010 MusicXML and MXL inputs changed only the nine expected routes. All 29,204 required attacks per mode passed. The Node suite passed 1,188 with five optional fixture skips. Physical MIDI, listening and personal recording alignment still need separate checks.
+
 ## MusicXML playback recheck
 
 The second December 16 scan opened 1,545 of 1,548 files with stock alphaTab 1.9.0. Only the three unsupported GP headers failed. Of these scores, 156 had no selected-track targets and 1,389 graded all 44,385 required attacks per mode. There were no grading mismatches. The optional pass accepted 375 graces and 32 hidden pitches in Wait, 384 graces and 74 hidden pitches in Realtime. The [initial run](#headless-score-collections) below records the baseline.

@@ -1415,7 +1415,114 @@ function jumpEdits(bars,d,plan) {
   return [[bars[plan.jump],{directions:new Set([jump])}]];
 }
 
+// A direction belongs to its movement. A valid return with Fine must
+// finish that movement without ending the entire file. Translate those
+// returns into bounded native passes, leaving the next movement reachable.
+function movementEdits(bars,d,sections) {
+  const changes=[];
+  for (const {from,length,marks} of sections) {
+    const part=bars.slice(from,from+length);
+    if (part.length!==length || part.some(b=>b.repeatCount && b.repeatCount!==2)) return [];
+    const {segno,dalsegno,dacapo,tocoda,coda,fine}=Object.fromEntries(marks.map(m=>[m.key,m]));
+    const jump=dalsegno || dacapo;
+    const opens=part.filter(b=>b.isRepeatStart), closes=part.filter(b=>b.repeatCount);
+    const endings=part.filter(b=>b.alternateEndings);
+    const last=part.at(-1);
+    if (!jump) {
+      if (marks.some(m=>m.key!=='segno')) return [];
+      if (!endings.length) continue;
+      // A completed standalone repeat followed by a separate first ending.
+      if (opens.length===1 && opens[0]===closes[0] && closes.length===2 &&
+          endings.length===1 && endings[0]===closes[1] && endings[0].alternateEndings===1 &&
+          closes[0].index+1<closes[1].index) {
+        changes.push([bars[closes[0].index+1],{isRepeatStart:true}]);
+        continue;
+      }
+      // A partition of all numbered passes, with or without a final close.
+      const runs=endings.filter((b,i)=>b.alternateEndings!==endings[i-1]?.alternateEndings);
+      const mask=runs.reduce((n,b)=>n|b.alternateEndings,0);
+      const passes=Math.log2(mask+1);
+      if (opens.length!==1 || opens[0].index>=endings[0].index ||
+          !Number.isInteger(passes) || passes<3 || passes>8 ||
+          runs.reduce((n,b)=>n+b.alternateEndings,0)!==mask ||
+          endings.at(-1).index-endings[0].index+1!==endings.length ||
+          ![runs.length-1,runs.length].includes(closes.length) ||
+          !closes.every((b,i)=>b===bars[(runs[i+1]?.index ?? endings.at(-1).index+1)-1])) return [];
+      for (const bar of closes) changes.push([bar,{repeatCount:passes}]);
+      continue;
+    }
+
+    if (new Set(marks.map(m=>m.key)).size!==marks.length || (dacapo && (dalsegno || segno)) ||
+        (dalsegno && segno && dalsegno.id!==segno.id) ||
+        (fine ? tocoda || coda : !tocoda || tocoda.id!==coda?.id)) return [];
+    const origin=segno?.index ?? from,stop=(fine || tocoda).index;
+    const back=bars[jump.index];
+    if (origin>stop || stop>=jump.index || (fine ? back!==last : coda.index!==jump.index+1)) return [];
+
+    if (endings.length) {
+      if (!segno || opens.length!==1 || opens[0].index!==origin || closes.length!==1) return [];
+      if (tocoda && closes[0].index<stop && endings.at(-1).index<stop &&
+          endings[0].alternateEndings===1 && endings.at(-1).alternateEndings===2) {
+        changes.push([back,{directions:new Set([d.JumpDalSegnoAlCoda])}]);
+        continue;
+      }
+      // The first ending is also the third pass, reached via D.S. al Fine.
+      if (!fine || endings.length!==2 || closes[0]!==endings[0] || endings[0].index!==stop ||
+          endings[0].alternateEndings!==5 || endings[1].alternateEndings!==2 ||
+          endings[1].index!==stop+1 || back.index<=endings[1].index) return [];
+      changes.push([closes[0],{repeatCount:3}],[back,{repeatCount:3,alternateEndings:2,directions:null}]);
+      continue;
+    }
+
+    // A repeat closing at the jump plays before it. A D.S. without a
+    // local Segno must not jump into a preceding movement.
+    if (opens.some(b=>b.index!==origin) || closes.some(b=>b!==back) ||
+        (dalsegno && !segno && (!fine || opens.length || closes.length))) return [];
+    const passes=back.repeatCount ? 3 : 2;
+    if (!opens.length) changes.push([bars[origin],{isRepeatStart:true}]);
+    changes.push([back,{directions:null,repeatCount:passes}]);
+    if (dacapo || segno) for (let i=stop+1;i<=jump.index;i++)
+      changes.push([bars[i],{alternateEndings:(1<<(passes-1))-1}]);
+  }
+  return changes;
+}
+
+// Verify every native sign before changing its playback interpretation.
+// For printed commands the reader retains just the Segno and Coda glyphs.
+function navigationEdits(bars,d,plan) {
+  const signs={segno:d.TargetSegno,coda:d.TargetCoda,tocoda:d.JumpDaCoda,
+    dalsegno:d.JumpDalSegno,dacapo:d.JumpDaCapo,fine:d.TargetFine};
+  const expected=plan.original || (plan.segno===undefined?[]:
+    [{index:plan.segno,key:'segno'},{index:plan.coda,key:'coda'}]);
+  if (bars.reduce((n,b)=>n+(b.directions?.size || 0),0)!==expected.length ||
+      !expected.every(({index,key})=>bars[index]?.directions?.has(signs[key]))) return [];
+  if (plan.sections) return movementEdits(bars,d,plan.sections);
+  if (!bars[plan.jump]) return [];
+  const updated=new Map(expected.map(({index})=>[index,new Set()]));
+  const put=(i,sign)=>{
+    if (!updated.has(i)) updated.set(i,new Set());
+    updated.get(i).add(sign);
+  };
+  if (plan.segno!==undefined) {
+    put(plan.segno,d.TargetSegno);
+    put(plan.tocoda,d.JumpDaCoda);
+    put(plan.jump,d.JumpDalSegnoAlCoda);
+    put(plan.coda,d.TargetCoda);
+  } else if (plan.fine!==undefined) {
+    put(plan.fine,d.TargetFine);
+    put(plan.jump,d.JumpDaCapoAlFine);
+  } else put(plan.jump,d.JumpDaCapo);
+  if ([...updated.keys()].some(i=>!bars[i])) return [];
+  return Array.from(updated,([i,directions])=>[bars[i],{directions}]);
+}
+
 function repeatEdits(bars,direction,plan) {
+  if (plan.stanzas) {
+    const bar=bars[plan.last];
+    return bar?.repeatCount===2 && bars.every(b=>!b.directions?.size && !b.alternateEndings &&
+      !b.isRepeatStart && (b===bar || !b.repeatCount)) ? [[bar,{repeatCount:plan.stanzas}]] : [];
+  }
+  if (plan.original || plan.written) return navigationEdits(bars,direction,plan);
   if (plan.jump!==undefined) return jumpEdits(bars,direction,plan);
   if (bars.some(b=>b.directions?.size || (b.repeatCount && b.repeatCount!==2))) return [];
   const runs=[];

@@ -4,7 +4,7 @@
 
 `musicxml-encoding.js` identifies UTF-16 XML declaration bytes. It adds a missing byte order mark only to a temporary reader buffer. Hashes, library entries and downloads keep the input bytes. Pairing, metadata and PDF layout read text in the detected encoding.
 
-`musicxml-repair.js` reads explicit navigation signs and their order. The [host adapter](ALPHATAB-UPGRADES.md#musicxml-playback-adapter) checks the native score and applies supported corrections during MIDI and sync generation. Native ticks drive the player, preview, loops, cursor, recording alignment and grading. Existing alignments made on a different performed route may need review. The adapter does not rewrite saved recording profiles.
+`musicxml-repair.js` reads explicit navigation signs and their order. `musicxml-navigation.js` checks the source for barline positions, complete printed commands, consecutive movement numbering and repeated verses. It returns written bar indices and marker data without calling the player. The [host adapter](ALPHATAB-UPGRADES.md#musicxml-playback-adapter) checks the native score and applies supported corrections during MIDI and sync generation. Native ticks drive the player, preview, loops, cursor, recording alignment and grading. Existing alignments made on a different performed route may need review. The adapter does not rewrite saved recording profiles.
 
 `score-playback.js` keeps the native timeline for playback and filters the practice projection to integer MIDI pitches from 0 to 127. This keeps playable chord members. An all-muted group still takes a single unpitched stroke. Wait, Realtime, Poly and Hex use the same eligible targets.
 

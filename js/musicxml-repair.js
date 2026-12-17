@@ -1,5 +1,7 @@
 // Reconcile source XML before native import: notation owns rhythms, ties and
 // visibility; tab supplies fingering. No renderer, MIDI or grading calls.
+import {additionalNavigation} from './musicxml-navigation.js';
+
 const children=(node,name)=>[...node.children].filter(child=>child.localName===name);
 const child=(node,name)=>children(node,name)[0];
 const value=(node,name,fallback=0)=>Number(child(node,name)?.textContent ?? fallback);
@@ -50,14 +52,16 @@ function trillStep(note,mark) {
   return tones[next]+(next==='C'?12:0)+alter-tones[step]-value(pitch,'alter');
 }
 
-// Use explicit playback instructions only. The printed words can be
-// localized, and a sign on the wrong side of the bar is ambiguous.
+// Prefer explicit playback instructions. Only a few complete written
+// commands and unambiguous barline conventions qualify as alternatives.
 export function readXmlPlayback(root) {
   if (root.localName!=='score-partwise' || root.querySelector('repeat[times]')) return;
   const parts=children(root,'part');
-  if (parts.length!==1) return;
   const endings=root.querySelectorAll('barline > ending');
   const sounds=root.querySelectorAll('sound[segno],sound[coda],sound[tocoda],sound[fine],sound[dacapo],sound[dalsegno]');
+  const extra=additionalNavigation(root,parts,sounds);
+  if (extra) return extra;
+  if (parts.length!==1) return;
   if (!sounds.length) {
     if (!endings.length) return;
     // Distinguish two independent ending pairs from one continuous group.
