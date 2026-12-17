@@ -1429,7 +1429,7 @@ body.has-score .pdf-practice-hint { display:none; }
 #pdf-pages.hide-measure-boxes button.pdf-box { border-color:transparent; background:transparent; }
 #pdf-pages.hide-measure-boxes .pdf-beat-mark, #pdf-pages.hide-beat-guide .pdf-beat-mark, .pdf-note-frame .pdf-beat-mark { display:none; }
 #pdf-pages.hide-measure-boxes button.pdf-box:hover:not(:focus-visible) { outline:none; }
-.pdf-note-frame { position:absolute; pointer-events:none; }
+.pdf-boxes button.pdf-note-frame { position:absolute; pointer-events:auto; border:0; padding:0; min-width:0; min-height:0; border-radius:0; box-shadow:none; background:transparent; }
 .pdf-note-cursor {
   position:absolute; z-index:3; pointer-events:none; width:clamp(6px, .75vw, 12px); transform:translateX(-50%);
   background:linear-gradient(90deg, transparent, #339fe8 23% 77%, transparent);

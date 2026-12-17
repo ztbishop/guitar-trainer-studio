@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Side-by-side measure navigation
+
+Isolated Chrome checked page changes in both directions using a 32-measure score, a first-page measure box and saved note positions on page two. The check repeats clicks after manually scrolling away, with playback Auto-scroll on and off. It also checks automatic Wait scrolling separately with simulated MIDI. See [the browser regression](../tests/run-wait-scroll-browser.cjs).
+
 ## Companion pages in lesson imports
 
 The [receiver contract](LESSON-BRIDGE.md#companion-pdf) adds optional PDF bytes. The hidden preference defaults on and honors saved manual review. The lesson browser regression checks an invalid PDF, review, score plus PDF, recording and timing, and detachment with the same timing points. The explanation review check covers saved settings and local recordings. The companion suite covers saved markings and recording restoration.

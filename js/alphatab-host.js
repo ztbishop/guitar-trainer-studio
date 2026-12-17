@@ -273,7 +273,7 @@ export function revealMediaScoreTarget(point) {
   cursorRevealTick=null;cursorRevealGeneration++;
   return revealScoreTarget(point);
 }
-function revealScoreTarget(point) {
+export function revealScoreTarget(point,{wholeBar=false}={}) {
   const bounds=alphaTabApi?.boundsLookup?.findMasterBarByIndex(point.barIndex)?.visualBounds;
   const wrapper=document.getElementById('alphatab-wrapper');
   if(!bounds || !wrapper)return false;
@@ -281,7 +281,11 @@ function revealScoreTarget(point) {
   const x=origin.left+bounds.x+bounds.w*Math.min(1,Math.max(0,point.barPosition || 0));
   const y=origin.top+bounds.y;
   const top=y<area.top?y-area.top-12:y+bounds.h>area.bottom?Math.min(y-area.top-12,y+bounds.h-area.bottom+12):0;
-  const left=x<area.left?x-area.left-12:x>area.right?x-area.right+12:0;
+  const barLeft=origin.left+bounds.x;
+  const revealBar=wholeBar && bounds.w<=wrapper.clientWidth &&
+    (barLeft<area.left || barLeft+bounds.w>area.left+wrapper.clientWidth);
+  const left=revealBar ? barLeft-area.left-Math.min(12,wrapper.clientWidth-bounds.w)
+    : x<area.left?x-area.left-12:x>area.right?x-area.right+12:0;
   if(top || left)wrapper.scrollBy({top,left,behavior:'instant'});
   return true;
 }
@@ -1315,6 +1319,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     onMetronomeError: callbacks.onMetronomeError || null,
     onLoopSelection: callbacks.onLoopSelection || null,
     onPracticeSeek: callbacks.onPracticeSeek || null,
+    onScoreClick: callbacks.onScoreClick || null,
     onCountInChanged: callbacks.onCountInChanged || null,
     onMediaChanged: callbacks.onMediaChanged || null,
     onMediaScoreTarget: callbacks.onMediaScoreTarget || null,
@@ -1985,6 +1990,7 @@ function bindPlayer(wrapperEl,prepared=null) {
       alphaTabApi.playbackRange=savedWaitTransport ? null : AppState.practiceLoop.range;
       const range=AppState.practiceLoop.range,tick=alphaTabApi.tickPosition;
       if(range && (tick<range.startTick || tick>=range.endTick))alphaTabApi.tickPosition=range.startTick;
+      if(clicked && beat)hostCallbacks.onScoreClick?.(alphaTabApi.tickPosition);
     }
   });
 

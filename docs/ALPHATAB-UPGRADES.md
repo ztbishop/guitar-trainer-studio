@@ -21,6 +21,8 @@ Run `node tests/run-musicxml-repeats-browser.cjs` and `node --test tests/score-i
 
 ### Replacement rules
 
+Check that a single native beat click reports the performed tick after seeking and that `boundsLookup.findMasterBarByIndex` locates the visible written bar after a paused PDF seek. Exercise page changes, same-measure clicks and ordinary Wait follow with [the split-view browser check](../tests/run-wait-scroll-browser.cjs).
+
 Use the [Trainer updater](../tools/alphatab/README.md) for staging, testing, installation and recovery. Stock preparation is an independent path. It has no patch selection, source transformations or fallback to older package records. A failed check leaves the candidate unqualified. Only an explicit installation run promotes the tested version.
 
 1. The updater checks package identity and version, the official registry URL, SHA-512, archive entries, script headers, fonts, Sonivox and original notices. Offline preparation requires an existing exact package record. The SHA-256 values of all 17 files must match any existing record. The generated manifest contains the same original and installed hashes, an empty modifications object and a build ID derived from the complete package integrity.

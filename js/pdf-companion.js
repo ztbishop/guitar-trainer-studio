@@ -263,7 +263,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       return;
     }
     message('');
-    if(!seek(visit.startTick)) {message('Playback could not move to this measure.');return;}
+    if(!seek(visit.startTick,mode==='split' ? visit : null)) {message('Playback could not move to this measure.');return;}
     noteVisit=visit;
     const pass=byId('pass');
     byId('pass-label').hidden=eligible.length<2;
@@ -280,7 +280,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   note.onchange=()=>{
     if(!noteVisit)return;
     closeMenu();
-    seek(Number(note.value));
+    seek(Number(note.value),mode==='split' ? noteVisit : null);
     scroll.focus({preventScroll:true});
   };
   function reviewControls() {
@@ -609,7 +609,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     const outside = outsideRecordingScore(state);
     const visit = outside ? null : playbackVisitAt(state.playbackTimeline?.measures, tick);
     const number = visit ? printedBoxForVisit(visit, visitMapping) : null;
-    const label = !number ? '' : 'Measure ' + printedMeasure(state.score, number) + (!boxes[number] ? ' · Unmarked' : '');
+    const label = !number ? '' : 'Measure ' + printedMeasure(state.score, number) + (!boxes[number] && !positions.anchors()[number] ? ' · Unmarked' : '');
     if (startMarking.title !== label) startMarking.title = label;
     const range=state.practiceLoop?.enabled ? state.practiceLoop.range : null;
     const changedRange=range!==loopRange;
@@ -907,8 +907,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     else byId('cleanup-file')?.click();
   };
   new ResizeObserver(renderPage).observe(scroll);
-  function revealAtTick(tick) {
-    if(!view.hidden && !editing && state.ui.autoScroll)
+  function revealAtTick(tick,{splitClick=false}={}) {
+    if(!view.hidden && !editing && (splitClick ? mode==='split' : state.ui.autoScroll))
       reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping),scrollSpace?.value);
   }
   return {sync,reset,open,revealAtTick,create:positions?.create,clearNoteCursor:reader.clearNoteCursor,

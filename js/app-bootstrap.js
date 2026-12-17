@@ -26,7 +26,7 @@ import {initPracticeKeyboard,keyboardFeedback} from './practice-keyboard.js';
 import {initFingeringControls} from './fingering-controls.js';
 import {FretboardHeldNotes} from './fretboard-held-notes.js';
 import {fretboardBeats,fretboardStepTick,fretboardContext} from './fretboard-context.js';
-import {seekPausedTick} from './alphatab-host.js';
+import {revealScoreTarget,seekPausedTick} from './alphatab-host.js';
 import { buildNotationMarks, buildFretboardModel, buildWrongPitchMarks, fretboardDisplayEvent, needsKeyboardOffer, scoreFeedbackWindow } from './practice-visuals.js';
 import { buildWrongFretMarks, buildTabErrorTargets } from './tab-feedback.js';
 import { buildPolyMistakeMarks, buildPolyWrongFretMarks } from './poly-feedback.js';
@@ -1081,7 +1081,12 @@ export async function bootstrap() {
   syncPlaybackToolbar=initPlaybackToolbar(AppState,toolbar.closeAllPopups,togglePlayback);
   const libraryStore=new LibraryStore();
   fingeringControls=initFingeringControls(AppState,renderTrainerUi);
-  pdfCompanion=initPdfCompanion(AppState,toolbar.closeAllPopups,tick=>browsePracticeTick(tick,'pdf-seek'),null,
+  pdfCompanion=initPdfCompanion(AppState,toolbar.closeAllPopups,(tick,visit)=>{
+    const positioned=browsePracticeTick(tick,'pdf-seek');
+    if(positioned && visit)revealScoreTarget({barIndex:visit.measureNumber-1,
+      barPosition:(tick-visit.startTick)/(visit.endTick-visit.startTick)},{wholeBar:true});
+    return positioned;
+  },null,
     (...args)=>libraryStore.updatePdfBoxes(...args),
     event=>AppState.mode==='wait'
       ? waitController.session.heldFeedbackColor(waitController.session.records[waitController.index])
@@ -1195,6 +1200,7 @@ export async function bootstrap() {
         if(AppState.mode==='wait' || position.isSeek)renderTrainerUi();
         else requestTrainerPaint();
       },
+      onScoreClick: tick=>pdfCompanion.revealAtTick(tick,{splitClick:true}),
       onMediaScoreFinished: () => {finishRealtimeSession({expectRewind:false,onSettled:renderTrainerUi});renderTrainerUi();},
       onPlayerFinished: () => {
         transportControls?.clearPulse();

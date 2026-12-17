@@ -207,13 +207,17 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     activeMark = activeSegment = null;
     targets.clear();
     active = cue = range = undefined;
+    function jumpButton(box,number) {
+      const el = makeBox(box, false, true);
+      el.dataset.measure = number;
+      el.setAttribute('aria-label', 'Go to measure '+label(number));
+      el.onclick = () => onJump(number);
+      return el;
+    }
     for (const [key, box] of Object.entries(boxes)) {
       const number = Number(key), p = pages[box?.page-1];
       if (!p) continue;
-      const el = makeBox(box, false, true);
-      el.dataset.measure = key;
-      el.setAttribute('aria-label', 'Go to measure '+label(number));
-      el.onclick = () => onJump(number);
+      const el = jumpButton(box,number);
       p.layer.append(el);
       targets.set(number, el);
       if (companion) {
@@ -222,7 +226,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     }
     for (const [key,{box}] of Object.entries(anchors)) {
       if (targets.has(Number(key)) || !pages[box.page-1]) continue;
-      const frame=makeBox(box,false);
+      const frame=jumpButton(box,Number(key));
       frame.className='pdf-note-frame';
       pages[box.page-1].layer.append(frame);
       targets.set(Number(key),frame);

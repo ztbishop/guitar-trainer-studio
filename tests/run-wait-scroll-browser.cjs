@@ -2,6 +2,54 @@ const assert = require('node:assert/strict');
 const {chromium} = require(process.env.GTS_PLAYWRIGHT_MODULE || 'playwright');
 const {createAppServer} = require('../local-web-server.cjs');
 
+// Use a saved measure box on page one and only saved note positions on page two.
+async function seedMarks(page, pdf) {
+  await page.evaluate(async bytes => {
+    const {fingerprint}=await import('/js/library-store.js');
+    const {buildPdfIndex}=await import('/js/pdf-attack-index.js');
+    const {pdfWrittenPart}=await import('/js/alphatab-host.js');
+    const track=String(state.practiceTrackId);
+    const bar=buildPdfIndex(state.playbackTimeline,track,pdfWrittenPart(track)).score[23];
+    const box={page:1,x:.15,y:.2,w:.5,h:.12};
+    const anchor={box:{...box,page:2},source:24,signature:bar.signature,needsReview:false,
+      points:bar.attacks.map((a,i)=>({t:a.key,x:(i+1)/(bar.attacks.length+1)}))};
+    const markers={showBoxes:true,tracks:{[track]:{enabled:true,anchors:{24:anchor}}}};
+    const hash=await fingerprint(new Uint8Array(bytes));
+    localStorage.setItem('gts.pdf.v1.'+state.currentScoreFile.hash+'.'+hash,JSON.stringify({boxes:{1:box},markers}));
+  },Array.from(pdf));
+}
+
+async function checkSplitClicks(page) {
+  for (const number of [24,1]) {
+    const button=page.getByRole('button',{name:'Go to measure '+number,exact:true});
+    for (let i=0;i<2;i++) {
+      await page.evaluate(n=>{pane.scrollTop=n===1 ? pane.scrollHeight : 0;},number);
+      await button.click();
+      await page.waitForFunction(n=>{
+        const bounds=api.boundsLookup.findMasterBarByIndex(n-1).visualBounds;
+        const top=document.querySelector('#alphatab-container').getBoundingClientRect().top+bounds.y;
+        const area=pane.getBoundingClientRect();
+        return top>=area.top-1 && top+bounds.h<=area.bottom+1 &&
+          Math.abs(state.tickPosition-state.playbackTimeline.measures[n-1].startTick)<=3;
+      },number,{timeout:5000});
+    }
+    const position=await page.evaluate(n=>{
+      const scroll=document.querySelector('#pdf-scroll');
+      scroll.scrollTop=n===1 ? scroll.scrollHeight : 0;
+      const beat=api.score.tracks[0].staves[0].bars[n-1].voices[0].beats[0];
+      const b=api.boundsLookup.findBeat(beat).realBounds;
+      const origin=document.querySelector('#alphatab-container').getBoundingClientRect();
+      return [origin.left+b.x+b.w/2,origin.top+b.y+b.h/2];
+    },number);
+    await page.mouse.click(...position);
+    await page.waitForFunction(n=>{
+      const target=document.querySelector('#pdf-pages button[data-measure="'+n+'"]').getBoundingClientRect();
+      const area=document.querySelector('#pdf-scroll').getBoundingClientRect();
+      return target.top>=area.top-1 && target.bottom<=area.bottom+1;
+    },number);
+  }
+}
+
 (async () => {
   const {nativeAlphaTab} = await import('./fretboard-fixtures.js');
   const at = nativeAlphaTab(), settings = new at.Settings(), parser = new at.importer.AlphaTexImporter();
@@ -16,7 +64,7 @@ const {createAppServer} = require('../local-web-server.cjs');
       const page = await browser.newPage({viewport:{width:1320, height:720}});
       let pdf;
       if (view === 'split') {
-        await page.setContent('<p>Companion score</p>');
+        await page.setContent('<p>Companion score</p><p style="break-before:page">Page two</p>');
         pdf = await page.pdf();
       }
       await page.addInitScript(() => {
@@ -37,6 +85,7 @@ const {createAppServer} = require('../local-web-server.cjs');
       });
       await page.waitForFunction(() => state.playerReady && api.boundsLookup?.isFinished && document.querySelector('#midi-input-select option[value="scroll-test"]'));
       if (view === 'split') {
+        await seedMarks(page,pdf);
         await page.locator('#pdf-file').setInputFiles({name:'companion.pdf', mimeType:'application/pdf', buffer:pdf});
         await page.locator('#pdf-view-button').click();
         await page.locator('#pdf-view-menu [data-view="split"]').click();
@@ -54,6 +103,7 @@ const {createAppServer} = require('../local-web-server.cjs');
         const option = document.querySelector('#score-auto-scroll');
         if (option.checked !== follow) option.click();
       }, follow);
+      if (view === 'split') await checkSplitClicks(page);
       await page.locator('#play-pause-button').click();
       await page.waitForFunction(() => state.waitTrainer.phase === 'waiting');
       await page.evaluate(() => { pane.scrollTop = 0; });
