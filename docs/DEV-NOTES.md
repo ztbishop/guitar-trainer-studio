@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## PDF box height
+
+The owner confirmed the **Whole row** control during local testing.
+
+The [editor regression](../tests/run-wait-scroll-browser.cjs) exercises a single bottom drag, a whole-row drag, keyboard adjustments, cancellation and unchanged barlines. In isolated Chrome sessions at 1360 and 390 pixels wide, a page 5 test shortened measures 65–68 of Tall & Tan to the notation staff. One bottom drag restored coverage of the TAB staff. All other 76 boxes stayed unchanged. Physical touchscreen use remains unverified.
+
 ## Saved row repairs and TAB barlines
 
 Both scanners originally found 62 boxes in the six-page Tall & Tan score. Interrupted TAB lines and a dense line of chords prevented staff pairing. Page 5 yielded one, four, one and one boxes. Checking the staff margins and corroborating outer barlines recovered four measures in every row. Both trainers produced the same 80 boxes across six pages, and the corresponding printed number was found in each region. The source PDF stays local.

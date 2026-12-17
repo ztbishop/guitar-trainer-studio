@@ -2,6 +2,8 @@
 
 ## Development after v1.12
 
+- [x] Resize either edge of a measure or row in Mark measures. See [height checks](DEV-NOTES.md#pdf-box-height).
+
 - [x] Repair a saved row and preview later numbering across page breaks. Detect interrupted TAB strings in the [Tall & Tan page check](DEV-NOTES.md#saved-row-repairs-and-tab-barlines).
 
 - [x] Synchronize side-by-side clicks for measure boxes and note-only PDF markings, including an already-active measure after manual scrolling. See [split navigation checks](DEV-NOTES.md#side-by-side-measure-navigation).

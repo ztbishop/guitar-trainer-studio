@@ -11,7 +11,7 @@ import {outsideRecordingScore} from './media-score-range.js';
 import {practiceTimingPlan} from './media-practice.js';
 import {editPageBoxes, eligiblePdfVisits, nearestPdfVisit, printedBoxForVisit, replacePageBoxes, pageNumberingError, planScoreBoxes} from './pdf-box-review.js';
 import {initRepeatControls,visitLabel} from './pdf-repeat-controls.js';
-import {barlineHandle} from './pdf-barline-controls.js';
+import {barlineHandle,heightHandles} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
 import {chooseRepairRow,planRowRepair,savedRows} from './pdf-row-repair.js';
@@ -96,6 +96,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   const find=byId('find'), action=byId('action'), note=byId('note'), replace=byId('replace');
   const findPage=byId('find-page'),findArea=byId('find-area'),useScore=byId('use-score');
   let repairRow=null;
+  const heightScope=byId('height-scope');
+  heightScope.onchange=()=>paintBoxes();
   const repairButton=byId('repair-row');
   repairButton.onclick=()=>{
     if (find.disabled || !editing || proposals) return;
@@ -232,6 +234,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       return;
     }
     overlay.replaceChildren();
+    heightScope.closest('label').hidden=true;
     if(scanArea && scanArea.page===page){
       const outline=boxElement(scanArea,false);
       outline.className='pdf-scan-area';
@@ -241,6 +244,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     const selected = Number(measure.value);
     const first=proposalStart();
     const entries = proposals ? proposals.map((box,i)=>[Number(measure.options[first+i]?.value),suggestedBox(box,first+i)]) : Object.entries(boxes);
+    const visible=[];
+    const adjustable=!selectingArea && !selectedAreas && (!proposals || action.value==='draw');
     let previous=null;
     for (const [i,[number, box]] of entries.entries()) {
       if (box?.page !== page) continue;
@@ -249,7 +254,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       const label=Number.isFinite(Number(number)) ? printedMeasure(state.score, Number(number)) : '—';
       el.textContent = label;
       overlay.append(el);
-      if(!selectingArea && !selectedAreas && (!proposals || action.value==='draw') && previous && (proposals || Number(number)===Number(previous.number)+1)) {
+      if (adjustable) visible.push({index:i,number,box,el,label});
+      if(adjustable && previous && (proposals || Number(number)===Number(previous.number)+1)) {
         const left=previous;
         const handle=barlineHandle(sheet,left.box,box,left.el,el,'Move barline before measure '+label,(a,b)=>{
           if(proposals) {proposals[i-1]=a;proposals[i]=b;scoreReview?.edited.add(a);scoreReview?.edited.add(b);}
@@ -263,6 +269,19 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
         if(handle){handle.dataset.boundary=i;overlay.append(handle);}
       }
       previous={number,box,el};
+    }
+    if (visible.length) {
+      heightScope.closest('label').hidden=false;
+      heightHandles(sheet,overlay,visible,heightScope.value==='row',changes=>{
+        for (const {index,number,box} of changes) {
+          if (proposals) {
+            proposals[index]=box;
+            scoreReview?.edited.add(box);
+          } else boxes[number]=box;
+        }
+        if (proposals) describeReview();
+        else { saveBoxes(); paintBoxes(); }
+      });
     }
     repairButton.disabled=find.disabled || !Object.values(boxes).some(box=>box.page===page);
     byId('remove').disabled = !boxes[measure.value];
@@ -613,6 +632,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   }
   function setEditing(value) {
     if (value) startedWithoutBoxes=!Object.keys(boxes).length;
+    if (value && !editing) heightScope.value='measure';
     editing = value;
     if(readingControls)toolbar.hidden=!editing;
     endReview();clearVisitSelection();byId('order').open=false;
@@ -629,7 +649,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       populate();
     }
     sheet.classList.toggle('mapping', editing);
-    message(editing ? 'Find boxes in the score, drag a blue divider between measures, or choose a measure and redraw its box.' : '');
+    message(editing ? 'Find or draw boxes. Drag ↔ to move a barline or ↕ to resize a measure. Choose Whole row to adjust the entire row.' : '');
     paintBoxes();
   }
   function sync(trainer = trainerState) {

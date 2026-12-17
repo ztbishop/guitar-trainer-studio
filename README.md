@@ -199,6 +199,8 @@ Written repeats reuse their printed box automatically. When a MIDI writes out a 
 
 With a companion PDF attached, use **View** beside **Scores** to choose **Notation**, **PDF**, or **Side by side** at the current practice position. Side by side puts notation on the left and the PDF on the right, each with its own scrollbars. Drag the divider and release it to resize the panes. You can also focus the divider and use the left and right arrow keys. Both panes follow the same playback, practice results and loop.
 
+In **Mark measures**, leave **Height** on **Measure** to resize one box, or choose **Whole row** to align an entire row. Drag the blue **↕** handle on the top or bottom edge. For example, pull the bottom down to include TAB. The opposite edge, barlines and measure numbers stay in place. For fine adjustments, focus the handle and press **↑** or **↓**. Saved boxes update on release. During a preview, use **Draw or redraw** to adjust the draft before accepting it.
+
 In **Mark measures**, choose **Repair a row**, then select a saved row on the current page. Choose **Split at click** and click each missing divider inside its box. To remove a divider, choose **Join with next** and click the box to its left. Check **First measure** and the preview before **Save row repair**. Later consecutive boxes shift across page breaks. A gap can absorb the change and keep later numbers in place. **Cancel** discards the draft.
 
 Automatic beat strips use the corrected boxes when you return to practice. Saved note positions keep their original score measure and page coordinates. Affected saved positions are marked for review. Custom repeat assignments keep their existing score-to-print links.

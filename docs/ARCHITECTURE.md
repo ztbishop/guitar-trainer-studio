@@ -6,6 +6,8 @@ For side-by-side navigation, the alphaTab host reports the transport tick after 
 
 ## PDF row repairs
 
+The height controls and repair picker share the same vertical overlap test in `pdf-row-repair.js`. The editor passes only the current page's visible boxes to `pdf-barline-controls.js`. The handle previews geometry in the overlay and submits one change for all affected boxes on release. Direct edits use normal box persistence. Scan and repair drafts keep edits pending until acceptance.
+
 The editor starts a draft from one row of saved boxes. The repair planner numbers the edited row, shifts adjacent later numbers, and stops shifting when a gap accommodates the change. It checks the score limit and earlier boxes before saving. Reviewed notes retain their score keys and physical frames. Changed keys flag existing anchors for review. New scans of interrupted TAB systems can use matching five- and six-line staff margins and shared vertical strokes.
 
 ## Local launcher
