@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Library import preview · 2026-12-17
+
+Phase 2 adds a combined review before Import. The preview retains the current merge rules. Independent copies and replacement remain separate work. Chrome checks in `tests/library-import-browser.cjs` cover invalid files, adding and removing sources, cancellation, overlaps, filtered songs, folder mapping, mobile layout and keeping the local folder on repeat import. The backup checks cover partial sync profiles, loop exclusion, history defaults and restricted storage. Personal libraries and hardware remain untested.
+
 ## Selected library exports · 2026-12-17
 
 Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Select** in **Scores** or **Folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and linked recording details and saved sync profiles, without the recordings themselves. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Guitar Trainer.

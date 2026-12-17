@@ -1,3 +1,4 @@
+import {previewGuitarImport} from './guitar-import.js';
 // Library UI owns storage and file intent; loading remains an injected host action.
 import {AppState} from './app-state.js';
 import {REVIEW_FORMAT,REVIEW_KEY,validateReview,storedReview,classifyScore,readGpif} from './score-compatibility.js';
@@ -519,8 +520,11 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   }));
   get('library-restore').addEventListener('click',()=>{const input=get('library-backup-input');input.value='';input.click();});
   get('library-backup-input').addEventListener('change',event=>{
-    const file=event.target.files?.[0];if(!file)return;
-    run(async()=>{const result=await store.merge(JSON.parse(await file.text()));await refresh();
+    const files=[...event.target.files];if(!files.length)return;
+    run(async()=>{
+      const preview=await previewGuitarImport(files,store,activeFolderId);
+      if(!preview){message('Import cancelled. No library changes.');return;}
+      const result=await store.merge(preview.payload);await refresh();
       const practice=result.practice;
       if(practice?.historyAdded)window.dispatchEvent(new Event('practice-history-imported'));
       const summary=practice?` Added ${practice.loopsAdded} loops and ${practice.historyAdded} practice attempts.`:'';

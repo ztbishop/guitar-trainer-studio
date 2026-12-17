@@ -13,6 +13,7 @@
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./menu-controls.css" />
+    <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css" />
     <link rel="stylesheet" href="./workspace-panels.css" />
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
@@ -195,7 +196,7 @@
         <p class="field-help library-backup-warning">Back up this browser’s scores, sync points and loops. Full backups include personal practice history. Folder exports omit it.</p>
         <input id="library-import-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi" multiple hidden />
         <p id="pdf-attach-status" class="field-help" role="status" hidden></p>
-        <input id="library-backup-input" type="file" accept=".json,application/json" hidden />
+        <input id="library-backup-input" multiple type="file" accept=".json,application/json" hidden />
         <p id="library-status" class="field-help" role="status" aria-live="polite"></p>
         <p id="score-print-status" class="field-help" role="status" aria-live="polite"></p>
 
@@ -1096,6 +1097,7 @@
       </section>
     </main>
 
+    <script src="./js/library-import.js"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

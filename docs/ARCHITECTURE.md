@@ -1,5 +1,9 @@
 # Guitar Trainer Studio architecture
 
+## Library import preview
+
+The native dialog in `js/library-import.js` owns the file list, search, selection, destinations and inclusion options. Text from backups uses DOM text nodes. New choices invalidate pending previews. The adapter in `js/guitar-import.js` validates each source, remaps folder and profile IDs, and filters assets, profiles and loops by selected fingerprints. LibraryStore revalidates the combined payload before one atomic library write. Practice storage follows the commit. No backup format or database version change.
+
 ## Selected library exports
 
 LibraryStore.backup filters scores before gathering related profiles by score fingerprint, PDF assets, loops and backup version. The library checks the open editor for unsaved PDF or timing changes when its score is included. A score selection carries its referenced folders. A folder selection retains explicitly selected empty folders. Missing selections fail before download. The complete backup and existing single-folder calls retain their formats.
