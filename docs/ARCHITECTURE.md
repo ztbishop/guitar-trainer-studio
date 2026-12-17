@@ -77,6 +77,10 @@ The two trainers use the same toolbar design. Guitar opens Media Sync where Pian
 
 `js/playback-toolbar.js` uses the same running state as Play/Pause, including count-in and Wait's silent input gates. The display preference `ui.hideToolbarOnPlay` defaults off in `gts.displayPreferences` and is independent of fullscreen. Hiding the header closes popups and expands the existing reader. The floating control pauses through the normal transport, with focus restored to Play. A brief recheck at count-in handoff avoids flashing the toolbar while waiting for the native player. Media Sync keeps its preview tools visible. No score redraw, new timing source or MIDI handling is required.
 
+## Detaching companion pages
+
+The PDF controller switches the Scores menu action when a companion file opens, including images converted to PDF. Detaching resets the reader, invalidates pending PDF work and clears PDF-derived TAB fingering. For a matching saved pair, the library asks for confirmation, checks the score and PDF fingerprints again in a transaction and releases the PDF after its last reference. The digital score, recording and timing stay available. Standalone PDF recording practice uses its own picker.
+
 ## PDF marker placement and feedback
 
 December 14, 2026. The reader and editor can use playable score events across supported formats. Measure mapping connects the score to the print. When written layout is missing, `js/pdf-beat-mapping.js` provides a pitch and timing sequence for the staff match. The staff comparison excludes muted-only attacks. `js/pdf-tab-beats.js` can fill gaps from a complete, ordered TAB match in standard or Drop D tuning. Verified muted columns may anchor the display without consuming a pitched editor slot or changing playback or grading.
@@ -583,7 +587,7 @@ Compiled plans expose all nonmusic blocks through `intervals`, with `explanation
 
 ## Explanation-aware recording timing
 
-Current import policy (2026-11-15): **Settings → Lesson imports → Import helper lessons automatically** is a default-on browser preference owned by `lesson-import.js` (`gts.lessonImport.auto`; exact saved `false` disables it, while missing/invalid storage uses On). Changes save `true`/`false` to localStorage without overwriting a valid saved choice on initialization. Its native Details section starts collapsed on each page load. Enabled non-local-choice offers use the same import pipeline without a review dialog. Receipt is acknowledged before awaiting resource loads; this is not a completed-import acknowledgement. Busy imports still reject competing offers, and failures open the attention dialog. Storage failure leaves a changed choice usable for this session. All versions retain their schema, hash, capability, loaded-media/native-order and stale-load checks; there is no autoplay or automatic saving.
+The receiver reads `gts.lessonImport.auto` at startup. A saved `false` keeps manual review. Otherwise validated offers open automatically. Settings hides this preference. Local recording selection still requires review. Receipt precedes loading, and playback and saving remain manual. [Optional companion PDF and transfer checks](LESSON-BRIDGE.md#companion-pdf).
 
 With automatic import turned off, the Import action itself confirms the displayed recording; there is no separate recording checkbox. Local-choice always requires a valid file and Import, even with automatic import on. The compact resource summary and repeat adjustment are presentation only. Optional closed Details retain technical recording ID/omitted visits. Automatic import allows valid offers to replace the open score/unsaved alignment; turning it off restores review without interrupting an import already underway.
 

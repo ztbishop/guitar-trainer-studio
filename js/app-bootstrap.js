@@ -1092,7 +1092,7 @@ export async function bootstrap() {
         },
         written:pdfWrittenPart,
         project:event=>fingeringControls.projection(event,[])?.currentEvent ?? event
-      });
+      },(...args)=>libraryStore.detachPdf(...args));
   let pendingLibraryRow=null;
   const openRecordingRoom=wireFilePicker(toolbar.closeAllPopups);
   scoreLibrary=initScoreLibrary((file,row)=>{
@@ -1154,7 +1154,7 @@ export async function bootstrap() {
   initMidiCaptureControls(()=>renderTrainerUi());
 
   const practiceReference=initPracticeReference();
-  lessonImport=initLessonImport({hasPendingLoad:()=>Boolean(pendingOpen),
+  lessonImport=initLessonImport({pdfCompanion,hasPendingLoad:()=>Boolean(pendingOpen),
     loadFile:(file,transfer)=>loadScoreFile(file,{lesson:true,...transfer}),mediaControls,state:AppState,practiceReference});
   // A switch between synth and recording also raises playerReady. Only a
   // new score should restore its loop and move the paused cursor.

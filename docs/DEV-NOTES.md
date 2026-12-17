@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Companion pages in lesson imports
+
+The [receiver contract](LESSON-BRIDGE.md#companion-pdf) adds optional PDF bytes. The hidden preference defaults on and honors saved manual review. The lesson browser regression checks an invalid PDF, review, score plus PDF, recording and timing, and detachment with the same timing points. The explanation review check covers saved settings and local recordings. The companion suite covers saved markings and recording restoration.
+
+Isolated Chrome also checked sender-to-receiver delivery using simulated extension permissions, byte-identical library save, cancellation, saved detach, a PDF-only update and PNG detachment at 1200 and 390 pixels. The Node suite passed 1,190 checks with five optional skips. Live provider, audible and physical MIDI acceptance remain separate.
+
 ## Reopen the local app from its launcher
 
 Both platform launchers can reopen the same localhost address with Enter while the server is running. The console still accepts C then Enter to copy that address, and Ctrl+C stops the server. See [local setup](../README.md#download-for-local-and-offline-practice).

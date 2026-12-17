@@ -64,7 +64,7 @@ export function expectedPdfNotes(event, states, waiting) {
 }
 
 const assets = new URL('../assets/vendor/pdfjs/', import.meta.url);
-export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibraryBoxes=null, liveBeatColor=()=>null,onDocumentChange=null, positionTools=null) {
+export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibraryBoxes=null, liveBeatColor=()=>null,onDocumentChange=null, positionTools=null, detachSaved=null) {
   const byId = id => document.getElementById('pdf-' + id);
   mountPdfEditor(byId('view'), !recording);
   const view = byId('view'), sheet = byId('sheet'), scroll = byId('scroll'), overlay = byId('boxes');
@@ -634,6 +634,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     generation++;
     beatSource=printLayout=null;
     attachedFile=attachedHash=null;
+    if(!recording) attach.textContent='Attach PDF or images…';
     visitMapping=null;repeatControls?.reset();
     beatGuide?.clear();
     reader.clear();
@@ -695,6 +696,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       printLayout=layout;
       key=storageKey;boxes=mapping;
       visitMapping=null;loopRange=undefined;repeatControls?.reset();
+      if(!recording) attach.textContent='Detach PDF or images';
       attachedFile=libraryFile ?? selected;attachedHash=libraryFile?hash:null;
       if (scrollSpace) {
         scrollSpace.value='standard';
@@ -862,7 +864,21 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     };
     byId('start-order').onclick=()=>{showEditor();repeatControls.open();};
   }
-  attach.onclick = () => file.click();
+  attach.onclick = async () => {
+    if (recording || !attachedFile) return file.click();
+    const version=generation;
+    try {
+      if (attachedHash && detachSaved) {
+        const removed=await detachSaved(state.currentScoreFile.hash,attachedHash,title=>
+          version===generation && window.confirm('Detach “'+attachedFile.name+'” from this score and its library entry “'+title+'”?'));
+        if (!removed || version!==generation) return;
+      }
+      reset();
+      attach.focus();
+    } catch (error) {
+      if (version===generation) updateAttachStatus('Could not detach the saved PDF. '+error.message);
+    }
+  };
   async function attachSelection(files,cleanPdf=false) {
     const version=generation;
     try {

@@ -2,6 +2,9 @@
 
 ## Development after v1.12
 
+- [x] Hide the automatic import setting and retain saved review choices. Receive optional companion PDFs and switch the menu to **Detach PDF or images** for attached pages. [Browser results](DEV-NOTES.md#companion-pages-in-lesson-imports)
+- [ ] Check a real lesson with a companion PDF, recording and timing from the installed sender.
+
 - [x] Rehearse the [player ZIP exclusions](PUBLISHING.md#release-maintenance). The extracted archive retained both launchers, all three working demos, the player guide and vendor notices. The Mac launcher has executable Git permissions and passed Bash syntax checks.
 - [ ] Verify the first published ZIP that uses the [archive rules](PUBLISHING.md#release-maintenance).
 - [ ] Verify native Mac Terminal minimization and browser handoff from Finder. The [launcher tests](DEV-NOTES.md#reopen-the-local-app-from-its-launcher) cover reopening on the existing server.

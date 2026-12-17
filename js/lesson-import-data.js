@@ -69,7 +69,27 @@ function validatePulseLesson(data) {
   return {...lesson,scorePulse:parseScorePulse(scorePulse)};
 }
 
+function companionPdf(pdf) {
+  if(!exactFields(pdf,['fileName','base64']) || typeof pdf.fileName!=='string' ||
+      pdf.fileName.length>240 || /[\\/\x00-\x1f]/.test(pdf.fileName) || !/\.pdf$/i.test(pdf.fileName) ||
+      typeof pdf.base64!=='string' || pdf.base64.length>16*1024*1024 || pdf.base64.length%4 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(pdf.base64))throw Error('Choose a PDF of at most 12 MB.');
+  const binary=atob(pdf.base64);
+  if(!binary.startsWith('%PDF-') || !binary.slice(-1024).includes('%%EOF'))throw Error('Invalid or incomplete PDF.');
+  const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  return new File([bytes],pdf.fileName,{type:'application/pdf'});
+}
+
 export function validateLesson(data) {
+  if(data && Object.hasOwn(data,'pdf')) {
+    const {pdf,...base}=data;
+    return {...validateResources(base,true),pdf:companionPdf(pdf)};
+  }
+  return validateResources(data,false);
+}
+
+function validateResources(data,hasPdf) {
   if(data?.format!=='gts-lesson' || ![1,2,3,4,5,6,7,8].includes(data.version) || typeof data.title!=='string' || data.title.length>240)
     throw new Error('Unsupported Lesson Bridge payload.');
   if(data.version===8)return validateFitLesson(data);
@@ -131,7 +151,7 @@ export function validateLesson(data) {
   const hasTiming=data.syncPoints!==null && data.syncPoints!==undefined;
   if(data.version===1 && hasTiming && !recording)throw new Error('Timing needs a selected recording.');
   const keepRecording=data.version>=2 && (data.keepRecording===true || (!score && !recording));
-  if(data.version>=2 && !score && !recording && !hasTiming)throw new Error('Select a score, recording or timing update.');
+  if(data.version>=2 && !score && !recording && !hasTiming && !hasPdf)throw new Error('Select a score, recording or timing update.');
   let syncPoints=null,timingIssue=null;
   if(hasTiming) {
     try{syncPoints=validateSoundslice(data.syncPoints);}

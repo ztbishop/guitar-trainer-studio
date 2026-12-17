@@ -1,5 +1,11 @@
 # Private lesson sender: trainer receiver contract
 
+## Companion PDF
+
+When the reader is available the receiver advertises `companionPdf: "pdf-v1"`. Require this response before offering an optional top-level `pdf` with exactly `fileName` and `base64`. The filename must end in .pdf and contain no path. The receiver checks the encoded size, PDF header and end marker before accepting up to 12 MiB. Each existing lesson version retains its score, recording and timing checks. A version 2 PDF-only update requires a ready digital score.
+
+Manual review shows the filename. After loading the score and applying any media and timing, the receiver opens the pages through the regular PDF companion reader. If the PDF cannot open, the dialog reports the failure and an opened score remains available. Saving to the library is explicit.
+
 ## Proportional timing review, lesson version 8
 
 A complete performance ending before the recording ends uses its original times and the existing lesson version. For a continuous map exceeding the recording by more than 1 ms, offer a separate review action. Require version 8 in `lessonVersions` and `timingFits: [{capability:"proportional-fit-review-v1",reader}]` for the matching verified reader. A corrected score also requires the version 7 pulse capability. Never retry an unsuccessful fit as a different lesson version.
@@ -55,7 +61,7 @@ See [the exact matched timing contract](TIMING-MATCH.md) for the separate `music
 
 The [explanation timing contract](EXPLANATION-TIMING.md) defines the exact v4 envelope, independent plan version, capability request/reply, strict fields, recording confirmation, validation, playback behavior and handoff to Bridge. It is separate from the legacy v1–v3 timing recovery below. Version 4 forbids `syncPoints` and never falls back to ordinary alignment. Original bytes and native traversal remain unchanged; a reviewed ordered subset controls this recording only. Source/timing evidence remains Bridge-owned. No extension implementation is included here.
 
-Automatic import starts on under **Settings → Lesson imports → Import helper lessons automatically**, with changes saved per browser address. A saved Off choice remains off. The Lesson imports section starts collapsed. Valid non-local-choice offers bypass review using the same loading/validation pipeline. Local-choice always requires selecting a valid file and clicking Import. With the option off, the compact review uses **Import lesson** as confirmation of the displayed recording, with no extra recording checkbox. Recording ID/native visit numbers remain in closed Details; the main review gives a plain repeat adjustment. These changes need no payload/capability or sender change.
+Automatic import defaults on. Settings hides the preference and honors a saved Off choice in this browser. Valid non-local-choice offers bypass review using the same loading/validation pipeline. Local-choice always requires selecting a valid file and clicking Import. With the option off, the compact review uses **Import lesson** as confirmation of the displayed recording, with no extra recording checkbox. Recording ID/native visit numbers remain in closed Details; the main review gives a plain repeat adjustment. These changes need no payload/capability or sender change.
 
 ## Ownership and distribution
 

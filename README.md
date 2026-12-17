@@ -141,6 +141,8 @@ The prototype reads embedded fret numbers on six-line guitar TAB. It checks comp
 
 If the TAB shows the same pitch on two strings and the MIDI has one note at that pitch, the fretboard shows both written positions. Playing the pitch once gives credit for that MIDI note and lights both targets. Wait still requires the other pitches in the chord.
 
+To return to the digital score, choose **Scores → PDF → Detach PDF or images**. If the same PDF is saved with this score, confirm to remove the link from its library entry. Other scores keep their copies. Reattaching the same file restores markings remembered in this browser.
+
 ### Photos and scans
 
 1. Open the matching digital score. Under **Scores → PDF**, choose **Attach PDF or images…** and select one or more PNG, JPEG or WebP pages. You can also paste a screenshot or drop images onto the score. If you open images first, choose a matching score after review or use the desktop recognition option.
@@ -554,7 +556,7 @@ If ordinary imported sync points do not fit, valid score and recording files can
 
 Lessons imported with explicit explanation timing can play their spoken breaks without grading. The score waits until the music resumes; **Skip to music** jumps past the break. In Media Sync, choose a break and **Listen to explanation** to hear it in Preview. Wait mode stays silent and moves directly between musical targets. Import review shows the lesson, score, recording and any repeat adjustment. **Import lesson** confirms the selected recording; local recordings require choosing a file first. This timing is read-only in the point editor; import a revised lesson to change it. **Save profile** preserves the full plan, and switching to Synth audio restores the original score playback. Unsupported or mismatched explanation plans are rejected instead of guessed.
 
-**Settings → Lesson imports → Import helper lessons automatically** starts on. The Lesson imports section starts collapsed; expand it to change the option. Your choice is saved in this browser, including turning it off. When enabled, incoming lessons replace the open score and unsaved alignment after validation. Local recordings still require choosing a file and clicking Import. Playback stays paused and saving remains your choice; an import failure shows what needs attention.
+Incoming lessons open automatically unless you previously chose to review them in this browser. Local recordings still require choosing a file and clicking Import. Playback stays paused and saving remains your choice.
 
 An explicitly imported **Draft timing** opens an optional recovery panel in Media Sync. Play the recording continuously beside the score, drag section boundaries or anchors, and use Undo/Redo. The usual blue playhead follows the draft recording during editing preview; missing endpoints stay unplaced. Missing endpoints and unresolved passages stay ungraded; choose **Use reviewed timing** only after review and validation. **Export draft** keeps the original timing/evidence and your edits. Ordinary imports do not show this panel.
 

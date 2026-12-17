@@ -417,6 +417,28 @@ export class LibraryStore {
       };
     });
   }
+  async detachPdf(scoreHash,pdfHash,confirmRemoval) {
+    const saved=await this.transaction(['scores'],'readonly',({scores},done)=>{
+      scores.index('scoreHash').get(scoreHash).onsuccess=event=>done(event.target.result);
+    });
+    if(saved?.pdf?.hash!==pdfHash)return true;
+    if(!confirmRemoval(saved.title))return false;
+    return this.transaction(['scores','pdfs'],'readwrite',(stores,done,fail)=>{
+      stores.scores.get(saved.id).onsuccess=event=>{
+        const score=event.target.result;
+        if(score?.hash!==scoreHash || score.pdf?.hash!==pdfHash)
+          return fail('The saved attachment changed. Reopen the score.');
+        delete score.pdf;
+        if(score.fingering?.kind==='pdf'){
+          delete score.fingering;
+          delete score.fingeringHandle;
+        }
+        stores.scores.put(score);
+        releasePdf(stores,pdfHash);
+        done(true);
+      };
+    });
+  }
   updatePdfBoxes(scoreHash,pdfHash,boxes,mapping,markers){
     return this.transaction(['scores'],'readwrite',({scores})=>{
       scores.index('scoreHash').get(scoreHash).onsuccess=event=>{
