@@ -8,6 +8,10 @@ The profile manager in `js/profile-manager.js` owns grouping, search, selection,
 
 The verified music hash remains the timing and reader identity. A validated copy ID extends it for mutable data in library-copy.js. New primary keys carry the suffix for lightweight catalog reads. Original rows retain their old keys. Copy creation clones the saved row, local recording entry and related profiles with fresh profile IDs in one transaction, then copies the saved loop. The PDF asset is shared by hash while markings, local drafts and timing belong to each edition. Version 7 preserves independent copies. Ordinary backups keep the earlier formats.
 
+## Direct Trainer File opening
+
+The Open File picker and empty-pane drops route JSON through scoreLibrary.importFiles and the existing validated preview. After commit, the refreshed catalog resolves the planned edition by music hash and copy identity. The importer releases the library lock before openSaved handles the digital score or standalone PDF pair. Only an explicit **Import and open** click on a validated single-song file requests opening. Skip, deselection, validation failures and collections suppress the action. The normal library restore entry point remains import-only.
+
 ## Library import preview
 
 The dialog keeps decisions outside the JSON and asks for confirmation before submitting replacements. Each override binds to the incoming row and its match. The adapter reads details for catalog matches, assigns fresh edition keys for copies and remaps loops, recording references and profile IDs. The write transaction verifies replacement targets and affected profile sets against the preview, checks the music bytes and releases retired PDFs after score writes. Replaced standalone pairs invalidate working timing caches. Practice data is written after the library transaction. No new backup version is needed.

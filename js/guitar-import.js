@@ -5,7 +5,7 @@ import {historySummary, HISTORY_LIMIT} from './practice-history-data.js';
 
 // Keep file-local IDs separate. Only verified score fingerprints join music
 // across backups. The combined payload goes through the normal merge validator.
-export async function previewGuitarImport(files,store,current) {
+export async function previewGuitarImport(files,store,current,direct=false) {
     const snapshot=await store.listCatalog();
     const local=new Map(snapshot.scores.map(row=>[editionKey(row),row]));
     const read=async payload=>{
@@ -135,6 +135,6 @@ export async function previewGuitarImport(files,store,current) {
         const warning=replaceProfiles.size?'Incoming sync profiles replace the full profile set for each affected song.':'';
         return {payload,summary,warning,decisions:{replace,replaceLoops,replaceProfiles,local,localProfiles}};
     }
-    return window.previewTrainerImport(files,{folders:snapshot.folders,current,read,plan,
+    return window.previewTrainerImport(files,{folders:snapshot.folders,current,read,plan,direct,
         extras:[['recordings','Recording references'],['profiles','Sync profiles (include source details)']]});
 }

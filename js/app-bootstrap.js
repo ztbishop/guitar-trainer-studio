@@ -14,7 +14,7 @@ import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 
 import { pdfWrittenPart, initAlphaTab, loadStockReader, loadScoreFile as loadNativeScoreFile, play, stop, applyPlaybackTrackState, acquireWaitTransport, holdWaitAtTick, pauseWaitTransport, releaseWaitTransport, finishWaitTransport, setPlaybackSpeed, setMetronomeVolume, applyPracticeLoop, startCountIn } from './alphatab-host.js';
 import {desktopSetup} from './pdf-desktop-analysis.js';
-import { initScoreDrop, readScoreSelection } from './score-drop.js';
+import { initScoreDrop, readScoreSelection, isTrainerJson } from './score-drop.js';
 import {canTrainSpeed,finishSpeedTrainingPass} from './speed-trainer.js';
 import { AppState } from './app-state.js';
 import { WaitController } from './wait-controller.js';
@@ -413,6 +413,11 @@ function wireFilePicker(closeMenu) {
   async function openFiles(files,{companion=null,recognize=false,cleanPdf=false}={}) {
     const score=AppState.currentScoreFile;
     try {
+      if (!recognize && !cleanPdf && !companion && files.some(isTrainerJson)) {
+        if (!files.every(isTrainerJson)) throw Error('Choose Trainer JSON files separately from music, PDFs and images.');
+        if (pendingOpen) throw Error('Wait for the current score to finish opening.');
+        return await scoreLibrary.importFiles(files,true);
+      }
       const file=await readScoreSelection(files,cleanPdf);
       if (!file || score!==AppState.currentScoreFile) return;
       if (recognize || /\.pdf$/i.test(file.name) || file.type==='application/pdf') offerPdf(file);

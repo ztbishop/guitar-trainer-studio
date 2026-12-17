@@ -11,7 +11,8 @@
 - [ ] Check Phase 4 using a spare library and a personal backup. Verify numbered copies and reopen a replaced song to check sync timing and PDF markings.
 - [x] **Phase 5. Manage all profiles.** Group by song, filter by library folder or no matching score, search and sort, show active links and allow selection, export and confirmed bulk deletion with linked-score warnings. Import multiple profile files. Keep independent profiles accessible without separate profile folders.
 - [ ] Try Phase 5 on a spare library. Export two profiles, cancel deletion of a linked profile and verify the song reopens with the expected recording and timing.
-- [ ] **Phase 6. Direct opening.** Recognize compatible Trainer JSON in Open File and drag and drop. Offer import and opening for one song, or the preview for collections. Preserve normal music and PDF opening.
+- [x] **Phase 6. Direct opening.** Recognize compatible Trainer JSON in Open File and drag and drop. Offer import and opening for one song, or the preview for collections. Preserve normal music and PDF opening.
+- [ ] Check a personal Trainer File on another device with Import and open. Verify the saved markings, loop and linked timing after reconnecting the recording.
 
 
 ## Development after v1.12

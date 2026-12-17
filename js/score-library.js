@@ -525,18 +525,32 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   }));
   get('library-restore').addEventListener('click',()=>{const input=get('library-backup-input');input.value='';input.click();});
   get('library-backup-input').addEventListener('change',event=>{
-    const files=[...event.target.files];if(!files.length)return;
-    run(async()=>{
-      const preview=await previewGuitarImport(files,store,activeFolderId);
+    const files=[...event.target.files];
+    event.target.value='';
+    if(files.length)void importFiles(files);
+  });
+  async function importFiles(files,direct=false){
+    if(direct && panel.getAttribute('aria-hidden')!=='false')get('btn-scores').click();
+    let openId;
+    await run(async()=>{
+      const preview=await previewGuitarImport(files,store,activeFolderId,direct);
       if(!preview){message('Import cancelled. No library changes.');return;}
       const result=await store.merge(preview.payload,preview.decisions);await refresh();
+      if(preview.openAfterImport){
+        const key=editionKey(preview.payload.scores[0]);
+        openId=snapshot.scores.find(row=>editionKey(row)===key)?.id;
+        if(!openId)throw Error('Imported the song but could not find it to open. Check Scores.');
+      }
       const practice=result.practice;
       if(practice?.historyAdded)window.dispatchEvent(new Event('practice-history-imported'));
       const summary=practice?` Added ${practice.loopsAdded} loops and ${practice.historyAdded} practice attempts.`:'';
       const warning=practice?.incomplete?' Some practice data was unavailable or could not be restored.':'';
       const reopen=practice?.loopsAdded?' Reopen a score to use its restored loop.':'';
-      message(`Library merged: ${result.added} scores added; ${result.skipped} already saved; ${result.profilesAdded} sync profiles added.`+(preview.decisions.replace.size?' Replaced matches: '+preview.decisions.replace.size+'. Reopen the song to see updates.':'')+summary+warning+reopen);}).finally(()=>{event.target.value='';});
-  });
+      message(`Library merged: ${result.added} scores added; ${result.skipped} already saved; ${result.profilesAdded} sync profiles added.`+(preview.decisions.replace.size?' Replaced matches: '+preview.decisions.replace.size+'. Reopen the song to see updates.':'')+summary+warning+reopen);
+    });
+    // Opening a saved song takes the library lock itself.
+    if(openId)await openSaved(openId);
+  }
 
   // Open File and the demos work without reading any saved scores. Wait for
   // the first actual menu opening, including keyboard and toolbar shortcuts.
@@ -558,7 +572,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   renderRecent();renderFolders();renderList();
   new MutationObserver(loadCatalog).observe(panel,{attributes:true,attributeFilter:['aria-hidden']});
   loadCatalog();
-  return {sync,openFailed(){
+  return {sync,importFiles,openFailed(){
     const output=openingRecent?startStatus:status;
     output.textContent='This score could not be opened. Try another score or file.';
     openingRecent=false;
