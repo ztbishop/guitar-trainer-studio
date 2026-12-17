@@ -2,6 +2,8 @@
 
 ## Development after v1.12
 
+- [x] Repair a saved row and preview later numbering across page breaks. Detect interrupted TAB strings in the [Tall & Tan page check](DEV-NOTES.md#saved-row-repairs-and-tab-barlines).
+
 - [x] Synchronize side-by-side clicks for measure boxes and note-only PDF markings, including an already-active measure after manual scrolling. See [split navigation checks](DEV-NOTES.md#side-by-side-measure-navigation).
 
 - [x] Hide the automatic import setting and retain saved review choices. Receive optional companion PDFs and switch the menu to **Detach PDF or images** for attached pages. [Browser results](DEV-NOTES.md#companion-pages-in-lesson-imports)

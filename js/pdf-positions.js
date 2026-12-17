@@ -324,7 +324,12 @@ export function initPdfPositions(state, reader, context) {
     el('start-marking').focus({preventScroll:true});
   };
   reset();
-  return {sync,refresh,reset,cursor,savedHead,hasAny,anchors:()=>usable,reuse,
+  function markForReview(numbers) {
+    for (const part of [...Object.values(saved.tracks),...Object.values(saved.groups)]) {
+      for (const n of numbers) if (part.anchors[n]) part.anchors[n].needsReview=true;
+    }
+  }
+  return {sync,refresh,reset,cursor,savedHead,hasAny,anchors:()=>usable,reuse,markForReview,
     create(pdf,open,isolateTab){
       context.pause();
       desktop.start(pdf,open,null,{replacing:!!state.currentScoreFile,isolateTab});

@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Saved row repairs and TAB barlines
+
+Both scanners originally found 62 boxes in the six-page Tall & Tan score. Interrupted TAB lines and a dense line of chords prevented staff pairing. Page 5 yielded one, four, one and one boxes. Checking the staff margins and corroborating outer barlines recovered four measures in every row. Both trainers produced the same 80 boxes across six pages, and the corresponding printed number was found in each region. The source PDF stays local.
+
+In isolated desktop and phone-width Chrome sessions, the row editor repaired the original 62-box scan to 80 using splits on the rows beginning at printed measures 41, 49, 57, 65, 69 and 73. The owner's saved map was not accessed. The [split-view regression](../tests/run-wait-scroll-browser.cjs) checks cancellation, splits, joins, a score-limit error and both directions of renumbering across a page break. A pre-existing gap protects a later box. The [raster regression](../tests/pdf-measure-detection.test.js) includes interrupted TAB strings, a misleading ledger line and a missing closing stroke.
+
 ## Side-by-side measure navigation
 
 Isolated Chrome checked page changes in both directions using a 32-measure score, a first-page measure box and saved note positions on page two. The check repeats clicks after manually scrolling away, with playback Auto-scroll on and off. It also checks automatic Wait scrolling separately with simulated MIDI. See [the browser regression](../tests/run-wait-scroll-browser.cjs).

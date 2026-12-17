@@ -13,10 +13,50 @@ async function seedMarks(page, pdf) {
     const box={page:1,x:.15,y:.2,w:.5,h:.12};
     const anchor={box:{...box,page:2},source:24,signature:bar.signature,needsReview:false,
       points:bar.attacks.map((a,i)=>({t:a.key,x:(i+1)/(bar.attacks.length+1)}))};
-    const markers={showBoxes:true,tracks:{[track]:{enabled:true,anchors:{24:anchor}}}};
+    const markers={showBoxes:true,tracks:{[track]:{enabled:true,anchors:{1:{...anchor,source:1,box},24:anchor}}}};
     const hash=await fingerprint(new Uint8Array(bytes));
-    localStorage.setItem('gts.pdf.v1.'+state.currentScoreFile.hash+'.'+hash,JSON.stringify({boxes:{1:box},markers}));
+    localStorage.setItem('gts.pdf.v1.'+state.currentScoreFile.hash+'.'+hash,JSON.stringify({boxes:{1:box,2:{...box,page:2,y:.45},3:{...box,page:2,y:.65},7:{...box,page:2,y:.85}},markers}));
   },Array.from(pdf));
+}
+
+// Exercise row repair using the visible editor, including cancellation, a page
+// break and an existing gap before a correctly numbered later passage.
+async function checkRowRepair(page,readBoxes) {
+  const el=id=>page.locator('#pdf-'+id);
+  const row=async()=>{
+    await el('repair-row').click();
+    await page.getByRole('dialog').getByRole('button',{name:/^Row 1 ·/}).click();
+  };
+  const split=async()=>{
+    const box=page.locator('#pdf-boxes .pdf-box').first();
+    await box.scrollIntoViewIfNeeded();
+    const b=await box.boundingBox();
+    await page.mouse.click(b.x+b.width/2,b.y+b.height/2);
+  };
+  await el('page').selectOption('1');
+  const before=await readBoxes();
+  await row();await split();
+  assert.match(await el('status').textContent(),/2 later boxes move from 2–3 to 3–4/);
+  await el('cancel').click();
+  assert.deepEqual(await readBoxes(),before);
+  await row();await split();
+  await el('measure').selectOption('32');
+  assert(await el('use').isDisabled(),'block overflow before saving');
+  await el('measure').selectOption('1');
+  await el('use').click();
+  const forward=await readBoxes();
+  assert.deepEqual(forward[3],before[2]);
+  assert.deepEqual(forward[4],before[3]);
+  assert.deepEqual(forward[7],before[7]);
+  await row();
+  await el('action').selectOption('join');
+  await split();
+  assert.match(await el('status').textContent(),/2 later boxes move from 3–4 to 2–3/);
+  await el('use').click();
+  const joined=await readBoxes();
+  assert.deepEqual(Object.keys(joined),Object.keys(before));
+  for (const n of [2,3,7]) assert.deepEqual(joined[n],before[n]);
+  await el('map').click();
 }
 
 async function checkSplitClicks(page) {
@@ -103,7 +143,21 @@ async function checkSplitClicks(page) {
         const option = document.querySelector('#score-auto-scroll');
         if (option.checked !== follow) option.click();
       }, follow);
-      if (view === 'split') await checkSplitClicks(page);
+      if (view === 'split') {
+        await checkSplitClicks(page);
+        await page.locator('#btn-scores').click();
+        await page.locator('button[popovertarget="score-pdf-tools"]').click();
+        await page.locator('#pdf-start-marking').click();
+        const markings=()=>page.evaluate(()=>JSON.parse(localStorage.getItem(
+          Object.keys(localStorage).find(key=>key.startsWith('gts.pdf.v1.')))));
+        const original=await markings();
+        await checkRowRepair(page,async()=>(await markings()).boxes);
+        const saved=await markings();
+        const anchors=Object.values(saved.markers.tracks)[0].anchors;
+        const previous=Object.values(original.markers.tracks)[0].anchors;
+        assert.deepEqual(anchors[1],{...previous[1],needsReview:true});
+        assert.deepEqual(anchors[24],previous[24]);
+      }
       await page.locator('#play-pause-button').click();
       await page.waitForFunction(() => state.waitTrainer.phase === 'waiting');
       await page.evaluate(() => { pane.scrollTop = 0; });

@@ -4,6 +4,10 @@
 
 For side-by-side navigation, the alphaTab host reports the transport tick after a single score click and loop clamping. The PDF reader resolves the tick through the visit mapping. A PDF click resolves an eligible visit before the host reveals its written bar. Explicit clicks can reveal an already-active measure with playback Auto-scroll disabled. Saved note frames supply the reading target when a measure has no box.
 
+## PDF row repairs
+
+The editor starts a draft from one row of saved boxes. The repair planner numbers the edited row, shifts adjacent later numbers, and stops shifting when a gap accommodates the change. It checks the score limit and earlier boxes before saving. Reviewed notes retain their score keys and physical frames. Changed keys flag existing anchors for review. New scans of interrupted TAB systems can use matching five- and six-line staff margins and shared vertical strokes.
+
 ## Local launcher
 
 `local-web-server.cjs` binds to loopback and keeps the localhost browser address for YouTube and browser storage. With `--open`, it opens the browser only after listening and reuses that URL for Enter in the interactive console. Windows starts a minimized console. The Mac launcher passes its Terminal device so the server can minimize that window after the initial browser handoff when it has one tab.

@@ -14,6 +14,7 @@ import {initRepeatControls,visitLabel} from './pdf-repeat-controls.js';
 import {barlineHandle} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
+import {chooseRepairRow,planRowRepair,savedRows} from './pdf-row-repair.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
 import {saveDisplayPreferences} from './display-preferences.js';
 import {initPdfPositions} from './pdf-positions.js';
@@ -94,6 +95,27 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   let proposals=null, scanVersion=0, loopRange=null, loopMeasures=null, noteVisit=null, tapCue=null;
   const find=byId('find'), action=byId('action'), note=byId('note'), replace=byId('replace');
   const findPage=byId('find-page'),findArea=byId('find-area'),useScore=byId('use-score');
+  let repairRow=null;
+  const repairButton=byId('repair-row');
+  repairButton.onclick=()=>{
+    if (find.disabled || !editing || proposals) return;
+    const version=generation, selectedPage=page, saved=boxes;
+    const label=n=>measure.options[n-1]?.text ?? String(n);
+    chooseRepairRow(savedRows(boxes,page),page,label,row=>{
+      if (version!==generation || page!==selectedPage || !editing || boxes!==saved || proposals) return;
+      repairRow=row;
+      proposals=row.map(entry=>entry.box);
+      measure.value=String(row[0].number);
+      action.value='split';
+      byId('replace-label').hidden=true;
+      describeReview();
+      action.focus({preventScroll:true});
+    });
+  };
+  function repairPlan() {
+    return planRowRepair(boxes,repairRow,proposals,Number(measure.value),measure.length,
+      n=>measure.options[n-1]?.text ?? String(n));
+  }
   let selectingArea=false, scanArea=null;
   let selectedAreas=null;
   const selectAreas=byId('select-areas'),scanAreas=byId('scan-areas'),undoArea=byId('undo-area');
@@ -242,6 +264,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       }
       previous={number,box,el};
     }
+    repairButton.disabled=find.disabled || !Object.values(boxes).some(box=>box.page===page);
     byId('remove').disabled = !boxes[measure.value];
   }
   function clearVisitSelection(){
@@ -309,8 +332,18 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     byId('order').hidden=!!recording || !!proposals || !!selectedAreas;
     byId('remove').hidden=!!proposals || selectingArea || !!selectedAreas;
     byId('number-label').textContent=selectedAreas || scoreReview?.batch?'Selection starts at':proposals?'First measure':'Measure';
+    repairButton.hidden=!!recording || find.hidden;
+    repairButton.disabled=find.disabled || !Object.values(boxes).some(box=>box.page===page);
+    if (repairRow) {
+      byId('use').textContent='Save row repair';
+      mark.hidden=true;
+      byId('order').hidden=true;
+    }
+    pageSelect.disabled=!!repairRow;
+    for (const option of action.options) option.disabled=!!repairRow && !['split','join'].includes(option.value);
   }
   function endReview() {
+    repairRow=null;
     scanVersion++; proposals=null;scoreReview=null;selectingArea=false;scanArea=null;selectedAreas=null;
     find.disabled=findPage.disabled=findArea.disabled=false;replace.checked=false;
     showIssue.hidden=true;
@@ -335,6 +368,13 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     const label=number=>measure.options[number-1]?.text ?? String(number);
     const instructions={draw:'Drag a blue divider to adjust two neighboring boxes. Drag in blank space to add a box or inside a box to redraw it.',
       split:'Click the missing barline inside a box.',join:'Click the first of two boxes on the same line.',remove:'Click the extra box.'};
+    if (repairRow) {
+      const plan=repairPlan();
+      byId('use').disabled=!!plan.error || !plan.affected?.size;
+      message((plan.error || plan.summary)+' '+instructions[action.value]);
+      paintBoxes();
+      return;
+    }
     if(scoreReview){
       const {error}=planScoreBoxes(boxes,scoreReview,measure.length,label);
       useScore.disabled=!!error;
@@ -507,6 +547,16 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       scoreReview.correcting=false;describeReview();byId('correct-page').focus({preventScroll:true});return;
     }
     if(!proposals || byId('use').disabled)return;
+    if (repairRow) {
+      const plan=repairPlan();
+      if (plan.error) return;
+      boxes=plan.boxes;
+      positions.markForReview(plan.affected);
+      const summary=plan.summary;
+      endReview();
+      message(summary);saveBoxes();paintBoxes();sync();
+      return;
+    }
     const count=proposals.length, first=measure.selectedIndex;
     const replacing=replace.checked;
     let added=0;
