@@ -53,6 +53,8 @@ Official reference: [GitHub Pages publishing sources](https://docs.github.com/en
 
 ## Release maintenance
 
+Keep regression tests, experiments and development findings in the repository. The [archive rules](../.gitattributes) omit them from GitHub's generated ZIPs. Before tagging, run `git archive --format=zip -o guitar-trainer-check.zip HEAD` from the candidate checkout and extract it to a temporary directory. Check the exclusions, both launchers, all three demos, the formatted guide, and the licenses, notices and corresponding source materials under `docs/licenses` and `assets`. Start the local server from the extracted ZIP and open a demo and the guide. After publishing, repeat the ZIP check using the tagged GitHub download.
+
 For an explicitly authorized release, confirm the version and release type and verify that the tag is unused. Prepare `version.json`, guidance and release notes on `dev`, run the checks and back up that branch. Follow the approval process above for any required merge. Tag the exact approved commit on `main` with a new annotated tag, push only that tag and publish the GitHub Release. Use the saved notes under `docs/releases` as the release body. Mark betas as prereleases. Verify the published tag, target commit, release status and downloads. Preserve older tags and unrelated changes. Keep repository visibility and Pages settings unchanged.
 
 Stable v1.0.0 was explicitly authorized on 2026-10-29. Preserve the earlier beta release and all tags.

@@ -2,6 +2,9 @@
 
 ## Development after v1.12
 
+- [x] Rehearse the [player ZIP exclusions](PUBLISHING.md#release-maintenance). The extracted archive retained both launchers, all three working demos, the player guide and vendor notices. The Mac launcher has executable Git permissions and passed Bash syntax checks.
+- [ ] Verify the first published ZIP that uses the [archive rules](PUBLISHING.md#release-maintenance).
+
 - [x] Add [headless collection checks](DEV-NOTES.md#headless-score-collections) for opening, rendering, played measure order and optional MIDI input in both modes.
 - [x] Correct LilyPond 45i and twelve other verified repeat and jump routes without editing alphaTab. [Playback recheck](DEV-NOTES.md#musicxml-playback-recheck)
 - [x] Open five unmarked UTF-16LE exports, prevent unmeasured buzz rolls from hanging MIDI generation and exclude seven impossible GP pitches from practice. [Results](DEV-NOTES.md#musicxml-playback-recheck)

@@ -581,7 +581,7 @@ Practice mode, Wait chord settings, feedback switches, display choices and maste
 
 ## Updating your local copy
 
-Open **Help & Guide → Downloads & releases** to visit the [GitHub Releases page](https://github.com/ztbishop/guitar-trainer-studio/releases). Choose a named release and download **Source code (zip)** for a complete copy, including its licenses, guide, demos and launchers. Beta releases are marked **Pre-release**. The [current project ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) follows the latest work on the main branch and can include changes since a published release.
+Open **Help & Guide → Downloads & releases** to visit the [GitHub Releases page](https://github.com/ztbishop/guitar-trainer-studio/releases). Choose a named release and download **Source code (zip)** for a runnable local copy with its licenses, guide, demos and launchers. Beta releases are marked **Pre-release**. The [current project ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) follows the latest work on the main branch and can include changes since a published release.
 
 Local updates are manual. The app does not check for new versions or replace your files automatically.
 
@@ -643,4 +643,4 @@ Read the [full license](LICENSE), browse the [application source](https://github
 
 For the owner: [GitHub license verification, release publishing and Pages setup](docs/PUBLISHING.md).
 
-The app has no frontend build step. Keep native alphaTab rendering/playback and the existing MIDI/session boundaries. Start with [AGENTS.md](AGENTS.md), then [architecture](docs/ARCHITECTURE.md), [current status and to-do](docs/TODO.md) and [development notes](docs/DEV-NOTES.md). [Development setup and checks](docs/DEVELOPMENT.md) covers the server, demos and guide. Detailed subsystem references include the [score library](docs/SCORE-LIBRARY.md), [fretboard](docs/FRETBOARD.md) and [media sync](docs/MEDIA-SYNC.md).
+The app has no frontend build step. Keep native alphaTab rendering/playback and the existing MIDI/session boundaries. Start with [AGENTS.md](AGENTS.md), then [architecture](docs/ARCHITECTURE.md), [current status and to-do](https://github.com/ztbishop/guitar-trainer-studio/blob/dev/docs/TODO.md) and [development notes](https://github.com/ztbishop/guitar-trainer-studio/blob/dev/docs/DEV-NOTES.md). [Development setup and checks](https://github.com/ztbishop/guitar-trainer-studio/blob/dev/docs/DEVELOPMENT.md) covers the server, demos and guide. Detailed subsystem references include the [score library](docs/SCORE-LIBRARY.md), [fretboard](docs/FRETBOARD.md) and [media sync](docs/MEDIA-SYNC.md).

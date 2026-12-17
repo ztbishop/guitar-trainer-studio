@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Player ZIP contents
+
+The [archive rules](PUBLISHING.md#release-maintenance) keep regression files, experiments and findings in the repository and omit them from source downloads. The candidate ZIP retained both launchers, three demos, the formatted guide and unchanged license and source records. The Mac launcher is executable in Git and passed Bash syntax checks. All six launcher and guide tests passed. Chrome opened all three demos and the guide from the extracted local ZIP. Native macOS launching and verification of the first published ZIP remain open.
+
 ## Playback order review
 
 A file-by-file check of the remaining 40 differences found 11 scores with correctable playback order. Guitar changed nine, Piano changed three, including one common Coda correction. Each change has a written or reference route independent of comparing the apps. The 29 other differences include 14 unclosed repeats, 10 GP direction or ending conflicts and five unclear XML cases. Keep the two native interpretations when resolving them would require guessing which passes or commands the player intended.
