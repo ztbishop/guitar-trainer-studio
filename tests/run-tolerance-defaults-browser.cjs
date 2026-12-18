@@ -180,6 +180,17 @@ async function checkPresetSwitching(browser,base){
           const guide=page.locator('#midi-guide'), opener=page.getByRole('button',{name:'MIDI tolerance presets'});
           const body=guide.locator('.midi-guide-scroll');
           const before=await page.evaluate(()=>localStorage.getItem('gts.practicePreferences'));
+          const help=page.getByRole('link',{name:'Open MIDI tolerance in the Player Guide in a new tab'});
+          const box=await help.boundingBox(), presets=await opener.boundingBox();
+          assert(box.width>=44 && box.height>=44 && box.x+box.width<=presets.x,'separate help target at '+width);
+          const [reader]=await Promise.all([page.waitForEvent('popup'),width===1440?help.press('Enter'):help.click()]);
+          const section=reader.locator('#guide-content[aria-busy=false] #practice-and-midi-input-tolerance');
+          await section.waitFor();
+          assert.equal(reader.url(),base+'/README.html#practice-and-midi-input-tolerance');
+          assert(await section.evaluate(el=>Math.abs(el.getBoundingClientRect().top-20)<10));
+          await reader.close();
+          assert(!await filters.evaluate(el=>el.open));
+          assert(await guide.isHidden());
           assert(await opener.isVisible());
           await opener.focus();await page.keyboard.press('Enter');
           assert(await guide.isVisible());

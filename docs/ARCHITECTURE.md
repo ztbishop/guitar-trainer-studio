@@ -12,6 +12,8 @@ The player guide’s level-two headings put Built-in PDF tools and Media Sync in
 
 In Scores, the PDF dropdown and the Built-in PDF tools link share one grid cell. The button still anchors the popover. The separate link and both Media Sync links use the same `.guide-help` styling and open a new tab.
 
+The MIDI tolerance help link targets `README.html#practice-and-midi-input-tolerance`. It sits outside the expandable summary and the presets dialog so following it leaves both controls and the practice settings alone.
+
 Keep existing Help and PDF setup anchors stable. The guide launcher tests check relative Markdown targets and public files. The Chrome guide test covers cross-page navigation, mobile contents, downloads and analysis of the published sample.
 
 ## Media Sync profile management

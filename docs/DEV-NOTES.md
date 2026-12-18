@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## MIDI tolerance help in Practice · 2026-12-18
+
+The question mark links directly to [Practice and MIDI input tolerance](../README.md#practice-and-midi-input-tolerance). Isolated Chrome tested keyboard and pointer access at 1440, 390 and 320 pixels. The guide opened at the heading, the settings stayed collapsed, the presets dialog stayed closed and preferences were unchanged. No grading or MIDI handling changed.
+
 ## PDF help in Scores · 2026-12-18
 
 The question mark beside PDF opens [Built-in PDF tools](../README.md#built-in-pdf-tools) in a new tab before a score is loaded. The dropdown still opens the PDF commands. Chrome checked the four- and five-action library layouts, keyboard access and a touch tap at 320 pixels using the project subdirectory. The guide scrolled to the heading and the dropdown worked on return. Node reported 1,211 passes and five optional fixture skips. The published site awaits its next approved update.

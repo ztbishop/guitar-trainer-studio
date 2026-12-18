@@ -19,6 +19,7 @@
 - [x] Show the player guide’s Quick start in Help and on the welcome screen. Open the walkthrough directly from either Media Sync editor.
 - [x] Give Built-in PDF tools and Media Sync their own Player Guide sections. Include a printable First notes example and make the walkthrough available before loading a recording.
 - [x] Link the question mark beside PDF in Scores directly to Built-in PDF tools, even before opening a score.
+- [x] Open the Player Guide from MIDI tolerance in Practice without changing the preset or expanding the settings.
 - [ ] Confirm the TriplePlay channel check on the physical pickup and try the guided exercise at the usual laptop zoom. Check the published links after the next approved site update.
 
 ## Library transfers · 2026-12-17
