@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Sync Range · 2026-12-17
+
+The editor now labels the recording time control Sync Range. Timestamps identify the take even when a tutorial repeats the same bars. Review takes → Analyze for review → Refine a continuous passage still handles specific score measures and repeat passes. No changes to matching or saved timing.
+
+The longer label and two millisecond timestamps could push zoom onto a fourth row during Continuous review. Compact spacing keeps the controls together on laptops. Chrome covered the full, selected and invalid states, plus switching back to points. The Node suite passed 1,208 tests with five optional fixture skips. The owner's saved panel sizes remain a local check.
+
 ## Choosing the recording time for Auto-sync · 2026-12-17
 
 Search replaces Range. Full recording is the default. Part of recording shows editable start and end clocks, the current recording position and a blue strip showing the selected time. Set start here and Set end here copy the current position and confirm the result. Invalid times explain the problem and block analysis. The controls temporarily replace the point row so the waveform stays visible. Back to points keeps the selection. Fit selection only changes zoom.

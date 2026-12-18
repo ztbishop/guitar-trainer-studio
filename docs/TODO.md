@@ -2,7 +2,7 @@
 
 ## Media Sync editor · 2026-12-17
 
-- [x] Put Search before Mode, then Auto-sync and Review takes. Distinguish the two recording modes from the choice to review matches before applying them.
+- [x] Put Sync Range before Mode, then Auto-sync and Review takes. Distinguish the two recording modes from the choice to review matches before applying them.
 - [x] Distinguish Full recording from Part of recording, show editable start and end times and explain where to select score measures after analysis.
 - [x] Make Reset timing visible beside Load / options and rename the point editor's More menu to Move/Stretch.
 

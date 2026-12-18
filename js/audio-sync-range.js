@@ -86,7 +86,7 @@ export function createRecordingSearch(panel,playhead,onChange) {
       field.input.setAttribute('aria-invalid',String(part.checked && (invalid || field===end && to<=from)));
     }
     bounds=part.checked && !error && (from>0 || to<duration)?{start:from,end:to}:null;
-    const title='Search · '+(error?'Check times':bounds?first+'–'+last:'Full recording');
+    const title='Sync Range · '+(error?'Check times':bounds?first+'–'+last:'Full recording');
     if(summary.textContent!==title)summary.textContent=title;
     let message='Auto-sync listens to the whole recording. Choose Part of recording to isolate one take. To select score measures, use Review takes → Analyze for review → Refine a continuous passage.';
     if(part.checked){

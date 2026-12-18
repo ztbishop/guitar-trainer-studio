@@ -163,6 +163,17 @@ body.media-editor-visible.fretboard-visible .app-main { grid-template-rows:minma
   #media-editor #media-sync-mode { font-size:13px; }
   #media-alignment-tools:has(#media-review-gaps:not([hidden])) .media-sync-mode-field > span { display:none; }
 }
+/* Keep both millisecond timestamps and horizontal zoom in the same row
+   when the Continuous review and comparison buttons are also visible. */
+@media (min-width:1200px) and (max-width:1500px) {
+  #media-editor #media-alignment-tools:has(#media-review-gaps:not([hidden])):has(#media-zoom-range:not([hidden])) {
+    gap:3px;
+    & > button, & > details > summary, & #media-zoom-toolbar button { padding-inline:4px; }
+    & #media-zoom-toolbar { gap:3px; }
+    & #media-timeline-zoom { min-width:5ch; }
+    & #media-sync-mode { padding-left:6px; }
+  }
+}
 @media (min-width:701px) and (max-height:630px) {
   #media-editor #media-alignment-tools > #media-search-range[open]::details-content { padding-block:0; }
   #media-search-preview { margin-block:4px; }

@@ -17,7 +17,7 @@ function exercise(){
 }
 
 async function layout(page,points){
-  for(const [width,height] of [[1366,650],[1280,600],[1280,720],[1440,800],[1536,864],[1920,970]]){
+  for(const [width,height] of [[1366,650],[1280,600],[1280,720],[1440,800],[1441,800],[1536,864],[1920,970]]){
     await page.setViewportSize({width,height});
     const bounds=await page.evaluate(async()=>{
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -104,11 +104,14 @@ async function layout(page,points){
       await toggle.click();
     }
     const range=media('search-range');
+    assert.equal(await range.locator('summary').innerText(),'Sync Range · Full recording');
     await range.locator('summary').click();
     await range.getByRole('radio',{name:'Part of recording'}).check();
     await media('search-start').focus();
     await media('search-end').focus();
     assert.equal(await media('search-start').inputValue(),'0:00');
+    await media('search-end').fill('0:00');
+    assert.equal(await range.locator('summary').innerText(),'Sync Range · Check times');
     await media('search-end').fill('0:16');
     await layout(page,false);
     await click('search-back');
@@ -146,12 +149,19 @@ async function layout(page,points){
     await page.waitForFunction(()=>Math.abs(document.querySelector('#media-audio').currentTime-16)<.02);
     await range.getByRole('button',{name:'Set end here'}).click();
     assert.equal(await media('search-end').inputValue(),'0:16');
-    assert.match(await range.locator('summary').innerText(),/Search · 0:00–0:16/);
+    assert.equal(await range.locator('summary').innerText(),'Sync Range · 0:00–0:16');
     if(await range.evaluate(el=>el.open))await range.locator('summary').click();
     const zoom=async()=>parseInt(await media('timeline-zoom').textContent(),10);
     await click('zoom-range');const rangeZoom=await zoom();assert(rangeZoom>100);
     await click('auto-sync');await continuous();
     assert.deepEqual(await times(),expected(4120),'Both gaps close and unmatched outer measures stay unscored');
+    await layout(page,true);
+    // A selection with milliseconds should still leave room for the zoom tools
+    // once the extra Continuous review actions appear.
+    await range.locator('summary').click();
+    await media('search-start').fill('0:01.234');
+    await media('search-end').fill('0:16.567');
+    await click('search-back');
     await layout(page,true);
     await click('zoom-fit');assert.equal(await zoom(),100);
     assert.equal(await page.locator('#media-timeline .media-filled-gap').count(),2);

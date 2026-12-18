@@ -3,7 +3,7 @@
 Open **Media Sync** and choose a recording. When a recording is already loaded, the editor opens directly. Use **Load / options** for recordings, layout, saved profiles, pasting and help. **Back to editor** closes these options without changing the recording.
 
 1. Choose **Synth audio** or **Recording**, check the save status, **Save profile** or **Finish editing** on the top row.
-2. **Search · Full recording** uses the whole recording by default. To isolate one take, choose **Part of recording** and enter its start and end times. Choose a **Mode**, then **Auto-sync** to apply the proposed timing or **Review takes** to listen and choose matches first. Horizontal zoom is on the right.
+2. **Sync Range · Full recording** uses the whole recording by default. To isolate one take, choose **Part of recording** and enter its start and end times. Choose a **Mode**, then **Auto-sync** to apply the proposed timing or **Review takes** to listen and choose matches first. Horizontal zoom is on the right.
 3. Set the measure, beat and recording time just above the waveform. Gap review and timed measures show their own controls here. **Move/Stretch** contains multi-point adjustments and refinement. The button shows the active action when you move or stretch a group.
 
 To start over, choose **Reset timing** beside **Load / options** on the top row. You can also find it inside **Load / options**. Confirm to pause the recording, return to the beginning and open a new alignment with just **Start** and **End**. These points span the whole recording and all score repeats. Move them to match the music, then add any other points you need. Choose **Save profile** to keep a separate copy.
@@ -24,7 +24,7 @@ In Realtime, **Tempo → Count-in** offers separate **Play** and **Resume** swit
 
 ## Continuous performances and lesson breaks
 
-Select **Continuous** before **Auto-sync** for one uninterrupted performance. For a tutorial, open **Search · Full recording → Part of recording** and choose the times for one take first. You can also choose **Review takes → Analyze for review** to pick the matches yourself. Continuous uses the pitches and rhythm to look for additional matches, then joins everything from the first matched measure through the last. It keeps repeat passes and timing within measures. Speech or unmatched score measures outside those boundaries stay unscored.
+Select **Continuous** before **Auto-sync** for one uninterrupted performance. For a tutorial, open **Sync Range · Full recording → Part of recording** and choose the times for one take first. You can also choose **Review takes → Analyze for review** to pick the matches yourself. Continuous uses the pitches and rhythm to look for additional matches, then joins everything from the first matched measure through the last. It keeps repeat passes and timing within measures. Speech or unmatched score measures outside those boundaries stay unscored.
 
 The following downbeat takes precedence when the preceding measure ends slightly earlier. Missing bars share the time between neighboring points. If the two sides meet at the same time, the trainer works back to the previous distinct point. Amber areas on the waveform show the filled gaps. Choose **Review gaps** to step through them, zoom or preview with a short lead-in. Choose **Edit points** to adjust them. An estimate can need correction, especially on a held note.
 
@@ -95,16 +95,16 @@ In **Video & editor layout**, choose Above, Below, Left or Right of score. First
 
 ### Suggest sync points from audio
 
-**Search** controls which part of the recording Auto-sync listens to. Leave **Full recording** selected for a whole song. If a tutorial opens with a performance and repeats parts of it during the lesson, you can search just the opening performance.
+**Sync Range** controls which part of the recording Auto-sync listens to. Leave **Full recording** selected for a whole song. If a tutorial opens with a performance and repeats parts of it during the lesson, you can search just the opening performance.
 
-1. Open **Search · Full recording** and choose **Part of recording**.
+1. Open **Sync Range · Full recording** and choose **Part of recording**.
 2. For the first minute and one second, leave **Start** at `0:00` and enter `1:01` or `61` in **End**. The blue strip shows how much of the recording you selected. **Fit selection** zooms the timeline to those times.
 3. If you prefer to listen for the boundaries, pause just before the performance and click **Set start here**. Move the recording to just past the performance and click **Set end here**. Each button copies the current playback time into one box. You can leave either box at its default.
 4. Choose **Continuous** for one uninterrupted performance or **Lesson / takes** to keep breaks unscored. Click **Auto-sync** to run the search and apply the suggested timing. Choosing times alone leaves applied timing and playback intact.
 
-While **Search** is open, the recording times take the place of the point controls. **Back to points** returns to editing and keeps the times for the next scan. Choose **Full recording** to clear both limits.
+While **Sync Range** is open, the recording times take the place of the point controls. **Back to points** returns to editing and keeps the times for the next scan. Choose **Full recording** to clear both limits.
 
-**To choose score measures**, use **Review takes → Analyze for review**. The initial search uses the whole practice track. When analysis finishes, **Refine a continuous passage** lets you choose the first and last measures and their repeat passes. Set both recording times inside the section you searched.
+**To choose score measures**, use **Review takes → Analyze for review**. The initial search uses the whole practice track. When analysis finishes, **Refine a continuous passage** lets you choose the first and last measures and their repeat passes. Set both recording times inside the section you searched. For example, if the same phrase appears twice in the score, choose the pass that matches the recording.
 
 The first and last musical matches determine where scoring begins and ends. You can leave a little speech or silence inside either mark. The full recording stays available for playback, and its saved sync times use the original video clock. Loading another score or recording restores the full search. Auto-sync accepts full recordings and selected ranges of any file size or duration that the browser can process. For larger recordings, the analyzer decodes audio in blocks. For a direct link, Auto-sync downloads the full recording to identify it, then analyzes the selected interval.
 
