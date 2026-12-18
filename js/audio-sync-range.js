@@ -89,7 +89,7 @@ export function createRecordingSearch(panel,playhead,onChange) {
     // Show both clocks as soon as Part is selected, even before either limit changes.
     const title='Sync Range · '+(error?'Check times':part.checked?first+'–'+last:'Full recording');
     if(summary.textContent!==title)summary.textContent=title;
-    let message='Auto-sync listens to the whole recording. Choose Part of recording to isolate one take. To select score measures, use Review takes → Analyze for review → Refine a continuous passage.';
+    let message='Auto-sync listens to the whole recording. Choose Part of recording to isolate one take. To select score measures, use Review matches → Analyze for review → Refine a continuous passage.';
     if(part.checked){
       band.hidden=Boolean(error || !duration);
       if(!band.hidden){

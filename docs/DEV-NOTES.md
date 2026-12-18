@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Review matches and Move/Stretch · 2026-12-18
+
+The Media Sync toolbar now says Review matches. Move/Stretch immediately precedes the two nudge buttons and stays there when expanded in Chrome. The settings open underneath. On short laptop screens the waveform becomes slightly shorter while the menu is open. Match selection, draft timing, playback and profile handling are unchanged.
+
+Chrome verified the order and waveform with Move/Stretch open and closed at seven viewport sizes including 1280 × 600. The group editing and saved timing checks passed. A separate tutorial run confirmed the per-measure choices, the prompt before replacing unsaved points, and the identical pause-in-place behavior of Stop and Pause. The working folder's Node suite passed 1,210 tests with five optional skips. The owner's saved laptop layout remains to be checked.
+
 ## Sync Range label before editing times · 2026-12-17
 
 Part of recording now shows the start and end times immediately. Previously the button said Full recording until the search covered a shorter interval. The hint explains that one time has to change to narrow the scan. The recording and saved timing are unchanged.

@@ -28,13 +28,15 @@ async function layout(page,points){
         return Math.min(...centers)>0 && Math.max(...centers)-Math.min(...centers)<3;
       };
       const workflow=['search-range > summary','sync-mode','auto-sync','audio-suggestions > summary'];
+      const edits=['add-point','remove-point','move-summary','nudge-left','nudge-right','undo','redo'];
       return {scroll:panel.scrollTop,overflow:panel.scrollWidth-panel.clientWidth,
         waveform:rect('timeline').bottom,limit:Math.min(innerHeight,panel.getBoundingClientRect().bottom),
-        distance:rect('timeline').top-rect('playhead-time').bottom,
+        distance:rect('timeline').top-rect(document.querySelector('#media-more-tools').open?'move-scope':'playhead-time').bottom,
         session:row('load-options','editor-reset-timing','save-profile','finish-editing'),
         ordered:workflow.every((id,i)=>!i || rect(workflow[i-1]).right<=rect(id).left),
         alignment:row(...workflow,'zoom-out','timeline-zoom','zoom-in','zoom-fit'),
-        point:row('point-time','playhead-time','add-point','nudge-right','redo','more-tools'),
+        point:row('point-time','playhead-time',...edits) &&
+          edits.every((id,i)=>!i || rect(edits[i-1]).right<=rect(id).left),
         hidden:rect('point-tools').height===0};
     });
     const label=width+' × '+height+': '+JSON.stringify(bounds);
@@ -94,6 +96,11 @@ async function layout(page,points){
     await load();
     assert.equal(await media('more-tools').locator('summary').innerText(),'Move/Stretch');
     await layout(page,true);
+    await click('move-summary');
+    await media('move-scope').selectOption('stretch');
+    await layout(page,true);
+    await media('move-scope').selectOption('point');
+    await click('move-summary');
     const positions=()=>page.locator('#media-alignment-tools > details > summary, #media-sync-mode, #media-auto-sync')
       .evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().left)));
     const closed=await positions();

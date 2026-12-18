@@ -43,7 +43,7 @@ function wav() {
     assert(await page.isVisible('#media-layout'));
     await page.keyboard.press('Escape');
     assert(await page.isVisible('#media-auto-sync') && await page.isVisible('#media-add-point'));
-    assert.equal(await page.innerText('#media-audio-suggestions > summary'),'Review takes');
+    assert.equal(await page.innerText('#media-audio-suggestions > summary'),'Review matches');
     await page.locator('#media-zoom-fit').click();
     const times=()=>page.evaluate(()=>syncGroupState.media.points.map(p=>p.millisecondOffset));
     const expectTimes=async(expected,label)=>assert.deepEqual(await times(),expected,label);

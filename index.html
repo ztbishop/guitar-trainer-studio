@@ -1110,13 +1110,15 @@
           </div>
           <button id="media-add-point" type="button" disabled title="Apply the selected time to this measure and beat, then pause">Add point</button>
           <button id="media-remove-point" type="button" disabled>Delete point</button>
+          <details id="media-more-tools"><summary id="media-move-summary" title="Move, stretch or refine sync points">Move/Stretch</summary></details>
           <div class="media-actions">
             <button id="media-nudge-left" type="button" aria-label="Move selected sync point 50 milliseconds earlier" disabled>−50 ms</button>
             <button id="media-nudge-right" type="button" aria-label="Move selected sync point 50 milliseconds later" disabled>+50 ms</button>
+          </div>
+          <div class="media-actions">
             <button id="media-undo" type="button" disabled>Undo</button>
             <button id="media-redo" type="button" disabled>Redo</button>
           </div>
-          <details id="media-more-tools"><summary id="media-move-summary" title="Move, stretch or refine sync points">Move/Stretch</summary></details>
         </div>
         <div id="media-move-tools" class="media-sync-fields">
           <label>Drag / nudge<select id="media-move-scope" aria-describedby="media-move-help"><option value="point">Move one point</option><option value="all">Move all</option><option value="section">Move selected section</option><option value="stretch">Stretch selected section</option></select></label>
