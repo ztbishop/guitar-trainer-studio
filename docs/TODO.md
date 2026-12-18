@@ -1,13 +1,14 @@
 # Guitar Trainer Studio status and to-do
 
-## Media Sync editor · 2026-12-17
+## Media Sync editor · 2026-12-18
 
 - [x] Put Sync Range before Mode, then Auto-sync and Review matches. Distinguish the two recording modes from the choice to review matches before applying them.
 - [x] Distinguish Full recording from Part of recording, show the times on the Sync Range button as soon as Part of recording is selected and explain where to select score measures after analysis.
-- [x] Make Reset timing visible beside Load / options and place Move/Stretch immediately before the ±50 ms buttons.
+- [x] Keep Reset timing visible beside Load / options. Keep ±50 ms beside Move/Stretch and label which point or group will move immediately. Move/Stretch still controls dragging and nudging.
+- [x] Explain Mark start and Mark end. Label possible recording times as matches, explain the switch to timed measures and keep one Play/Pause control there.
 
 - [x] Group the session, search and horizontal zoom, and active editing controls in three rows. Keep the playhead next to the timeline. Check normal zoom with a short laptop viewport.
-- [x] Fill Continuous timing inside the first and last matched measures, preserve repeat passes and the original matches, and call out possible separate takes. Keep marked breaks intact. See [Media Sync](MEDIA-SYNC.md#continuous-performances-and-lesson-breaks).
+- [x] Fill Continuous timing inside the first and last matched measures, preserve repeat passes and the original matches, and call out possible separate performances. Keep marked breaks intact. See [Media Sync](MEDIA-SYNC.md#continuous-performances-and-lesson-breaks).
 - [x] Review filled gaps, switch between timing versions, save and reopen, and mark unscored breaks between timed measures without adding another toolbar button.
 - [ ] Check readability on the owner's laptop with saved panel sizes and practice the first and last matched bars and a spoken break with the Fishman.
 

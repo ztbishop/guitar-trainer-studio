@@ -40,10 +40,9 @@ export function createDraftEditor({container,options,transport,highlight,stop,ap
     const choice=lastEndChoice();
     if(choice)change(editDraftPiece(working,choice.key,'endSeconds',choice.seconds,choice.seconds).working);
   });
-  const halt=button('media-draft-stop','Stop',stop);
   const back=button('media-draft-undo','Undo',()=>{if(!undo.length)return;redo.push(copyDraftJson(working));working=undo.pop();render();});
   const forward=button('media-draft-redo','Redo',()=>{if(!redo.length)return;undo.push(copyDraftJson(working));working=redo.pop();render();});
-  controls.querySelector('#media-draft-play').after(halt,back,forward);
+  controls.querySelector('#media-draft-play').after(back,forward);
   reviewActions.append(title,controls,recordingEnd,clearNotices,use);
   button('media-draft-original','Restore supplied draft',()=>change({candidatePlan:original.candidatePlan,unresolved:original.unresolved}));
   const exportButton=button('media-draft-export','Export draft and original evidence',()=>exportFile({format:'gts-draft-work',version:1,original,working},'guitar-trainer-draft.json'));
@@ -69,9 +68,11 @@ export function createDraftEditor({container,options,transport,highlight,stop,ap
     try{checks=reviewedDraftChoice(original,working,options());}
     catch(error){use.disabled=true;showError(error);return;}
     use.textContent=checks.compiled?'Use reviewed timing':'Use reviewed timing · Playback only';
+    use.title=checks.compiled?'Apply the reviewed timing. Save a profile separately to keep it for next time.':
+      'Preview the recording with grading off. You can reopen the draft for more edits.';
     if(checks.compiled)reviewStatus.textContent=checks.partial
-      ? `${checks.compiled.visits.length} timed measures including repeats. Gaps play without grading.`
-      : 'Preview before choosing Use reviewed timing.';
+      ? `${checks.compiled.visits.length} timed measures including repeats. Gaps play without grading. Check the blue blocks before choosing Use reviewed timing.`
+      : 'Each blue block is a measure. Listen and adjust its edges if needed, then choose Use reviewed timing.';
     else reviewStatus.textContent=(working.candidatePlan.musicalVisits.length
       ? 'Use reviewed timing allows playback only. Grading is off.'
       : 'Use reviewed timing plays the recording without score tracking or grading. To follow a measure, choose Add unmapped passage and place its start and end.')+

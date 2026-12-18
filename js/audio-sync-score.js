@@ -144,7 +144,7 @@ export function selectedVisits(measures,matches,choices) {
     const previous = visits.at(-1);
     if (previous && (!compatible({start:previous.startSeconds,end:previous.endSeconds},take) ||
         previous.pinnedEnd && take.start < previous.endSeconds && take.pinnedStart))
-      throw Error(`Measure ${measure.measureNumber}, pass ${measure.occurrence} overlaps or precedes your earlier take. Choose another take or leave one unmapped.`);
+      throw Error(`Measure ${measure.measureNumber}, pass ${measure.occurrence} overlaps or precedes your earlier match. Choose another match or leave one unmapped.`);
     let start = take.start;
     if (previous && previous.endSeconds > start && previous.pinnedEnd) start = previous.endSeconds;
     else if (previous && (previous.endSeconds > start ||
@@ -152,7 +152,7 @@ export function selectedVisits(measures,matches,choices) {
     visits.push({visit:visits.length+1,originalVisit:i+1,scoreMeasure:measure.measureNumber,
       occurrence:measure.occurrence,startSeconds:start,endSeconds:take.end,pinnedEnd:take.pinnedEnd});
   }
-  if (!visits.length) throw Error('Choose at least one take.');
+  if (!visits.length) throw Error('Choose at least one match.');
   return visits.map(({pinnedEnd,...v}) => {
     const i=v.originalVisit-1;
     const inside=(matches[i][choices[i]].anchors??[]).filter(a=>a.seconds>v.startSeconds && a.seconds<v.endSeconds);

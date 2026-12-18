@@ -53,6 +53,7 @@ export function createDraftTimeline({container,controls,reviewStatus,options,tra
     field('Time to apply (s)',seconds),field('Playhead (s)',clock));
   button(selectedTools,'media-draft-at-playhead','Place at playhead',()=>commitTime(current));
   button(selectedTools,'media-draft-set','Set seconds',()=>{if(seconds.value==='')throw Error('Enter an observed time.');edit();});
+  const selectionHelp=node('span');selectionHelp.className='field-help draft-selection-help';selectedTools.append(selectionHelp);
   const affected=node('p');affected.id='media-draft-affected';affected.setAttribute('role','status');
   seconds.oninput=()=>{try{if(seconds.value==='')return;affected.textContent=editDraftPiece(working,selected,scope.value==='move'?'move':target,Number(seconds.value),options().durationMs/1000).changes.join(' · ');}catch(e){affected.textContent=e.message;}};
   const map=node('select');map.id='media-draft-occurrence';map.setAttribute('aria-label','Score passage and repeat occurrence');
@@ -78,7 +79,7 @@ export function createDraftTimeline({container,controls,reviewStatus,options,tra
       change({...working,candidatePlan:plan});select(selected);
     }
   });
-  const gapPanel=node('details');gapPanel.append(node('summary','Review suggested takes'),gapChoices);
+  const gapPanel=node('details');gapPanel.append(node('summary','Review suggested matches'),gapChoices);
   const missingPanel=node('details');missingPanel.append(node('summary','Time a missing measure'),missing.box);
   const breakPanel=node('details'),breakRow=node('div'),pair=node('select'),breakStatus=node('small');
   breakPanel.id='media-draft-break';breakPanel.append(node('summary','Mark unscored break'),breakRow,breakStatus);
@@ -133,6 +134,8 @@ export function createDraftTimeline({container,controls,reviewStatus,options,tra
   function commitTime(time){const result=editDraftPiece(working,selected,scope.value==='move'?'move':target,time,options().durationMs/1000);change(result.working);affected.textContent=result.changes.join(' · ');}
   function fields(){
     const p=piece();selection.replaceChildren();
+    selectionHelp.textContent=!p?'':scope.value==='move'?'Drag to move the whole section and keep its length.':
+      'Blue blocks are measures. Drag their edges to line them up with the recording.';
     for(const v of draftPieces(working.candidatePlan)){const o=node('option',label(v));o.value=v.key;selection.append(o);}selection.value=selected??'';
     targetSelect.replaceChildren();
     for(const [value,text] of [['startSeconds','Start'],['endSeconds','End'],...(p?.value.anchors??[]).map((a,i)=>[String(i),`Anchor ${a.offset480}/480`])]){const o=node('option',text);o.value=value;targetSelect.append(o);}
@@ -167,11 +170,11 @@ export function createDraftTimeline({container,controls,reviewStatus,options,tra
       const name=`Measure ${written(measure.measureNumber)} · pass ${measure.occurrence}`;
       const label=node('label',name+' '),select=node('select');
       const stamp=s=>{const cs=Math.round(s*100);return `${Math.floor(cs/6000)}:${((cs%6000)/100).toFixed(2).padStart(5,'0')}`;};
-      takes.forEach((t,i)=>select.add(new Option(`${i?'Other take':'Suggested take'} · ${stamp(t.start)}–${stamp(t.end)}`,String(i))));
+      takes.forEach((t,i)=>select.add(new Option(`${i?'Other match':'Suggested match'} · ${stamp(t.start)}–${stamp(t.end)}`,String(i))));
       label.append(select);row.append(label);
       const choice=()=>takes[Number(select.value)];
       button(row,'','Play with lead-in',()=>{const t=choice();seekTo(Math.max(0,t.start-2));transport('audition',t.end);});
-      const use=button(row,'','Use this take',()=>{
+      const use=button(row,'','Use this match',()=>{
         const t=choice();
         const plan=insertTimedMeasure(working.candidatePlan,options().timeline.measures,number,t.start,t.end,duration);
         selected='music:'+plan.musicalVisits.findIndex(v=>v.originalVisit===number);
@@ -182,13 +185,13 @@ export function createDraftTimeline({container,controls,reviewStatus,options,tra
         const t=choice(),plan=working.candidatePlan;
         const conflict=plan.musicalVisits.some(v=>v.originalVisit<number?v.endSeconds>t.start:v.startSeconds<t.end);
         use.disabled=conflict;
-        reason.textContent=conflict?'This take falls outside the current gap. Review the neighboring measures first.':'';
+        reason.textContent=conflict?'This match falls outside the current gap. Review the neighboring measures first.':'';
       }
       select.onchange=check;check();gapChoices.append(row);
     }
     gapPanel.hidden=gapChoices.hidden=!gapChoices.childElementCount;
-    if(!gapChoices.hidden)gapChoices.prepend(node('h4','Suggested takes for missing measures'),
-      node('p','Listen to the two seconds before each take. Choose Use this take to add that measure, or leave the gap open.'));
+    if(!gapChoices.hidden)gapChoices.prepend(node('h4','Suggested matches for missing measures'),
+      node('p','Listen from two seconds before each match. Choose Use this match to add the measure, or leave the gap open.'));
     alternativeList.replaceChildren();
     const suggestions=original.matchingEvidence?.visitAlternatives;
     alternatives.hidden=!Array.isArray(suggestions)||!suggestions.length;

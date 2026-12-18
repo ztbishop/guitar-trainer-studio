@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Media Sync match review and timing controls · 2026-12-18
+
+Mark start and Mark end copy the playhead into the search limits. Review matches now distinguishes score passes from candidate recording times. Preview match plays one measure. Follow this performance reports how many later choices changed. Refining a passage and timing a missing measure remain available above the list. Open timed measures editor explains the replacement of working timing when prompted to save. Timed measures keeps Play/Pause and resumes in place. The analysis modes remain Lesson and Continuous.
+
+The point row puts Time to apply next to Add or Update. The ±50 ms controls stay beside Move/Stretch because they apply that setting immediately to existing timing. The label shows the selected point time or the group action. The recording format, scoring and matching algorithms are unchanged.
+
+Local Chrome passed the point and group edits, canceling replacement, draft review, Play/Pause, saved timing, audio search and 100 media layout checks. Seven desktop sizes included 1280 × 600 at normal zoom. In the first 53.806 seconds of the local All of Me example, Continuous matched 30 of 32 measures, filled two interior gaps and kept the two outside measures unscored. Match rows also fit at 390 px. Musical accuracy still needs a listening check. Node passed 1,210 tests with five optional fixture skips. The separate private saved-draft browser check had syntax coverage only. Owner laptop and Fishman acceptance remain open.
+
 ## Review matches and Move/Stretch · 2026-12-18
 
 The Media Sync toolbar now says Review matches. Move/Stretch immediately precedes the two nudge buttons and stays there when expanded in Chrome. The settings open underneath. On short laptop screens the waveform becomes slightly shorter while the menu is open. Match selection, draft timing, playback and profile handling are unchanged.

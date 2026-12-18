@@ -75,7 +75,10 @@ function wav() {
     };
     await page.locator('#media-more-tools > summary').click();
     await page.locator('#media-move-scope').selectOption('all');await select(2);
+    assert.equal(await page.locator('#media-nudge-label').innerText(),'Nudge all points');
+    await page.locator('#media-point-time').fill('0.123');
     await page.locator('#media-nudge-right').click();
+    assert.equal(await page.locator('#media-point-time').inputValue(),(base[2]/1000+.05).toFixed(3),'A nudge starts at the selected point, independent of pending typing');
     const allNudged=base.map(t=>t+50);await expectTimes(allNudged,'All shifts every anchor by 50 ms');
     await undoRoundTrip(base,allNudged,'all nudge');
     await select(2);await page.locator('#media-timeline').focus();await page.keyboard.press('ArrowRight');

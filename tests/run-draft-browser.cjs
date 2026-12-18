@@ -74,7 +74,27 @@ function wav(){const b=Buffer.alloc(44+22050*2*15);b.write('RIFF');b.writeUInt32
  const scores=await page.evaluate(()=>({realtime:s.trainer.results,wait:s.waitTrainer.results}));await page.evaluate(()=>{sendDraftMidi([0x90,40,100]);sendDraftMidi([0x80,40,0]);sendDraftMidi([0x90,81,100]);sendDraftMidi([0x80,81,0]);});
  assert.deepEqual(await page.evaluate(()=>({realtime:s.trainer.results,wait:s.waitTrainer.results})),scores);
 
- assert(await page.evaluate(()=>s.media.editing&&!s.isPlaying&&!s.media.preview));await page.locator('#media-draft-stop').click();
+ // A preview started from the main toolbar can be paused and resumed in place
+ // from Timed measures, independently of the practice transport.
+ assert(await page.evaluate(()=>s.media.editing&&!s.isPlaying&&!s.media.preview));
+ assert.equal(await page.locator('#media-draft-stop').count(),0);
+ const audio=page.locator('#media-audio'),toggle=page.locator('#media-draft-play');
+ const pause=toggle.filter({hasText:'Pause'}),play=toggle.filter({hasText:'Play'});
+ const beforePause=await audio.evaluate(e=>e.currentTime);
+ await pause.click();
+ await play.waitFor();
+ const pausedAt=await audio.evaluate(e=>e.paused&&e.currentTime);
+ assert(pausedAt>=beforePause-.01,'Pause keeps the recording position');
+ await page.waitForTimeout(150);
+ assert.equal(await audio.evaluate(e=>e.currentTime),pausedAt);
+ await play.click();
+ await pause.waitFor();
+ assert(await audio.evaluate((e,t)=>!e.paused&&Math.abs(e.currentTime-t)<.5,pausedAt),'Play resumes the paused recording');
+ await page.waitForFunction(t=>document.querySelector('#media-audio').currentTime>t+.1,pausedAt);
+ await pause.click();
+ await play.waitFor();
+ assert(await audio.evaluate(e=>e.paused));
+ assert(await page.evaluate(()=>s.media.editing&&!s.isPlaying&&!s.media.preview));
  await page.locator('#media-draft-seek').evaluate(e=>{e.value='4.5';e.dispatchEvent(new Event('input',{bubbles:true}));});
  await page.waitForFunction(()=>document.querySelector('#media-draft-position').textContent.startsWith('Explanation'));
  assert.equal(await page.locator('#draft-score-cursor .draft-beat-marker').count(),0);
@@ -118,7 +138,7 @@ function wav(){const b=Buffer.alloc(44+22050*2*15);b.write('RIFF');b.writeUInt32
  await page.locator('#media-draft-json').fill(JSON.stringify({candidatePlan:timingPlan,unresolved:[]}));await page.locator('#media-draft-preview').click();assert.equal(await page.locator('#media-draft-use').isDisabled(),false);
  await page.locator('#media-draft-use').click();await page.waitForFunction(()=>s.media.preview&&s.media.timingPlan&&!s.media.editing,null,{timeout:10000}).catch(async e=>{console.log(await page.evaluate(()=>({issues:document.querySelector('#media-draft-issues').textContent,status:document.querySelector('#media-action-status').textContent,preview:s.media.preview,editing:s.media.editing,ready:s.playerReady})));throw e;});assert.deepEqual(await page.evaluate(()=>s.media.timingPlan.plan),timingPlan);assert(await page.evaluate(()=>!s.isPlaying&&document.querySelector('#media-audio').paused));
  assert.deepEqual(await page.evaluate(async()=>[(await store.listProfiles()).length,(await store.list()).scores.length]),[0,0]);await page.evaluate(()=>document.querySelector('#media-edit-sync').click());assert.equal(await page.locator('#media-draft-export').isVisible(),true);assert.deepEqual(errors,[]);
- console.log('PASS visual draft: moving score highlight/playhead, continuous playback, seek/gap, numeric whole move, pointer drag, unchanged timestamps, undo/redo/export, strict activation and grading isolation');
+ console.log('PASS visual draft: moving score highlight/playhead, pause/resume in place, seek/gap, numeric whole move, pointer drag, unchanged timestamps, undo/redo/export, strict activation and grading isolation');
  const reset=page.locator('#media-reset-timing'),dialog=page.locator('#media-reset-dialog');
  async function resetDraft(){
    await page.evaluate(()=>{

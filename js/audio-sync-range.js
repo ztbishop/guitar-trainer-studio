@@ -89,7 +89,7 @@ export function createRecordingSearch(panel,playhead,onChange) {
     // Show both clocks as soon as Part is selected, even before either limit changes.
     const title='Sync Range · '+(error?'Check times':part.checked?first+'–'+last:'Full recording');
     if(summary.textContent!==title)summary.textContent=title;
-    let message='Auto-sync listens to the whole recording. Choose Part of recording to isolate one take. To select score measures, use Review matches → Analyze for review → Refine a continuous passage.';
+    let message='Auto-sync listens to the whole recording. Choose Part of recording to isolate one performance. To select score measures, use Review matches → Analyze for review → Refine a continuous passage.';
     if(part.checked){
       band.hidden=Boolean(error || !duration);
       if(!band.hidden){
@@ -99,7 +99,7 @@ export function createRecordingSearch(panel,playhead,onChange) {
       updateClock(playhead());
       const guidance=bounds
         ? 'Click Auto-sync to search only '+first+' to '+last+' (shown in blue). The full recording stays available for playback.'
-        : 'Auto-sync still covers the whole recording. Change Start or End by typing a time like 1:01 or pausing and using Set start here or Set end here.';
+        : 'Auto-sync still covers the whole recording. Type a time like 1:01 or pause the recording and click Mark start or Mark end.';
       message=notice+(error || guidance);
     }
     hint.classList.toggle('search-error',Boolean(error));
@@ -149,7 +149,7 @@ export function createPassageRange(measures, duration, playhead, selectedTake, r
   legend.textContent = 'Refine a continuous passage';
   const help = document.createElement('p');
   help.className = 'field-help';
-  help.textContent = 'Choose the measures played in one take. Pin the recording time of its first beat and the end of its last measure. Refine each side of a spoken break separately.';
+  help.textContent = 'Choose measures played without a break. Pin the recording time of the first beat and the end of the last measure. Refine each side of a spoken break separately.';
   box.append(legend,help);
   function edge(title, initial, property) {
     const row = document.createElement('div'), bar = document.createElement('select');

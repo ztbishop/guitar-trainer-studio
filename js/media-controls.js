@@ -99,6 +99,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   let acceptedAudioDraft=null;
   const editMeasures=document.createElement('button');editMeasures.type='button';
   editMeasures.textContent='Edit timed measures';editMeasures.id='media-edit-timed-measures';
+  editMeasures.title='Adjust the start and end of each matched measure and the breaks between them.';
   gapReview.row.append(editMeasures);
   let alternateAlignment=null,continuous=null,continuousRequested=false,proposed=null,timedBeforeReview=null;
   const playbackPlan=()=>continuous?.compiled??timingPlan;
@@ -171,8 +172,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     if(!jumps.length)return false;
     proposed=proposal;
     const row=get('jump-review'),first=jumps[0];
-    row.querySelector('span').textContent='Possible separate takes at '+clock(first.startMs)+' – '+clock(first.endMs)+
-      (jumps.length>1?' and '+(jumps.length-1)+' other jumps':'')+'. Choose the times for one take or fill all gaps.';
+    row.querySelector('span').textContent='Possible separate performances at '+clock(first.startMs)+' – '+clock(first.endMs)+
+      (jumps.length>1?' and '+(jumps.length-1)+' other jumps':'')+'. Choose the times for one performance or fill all gaps.';
     row.hidden=false;
     return true;
   }
@@ -343,13 +344,14 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       duration:(player?.backingTrackDuration || 0)/1000,generation,hasDraft:Boolean(draftTiming),hasPlan:Boolean(timingPlan),
       canRedoAudio:Boolean(continuous || audioPlan(timingPlan?.plan)),canRedoDraft:Boolean(audioPlan(draftTiming?.candidatePlan)),
       blocked:busy || savingProfile || recordingError || !player?.backingTrackDuration?'Wait for the recording to be ready.':
-        pendingReview?'Finish reviewing the loaded timing before analyzing again.':''}),
+        pendingReview?'Check the saved timing first. If it lines up, choose Use checked timing, then reopen Edit sync.':''}),
     preview:previewTake,
     async review(draft,isCurrent,automatic,fillInterior){
       // Rerunning an audio draft uses its own Undo history. Replacing
       // manually edited points or a second version needs an explicit choice.
       if((alternateAlignment?.dirty || dirty && !draftTiming && (!timingPlan || hasMarkedBreak(timingPlan))) &&
-          !await confirmReplacement('apply new audio timing'))return false;
+          !await confirmReplacement(automatic?'apply new audio timing':'open the timed measures editor',
+            'The selected matches will replace your current timing. '))return false;
       if(isCurrent() && audioPlan(timingPlan?.plan) &&
           timingPlan.plan.sourceSha256===draft.candidatePlan.sourceSha256) await reopenAudioDraft();
       const check=()=>{
@@ -369,8 +371,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       }
       dirty=true;renderExplanationSummary();renderPoints();sync();
       editor.querySelector('.panel-content').scrollTop=0;
-      message('Listen across the suggested boundaries, then choose Use reviewed timing.');
-      if(automatic && !await draftEditor.acceptIfReady({keepEditorOpen:true}))message('Auto-sync found takes. Preview them here and review the listed timing issues.');
+      message('Each blue block is a matched measure. Listen, adjust its edges if needed, then choose Use reviewed timing.');
+      if(automatic && !await draftEditor.acceptIfReady({keepEditorOpen:true}))message('Auto-sync found matches. Preview them here and review the listed timing issues.');
     }
   });
   // A lesson may already have been analyzed when the player chooses
@@ -471,6 +473,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     get('zoom-music').disabled=get('zoom-in').disabled=get('zoom-out').disabled=get('zoom-fit').disabled=!player;
     get('jump-review').hidden=!proposed;
     const gapMode=Boolean(timingPlan || continuous && get('review-gaps').getAttribute('aria-pressed')==='true');
+    get('editor-view').textContent=timingPlan?'Timed measures':gapMode?'Review gaps':'Sync points';
     gapReview.row.hidden=Boolean(!gapMode || proposed || draftTiming);
     get('point-tools').hidden=Boolean(gapMode || draftTiming);
     get('fill-jump').disabled=get('keep-gaps').disabled=busy;
@@ -527,10 +530,19 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     if(timingPlan||draftTiming)for(const key of ['remove-point','apply-time','add-point','apply-pasted-sync','undo','redo'])get(key).disabled=true;
     get('add-point').textContent=targetIndex()>=0?'Update sync point':'Add sync point';
     const movable=movementRange(selected)!==null;
-    const movingLabel={all:'all sync points',section:'selected section',stretch:'first point of stretch section',point:'selected sync point'}[get('move-scope').value];
+    const scope=get('move-scope').value;
+    const movingLabel={all:'all sync points',section:'selected section',stretch:'first point of stretch section',point:'selected sync point'}[scope];
+    const nudgeLabel=get('nudge-label'),pointTime=movable?(points[selected].millisecondOffset/1000).toFixed(3)+' s':'';
+    nudgeLabel.textContent={all:'Nudge all points',section:'Nudge section',stretch:'Stretch section'}[scope] ||
+      (movable?'Nudge point · '+pointTime:'Nudge point');
+    nudgeLabel.toggleAttribute('data-group',scope!=='point');
     for(const [key,direction] of [['nudge-left','earlier'],['nudge-right','later']]) {
       get(key).disabled=Boolean(timingPlan||draftTiming) || !movable || !ready;
-      get(key).setAttribute('aria-label',`Move ${movingLabel} 50 milliseconds ${direction}`);
+      const move=`Move ${movingLabel} 50 milliseconds ${direction}`;
+      get(key).setAttribute('aria-label',move);
+      get(key).title=movable ? move+' immediately. The selected point starts at '+pointTime+'. Unapplied typing will be replaced.' :
+        scope==='stretch'?'Select the first point of the section to stretch it.':
+        scope==='section'?'Select a point inside the section.':'Select an existing sync point first.';
     }
     for(const key of ['move-scope','section-first','section-last','measure','beat','point-time'])get(key).disabled=Boolean(timingPlan||draftTiming) || !ready;
     updateSaveStatus();
@@ -1693,7 +1705,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
 
   // Explicit user replacements only. Lesson imports keep their existing review
   // and automatic-import contract. Closing the editor never discards an edit.
-  async function confirmReplacement(actionName) {
+  async function confirmReplacement(actionName,explanation='') {
     if(!dirty && !alternateAlignment?.dirty && !draftTiming)return true;
     const dialog=get('replace'),save=dialog.querySelector('[value="save"]');
     if(dialog.open)return false;
@@ -1704,9 +1716,9 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         ?'Cancel and finish saving in Media Sync to keep your changes.':'';
     save.hidden=Boolean(warning);
     save.textContent=profileId?'Save changes':'Save profile';
-    get('replace-help').textContent=warning
+    get('replace-help').textContent=explanation+(warning
       ? 'You will lose unsaved timing if you '+actionName+'. '+warning
-      : 'Save your changes to “'+get('profile-name').value.trim()+'” before you '+actionName+'?';
+      : 'Save your changes to “'+get('profile-name').value.trim()+'” before you '+actionName+'?');
     const error=get('replace-error');
     error.hidden=true;
     dialog.returnValue='cancel';

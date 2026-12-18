@@ -65,7 +65,7 @@ test('lesson audio finds each take and keeps a spoken break outside the accepted
   });
   assert.deepEqual(initialChoices(matches),[-1,-1,-1,-1]);
   assert.deepEqual(followTake(matches,[0,-1,-1,-1],0),[0,0,-1,-1]);
-  assert.throws(() => selectedVisits(score.measures,matches,[0,0,0,0]),/earlier take/);
+  assert.throws(() => selectedVisits(score.measures,matches,[0,0,0,0]),/earlier match/);
   const draft = await suggestionDraft({measures:score.measures,matches,choices:[0,0,2,1],trackId:'0',
     scoreSha256:'a'.repeat(64),sourceSha256:'b'.repeat(64)});
   const plan = validateTimingPlan(draft.candidatePlan);

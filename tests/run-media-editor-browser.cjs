@@ -28,14 +28,14 @@ async function layout(page,points){
         return Math.min(...centers)>0 && Math.max(...centers)-Math.min(...centers)<3;
       };
       const workflow=['search-range > summary','sync-mode','auto-sync','audio-suggestions > summary'];
-      const edits=['add-point','remove-point','move-summary','nudge-left','nudge-right','undo','redo'];
+      const edits=['playhead-time','apply-time','point-time','add-point','remove-point','move-summary','nudge-left','nudge-right','undo','redo'];
       return {scroll:panel.scrollTop,overflow:panel.scrollWidth-panel.clientWidth,
         waveform:rect('timeline').bottom,limit:Math.min(innerHeight,panel.getBoundingClientRect().bottom),
         distance:rect('timeline').top-rect(document.querySelector('#media-more-tools').open?'move-scope':'playhead-time').bottom,
         session:row('load-options','editor-reset-timing','save-profile','finish-editing'),
         ordered:workflow.every((id,i)=>!i || rect(workflow[i-1]).right<=rect(id).left),
         alignment:row(...workflow,'zoom-out','timeline-zoom','zoom-in','zoom-fit'),
-        point:row('point-time','playhead-time',...edits) &&
+        point:row(...edits) && rect('nudge-left').left-rect('move-summary').right<16 &&
           edits.every((id,i)=>!i || rect(edits[i-1]).right<=rect(id).left),
         hidden:rect('point-tools').height===0};
     });
@@ -94,10 +94,14 @@ async function layout(page,points){
       await media('popup').waitFor({state:'hidden'});
     }
     await load();
+    assert.equal(await media('editor-view').innerText(),'Sync points');
+    assert.equal(await media('sync-mode').locator('option:checked').innerText(),'Lesson');
+    assert.match(await media('nudge-label').innerText(),/^Nudge point/);
     assert.equal(await media('more-tools').locator('summary').innerText(),'Move/Stretch');
     await layout(page,true);
     await click('move-summary');
     await media('move-scope').selectOption('stretch');
+    assert.equal(await media('nudge-label').innerText(),'Stretch section');
     await layout(page,true);
     await media('move-scope').selectOption('point');
     await click('move-summary');
@@ -163,7 +167,7 @@ async function layout(page,points){
     if(!await range.evaluate(el=>el.open))await range.locator('summary').click();
     await media('seek').evaluate(el=>{el.value=16;el.dispatchEvent(new Event('input'));});
     await page.waitForFunction(()=>Math.abs(document.querySelector('#media-audio').currentTime-16)<.02);
-    await range.getByRole('button',{name:'Set end here'}).click();
+    await range.getByRole('button',{name:'Mark end'}).click();
     assert.equal(await media('search-end').inputValue(),'0:16');
     assert.equal(await range.locator('summary').innerText(),'Sync Range · 0:00–0:16');
     if(await range.evaluate(el=>el.open))await range.locator('summary').click();
@@ -191,12 +195,15 @@ async function layout(page,points){
     assert.equal(await media('point-time').inputValue(),originalTime);
     await click('zoom-music');assert(await zoom()>rangeZoom);
     await page.locator('#media-timeline [data-point="1"] rect').click();
+    assert.match(await media('nudge-label').innerText(),/Nudge point · 4\.120 s/);
     await click('nudge-right');assert.deepEqual(await times(),expected(4170));
+    assert.match(await media('nudge-label').innerText(),/Nudge point · 4\.170 s/);
     await click('undo');assert.deepEqual(await times(),expected(4120));
     await click('redo');assert.deepEqual(await times(),expected(4170));
     await click('continuous-points');
     await page.waitForFunction(()=>s.media.timingPlan?.visits.length===3 && s.playerReady);
     assert.deepEqual(await times(),[[2,2000,4000],[3,4120,6000],[5,8000,10000]]);
+    assert.equal(await media('editor-view').innerText(),'Timed measures');
     await layout(page,false);
     await click('edit-timed-measures');
     assert(await media('editor-reset-timing').isVisible());
