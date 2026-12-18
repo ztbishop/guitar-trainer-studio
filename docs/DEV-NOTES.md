@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Auto-sync toolbar order · 2026-12-17
+
+Range, Mode, Auto-sync and Review takes now appear in that order. Auto-sync uses the highlighted button. Analyze for review lets the player choose candidates before applying them. Both actions use the same two modes. The matching algorithms and playback behavior are unchanged.
+
+Chrome verified keyboard order, stationary controls when opening either panel and the full waveform at 1280 × 600 after a ranged Continuous scan. A 320 px viewport kept the review panel within the page width. The editor, real audio analysis and group adjustment browser checks passed. The full Node suite passed 1,207 tests with five optional fixture skips. The owner's usual laptop setup remains to be checked.
+
 ## Finding Reset timing and Move/Stretch · 2026-12-17
 
 Reset timing now appears next to Load / options, including during timed-measure review. The original entry inside Load / options remains available. Both use the same confirmation. The point row labels its menu Move/Stretch and shows the active group action when one is selected.

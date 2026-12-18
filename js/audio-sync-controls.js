@@ -108,7 +108,8 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
   const comparisons = document.createElement('details'), compareTitle = document.createElement('summary');
   const compareRows = document.createElement('div');
   comparisons.append(compareTitle,compareRows);
-  const start = button('Analyze lesson audio',run);
+  const start = button('Analyze for review',run);
+  start.title='Find takes to listen to and choose before applying timing.';
   const cancel = button('Cancel analysis',() => {
     if (job && result) {
       job.controller.abort(); job = null; cancel.hidden = true; sync();
@@ -129,10 +130,14 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
   mode.add(new Option('Lesson / takes','lesson'));
   mode.add(new Option('Continuous','continuous'));
   mode.title='Continuous fills between the first and last matching measures of one performance. Lesson / takes keeps breaks unscored.';
+  const modeField=document.createElement('label'),modeCaption=document.createElement('span');
+  modeField.className='media-sync-mode-field';
+  modeCaption.textContent='Mode';modeField.append(modeCaption,mode);
   auto.id='media-auto-sync';
   let searchStart=null,searchEnd=null;
   const searchRange=document.createElement('details'),rangeTitle=document.createElement('summary');
   searchRange.className='sync-editor-help';searchRange.id='media-search-range';
+  rangeTitle.title='Search the whole recording or mark one take with the playhead.';
   const rangeActions=document.createElement('div');rangeActions.className='media-actions';
   const markStart=button('Set start from playhead',()=>changeRange(playhead(),searchEnd));
   const markEnd=button('Set end from playhead',()=>changeRange(searchStart,playhead()));
@@ -168,7 +173,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     }
   });
   panel.append(title,help,start,cancel,status,apply,passage,comparisons,manual.box,rows);
-  after.prepend(mode,searchRange,auto,panel);
+  after.prepend(searchRange,modeField,auto,panel);
   let job = null, result = null, applying = false, cachedAudio = null;
   let modeSource=null,modeScore=null;
   mode.onchange=()=>{reset({keepAudio:true});sync();};
@@ -205,7 +210,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     const bounds=searchBounds(now.duration);
     markStart.disabled=markEnd.disabled=Boolean(reason || job || applying);
     clearRange.disabled=!bounds || Boolean(job || applying);
-    const rangeLabel=bounds?'Range · '+time(bounds.start)+'–'+time(bounds.end):'Full recording';
+    const rangeLabel='Range · '+(bounds?time(bounds.start)+'–'+time(bounds.end):'Full recording');
     if(rangeTitle.textContent!==rangeLabel)rangeTitle.textContent=rangeLabel;
     const invalid=bounds && !(bounds.start>=0 && bounds.start<bounds.end && bounds.end<=now.duration);
     const hint=invalid?'Set the end later than the start within the recording.':'Mark the part of the recording to search. Auto-sync will find the music inside it.';
@@ -214,8 +219,8 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     if (!reason && (now.hasPlan && !now.canRedoAudio || now.hasDraft && !now.canRedoDraft))
       reason='Keep the imported timing or reset timing before starting a new analysis.';
     help.textContent = reason || (mode.value==='continuous'
-      ? 'Fills internal gaps in one performance. Leave introductions and endings outside the matched music.'
-      : 'Choose a take for each pass. Unmapped recording time plays without grading.');
+      ? 'Continuous fills gaps between the first and last matches. Review lets you choose the matches before applying timing.'
+      : 'Lesson / takes keeps breaks unscored. Review lets you listen and choose a take for each pass before applying timing.');
     start.disabled = Boolean(reason || job || applying);
     auto.disabled=start.disabled;
     auto.textContent=now.hasDraft || now.canRedoAudio?'Auto-sync again':'Auto-sync';

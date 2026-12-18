@@ -548,9 +548,9 @@ Fretboard arrows pause and browse targets while clearing the current attempt. Dr
 
 Open **Media Sync** and choose a recording. Once a recording is loaded the editor opens directly. The top row controls playback, saving and **Finish editing**. The second row holds Auto-sync, review and zoom. The row next to the waveform shows the tools for the current edit. **Load / options** opens recording, profile and layout settings. Choose **Back to editor** to resume.
 
-Choose **Auto-sync** to use the suggested timing. For a lesson with spoken breaks, leave **Lesson / takes** selected. Open **Review takes → Analyze lesson audio** to compare takes for each repeat before applying timing. [Audio suggestions and supported sources](docs/MEDIA-SYNC.md#suggest-sync-points-from-audio)
+Choose a **Range** and a **Mode**. **Lesson / takes** keeps breaks unscored. **Continuous** joins the music between the first and last matches. Choose **Auto-sync** to apply the suggested timing, or **Review takes → Analyze for review** to listen and choose takes first. Either workflow uses the selected range and mode. [Audio suggestions and supported sources](docs/MEDIA-SYNC.md#suggest-sync-points-from-audio)
 
-To sync one take from a longer recording, open **Full recording** in Media Sync. Seek just before the take and choose **Set start from playhead**. Seek just past the ending and choose **Set end from playhead**, then run **Auto-sync**. The trainer finds the musical boundaries inside your marks and keeps the original video times. **Clear range** restores the full-recording search.
+To sync one take from a longer recording, open **Range · Full recording** in Media Sync. Seek just before the take and choose **Set start from playhead**. Seek just past the ending and choose **Set end from playhead**, then run **Auto-sync**. The trainer finds the musical boundaries inside your marks and keeps the original video times. **Clear range** restores the full-recording search.
 
 Auto-sync searches the whole recording by default, including large local videos and readable media links. Set a range when you want a particular take. For a direct link, Auto-sync downloads the recording before analysis. YouTube supports playback and manual timing. For Auto-sync, load a matching local recording or a direct link that provides audio access.
 

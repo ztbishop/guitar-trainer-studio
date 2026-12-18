@@ -151,7 +151,7 @@ async function run() {
       actions[0].click(); actions[1].click();
     });
     assert.match(await panel.innerText(),/canceled/);
-    await panel.getByText('Analyze lesson audio').click();
+    await panel.getByText('Analyze for review').click();
     const selects = panel.locator('label').filter({hasText:/^Measure \d/}).locator('select');
     async function selectTakeNear(row,seconds) {
       const value = await selects.nth(row).locator('option').evaluateAll((options,target) => {
@@ -420,11 +420,11 @@ async function run() {
     assert.match(await search.locator('summary').textContent(),/Full recording/);
     await page.locator('#media-show-editor').evaluate(box => {box.checked=true;box.dispatchEvent(new Event('change'));});
     if(!await panel.evaluate(el=>el.open))await toggle.click();
-    await panel.getByText('Analyze lesson audio').click();
+    await panel.getByText('Analyze for review').click();
     await panel.getByText(/did not provide audio access/).waitFor();
     assert.equal(await panel.getByRole('button',{name:'Analyze a local copy…'}).count(),0);
     deny = false;
-    await panel.getByText('Analyze lesson audio').click();
+    await panel.getByText('Analyze for review').click();
     await selects.nth(3).waitFor();
     await selectTakeNear(2,7);
     for (let i=0;i<4;i++) await selects.nth(i).selectOption('-1');

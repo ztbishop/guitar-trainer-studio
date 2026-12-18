@@ -17,27 +17,29 @@ function exercise(){
 }
 
 async function layout(page,points){
-  for(const [width,height] of [[1366,650],[1280,720],[1440,800],[1536,864],[1920,970]]){
+  for(const [width,height] of [[1366,650],[1280,600],[1280,720],[1440,800],[1536,864],[1920,970]]){
     await page.setViewportSize({width,height});
     const bounds=await page.evaluate(async()=>{
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       const panel=document.querySelector('#media-editor .panel-content');
-      const rect=id=>document.getElementById('media-'+id).getBoundingClientRect();
+      const rect=id=>document.querySelector('#media-'+id).getBoundingClientRect();
       const row=(...ids)=>{
         const centers=ids.map(rect).map(r=>r.top+r.height/2);
         return Math.min(...centers)>0 && Math.max(...centers)-Math.min(...centers)<3;
       };
+      const workflow=['search-range > summary','sync-mode','auto-sync','audio-suggestions > summary'];
       return {scroll:panel.scrollTop,overflow:panel.scrollWidth-panel.clientWidth,
         waveform:rect('timeline').bottom,limit:Math.min(innerHeight,panel.getBoundingClientRect().bottom),
         distance:rect('timeline').top-rect('playhead-time').bottom,
         session:row('load-options','editor-reset-timing','save-profile','finish-editing'),
-        alignment:row('auto-sync','sync-mode','zoom-out','timeline-zoom','zoom-in','zoom-fit'),
+        ordered:workflow.every((id,i)=>!i || rect(workflow[i-1]).right<=rect(id).left),
+        alignment:row(...workflow,'zoom-out','timeline-zoom','zoom-in','zoom-fit'),
         point:row('point-time','playhead-time','add-point','nudge-right','redo','more-tools'),
         hidden:rect('point-tools').height===0};
     });
     const label=width+' × '+height+': '+JSON.stringify(bounds);
     assert(bounds.scroll===0 && bounds.overflow<=1 && bounds.waveform>0 && bounds.waveform<=bounds.limit+1,label);
-    assert(bounds.session && bounds.alignment,label);
+    assert(bounds.session && bounds.alignment && bounds.ordered,label);
     assert(points?bounds.point && bounds.distance>=0 && bounds.distance<26:bounds.hidden,label);
   }
   await page.setViewportSize({width:1366,height:650});
@@ -92,6 +94,15 @@ async function layout(page,points){
     await load();
     assert.equal(await media('more-tools').locator('summary').innerText(),'Move/Stretch');
     await layout(page,true);
+    const positions=()=>page.locator('#media-alignment-tools > details > summary, #media-sync-mode, #media-auto-sync')
+      .evaluateAll(nodes=>nodes.map(node=>Math.round(node.getBoundingClientRect().left)));
+    const closed=await positions();
+    for(const id of ['search-range','audio-suggestions']){
+      const toggle=media(id).locator(':scope > summary');
+      await toggle.click();
+      assert.deepEqual(await positions(),closed,'Opening '+id+' keeps the workflow controls in place');
+      await toggle.click();
+    }
     await click('load-options');await page.locator('#media-view-options > summary').click();
     await media('wide-timeline').check();await click('options-back');
     assert.equal(await media('sync-mode').inputValue(),'lesson');
