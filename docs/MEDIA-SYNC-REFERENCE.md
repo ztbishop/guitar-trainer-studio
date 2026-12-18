@@ -79,7 +79,9 @@ For a side-by-side lesson, open **Load / options → Video & editor layout** and
 
 Select **ⓘ Recording info** beside **Edit sync** to see the full recording title and **Float video**. Select it again to collapse the details.
 
-Video remains in its separate panel; audio-only sources leave this panel hidden without changing its saved visibility preference. **Edit sync** opens the editor directly. Selecting Recording or using Play preserves saved visibility; it does not force a hidden panel back on. Video, editor and fretboard have labeled × buttons that hide the panel and update the saved visibility choice without discarding work. Open **Load / options** for visibility and placement controls.
+When you open or reload Guitar Trainer, the sync editor starts closed. Choose **Media Sync** to open it. An imported lesson can still open the editor if its timing needs review.
+
+Use **×** to hide the video, editor or fretboard without unloading your work. Guitar Trainer remembers whether you hid the video or fretboard. Audio-only recordings hide the video panel temporarily. Choosing **Recording** or pressing **Play** leaves hidden panels closed. Open **Load / options** to change the layout.
 
 Editor and fretboard now have top-edge dividers: drag, or focus and use Up/Down. Double-click or Home resets an individual auxiliary panel; Media & Sync → Reset panel sizes resets all three sizes. Bounded editor/fretboard preferences are saved in `gts.workspacePanelSizes` and fitted to the viewport while reserving score space. Small screens and opening all panels may require vertical scrolling. The native score, zoomed timelines and readable phone fretboards intentionally remain scrollable; desktop fretboards fit their panel without unnecessary horizontal scrolling.
 
@@ -91,7 +93,7 @@ Opening the editor through Media Sync or Edit sync also opens **Load / options**
 
 The timeline renders only its visible viewport, keeping text sharp at extreme zoom without allocating a recording-wide image. Ruler labels use round intervals that become finer as you zoom, down to milliseconds when appropriate. Waveform detail remains limited by the decoded envelope; zoom does not invent additional audio samples. Clicking, dragging and playback scrolling retain recording-wide coordinates.
 
-In **Video & editor layout**, choose Above, Below, Left or Right of score. First use defaults to Left; valid saved preferences and profile placements take precedence. Missing/invalid profile placement also falls back to Left. Left/Right place the recording beside the native score. Drag the divider, or focus it and use arrow keys, to resize. Narrow screens stack automatically while retaining the wider-screen choice. Placement, divider proportion and player/editor visibility persist in localStorage.
+In **Video & editor layout**, choose Above, Below, Left or Right of score. First use defaults to Left; valid saved preferences and profile placements take precedence. Missing/invalid profile placement also falls back to Left. Left/Right place the recording beside the native score. Drag the divider, or focus it and use arrow keys, to resize. Narrow screens stack automatically while retaining the wider-screen choice. Your browser saves the video position, divider setting and video panel visibility.
 
 **Float video** uses browser picture-in-picture for local video or direct video URLs where supported. It is disabled for audio and YouTube's iframe, with contextual help. YouTube may offer floating playback through the browser's own controls. Our app does not control floating videos from unrelated TrueFire/other-site tabs.
 

@@ -10,6 +10,7 @@
 - [x] Group the session, search and horizontal zoom, and active editing controls in three rows. Keep the playhead next to the timeline. Check normal zoom with a short laptop viewport.
 - [x] Fill Continuous timing inside the first and last matched measures, preserve repeat passes and the original matches, and call out possible separate performances. Keep marked breaks intact. See [Media Sync](MEDIA-SYNC.md#continuous-performances-and-lesson-breaks).
 - [x] Review filled gaps, switch between timing versions, save and reopen, and mark unscored breaks between timed measures without adding another toolbar button.
+- [x] Start with Media Sync closed on a fresh launch or reload. Preserve layout preferences and let imported lessons open the editor for timing review. [Chrome checks](DEV-NOTES.md#media-sync-on-startup)
 - [ ] Check readability on the owner's laptop with saved panel sizes and practice the first and last matched bars and a spoken break with the Fishman.
 
 ## Player guides · 2026-12-18

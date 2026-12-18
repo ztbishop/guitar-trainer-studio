@@ -246,8 +246,12 @@ document.getElementById('ui-run').addEventListener('click',async()=>{
     view.location.reload();
     await until(()=>preview.contentDocument!==doc && preview.contentDocument?.readyState==='complete' && preview.contentDocument.querySelector('#media-editor [aria-valuenow]'));
     const restored=preview.contentDocument;
-    check(!restored.getElementById('media-editor').hidden && !restored.getElementById('show-fretboard').checked,'Panel visibility survives a real reload');
-    check(Math.abs(restored.getElementById('media-editor').getBoundingClientRect().height-expectedHeight)<2,'Editor size survives a real reload');
+    const editor=restored.getElementById('media-editor');
+    check(editor.hidden && !restored.getElementById('media-show-editor').checked,'Reload starts with the sync editor closed');
+    check(!restored.getElementById('show-fretboard').checked,'Reload keeps the saved fretboard visibility');
+    restored.getElementById('btn-media-sync').click();
+    await until(()=>Math.abs(editor.getBoundingClientRect().height-expectedHeight)<2,'Restore editor height');
+    check(!editor.hidden,'Reopening the editor restores its saved size');
     output.textContent=lines.join('\n')+`\n${lines.length} UI checks passed.`;
   }catch(error){output.textContent=lines.join('\n')+'\nFAIL '+error.message;}
   finally {if(previous===null)localStorage.removeItem('gts.mediaLayout');else localStorage.setItem('gts.mediaLayout',previous);for(const [key,value] of savedPreferences){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}button.disabled=false;}

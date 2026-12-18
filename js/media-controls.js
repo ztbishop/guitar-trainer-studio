@@ -310,17 +310,17 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   let waveformController=null;
   let cancelDrag=null;
   let seekGeneration=0;
-  let layout='left',share=35,showPlayer=true,showEditor=false,wideTimeline=false;
+  let showEditor=false; // Editing is session-only, even if an older layout saved it as open.
+  let layout='left',share=35,showPlayer=true,wideTimeline=false;
   try {
     const saved=JSON.parse(localStorage.getItem('gts.mediaLayout') || '{}');
     if(MEDIA_LAYOUTS.includes(saved.layout))layout=saved.layout;
     if(saved.share>=20 && saved.share<=65)share=saved.share;
     if(typeof saved.showPlayer==='boolean')showPlayer=saved.showPlayer;
-    if(typeof saved.showEditor==='boolean')showEditor=saved.showEditor;
     wideTimeline=saved.wideTimeline===true;
   }catch{}
   const message=text=>{get('status').textContent=text;get('action-status').textContent=text;get('action-status').hidden=text.startsWith('Editing sync');};
-  function persistLayout() {try{localStorage.setItem('gts.mediaLayout',JSON.stringify({layout,share,showPlayer,showEditor,wideTimeline}));}catch{}}
+  function persistLayout() {try{localStorage.setItem('gts.mediaLayout',JSON.stringify({layout,share,showPlayer,wideTimeline}));}catch{}}
   const scrub=get('seek').closest('.media-scrub'),timelineBar=get('timeline-bar');
   function previewTake(take,index,scoreFraction){
       const measure=AppState.playbackTimeline?.measures[index];

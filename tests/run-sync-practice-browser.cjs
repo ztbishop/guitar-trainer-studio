@@ -271,12 +271,30 @@ function recording() {
     await page.waitForFunction(id=>syncState.waitTrainer.currentEvent.id!==id,event);
     await page.click('#btn-floating-pause');
     await page.click('#stop-button');
-    // Saved placements remain valid, including Above, and editor exit persists.
-    await change('media-layout','above');await page.reload();await page.locator('#fretboard-content svg').waitFor();
-    assert.equal(await page.locator('#media-layout').inputValue(),'above');
-    assert.equal(await page.locator('#media-editor').isVisible(),false);
-    await change('media-layout','right');await page.reload();await page.locator('#fretboard-content svg').waitFor();
-    assert.equal(await page.locator('#media-layout').inputValue(),'right');
+    // A new session keeps layout choices, even if the last session ended while editing.
+    const reloadClosed=async placement=>{
+      await page.reload();
+      await page.locator('#btn-media-sync[aria-expanded]').waitFor({state:'attached'});
+      assert.equal(await page.inputValue('#media-layout'),placement);
+      assert(await page.isHidden('#media-editor'));
+      assert.equal(await page.isChecked('#media-show-editor'),false);
+      assert.equal(await page.getAttribute('#btn-media-sync','aria-expanded'),'false');
+      assert.equal(await page.evaluate(async()=>(await import('./js/app-state.js')).AppState.media.editing),false);
+      await page.locator('#fretboard-content svg').waitFor();
+    };
+    await page.click('#btn-media-sync');
+    assert(await page.isVisible('#media-editor'));
+    await change('media-layout','above');
+    assert.equal(await page.evaluate(()=>'showEditor' in JSON.parse(localStorage.getItem('gts.mediaLayout'))),false);
+    await reloadClosed('above');
+    // Older versions saved the open editor alongside the video settings.
+    await page.evaluate(()=>localStorage.setItem('gts.mediaLayout',JSON.stringify({
+      layout:'right',share:42,showPlayer:false,showEditor:true,wideTimeline:true
+    })));
+    await reloadClosed('right');
+    assert.equal(await page.isChecked('#media-show-player'),false);
+    assert(await page.isChecked('#media-wide-timeline'));
+    assert.equal(await page.getAttribute('#media-divider','aria-valuenow'),'42');
     // Review Preview + Finish action at phone width without page overflow.
     await page.setViewportSize({width:390,height:844});await change('media-show-editor',true);
     assert(await page.locator('#media-finish-editing').isVisible());
@@ -302,7 +320,7 @@ function recording() {
     assert.equal(await page.locator('#media-add-point').textContent(),'Add sync point');
     console.log('PASS repeated-measure triangle seeks the second pass and preserves selected recording seconds');
     assert.deepEqual(errors,[]);
-    console.log('PASS first-use Left, saved Above/Right, closed-editor persistence, Wait gates and phone layout');
+    console.log('PASS first-use Left, saved Above/Right, closed editor on reload with current and legacy layouts, Wait gates and phone layout');
     await context.close();
   } finally {if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

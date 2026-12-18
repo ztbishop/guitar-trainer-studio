@@ -26,6 +26,12 @@ The [player guide](../README.md) starts with First notes and covers MIDI setup, 
 
 The hosted and local readers share Markdown with GitHub. Verified relative Markdown targets, Help anchors and launcher assets. Chrome checked guide navigation and screenshot display at desktop and phone widths, including local simulation of the project subdirectory. Two runs downloaded both example files, matched four played measures with a gap from 4.76 to 11.96 seconds and saved the score, recording and timing in an isolated library. The browser check waits for timing to be applied before inspecting the result. Menu access passed. Node reported 1,211 passes and five optional fixture skips. Physical MIDI testing and checking the published site after approval remain open.
 
+## Media Sync on startup
+
+On 2026-12-18, Chrome reproduced an empty launch in preview mode after closing a tab with Media Sync open. Guitar Trainer now ignores the old `showEditor` setting and leaves it out of layout saves.
+
+Isolated Chrome checked a new tab, reload, saved editor height, video and fretboard preferences, and a layout saved by earlier versions. The [practice check](../tests/run-sync-practice-browser.cjs) covered Realtime and Wait with simulated MIDI. The [lesson import check](../tests/run-lesson-import-browser.cjs) kept ready lessons in practice and opened the editor for missing or rejected timing. The layout checks passed at 1280 and 390 pixels. The installed lesson sender and physical MIDI were outside these checks.
+
 ## Media Sync match review and timing controls · 2026-12-18
 
 Mark start and Mark end copy the playhead into the search limits. Review matches now distinguishes score passes from candidate recording times. Preview match plays one measure. Follow this performance reports how many later choices changed. Refining a passage and timing a missing measure remain available above the list. Open timed measures editor explains the replacement of working timing when prompted to save. Timed measures keeps Play/Pause and resumes in place. The analysis modes remain Lesson and Continuous.
