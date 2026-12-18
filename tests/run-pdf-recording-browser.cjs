@@ -94,6 +94,27 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
     await tap(1,1.36);await tap(3,7.98);await seek(4.70);
     assert.equal(await room.locator('#following').textContent(),'Measure 2');
     assert.equal(await room.locator('.pdf-box.current').getAttribute('data-measure'),'2');
+    const startX=()=>room.locator('button[data-measure="1"]').evaluate(el=>parseFloat(el.style.left));
+    const lastWidth=()=>room.locator('button[data-measure="5"]').evaluate(el=>parseFloat(el.style.width));
+    const secondStart=()=>room.locator('button[data-measure="2"]').evaluate(el=>parseFloat(el.style.left));
+    let adjustedStart,adjustedWidth,afterGap;
+    if(!process.argv[2]){
+      const taps=await room.locator('#anchors').innerText(), original=await startX(), width=await lastWidth();
+      const second=await secondStart();
+      await room.locator('#pdf-map').click();
+      await room.locator('.pdf-barline').first().click();
+      await room.locator('[data-gap-edge="start"]').press('ArrowRight');
+      await room.getByRole('slider',{name:'Move start of measure 1',exact:true}).press('ArrowRight');
+      await room.getByRole('slider',{name:'Move end of measure 5',exact:true}).press('ArrowLeft');
+      await room.locator('#pdf-map').click();
+      afterGap=await secondStart();
+      assert(afterGap>second);
+      adjustedStart=await startX();
+      adjustedWidth=await lastWidth();
+      assert(adjustedWidth<width);
+      assert(adjustedStart>original);
+      assert.equal(await room.locator('#anchors').innerText(),taps);
+    }
     await room.locator('#audio-review summary').click();
     await room.locator('#audio-find').click();await room.locator('#keep-audio:enabled').waitFor();
     assert.match(await room.locator('#audio-measure').innerText(),/Keep even spacing/);
@@ -192,6 +213,11 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
     await page.locator('.library-score-open').first().click();
     await room.getByText('Choose the original recording to reconnect this saved PDF.').waitFor();
     assert.equal(await player.evaluate(v=>Boolean(v.src)),false);
+    if(!process.argv[2]){
+      assert.equal(await startX(),adjustedStart);
+      assert.equal(await secondStart(),afterGap);
+      assert.equal(await lastWidth(),adjustedWidth);
+    }
     await room.locator('#recording-file').setInputFiles(recording);
     await room.locator('#tap:enabled').waitFor();
     assert.equal(await room.locator('#anchors option').count(),4);

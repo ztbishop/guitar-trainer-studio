@@ -137,6 +137,12 @@ Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file.
 Disposable Chrome checks exercised all three downloads and restored each into a fresh library. The backup test checks unfiled music, loops, related profiles, empty folders and omission of history. Owner verification with personal files remains open.
 
 
+## PDF line edges and gaps
+
+In **Mark measures**, drag either end of a printed line or tap a shared divider to open a gap. The arrows move independently until the edges touch again. This works with a companion score and in **PDF + recording**.
+
+In isolated Chrome, the [score test](../tests/run-wait-scroll-browser.cjs) checked a canceled draft, repeated key presses, a drag with **Whole row** selected, neighboring boxes and saved note positions. The [recording test](../tests/run-pdf-recording-browser.cjs) checked unchanged taps and both edges and a gap after library reopen. With First notes at 390 px, canceling a simulated touch drag restored the box. After trimming the time signature, the Wait for Me marker lined up with the first E at 1366 px. Physical touchscreen use remains unverified.
+
 ## PDF box height
 
 The owner confirmed the **Whole row** control during local testing.

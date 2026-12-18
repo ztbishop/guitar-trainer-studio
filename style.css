@@ -1371,8 +1371,12 @@ body.has-score .pdf-practice-hint { display:none; }
 #pdf-recording-room iframe { width:100%; flex:1; min-height:0; border:0; }
 .pdf-row-picker { max-width:min(26rem,90vw); max-height:80vh; overflow:auto; }
 .pdf-row-picker button { display:block; width:100%; margin:.4rem 0; }
-#pdf-boxes .pdf-height-handle, #pdf-boxes .pdf-barline { position: absolute; pointer-events: auto; touch-action: none; cursor: ew-resize; transform: translate(-50%,-50%); width: 18px; height: 24px; min-width: 0; min-height: 0; padding: 0; border: 1px solid white; border-radius: 5px; background: #2563a8; color: white; box-shadow: none; line-height: 1; }
-#pdf-boxes .pdf-barline::after { content: '↔'; }
+#pdf-boxes .pdf-height-handle, #pdf-boxes [data-row-edge], #pdf-boxes .pdf-barline { position: absolute; pointer-events: auto; touch-action: none; cursor: ew-resize; transform: translate(-50%,-50%); width: 18px; height: 24px; min-width: 0; min-height: 0; padding: 0; border: 1px solid white; border-radius: 5px; background: #2563a8; color: white; box-shadow: none; line-height: 1; }
+#pdf-boxes [data-row-edge]::after, #pdf-boxes .pdf-barline::after { content: '↔'; }
+#pdf-boxes [data-gap-edge="end"] { transform: translate(-100%,-50%); }
+#pdf-boxes [data-gap-edge="start"] { transform: translate(0,-50%); }
+#pdf-boxes [data-gap-edge="end"]::after { content: '←'; }
+#pdf-boxes [data-gap-edge="start"]::after { content: '→'; }
 #pdf-boxes .pdf-height-handle { cursor: ns-resize; width: 24px; height: 16px; line-height: 1; font-size: 13px; }
 #pdf-boxes .pdf-height-handle::after { content: '↕'; }
 #pdf-boxes [data-height-edge$="-top"] { transform: translate(-50%,-80%); }

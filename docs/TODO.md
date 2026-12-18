@@ -46,6 +46,8 @@
 
 ## Development after v1.12
 
+- [x] Trim either end of a PDF line and open or close a gap between measures. See [score and recording checks](DEV-NOTES.md#pdf-line-edges-and-gaps).
+
 - [x] Resize either edge of a measure or row in Mark measures. See [height checks](DEV-NOTES.md#pdf-box-height).
 
 - [x] Repair a saved row and preview later numbering across page breaks. Detect interrupted TAB strings in the [Tall & Tan page check](DEV-NOTES.md#saved-row-repairs-and-tab-barlines).

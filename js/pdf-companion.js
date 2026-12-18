@@ -12,7 +12,7 @@ import {outsideRecordingScore} from './media-score-range.js';
 import {practiceTimingPlan} from './media-practice.js';
 import {editPageBoxes, eligiblePdfVisits, nearestPdfVisit, printedBoxForVisit, replacePageBoxes, pageNumberingError, planScoreBoxes} from './pdf-box-review.js';
 import {initRepeatControls,visitLabel} from './pdf-repeat-controls.js';
-import {barlineHandle,heightHandles} from './pdf-barline-controls.js';
+import {boxHandles} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
 import {chooseRepairRow,planRowRepair,savedRows} from './pdf-row-repair.js';
@@ -247,7 +247,6 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     const entries = proposals ? proposals.map((box,i)=>[Number(measure.options[first+i]?.value),suggestedBox(box,first+i)]) : Object.entries(boxes);
     const visible=[];
     const adjustable=!selectingArea && !selectedAreas && (!proposals || action.value==='draw');
-    let previous=null;
     for (const [i,[number, box]] of entries.entries()) {
       if (box?.page !== page) continue;
       const active = Number(number) === selected;
@@ -255,25 +254,11 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       const label=Number.isFinite(Number(number)) ? printedMeasure(state.score, Number(number)) : '—';
       el.textContent = label;
       overlay.append(el);
-      if (adjustable) visible.push({index:i,number,box,el,label});
-      if(adjustable && previous && (proposals || Number(number)===Number(previous.number)+1)) {
-        const left=previous;
-        const handle=barlineHandle(sheet,left.box,box,left.el,el,'Move barline before measure '+label,(a,b)=>{
-          if(proposals) {proposals[i-1]=a;proposals[i]=b;scoreReview?.edited.add(a);scoreReview?.edited.add(b);}
-          else {boxes[left.number]=a;boxes[number]=b;saveBoxes();}
-          // Refresh the limits of the handles on either side of this pair.
-          const refocus=document.activeElement===handle;
-          if(scoreReview?.layout)describeReview();
-          else paintBoxes();
-          if(refocus)overlay.querySelector('[data-boundary="'+i+'"]')?.focus({preventScroll:true});
-        });
-        if(handle){handle.dataset.boundary=i;overlay.append(handle);}
-      }
-      previous={number,box,el};
+      if (adjustable) visible.push({index:i,number,box,el,label,area:scanArea});
     }
     if (visible.length) {
       heightScope.closest('label').hidden=false;
-      heightHandles(sheet,overlay,visible,heightScope.value==='row',changes=>{
+      boxHandles(sheet,overlay,visible,{wholeRow:heightScope.value==='row',draft:!!proposals},changes=>{
         for (const {index,number,box} of changes) {
           if (proposals) {
             proposals[index]=box;
@@ -386,7 +371,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(recording && !scoreReview)extendNumbers(measure.selectedIndex+all.length+1);
     reviewControls();
     const label=number=>measure.options[number-1]?.text ?? String(number);
-    const instructions={draw:'Drag a blue divider to adjust two neighboring boxes. Drag in blank space to add a box or inside a box to redraw it.',
+    const instructions={draw:'Drag ↔ to move an edge. Tap a shared ↔ for a gap. Drag in blank space to add a box or inside one to redraw it.',
       split:'Click the missing barline inside a box.',join:'Click the first of two boxes on the same line.',remove:'Click the extra box.'};
     if (repairRow) {
       const plan=repairPlan();
@@ -650,7 +635,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       populate();
     }
     sheet.classList.toggle('mapping', editing);
-    message(editing ? 'Find or draw boxes. Drag ↔ to move a barline or ↕ to resize a measure. Choose Whole row to adjust the entire row.' : '');
+    message(editing ? 'Drag ↔ to move an edge or ↕ for height. Tap a shared ↔, then drag the arrows apart for a gap or together to close it.' : '');
     paintBoxes();
   }
   function sync(trainer = trainerState) {

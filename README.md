@@ -103,7 +103,7 @@ For your own music, you can start with **Scores → Open File** and select the P
 ### Mark measures and follow the beat
 
 1. Choose **Find boxes in score**. For First notes, expect four boxes, each covering the notation and tab. If a barline is missing, choose **Correct this page**, make the correction and return to **Review whole score**.
-2. Choose **Use score boxes** to accept the results. For manual marking, drag around each measure and choose **Done marking**. Reopen **Scores → PDF → Mark measures** to make changes later.
+2. Choose **Use score boxes** to accept the results. For manual marking, drag around each measure and choose **Done marking**. Reopen **Scores → PDF → Mark measures** to trim either end of a line. For a gap between measures, tap their shared **↔** and drag the arrows apart. Choose **Done marking**.
 3. Choose **View → PDF** to read the page alone or **View → Side by side** to compare it with the digital score. Click a marked measure and press **Play**.
 4. Under **Scores → PDF → Practice markers**, keep **Measure box** and **Beat markers & feedback** on. Turn on **Precise note cursor** to follow matched notes and chords. Dashed marks show estimated positions.
 

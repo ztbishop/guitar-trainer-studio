@@ -34,11 +34,29 @@ async function checkRowRepair(page,readBoxes) {
     await page.mouse.click(b.x+b.width/2,b.y+b.height/2);
   };
   await el('page').selectOption('1');
+  const first=page.getByRole('slider',{name:'Move start of measure 1',exact:true});
   const before=await readBoxes();
   const handle=edge=>page.locator('#pdf-boxes [data-height-edge$="-'+edge+'"]').first();
   await row();await split();
   await el('action').selectOption('draw');
   const draft=page.locator('#pdf-boxes .pdf-box').first();
+  const last=page.getByRole('slider',{name:'Move end of measure 2',exact:true});
+  const originalWidth=(await draft.boundingBox()).width;
+  const lastBox=page.locator('#pdf-boxes .pdf-box').last();
+  const rightWidth=(await lastBox.boundingBox()).width;
+  await last.press('ArrowLeft');
+  assert((await lastBox.boundingBox()).width<rightWidth);
+  assert.equal((await draft.boundingBox()).width,originalWidth);
+  await first.press('ArrowRight');
+  assert((await draft.boundingBox()).width<originalWidth);
+  assert.deepEqual(await readBoxes(),before,'a draft start must not change saved boxes');
+  const divider=page.locator('#pdf-boxes .pdf-barline');
+  const gapEnd=page.locator('[data-gap-edge="end"]');
+  const gapStart=page.locator('[data-gap-edge="start"]');
+  await divider.press('Enter');
+  await gapEnd.press('ArrowLeft');
+  assert(await gapEnd.evaluate(el=>el===document.activeElement));
+  assert.deepEqual(await readBoxes(),before,'a gap preview must not change saved boxes');
   const originalHeight=(await draft.boundingBox()).height;
   await handle('bottom').press('ArrowDown');
   assert((await draft.boundingBox()).height>originalHeight);
@@ -56,21 +74,21 @@ async function checkRowRepair(page,readBoxes) {
   assert.deepEqual(forward[4],before[3]);
   assert.deepEqual(forward[7],before[7]);
   assert.equal(await el('height-scope').inputValue(),'measure');
-  async function dragBottom(pixels) {
-    await handle('bottom').scrollIntoViewIfNeeded();
-    const b=await handle('bottom').boundingBox();
+  async function drag(control,dx,dy) {
+    await control.scrollIntoViewIfNeeded();
+    const b=await control.boundingBox();
     await page.mouse.move(b.x+b.width/2,b.y+b.height/2);
     await page.mouse.down();
-    await page.mouse.move(b.x+b.width/2,b.y+b.height/2+pixels,{steps:4});
+    await page.mouse.move(b.x+b.width/2+dx,b.y+b.height/2+dy,{steps:4});
     await page.mouse.up();
   }
-  await dragBottom(12);
+  await drag(handle('bottom'),0,12);
   const single=await readBoxes();
   assert(single[1].h>forward[1].h);
   assert.equal(single[1].y,forward[1].y);
   assert.deepEqual(single[2],forward[2]);
   await el('height-scope').selectOption('row');
-  await dragBottom(8);
+  await drag(handle('bottom'),0,8);
   const aligned=await readBoxes();
   assert(aligned[1].h>single[1].h);
   assert.equal(aligned[2].h,aligned[1].h);
@@ -85,6 +103,38 @@ async function checkRowRepair(page,readBoxes) {
     assert.equal(taller[n].w,forward[n].w);
   }
   for (const n of [3,4,7]) assert.deepEqual(taller[n],forward[n]);
+  // Whole row affects height only. The first start must leave the divider fixed.
+  assert.equal(await page.locator('.pdf-start-handle').count(),1);
+  assert.equal(await page.locator('.pdf-end-handle').count(),1);
+  await first.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  assert(await first.evaluate(el=>el===document.activeElement));
+  const nudged=await readBoxes();
+  const width=(await el('sheet').boundingBox()).width;
+  assert(Math.abs((nudged[1].x-taller[1].x)*width-2)<1e-8);
+  await drag(first,10,0);
+  const moved=await readBoxes();
+  assert(moved[1].x>nudged[1].x);
+  assert(Math.abs(moved[1].x+moved[1].w-taller[1].x-taller[1].w)<1e-8);
+  for (const n of [2,3,4,7]) assert.deepEqual(moved[n],taller[n]);
+  await drag(last,-10,0);
+  const trimmed=await readBoxes();
+  assert.equal(trimmed[2].x,moved[2].x);
+  assert(trimmed[2].w<moved[2].w);
+  for (const n of [1,3,4,7]) assert.deepEqual(trimmed[n],moved[n]);
+  await divider.click();
+  assert.deepEqual(await readBoxes(),trimmed,'a tap alone must not save a gap');
+  await drag(gapStart,12,0);
+  const gap=await readBoxes();
+  assert(gap[2].x>trimmed[2].x);
+  assert(Math.abs(gap[2].x+gap[2].w-trimmed[2].x-trimmed[2].w)<1e-8);
+  for(const n of [1,3,4,7])assert.deepEqual(gap[n],trimmed[n]);
+  await drag(gapEnd,-8,0);
+  assert((await readBoxes())[1].w<gap[1].w);
+  await drag(gapStart,-40,0);
+  assert.equal(await divider.count(),1);
+  const closed=await readBoxes();
+  assert(Math.abs(closed[1].x+closed[1].w-closed[2].x)<1e-8);
   await el('height-scope').selectOption('measure');
   await row();
   await el('action').selectOption('join');
@@ -93,6 +143,8 @@ async function checkRowRepair(page,readBoxes) {
   await el('use').click();
   const joined=await readBoxes();
   assert.deepEqual(Object.keys(joined),Object.keys(before));
+  assert.equal(joined[1].x,moved[1].x);
+  assert(Math.abs(joined[1].x+joined[1].w-trimmed[2].x-trimmed[2].w)<1e-8);
   for (const n of [2,3,7]) assert.deepEqual(joined[n],before[n]);
   await el('map').click();
 }
