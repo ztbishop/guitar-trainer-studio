@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Quick start and help inside Media Sync · 2026-12-18
+
+Help and the welcome shortcut now read Quick start from the [player guide](../README.md). The toolbar tips remain under Practice and display. The question mark beside Media Sync opens the [walkthrough](MEDIA-SYNC.md) in another tab from both editors. Updated all four editor screenshots.
+
+Isolated Chrome compared the steps with the formatted guide, retried a failed read and kept keyboard focus on the welcome shortcut’s heading. Opening the walkthrough preserved the sample lesson’s four matched measures and allowed saving afterward. The layout check now waits for a ready score before attaching audio. It passed at seven desktop sizes from 1280 × 600 to 1920 × 970. Node reported 1,211 passes and five optional fixture skips. Check the links on the live site after the next approved update.
+
 ## Illustrated player and Media Sync guides · 2026-12-18
 
 The [player guide](../README.md) starts with First notes and covers MIDI setup, feedback, tolerance, practice and library basics. The [input comparison](MIDI-INPUTS.md) keeps the owner’s playing notes. TriplePlay multichannel mode starts with high E on channel 1. The trainer’s base field refers to low E, so the illustrated channel order uses reverse with base 6. The [Media Sync walkthrough](MEDIA-SYNC.md) uses an original score and synthetic recording with two passes and an interruption. The longer player and timing references remain linked. Future user-facing changes include a guide review in AGENTS.md.

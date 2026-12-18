@@ -16,6 +16,7 @@
 
 - [x] Start the [player guide](../README.md) with a playable exercise. Link the [MIDI comparison](MIDI-INPUTS.md) and [Media Sync walkthrough](MEDIA-SYNC.md) directly from Help. Keep the full practice and recording references available.
 - [x] Use the same Markdown for GitHub and the formatted guides. Include a downloadable score and recording and verify the timing example in Chrome.
+- [x] Show the player guide’s Quick start in Help and on the welcome screen. Open the walkthrough directly from either Media Sync editor.
 - [ ] Confirm the TriplePlay channel check on the physical pickup and try the guided exercise at the usual laptop zoom. Check the published links after the next approved site update.
 
 ## Library transfers · 2026-12-17

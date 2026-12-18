@@ -32,7 +32,8 @@ async function layout(page,points){
       return {scroll:panel.scrollTop,overflow:panel.scrollWidth-panel.clientWidth,
         waveform:rect('timeline').bottom,limit:Math.min(innerHeight,panel.getBoundingClientRect().bottom),
         distance:rect('timeline').top-rect(document.querySelector('#media-more-tools').open?'move-scope':'playhead-time').bottom,
-        session:row('load-options','editor-reset-timing','save-profile','finish-editing'),
+        session:row('editor-guide','load-options','editor-reset-timing','save-profile','finish-editing') &&
+          rect('editor-guide').right<=rect('load-options').left,
         ordered:workflow.every((id,i)=>!i || rect(workflow[i-1]).right<=rect(id).left),
         alignment:row(...workflow,'zoom-out','timeline-zoom','zoom-in','zoom-fit'),
         point:row(...edits) && rect('nudge-left').left-rect('move-summary').right<16 &&
@@ -73,11 +74,10 @@ async function layout(page,points){
       s.media.timingPlan?.visits.length===4 && !document.querySelector('#media-nudge-right').closest('[hidden]'));
     async function load(){
       await page.goto(url);
+      await page.evaluate(async()=>{window.s=(await import('./js/app-state.js')).AppState;});
       await page.locator('#score-file-input').setInputFiles({name:'exercise.gp',mimeType:'application/octet-stream',buffer:score});
-      await page.waitForFunction(async()=>{
-        window.s=(await import('./js/app-state.js')).AppState;
-        return s.playerReady && s.playbackTimeline?.measures.length===6 && document.querySelector('#media-status').textContent.includes('Score ready');
-      });
+      await page.waitForFunction(()=>s.playerReady && s.playbackTimeline?.measures.length===6 &&
+        document.querySelector('#media-status').textContent.includes('Score ready'));
       await page.locator('#btn-media-sync').click();
       await media('popup').waitFor();
       await media('file').evaluate(el=>el.addEventListener('change',()=>el.dataset.selected=el.files[0]?.name));

@@ -696,18 +696,9 @@
 
     <section id="help-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true"><div class="menu-content">
       <h2>Help &amp; Guide</h2>
-      <h3 id="quick-start" tabindex="-1">Quick start</h3>
-      <p>The folder opens Scores. Hover over a toolbar icon to see its name. On a smaller screen, open <strong>⋯ More</strong> for the tools that no longer fit.</p>
       <p><a href="./README.html" target="_blank" rel="noopener">Player guide</a> · <a href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener">Media Sync walkthrough</a> · <a href="./README.html?guide=midi" target="_blank" rel="noopener">MIDI inputs</a></p>
-      <ol class="menu-help-list">
-        <li>Choose <strong>Try a demo</strong> to open First notes, or open your own score from <strong>Scores</strong>.</li>
-        <li>In <strong>Practice</strong>, pick a guitar track. You can listen without a MIDI guitar using Realtime → Listen only.</li>
-        <li>For feedback, select your MIDI input in <strong>Settings</strong>. Match Poly or Hex and its channels to your device.</li>
-        <li>Choose <strong>Wait</strong> to learn the notes at your own pace or <strong>Realtime</strong> to practice timing. Press <strong>Play</strong>.</li>
-        <li>For more reading space, choose the monitor icon and turn on <strong>Display → Hide toolbar during playback</strong>. Tap the blue Pause button beside fullscreen to pause and restore the toolbar.</li>
-        <li>Use <strong>Tempo</strong> to adjust speed and see BPM. <strong>Loop</strong> remembers your range and whether it was on for each score.</li>
-        <li>Open the status button beside Settings for <strong>Practice results</strong>. Pause or finish, choose a passage under <strong>Loop to review</strong>, then press Play. The Loop menu lets you save this temporary range or return to your previous loop. <strong>History</strong> keeps up to 50 completed attempts with MIDI input.</li>
-      </ol>
+      <h3 id="quick-start" tabindex="-1">Quick start</h3>
+      <div id="quick-start-content" aria-live="polite">Loading Quick start…</div>
       <p><strong>Grading and Wait for Me need a MIDI input.</strong> You can read scores and listen without one. Use a pickup system such as Fishman TriplePlay or convert your guitar audio with software such as Guitarcatcher. Select the MIDI input in Settings. The trainer cannot convert microphone or interface audio directly.</p>
       <details class="menu-section"><summary>PDFs and score layout</summary>
       <ul class="menu-help-list">
@@ -725,6 +716,12 @@
       </ul>
       </details>
       <details class="menu-section"><summary>Practice and display</summary>
+      <p>The folder opens Scores. Hover over a toolbar icon to see its name.</p>
+      <ul class="menu-help-list">
+        <li>For more reading space, choose the monitor icon and turn on <strong>Display → Hide toolbar during playback</strong>. Tap the blue Pause button beside fullscreen to pause and restore the toolbar.</li>
+        <li>Use <strong>Tempo</strong> to adjust speed and see BPM. <strong>Loop</strong> remembers your range and whether it was on for each score.</li>
+        <li>Open the status button beside Settings for <strong>Practice results</strong>. Pause or finish, choose a passage under <strong>Loop to review</strong>, then press Play. The Loop menu lets you save this temporary range or return to your previous loop. <strong>History</strong> keeps up to 50 completed attempts with MIDI input.</li>
+      </ul>
       <p>In Practice, choose a main track and open Parts to play other tracks with it. Both staves of a single piano track are already included. Use Measure box alone under Scores → PDF if the printed parts differ.</p>
       <p>Practice controls visual feedback. Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions.</p>
       <p>Open Audio to switch between Synth audio and a recording loaded in Media Sync. Switching pauses playback and keeps your sync points. In Realtime, the metronome follows the recording’s timing after you finish editing. Use Tempo to turn it on and adjust Click volume. Audio also lets you change track sounds while the synth is paused. Choose Score instrument to restore the original sound.</p>
@@ -1053,7 +1050,11 @@
         <button id="media-close-editor" class="panel-close" type="button" aria-label="Finish editing and close sync editor" title="Finish editing; pause preview and restore practice. Alignment is retained.">×</button>
         <div class="panel-content">
         <div id="media-editor-toolbar" class="media-actions">
-          <strong>Media Sync</strong>
+          <div class="media-editor-heading">
+            <strong>Media Sync</strong>
+            <a id="media-editor-guide" href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener"
+               title="Open the Media Sync guide in a new tab" aria-label="Open the Media Sync guide in a new tab"><span aria-hidden="true">?</span></a>
+          </div>
           <button type="button" id="media-load-options" data-launch-panel="media-popup">Load / options</button>
           <button type="button" id="media-editor-reset-timing" aria-haspopup="dialog" aria-controls="media-reset-dialog" title="Start over with just Start and End. Keep the score, recording and saved profiles." disabled>Reset timing</button>
           <span id="media-selection" class="field-help"><strong id="media-editor-view">Sync points</strong> · Grading and loops paused</span>

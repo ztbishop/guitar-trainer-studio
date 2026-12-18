@@ -4,6 +4,8 @@ Make the score follow a recording so you can practice with the original sound. F
 
 [Open Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/) · [Player guide](../README.md) · [Fix a timing problem](#when-something-sounds-wrong)
 
+While editing, click **?** beside **Media Sync** to open this guide in a new tab. Switch back to the trainer to continue where you left off.
+
 ## Try a short lesson
 
 Save the [two-bar Guitar Pro score](examples/Two-bars.gp) and [17-second recording](examples/Two-bars.wav) to your computer. On GitHub use **Download raw file** if you see a file preview. These are the files in the examples below. You can follow along without a MIDI device.

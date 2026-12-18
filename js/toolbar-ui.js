@@ -24,6 +24,39 @@ function setPopupState(element, isOpen) {
   element.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
 }
 
+// Read only the bundled player guide, and only when Help is first opened.
+async function showQuickStart(content) {
+  if (content.dataset.loaded || content.getAttribute('aria-busy') === 'true') return;
+  content.setAttribute('aria-busy', 'true');
+  content.textContent = 'Loading Quick start…';
+  try {
+    const [response] = await Promise.all([
+      fetch('./README.md'),
+      import('../assets/vendor/marked/marked.umd.js')
+    ]);
+    if (!response.ok) throw new Error('Guide unavailable');
+    const markdown = await response.text();
+    const section = markdown.split(/^## Quick start[ \t]*\r?$/m)[1]?.split(/^## /m)[0].trim();
+    if (!section) throw new Error('Quick start missing');
+
+    const template = document.createElement('template');
+    template.innerHTML = globalThis.marked.parse(section);
+    for (const list of template.content.querySelectorAll('ol, ul')) list.classList.add('menu-help-list');
+    for (const link of template.content.querySelectorAll('a[href]')) {
+      const path = link.getAttribute('href');
+      if (path.startsWith('#')) link.setAttribute('href', './README.html' + path);
+      link.target = '_blank';
+      link.rel = 'noopener';
+    }
+    content.replaceChildren(template.content);
+    content.dataset.loaded = 'true';
+  } catch {
+    content.textContent = 'Quick start could not load. Choose Try a demo or open a song in Scores. Reopen Help to try again.';
+  } finally {
+    content.setAttribute('aria-busy', 'false');
+  }
+}
+
 export function initToolbar({ onIntent } = {}) {
   void onIntent;
 
@@ -125,6 +158,10 @@ export function initToolbar({ onIntent } = {}) {
     activePanelId = panelId;
     setPopupState(nextPanel, true);
     if (panelId === 'practice-popup') nextPanel.scrollTop = 0;
+    if (panelId === 'help-popup') {
+      nextPanel.scrollTop = 0;
+      showQuickStart(document.getElementById('quick-start-content'));
+    }
     const suggestionError = nextPanel.querySelector?.('.suggestion-error');
     if (suggestionError) suggestionError.textContent = '';
     updateTriggers();

@@ -6,6 +6,8 @@
 
 The two entry pages, `README.html` and `docs/MEDIA-SYNC.html`, share `guide.css`, bundled Marked and `js/readme-guide.js`. The renderer looks up trusted chapters in a fixed map. It resolves links and images relative to each Markdown file, maps player chapters to formatted pages, preserves section links and makes the example files downloadable. Supplemental chapters use the main viewer’s `guide` parameter. The same code builds section navigation, applies the saved appearance and enlarges screenshots. It waits for images before scrolling to an initial section. The launcher already serves these files. No build or download of a renderer is needed.
 
+The toolbar question mark, compact Help shortcut and welcome screen share one Help panel. On first open, `js/toolbar-ui.js` loads the bundled Markdown parser and renders the `## Quick start` section of `README.md` up to the next level-two heading. Keep that heading stable. Section links open in the formatted player guide. The panel reuses a successful load and retries a failed read on reopening. Both Media Sync editors share a direct link to the formatted walkthrough in a separate tab.
+
 Keep existing Help and PDF setup anchors stable. The guide launcher tests check relative Markdown targets and public files. The Chrome guide test covers cross-page navigation, mobile contents, downloads and analysis of the published sample.
 
 ## Media Sync profile management

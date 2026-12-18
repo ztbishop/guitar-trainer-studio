@@ -4,6 +4,8 @@
 
 [Set up a MIDI guitar](#getting-clean-midi-from-a-standard-guitar) · [Sync audio or video](docs/MEDIA-SYNC.md) · [Run a local copy](#download-for-local-and-offline-practice)
 
+Open **?** on the toolbar for these Quick start steps and links to the full guides.
+
 ## Quick start
 
 1. Choose **Try a demo**. If a song is already open, choose **Scores → Demo Scores → First notes**.
@@ -106,7 +108,7 @@ Try the [Guitar Pro free tabs](https://www.guitar-pro.com/free-tabs) or [Michel 
 
 Open a score, choose **Media Sync** (the clapperboard) and load the matching audio or video. Choose **Continuous** for an uninterrupted performance or **Lesson** to keep spoken breaks unscored. Click **Auto-sync**, listen at the beginning, middle and end, then **Save profile** and **Finish editing**.
 
-The editor pauses grading and practice loops. For graded play along with the recording, choose **Recording** and practice in **Realtime**. Use **Scores → Save to Library** to reopen the score and recording together.
+The editor pauses grading and practice loops. Open **?** beside **Media Sync** for the illustrated walkthrough in a new tab. For graded play along with the recording, choose **Recording** and practice in **Realtime**. Use **Scores → Save to Library** to reopen the score and recording together.
 
 [Follow the illustrated Media Sync walkthrough](docs/MEDIA-SYNC.md) · [Choose between the two editors](docs/MEDIA-SYNC.md#which-editor-am-i-looking-at)
 
