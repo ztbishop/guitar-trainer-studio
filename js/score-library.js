@@ -148,7 +148,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     get('library-save').disabled=busy || !AppState.currentScoreFile;
     get('library-search').disabled=busy;
     get('library-search').closest('.library-scores-actions').hidden=managing.scores;
-    get('library-new-folder').hidden=managing.folders;
+    get('library-new-folder').hidden=managing.folders && snapshot.folders.length>0;
     get('library-import').disabled=busy || activeFolderId==='__demos__';
     for(const button of folderList.querySelectorAll('button'))button.disabled=busy;
     for(const button of list.querySelectorAll('button'))button.disabled=busy;
@@ -159,7 +159,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       button.disabled=busy || (kind==='scores' && activeFolderId==='__demos__') || !catalogReady;
       button.hidden=managing[kind];
       for(const action of get(`library-${kind}-bulk`).querySelectorAll('button'))
-        action.disabled=busy || (action.dataset.needsSelection==='true' && !selected[kind].size);
+        action.disabled=busy || (kind==='folders' && !snapshot.folders.length && action.dataset.selectAll==='true') || (action.dataset.needsSelection==='true' && !selected[kind].size);
     }
   }
 
@@ -203,7 +203,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   function renderBulk(kind) {
     const bar=get(`library-${kind}-bulk`);bar.replaceChildren();bar.hidden=!managing[kind];
     if(!managing[kind])return;
-    const count=document.createElement('span');count.textContent=`${selected[kind].size} selected`;count.setAttribute('role','status');bar.append(count);
+    const count=document.createElement('span');count.textContent=kind==='folders' && !snapshot.folders.length?'No custom folders yet.':`${selected[kind].size} selected`;count.setAttribute('role','status');bar.append(count);
     const add=(label,handler,needsSelection=false)=>{
       const button=document.createElement('button');button.type='button';button.textContent=label;
       button.dataset.needsSelection=String(needsSelection);button.addEventListener('click',handler);bar.append(button);
@@ -214,6 +214,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       for(const item of items)all?selected[kind].delete(item.id):selected[kind].add(item.id);
       renderFolders();renderList();
     });
+    bar.lastElementChild.dataset.selectAll='true';
     add('Export',()=>run(()=>exportSelection(kind,[...selected[kind]])),true);
     if(kind==='scores')add('Move',()=>run(async()=>{
       const ids=[...selected.scores];if(!ids.length)return;
@@ -465,16 +466,12 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   }
 
   for(const kind of ['folders','scores'])get(`library-manage-${kind}`).addEventListener('click',()=>{
-    if(kind==='folders' && !snapshot.folders.length) {
-      message('No custom folders yet. Choose New Folder to create one. All Scores, Unfiled and Demo Scores are built-in views.');
-      get('library-new-folder').focus();return;
-    }
     if(kind==='scores' && !visibleScores().length) {
       message('No scores in this view. Check the search, choose another folder or import scores.');return;
     }
     endManagement();managing[kind]=true;
     message('');renderFolders();renderList();
-    get('library-'+kind+'-bulk').querySelector('button').focus();
+    get('library-'+kind+'-bulk').querySelector('button:enabled').focus();
   });
   get('library-search').addEventListener('input',()=>{selected.scores.clear();renderList();});
   get('library-save').addEventListener('click',()=>run(async()=>{

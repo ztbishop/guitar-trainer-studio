@@ -2,6 +2,8 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 ## Library controls · 2026-12-17
 
+Manage folders now opens the full toolbar on the first click even with only built-in views. New Folder and Cancel remain available. Verified the empty drawer and the populated toolbar with Select All and Deselect All in Chrome, including a 320px viewport. Owner confirmation on the usual device remains pending.
+
 Compared both drawers in isolated Chrome sessions. Guitar now follows Piano for folder order, Manage folders and Manage scores, Cancel, empty-folder guidance and Active while selecting. Switching modes or closing the panel clears selections. Completed moves and deletions bring back individual menus. Moving a single score to Unfiled opens that view. Keep the download label specific to what each trainer stores.
 
 Browser checks cover the drawer, exports, imports and independent copies. Personal library acceptance remains open.

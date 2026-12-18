@@ -2,6 +2,7 @@
 
 ## Library transfers · 2026-12-17
 
+- [x] Open Manage folders even with no custom folders. Check that Cancel stays on the same line after Select All. Verified in Chrome.
 - [x] Align Manage folders, Manage scores, Cancel, Active and the Unfiled move destination with Piano Trainer.
 - [ ] Before going live, check both drawers with personal long titles and a saved copy on the usual device.
 

@@ -170,7 +170,12 @@ async function checkUpgrade(browser,base){
     await page.locator('#library-scores-bulk').getByText('Select All',{exact:true}).click();
     await manage('folders').click();
     assert(await page.locator('#library-scores-bulk').isHidden());
+    const singleRow=()=>page.locator('#library-folders-bulk button').evaluateAll(buttons=>buttons.length===4 && buttons.every(b=>
+            b.offsetWidth>0 && b.scrollWidth<=b.clientWidth+1 &&
+            b.offsetTop===buttons[0].offsetTop));
+    assert(await singleRow());
     await page.locator('#library-folders-bulk').getByText('Select All',{exact:true}).click();
+    assert(await singleRow());
     await page.keyboard.press('Escape');
     await page.locator('#btn-scores').press('Enter');
     await manage('folders').waitFor();

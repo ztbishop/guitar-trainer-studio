@@ -101,6 +101,10 @@ const fs=require('node:fs/promises');
   await source.setViewportSize({width:1280,height:800});
   // A partial restore excludes history and unrelated sync settings.
   const partial=await browser.newPage();await partial.goto(url);await partial.locator('#btn-scores').click();
+  await partial.getByRole('button',{name:'Manage folders'}).click();
+  const emptyTools=partial.locator('#library-folders-bulk');
+  for(const name of ['Select All','Export','Delete'])assert(await emptyTools.getByText(name,{exact:true}).isDisabled());
+  await emptyTools.getByText('Cancel',{exact:true}).click();
   await partial.locator('#library-backup-input').setInputFiles({name:'all.json',mimeType:'application/json',buffer});
   const preview=partial.locator('dialog.trainer-import');
   await preview.locator('[data-import]:enabled').waitFor();
