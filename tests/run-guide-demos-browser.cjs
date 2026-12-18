@@ -61,7 +61,7 @@ const {createAppServer} = require('../local-web-server.cjs');
       await page.getByRole('dialog').getByRole('button',{name:'Save',exact:true}).click();
       await page.waitForFunction(name=>[...document.querySelectorAll('.library-folder-open')].some(e=>e.textContent===name),name);
     }
-    assert.deepEqual(await page.locator('.library-folder-open').allTextContents(),['All Scores','Unfiled','Demo Scores','Alpha','Zulu']);
+    assert.deepEqual(await page.locator('.library-folder-open').allTextContents(),['All Scores','Unfiled','Alpha','Zulu','Demo Scores']);
     await page.getByRole('button',{name:'All Scores',exact:true}).click();
     await page.locator('.library-score-open').click();
     await page.waitForFunction(async () => { const {AppState:s} = await import('./js/app-state.js'); return s.playerReady && s.score?.title === 'Gentle picking'; });

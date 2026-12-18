@@ -118,6 +118,7 @@ async function checkUpgrade(browser,base){
     await page.evaluate(async()=>{
       const {LibraryStore}=await import('/js/library-store.js');
       const store=new LibraryStore();
+      await store.createFolder('Studies');
       const bytes=new Uint8Array(256*1024);
       for(let i=0;i<64;i++){
         bytes[0]=i;
@@ -163,6 +164,18 @@ async function checkUpgrade(browser,base){
     await page.waitForFunction(async()=>(await import('/js/app-state.js')).AppState.playerReady);
     if(!await page.locator('#scores-panel').isVisible())await page.locator('#btn-scores').press('Enter');
     await page.locator('#library-search').fill('');
+    const manage=kind=>page.getByRole('button',{name:'Manage '+kind,exact:true});
+    await manage('scores').click();
+    assert.equal(await page.locator('.library-selection-row .library-loaded-badge').innerText(),'Active');
+    await page.locator('#library-scores-bulk').getByText('Select All',{exact:true}).click();
+    await manage('folders').click();
+    assert(await page.locator('#library-scores-bulk').isHidden());
+    await page.locator('#library-folders-bulk').getByText('Select All',{exact:true}).click();
+    await page.keyboard.press('Escape');
+    await page.locator('#btn-scores').press('Enter');
+    await manage('folders').waitFor();
+    assert.equal(await page.locator('.library-selection-row').count(),0);
+    assert.equal(await page.locator('.library-loaded-badge').innerText(),'Active');
     const reads=await counts();
     assert.equal(reads.getAll,0);
     assert.equal(reads.openCursor,0);

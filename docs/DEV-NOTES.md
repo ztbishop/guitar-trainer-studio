@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Library controls · 2026-12-17
+
+Compared both drawers in isolated Chrome sessions. Guitar now follows Piano for folder order, Manage folders and Manage scores, Cancel, empty-folder guidance and Active while selecting. Switching modes or closing the panel clears selections. Completed moves and deletions bring back individual menus. Moving a single score to Unfiled opens that view. Keep the download label specific to what each trainer stores.
+
+Browser checks cover the drawer, exports, imports and independent copies. Personal library acceptance remains open.
+
 ## Direct Trainer Files · 2026-12-17
 
 Phase 6 adds a single-song open action to the import preview reached from Open File and empty-pane drops. Opening follows the library commit so the saved song remains available even if rendering fails.
@@ -34,7 +40,7 @@ Phase 2 adds a combined review before Import. The preview retains the current me
 
 ## Selected library exports · 2026-12-17
 
-Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Select** in **Scores** or **Folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and linked recording details and saved sync profiles, without the recordings themselves. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Guitar Trainer.
+Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Manage scores** or **Manage folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and linked recording details and saved sync profiles, without the recordings themselves. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Guitar Trainer.
 
 Disposable Chrome checks exercised all three downloads and restored each into a fresh library. The backup test checks unfiled music, loops, related profiles, empty folders and omission of history. Owner verification with personal files remains open.
 

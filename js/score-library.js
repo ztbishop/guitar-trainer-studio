@@ -147,6 +147,8 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     for(const key of actions)get(key).disabled=busy;
     get('library-save').disabled=busy || !AppState.currentScoreFile;
     get('library-search').disabled=busy;
+    get('library-search').closest('.library-scores-actions').hidden=managing.scores;
+    get('library-new-folder').hidden=managing.folders;
     get('library-import').disabled=busy || activeFolderId==='__demos__';
     for(const button of folderList.querySelectorAll('button'))button.disabled=busy;
     for(const button of list.querySelectorAll('button'))button.disabled=busy;
@@ -154,10 +156,8 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     for(const input of [...folderList.querySelectorAll('input'),...list.querySelectorAll('input')])input.disabled=busy;
     for(const kind of ['folders','scores']) {
       const button=get(`library-manage-${kind}`);
-      button.disabled=busy || (kind==='scores' && activeFolderId==='__demos__') || (!managing[kind] && !snapshot[kind].length);
-      button.textContent=managing[kind]?'Done':'Select';
-      button.setAttribute('aria-label',managing[kind]?'Done selecting '+kind:'Select '+kind);
-      button.setAttribute('aria-pressed',String(managing[kind]));
+      button.disabled=busy || (kind==='scores' && activeFolderId==='__demos__') || !catalogReady;
+      button.hidden=managing[kind];
       for(const action of get(`library-${kind}-bulk`).querySelectorAll('button'))
         action.disabled=busy || (action.dataset.needsSelection==='true' && !selected[kind].size);
     }
@@ -173,6 +173,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     const row=document.createElement('label');row.className='library-selection-row';
     const check=document.createElement('input');check.type='checkbox';check.checked=selected[kind].has(item.id);
     const text=document.createElement('span');text.textContent=label;
+    if(kind==='scores'){row.dataset.scoreHash=editionKey(item);text.className='library-score-title';}
     check.addEventListener('change',()=>{
       check.checked?selected[kind].add(item.id):selected[kind].delete(item.id);
       renderBulk(kind);sync();
@@ -218,7 +219,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       const ids=[...selected.scores];if(!ids.length)return;
       const destination=await requestFolder(snapshot.folders,'',`Move ${ids.length} selected scores`);
       if(destination===undefined)return;
-      await store.moveScores(ids,destination||null);selected.scores.clear();activeFolderId=destination;
+      await store.moveScores(ids,destination||null);endManagement();activeFolderId=destination;
       await refresh();message(`Moved ${ids.length} scores to ${folderName(destination)}.`);
     }),true);
     add('Delete',()=>run(async()=>{
@@ -228,9 +229,13 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
         :`Delete ${ids.length} selected scores from this browser's library? The open score and original files will remain available.`;
       if(!await confirmLibraryAction(text,kind==='folders'?'Delete folders':'Delete scores'))return;
       if(kind==='folders')await store.deleteFoldersAndScores(ids);else await store.deleteScores(ids);
-      selected[kind].clear();await refresh();message(kind==='folders'?'Selected folders and their saved scores deleted.':`Deleted ${ids.length} saved scores.`);
+      endManagement();await refresh();message(kind==='folders'?'Selected folders and their saved scores deleted.':`Deleted ${ids.length} saved scores.`);
     }),true);
     bar.lastElementChild.classList.add('is-danger');
+    add('Cancel',()=>{
+      endManagement();renderFolders();renderList();
+      get('library-manage-'+kind).focus();
+    });
   }
 
   function folderDeletionWarning(ids,question) {
@@ -287,9 +292,9 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     list.querySelector('.library-loaded-badge')?.remove();
     const hash=editionKey(AppState.currentScoreFile);
     if(!hash)return;
-    for(const button of list.querySelectorAll('.library-score-open')){
+    for(const button of list.querySelectorAll('[data-score-hash]')){
       if(button.dataset.scoreHash!==hash)continue;
-      const badge=document.createElement('span');badge.className='library-loaded-badge';badge.textContent='Loaded';
+      const badge=document.createElement('span');badge.className='library-loaded-badge';badge.textContent='Active';
       button.querySelector('.library-score-title').after(badge);
       break;
     }
@@ -300,8 +305,8 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     const options=[
       {id:'__all__',name:'All Scores',system:true},
       {id:'',name:'Unfiled',system:true},
-      {id:'__demos__',name:'Demo Scores',system:true},
-      ...snapshot.folders.slice().sort((a,b)=>a.name.localeCompare(b.name))
+      ...snapshot.folders.slice().sort((a,b)=>a.name.localeCompare(b.name)),
+      {id:'__demos__',name:'Demo Scores',system:true}
     ];
     for(const folder of options) {
       if(managing.folders && !folder.system) {
@@ -399,7 +404,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
             const folderId=await requestFolder(snapshot.folders,score.folderId||'');
             if(folderId===undefined)return;
             await store.updateScore(score.id,{title:score.title,folderId:folderId||null});
-            activeFolderId=folderId||'__all__';message(`Moved ${score.title} to ${folderName(folderId||'')}.`);
+            activeFolderId=folderId||'';message(`Moved ${score.title} to ${folderName(folderId||'')}.`);
           } else if(action==='copy') {
             const {copy,practice}=await store.duplicateScore(score.id);
             message('Created “'+copy.title+'”. Open it to edit independently.'+(practice.incomplete?' The saved loop could not be copied.':''));
@@ -454,8 +459,22 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     finally {busy=false;sync();}
   }
 
+  function endManagement() {
+    managing.scores=managing.folders=false;
+    selected.scores.clear();selected.folders.clear();
+  }
+
   for(const kind of ['folders','scores'])get(`library-manage-${kind}`).addEventListener('click',()=>{
-    managing[kind]=!managing[kind];selected[kind].clear();renderFolders();renderList();
+    if(kind==='folders' && !snapshot.folders.length) {
+      message('No custom folders yet. Choose New Folder to create one. All Scores, Unfiled and Demo Scores are built-in views.');
+      get('library-new-folder').focus();return;
+    }
+    if(kind==='scores' && !visibleScores().length) {
+      message('No scores in this view. Check the search, choose another folder or import scores.');return;
+    }
+    endManagement();managing[kind]=true;
+    message('');renderFolders();renderList();
+    get('library-'+kind+'-bulk').querySelector('button').focus();
   });
   get('library-search').addEventListener('input',()=>{selected.scores.clear();renderList();});
   get('library-save').addEventListener('click',()=>run(async()=>{
@@ -477,7 +496,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   }));
   get('library-new-folder').addEventListener('click',()=>run(async()=>{
     const name=await requestText('New folder','', 'Folder name');if(name===null)return;
-    const folder=await store.createFolder(name);activeFolderId=folder.id;await refresh();message(`Folder ready: ${folder.name}.`);
+    const folder=await store.createFolder(name);endManagement();activeFolderId=folder.id;await refresh();message(`Folder ready: ${folder.name}.`);
   }));
   get('library-import').addEventListener('click',()=>{const input=get('library-import-input');input.value='';input.click();});
   get('library-import-input').addEventListener('change',event=>{
@@ -570,7 +589,11 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     }).finally(()=>{catalogLoading=false;});
   }
   renderRecent();renderFolders();renderList();
-  new MutationObserver(loadCatalog).observe(panel,{attributes:true,attributeFilter:['aria-hidden']});
+  new MutationObserver(()=>{
+    if(panel.getAttribute('aria-hidden')==='true' && (managing.scores || managing.folders)) {
+      endManagement();renderFolders();renderList();
+    } else loadCatalog();
+  }).observe(panel,{attributes:true,attributeFilter:['aria-hidden']});
   loadCatalog();
   return {sync,importFiles,openFailed(){
     const output=openingRecent?startStatus:status;

@@ -86,7 +86,7 @@ const fs=require('node:fs/promises');
   assert.deepEqual(canonical(single),canonical(expectedFolder));
   for(const kind of ['scores','folders']){
    if(kind==='folders')await source.setViewportSize({width:390,height:840});
-   const manage=source.locator('#library-manage-'+kind);
+   const manage=source.getByRole('button',{name:'Manage '+kind,exact:true});
    await manage.click();
    const button=source.locator('#library-'+kind+'-bulk').getByText('Export',{exact:true});
    assert(await button.isDisabled());
@@ -95,7 +95,8 @@ const fs=require('node:fs/promises');
    const data=await exportJSON(button);
    assert.deepEqual(data.folders.map(f=>f.name).sort(),kind==='scores'?['Lessons']:['Empty folder','Lessons']);
    assert.deepEqual(data.scores.map(s=>s.title).sort(),kind==='scores'?labels:['Renamed score 0']);
-   await manage.click();
+   await source.locator('#library-'+kind+'-bulk').getByRole('button',{name:'Cancel'}).click();
+   assert(await manage.isVisible());
   }
   await source.setViewportSize({width:1280,height:800});
   // A partial restore excludes history and unrelated sync settings.

@@ -2,6 +2,9 @@
 
 ## Library transfers · 2026-12-17
 
+- [x] Align Manage folders, Manage scores, Cancel, Active and the Unfiled move destination with Piano Trainer.
+- [ ] Before going live, check both drawers with personal long titles and a saved copy on the usual device.
+
 - [x] Verify that merging a renamed copy does not duplicate sync profiles. Restore missing timing links only for the matching recording and edition. See the library restore review in DEV-NOTES.
 - [ ] Check a renamed copy and its selected timing after restoring a personal backup in a spare profile.
 - [x] **Phase 1. Flexible exports.** Download Trainer File below the saved music download, Export beside score and folder selection actions, and one compatible JSON per selection. Include saved attachments, markings, loops and recording references and related sync profiles. Keep personal history exclusive to full backups. Verify with the owner's own marked scores on another device.
