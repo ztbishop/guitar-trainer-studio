@@ -3,7 +3,7 @@
 ## Media Sync editor · 2026-12-17
 
 - [x] Put Sync Range before Mode, then Auto-sync and Review takes. Distinguish the two recording modes from the choice to review matches before applying them.
-- [x] Distinguish Full recording from Part of recording, show editable start and end times and explain where to select score measures after analysis.
+- [x] Distinguish Full recording from Part of recording, show the times on the Sync Range button as soon as Part of recording is selected and explain where to select score measures after analysis.
 - [x] Make Reset timing visible beside Load / options and rename the point editor's More menu to Move/Stretch.
 
 - [x] Group the session, search and horizontal zoom, and active editing controls in three rows. Keep the playhead next to the timeline. Check normal zoom with a short laptop viewport.

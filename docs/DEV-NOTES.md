@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Sync Range label before editing times · 2026-12-17
+
+Part of recording now shows the start and end times immediately. Previously the button said Full recording until the search covered a shorter interval. The hint explains that one time has to change to narrow the scan. The recording and saved timing are unchanged.
+
+Chrome reproduced the old label before the fix. The editor checks passed on an isolated rerun after a recording load timed out during parallel checks. The tutorial example showed both timestamps at 1280 × 600, retained them after Back to points and restored the full label on request. The Node suite passed 1,208 tests with five optional fixture skips.
+
 ## Sync Range · 2026-12-17
 
 The editor now labels the recording time control Sync Range. Timestamps identify the take even when a tutorial repeats the same bars. Review takes → Analyze for review → Refine a continuous passage still handles specific score measures and repeat passes. No changes to matching or saved timing.

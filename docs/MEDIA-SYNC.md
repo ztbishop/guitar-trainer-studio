@@ -97,7 +97,7 @@ In **Video & editor layout**, choose Above, Below, Left or Right of score. First
 
 **Sync Range** controls which part of the recording Auto-sync listens to. Leave **Full recording** selected for a whole song. If a tutorial opens with a performance and repeats parts of it during the lesson, you can search just the opening performance.
 
-1. Open **Sync Range · Full recording** and choose **Part of recording**.
+1. Open **Sync Range · Full recording** and choose **Part of recording**. The button immediately shows both times. They span the whole file until you change one.
 2. For the first minute and one second, leave **Start** at `0:00` and enter `1:01` or `61` in **End**. The blue strip shows how much of the recording you selected. **Fit selection** zooms the timeline to those times.
 3. If you prefer to listen for the boundaries, pause just before the performance and click **Set start here**. Move the recording to just past the performance and click **Set end here**. Each button copies the current playback time into one box. You can leave either box at its default.
 4. Choose **Continuous** for one uninterrupted performance or **Lesson / takes** to keep breaks unscored. Click **Auto-sync** to run the search and apply the suggested timing. Choosing times alone leaves applied timing and playback intact.

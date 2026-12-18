@@ -107,6 +107,11 @@ async function layout(page,points){
     assert.equal(await range.locator('summary').innerText(),'Sync Range · Full recording');
     await range.locator('summary').click();
     await range.getByRole('radio',{name:'Part of recording'}).check();
+    assert.equal(await range.locator('summary').innerText(),'Sync Range · 0:00–0:32');
+    assert(await media('zoom-range').isHidden(),'The initial times still span the entire recording');
+    await click('search-back');
+    assert.equal(await range.locator('summary').innerText(),'Sync Range · 0:00–0:32');
+    await range.locator('summary').click();
     await media('search-start').focus();
     await media('search-end').focus();
     assert.equal(await media('search-start').inputValue(),'0:00');
@@ -118,7 +123,10 @@ async function layout(page,points){
     assert(await media('point-tools').isVisible());
     assert.match(await range.locator('summary').innerText(),/0:00–0:16/);
     await range.locator('summary').click();
+    await media('search-end').fill('0:32');
+    assert.equal(await range.locator('summary').innerText(),'Sync Range · 0:00–0:32');
     await range.getByRole('radio',{name:'Full recording'}).check();
+    assert.equal(await range.locator('summary').innerText(),'Sync Range · Full recording');
     await click('search-back');
     await click('load-options');await page.locator('#media-view-options > summary').click();
     await media('wide-timeline').check();await click('options-back');
@@ -139,6 +147,7 @@ async function layout(page,points){
     await media('jump-review').waitFor();
     await click('choose-range');assert(await range.evaluate(el=>el.open));
     assert(await range.getByRole('radio',{name:'Part of recording'}).isChecked());
+    assert.equal(await range.locator('summary').innerText(),'Sync Range · 0:00–0:32');
     assert.equal(await media('search-start').inputValue(),'0:00');
     await click('keep-gaps');
     await page.waitForFunction(()=>s.media.timingPlan?.visits.length===3 && s.playerReady);

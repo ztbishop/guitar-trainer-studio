@@ -86,7 +86,8 @@ export function createRecordingSearch(panel,playhead,onChange) {
       field.input.setAttribute('aria-invalid',String(part.checked && (invalid || field===end && to<=from)));
     }
     bounds=part.checked && !error && (from>0 || to<duration)?{start:from,end:to}:null;
-    const title='Sync Range · '+(error?'Check times':bounds?first+'–'+last:'Full recording');
+    // Show both clocks as soon as Part is selected, even before either limit changes.
+    const title='Sync Range · '+(error?'Check times':part.checked?first+'–'+last:'Full recording');
     if(summary.textContent!==title)summary.textContent=title;
     let message='Auto-sync listens to the whole recording. Choose Part of recording to isolate one take. To select score measures, use Review takes → Analyze for review → Refine a continuous passage.';
     if(part.checked){
@@ -98,7 +99,7 @@ export function createRecordingSearch(panel,playhead,onChange) {
       updateClock(playhead());
       const guidance=bounds
         ? 'Click Auto-sync to search only '+first+' to '+last+' (shown in blue). The full recording stays available for playback.'
-        : 'Type a time like 1:01, or pause the recording and use Set start here or Set end here. Both times still cover the full recording.';
+        : 'Auto-sync still covers the whole recording. Change Start or End by typing a time like 1:01 or pausing and using Set start here or Set end here.';
       message=notice+(error || guidance);
     }
     hint.classList.toggle('search-error',Boolean(error));
