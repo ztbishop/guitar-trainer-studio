@@ -10,6 +10,8 @@ The toolbar question mark, compact Help shortcut and welcome screen share one He
 
 The player guide’s level-two headings put Built-in PDF tools and Media Sync in the contents. The First notes PDF in `docs/examples` pairs with the bundled demo. The local launcher serves it as `application/pdf`. The Media Sync source picker and editor use the same help link style and walkthrough URL.
 
+In Scores, the PDF dropdown and the Built-in PDF tools link share one grid cell. The button still anchors the popover. The separate link and both Media Sync links use the same `.guide-help` styling and open a new tab.
+
 Keep existing Help and PDF setup anchors stable. The guide launcher tests check relative Markdown targets and public files. The Chrome guide test covers cross-page navigation, mobile contents, downloads and analysis of the published sample.
 
 ## Media Sync profile management

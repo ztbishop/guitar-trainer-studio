@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## PDF help in Scores · 2026-12-18
+
+The question mark beside PDF opens [Built-in PDF tools](../README.md#built-in-pdf-tools) in a new tab before a score is loaded. The dropdown still opens the PDF commands. Chrome checked the four- and five-action library layouts, keyboard access and a touch tap at 320 pixels using the project subdirectory. The guide scrolled to the heading and the dropdown worked on return. Node reported 1,211 passes and five optional fixture skips. The published site awaits its next approved update.
+
 ## Built-in PDF tools and Media Sync in the Player Guide · 2026-12-18
 
 The [PDF section](../README.md#built-in-pdf-tools) pairs a downloadable page with First notes. It covers marking measures, reading beat feedback, correcting note positions and playing along with just a PDF and recording. Optional desktop analysis comes last. [Media Sync](../README.md#media-sync) has its own contents entry and links to the illustrated lesson. Load / options now opens the same walkthrough as the editor via the question mark beside its heading.

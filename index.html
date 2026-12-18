@@ -141,7 +141,11 @@
             <p id="fingering-status" class="field-help" role="status"></p>
             <button id="fingering-remove" type="button" hidden>Remove fingering score</button>
           </div>
-          <button type="button" popovertarget="score-pdf-tools">PDF <span aria-hidden="true">▾</span></button>
+          <div class="scores-pdf-actions">
+            <button type="button" popovertarget="score-pdf-tools">PDF <span aria-hidden="true">▾</span></button>
+            <a class="guide-help" href="./README.html#built-in-pdf-tools" target="_blank" rel="noopener"
+               title="Open Built-in PDF tools in a new tab" aria-label="Open Built-in PDF tools in a new tab"><span aria-hidden="true">?</span></a>
+          </div>
           <div id="score-pdf-tools" class="score-action-list" popover>
             <div id="pdf-reading-controls" hidden>
               <div class="pdf-actions">
@@ -739,7 +743,7 @@
       <div class="media-actions media-popup-title">
         <div class="media-sync-heading">
           <h2>Media Sync</h2>
-          <a id="media-options-guide" class="media-sync-help" href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener"
+          <a id="media-options-guide" class="guide-help" href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener"
              title="Open the Media Sync guide in a new tab" aria-label="Open the Media Sync guide in a new tab"><span aria-hidden="true">?</span></a>
         </div>
         <button type="button" id="media-options-back">Back to editor</button>
@@ -1059,7 +1063,7 @@
         <div id="media-editor-toolbar" class="media-actions">
           <div class="media-sync-heading">
             <strong>Media Sync</strong>
-            <a id="media-editor-guide" class="media-sync-help" href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener"
+            <a id="media-editor-guide" class="guide-help" href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener"
                title="Open the Media Sync guide in a new tab" aria-label="Open the Media Sync guide in a new tab"><span aria-hidden="true">?</span></a>
           </div>
           <button type="button" id="media-load-options" data-launch-panel="media-popup">Load / options</button>

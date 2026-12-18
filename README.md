@@ -94,7 +94,7 @@ Try the [Guitar Pro free tabs](https://www.guitar-pro.com/free-tabs) or [Michel 
 
 ## Built-in PDF tools
 
-Read your original sheet music while the trainer follows the beat. You can mark measures, follow individual notes and see feedback on the printed page right in the browser.
+Read your original sheet music while the trainer follows the beat. You can mark measures, follow individual notes and see feedback on the printed page right in the browser. To return to these steps, open **Scores** and click **?** beside **PDF**.
 
 **Try it with First notes.** Download the [one-page PDF](docs/examples/First-notes.pdf). If GitHub shows a preview, use **Download raw file**. Open **Scores → Demo Scores → First notes**, then choose **Scores → PDF → Attach PDF or images…** and select the download. The score supplies the pitches and timing. The PDF supplies the page you read.
 
