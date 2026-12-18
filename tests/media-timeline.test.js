@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {timelineGuides,boundedAnchorTime,boundedAnchorShift,moveAnchors,timeFromClientX,zoomWindow,anchorIndex,visibleWaveform,syncPointLabel,timelineRuler,scoreTargetForBeat} from '../js/media-timeline.js';
+import {timelineGuides,boundedAnchorTime,boundedAnchorShift,moveAnchors,timeFromClientX,zoomWindow,fitTimelineRange,anchorIndex,visibleWaveform,syncPointLabel,timelineRuler,scoreTargetForBeat} from '../js/media-timeline.js';
+import {mediaTimeAtTick} from '../js/media-sync.js';
 const timeline={endTick:800,measures:[{measureNumber:1,occurrence:1,startTick:0,endTick:400},{measureNumber:1,occurrence:2,startTick:400,endTick:800}]};
 const score={masterBars:[{timeSignatureNumerator:4}]};
 const points=[{barIndex:0,barOccurence:0,barPosition:0,millisecondOffset:1000},{barIndex:0,barOccurence:1,barPosition:1,millisecondOffset:9000}];
@@ -25,6 +26,33 @@ test('estimated beat guides distinguish repeat passes and do not become saved an
   assert.equal(guides[0].anchor,0);assert.equal(guides[4].anchor,-1);
   assert.equal(guides[4].barOccurence,1);assert.deepEqual(points,original);
   assert.equal(anchorIndex(points,{barIndex:0,barOccurence:0,barPosition:0},timeline),0);
+});
+test('bounded guides retain original marker indices, repeat visits and nonlinear beat interpolation',()=>{
+  const unsorted=[points[1],{...points[1],barPosition:.125,millisecondOffset:3000},
+    {...points[1],barPosition:.5,millisecondOffset:5000},points[0]];
+  const target={measureIndex:1,beat:1.5};
+  const all=timelineGuides(score,timeline,unsorted,target);
+  const guides=timelineGuides(score,timeline,unsorted,target,{first:1,last:1});
+  assert.deepEqual(guides,all.filter(g=>g.measureIndex===1));
+  assert.equal(guides.length,5);
+  assert.equal(all[0].anchor,3);
+  assert.equal(guides[2].anchor,2);
+  assert.equal(guides.at(-1).anchor,1);
+  for(const guide of all) {
+    const tick=400*(guide.measureIndex+guide.barPosition);
+    assert.equal(guide.millisecondOffset,mediaTimeAtTick(unsorted,timeline,tick));
+  }
+  assert.throws(()=>timelineGuides(score,timeline,[...unsorted,points[1]]),/move forward/);
+});
+test('long performances resolve point times once per projection instead of once per beat',()=>{
+  const measures=Array.from({length:180},(_,i)=>({measureNumber:1,occurrence:i+1,startTick:i*400,endTick:(i+1)*400}));
+  let reads=0;
+  const many=measures.map((_,i)=>({barIndex:0,barOccurence:i,barPosition:0,
+    get millisecondOffset(){reads++;return 2000*i;}}));
+  const guides=timelineGuides(score,{measures},many);
+  assert.equal(guides.length,720);
+  assert.equal(guides.at(-1).millisecondOffset,359500);
+  assert.ok(reads<many.length*10);
 });
 test('drag coordinates include endpoint padding, scroll offsets and arbitrary widths',()=>{
   for(const width of [390,1280,6000]) {
@@ -102,6 +130,27 @@ test('zoom preserves selected anchor screen position',()=>{
   const before=0.5*1000*4-1500;
   const scroll=zoomWindow(4,4.8,1500,1000,0.5);
   assert.equal(0.5*1000*4.8-scroll,before);
+});
+test('Fit music centers the selected recording range and respects endpoint padding and zoom limits',()=>{
+  for(const width of [320,1366,1920]) {
+    const duration=980280;
+    for(const [start,end] of [[800,51827],[0,61000],[865520,880211],[890000,duration],[500000,500001]]){
+      const {zoom,left}=fitTimelineRange(start,end,duration,width);
+      assert.ok(zoom>1 && zoom<=256);
+      assert.ok(left>=0 && left<=(zoom-1)*width);
+      const x=t=>(12+t/duration*1000)/1024*width*zoom-left;
+      assert.ok(x(start)>0 && x(end)<width);
+      assert.ok(Math.abs(x((start+end)/2)-width/2)<1e-7);
+      if(zoom!==256)assert.ok(Math.abs(x(start)-.03*width)<1e-7);
+      const rect={left:-left,width:width*zoom};
+      assert.ok(Math.abs(timeFromClientX(x(end),rect,duration)-end)<1e-7);
+    }
+    assert.equal(fitTimelineRange(0,1,duration,width).zoom,256);
+    assert.deepEqual(fitTimelineRange(0,duration,duration,width),{zoom:1,left:0});
+    assert.deepEqual(fitTimelineRange(-5,duration+50,duration,width),{zoom:1,left:0});
+    assert.deepEqual(fitTimelineRange(500,100,duration,width),{zoom:1,left:0});
+    assert.deepEqual(fitTimelineRange(0,100,NaN,width),{zoom:1,left:0});
+  }
 });
 test('visible waveform preserves narrow peaks and renders only the requested region',()=>{
   const peaks=new Array(10000).fill(0);peaks[5050]=1;peaks[10]=0.8;

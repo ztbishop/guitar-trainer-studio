@@ -23,17 +23,19 @@ function wav() {
     await page.locator('#score-file-input').setInputFiles(path.join(__dirname,'../assets/demos/first-notes.gp'));
     await page.waitForFunction(async()=>{
       window.syncGroupState=(await import('./js/app-state.js')).AppState;
-      return syncGroupState.playerReady && syncGroupState.playbackTimeline?.measures.length===4;
+      return syncGroupState.playerReady && syncGroupState.playbackTimeline?.measures.length===4 &&
+        document.querySelector('#media-status').textContent.includes('Score ready');
     });
     const change=(id,value)=>page.evaluate(({id,value})=>{
       const node=document.getElementById(id);
       if(typeof value==='boolean')node.checked=value;else node.value=String(value);
       node.dispatchEvent(new Event('change',{bubbles:true}));
     },{id,value});
-    await change('media-show-editor',true);
+    await page.locator('#btn-media-sync').click();
+    await page.locator('#media-popup').waitFor();
     await page.locator('#media-file').setInputFiles({name:'group-alignment.wav',mimeType:'audio/wav',buffer:wav()});
     await page.waitForFunction(()=>syncGroupState.media.preview && syncGroupState.playerReady && !document.querySelector('#media-add-point').disabled);
-    await page.locator('[data-launch-panel="media-popup"]').click();
+    await page.locator('#media-load-options').click();
     assert.equal(await page.innerText('#media-loaded-name'),'group-alignment.wav');
     assert(await page.isVisible('#media-unload') && !await page.isVisible('#media-layout'));
     assert.equal(await page.locator('#media-extra-tools #media-unload').count(),0);
@@ -41,7 +43,7 @@ function wav() {
     assert(await page.isVisible('#media-layout'));
     await page.keyboard.press('Escape');
     assert(await page.isVisible('#media-auto-sync') && await page.isVisible('#media-add-point'));
-    assert.equal(await page.innerText('#media-audio-suggestions > summary'),'Review takes from audio');
+    assert.equal(await page.innerText('#media-audio-suggestions > summary'),'Review takes');
     await page.locator('#media-zoom-fit').click();
     const times=()=>page.evaluate(()=>syncGroupState.media.points.map(p=>p.millisecondOffset));
     const expectTimes=async(expected,label)=>assert.deepEqual(await times(),expected,label);
@@ -71,7 +73,8 @@ function wav() {
       await page.locator('#media-redo').click();await expectTimes(after,`${label}: one redo restores the whole operation`);
       await page.locator('#media-undo').click();await expectTimes(before,`${label}: return to fixture`);
     };
-    await change('media-move-scope','all');await select(2);
+    await page.locator('#media-more-tools > summary').click();
+    await page.locator('#media-move-scope').selectOption('all');await select(2);
     await page.locator('#media-nudge-right').click();
     const allNudged=base.map(t=>t+50);await expectTimes(allNudged,'All shifts every anchor by 50 ms');
     await undoRoundTrip(base,allNudged,'all nudge');

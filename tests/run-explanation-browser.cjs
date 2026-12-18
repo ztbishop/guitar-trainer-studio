@@ -382,11 +382,13 @@ function wav(seconds=12) {
     await page.evaluate(()=>{
       window.beforeReset={file:s.currentScoreFile,score:s.score,src:document.querySelector('#media-audio').currentSrc};
     });
+    await page.locator('#media-load-options').click();
     await reset.click();
     await dialog.locator('button[value=cancel]').click();
     assert.deepEqual(await page.evaluate(()=>s.media.timingPlan.plan),payload.timingPlan);
     assert.equal(await page.locator('#media-profile-select').inputValue(),profile.id);
     assert.deepEqual(await page.evaluate(()=>p.practiceEvents(s).map(event=>event.startTick)),[0,3840,15360]);
+    await page.locator('#media-load-options').click();
     await reset.click();
     await dialog.locator('button[value=reset]').click();
     await page.waitForFunction(()=>s.playerReady && s.media.preview && s.media.editing && !s.media.timingPlan &&

@@ -13,6 +13,22 @@ function wav(){const b=Buffer.alloc(44+8000*2*duration);b.write('RIFF');b.writeU
  else{await page.getByText('Add a passage or anchor',{exact:true}).click();await page.locator('#media-draft-clear-notices').click();}
  assert(await page.locator('#media-draft-use').isEnabled());
  if(!process.env.GTS_BASELINE_TRANSPORT){
+   if(long){
+     const before=await page.locator('#media-draft-json').inputValue();
+     await page.waitForFunction(()=>parseInt(document.querySelector('#media-draft-zoom').textContent,10)>200);
+     const chart=await page.locator('#media-draft-timeline').boundingBox();
+     for(const slot of ['music:0','music:3']){
+       const rect=await page.locator('#media-draft-timeline rect[data-piece="'+slot+'"]').boundingBox();
+       assert(rect.x>=chart.x && rect.x+rect.width<=chart.x+chart.width,'Both music edges fit on opening');
+     }
+     const first=page.locator('#media-draft-timeline path[data-piece="music:0"]').first();
+     const width=(await first.boundingBox()).width;
+     await page.locator('#media-draft-fit-recording').click();
+     assert.equal(await page.locator('#media-draft-zoom').innerText(),'100%');
+     assert(Math.abs((await first.boundingBox()).width-width)<1,'Zoom keeps handles at a usable size');
+     await page.locator('#media-draft-fit-music').click();
+     assert.equal(await page.locator('#media-draft-json').inputValue(),before);
+   }
    const advanced=page.locator('#media-draft-json').locator('..');await advanced.locator('summary').click();
    const invalid={candidatePlan:structuredClone(timingPlan),unresolved:draft.unresolved};invalid.candidatePlan.intervals[2].boundary.after={visit:999};
    await page.locator('#media-draft-json').fill(JSON.stringify(invalid));await page.locator('#media-draft-preview').click();await page.locator('#media-draft-clear-notices').click();assert(await page.locator('#media-draft-use').isEnabled(),'Reviewed playback remains available');assert.match(await page.locator('#media-draft-review-status').textContent(),/Grading is off/i);

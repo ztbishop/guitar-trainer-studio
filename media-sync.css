@@ -35,6 +35,7 @@
 #media-seek::-moz-range-thumb { width:12px; height:12px; border-radius:50%; background:#2563eb; border:2px solid white; }
 #media-seek:focus-visible { outline:2px solid #2563eb; outline-offset:4px; }
 .media-outside-score { fill:#64748b; fill-opacity:.18; }
+.media-filled-gap { fill:#f59e0b; fill-opacity:.35; }
 .media-outside-label { fill:currentColor; }
 :root[data-appearance='dark'] { --media-outside-color:#64748b; --media-music-color:#334155; }
 .media-player-panel .field-help { margin:0; font-size:12px; }
@@ -65,23 +66,87 @@ body.media-editor-visible.fretboard-visible .app-main { grid-template-rows:minma
 #media-profile-toolbar .field-label { font-size:12px; font-weight:500; letter-spacing:0; text-transform:none; }
 #media-profile-toolbar input,#media-profile-toolbar select { width:180px; max-width:100%; }
 #media-editor input:not([type='file']):not([type='checkbox']) { border:1px solid var(--control-border-soft); border-radius:14px; background:var(--control-bg); color:var(--text); min-height:36px; padding:7px 10px; box-sizing:border-box; color-scheme:light; }
-.media-auto-controls { display:grid; justify-items:center; gap:1px; }
-.media-auto-controls label { min-height:24px; font-size:12px; cursor:pointer; }
-#media-continuous-music,#media-compare-passage { appearance:auto; display:inline-block; inline-size:16px; block-size:16px; flex:0 0 16px; padding:0; box-shadow:none; accent-color:#2563eb; color-scheme:light; }
-#media-continuous-music::before,#media-compare-passage::before { content:none; }
+#media-compare-passage { appearance:auto; display:inline-block; inline-size:16px; block-size:16px; flex:0 0 16px; padding:0; box-shadow:none; accent-color:#2563eb; }
+#media-compare-passage::before { content:none; }
 #media-point-comparison { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 #media-editor input[type='url'] { width:100%; }
 #media-source-card { padding:8px 0; }
 .media-editor .field-help { font-size:12px; margin:4px 0; }
-#media-editor-toolbar { padding:0 36px 4px 0; }
+/* Three rows share one full-width timeline. Let individual groups wrap
+   before reducing the usable size of any input or touch target. */
+.media-popup-title { justify-content:space-between; }
+.media-popup-title h2 { margin:0; }
+#media-loaded-name { flex:1 1 200px; overflow-wrap:anywhere; }
+#media-editor-toolbar { padding:0 38px 5px 0; border-bottom:1px solid var(--control-border-soft); }
 #media-editor-save { margin-inline-start:auto; }
-#media-finish-editing { margin-inline-start:10px; }
+#media-editor :is(#media-finish-editing,#media-add-point,#media-draft-use):enabled {
+  background:#1263a0; color:white; border:1px solid #0e5489;
+}
+#media-editor :is(#media-finish-editing,#media-add-point,#media-draft-use):enabled:hover { background:#0f558a; }
+#media-editor #media-alignment-tools { gap:6px; padding:5px 0; border-bottom:1px solid var(--control-border-soft); }
+#media-editor :is(#media-alignment-tools,#media-point-tools,#media-explanation-tools,#media-jump-review) :is(select,button),
+#media-editor-toolbar button { font-size:14px; min-height:34px; padding:5px 9px; }
+#media-editor :is(#media-alignment-tools,#media-point-tools,#media-explanation-tools) select { padding-right:28px; }
+#media-editor :is(#media-search-range,#media-audio-suggestions,#media-more-tools) { margin:0; font-size:14px; max-width:100%; min-width:0; }
+#media-editor :is(#media-search-range,#media-audio-suggestions,#media-more-tools) > summary {
+  width:fit-content; box-sizing:border-box; padding:7px 9px; cursor:pointer;
+  border:1px solid var(--control-border-soft); border-radius:9px; font-weight:600; background:var(--control-bg);
+}
+#media-editor :is(#media-search-range,#media-audio-suggestions,#media-more-tools)[open] { order:5; flex-basis:100%; padding:4px 0; }
+#media-editor :is(#media-search-range,#media-audio-suggestions,#media-more-tools)[open] > summary { margin-bottom:6px; border-color:var(--accent,#1263a0); }
+#media-audio-suggestions { overflow-wrap:anywhere; }
+#media-audio-suggestions :is(select,fieldset,button) { min-width:0; max-width:100%; box-sizing:border-box; }
+#media-editor #media-sync-mode { font-weight:600; width:auto; }
+#media-zoom-toolbar { margin-inline-start:auto; gap:4px; }
+#media-timeline-zoom { text-align:center; min-width:6ch; font-size:14px; font-variant-numeric:tabular-nums; }
+#media-editor #media-zoom-toolbar :is(#media-zoom-in,#media-zoom-out) { font-size:20px; line-height:1; min-width:34px; }
+#media-editor #media-explanation-tools,#media-editor #media-jump-review { padding:7px 0 1px; }
+#media-explanation-select { width:min(330px,100%); }
+#media-editor #media-jump-review { font-size:14px; }
+#media-edit-timed-measures { margin-inline-start:auto; }
+#media-editor #media-action-status { margin:3px 0; }
+#media-editor #media-selection { margin-inline-start:8px; }
+#media-editor .media-timeline-scroll { border:1px solid var(--control-border-soft); border-radius:9px; }
+#media-editor #media-point-tools { padding-top:5px; gap:5px; }
+#media-point-tools .media-actions { gap:4px; }
+#media-editor #media-point-tools select,#media-editor #media-point-tools input { min-height:34px; height:34px; border-radius:9px; }
+#media-editor #media-point-tools :is(button,summary) { min-height:34px; }
+#media-point-tools .media-editor-clock { margin-inline:4px; }
+#media-editor #media-playhead-time { min-height:34px; }
+#media-point-tools #media-more-tools { margin-inline-start:auto; }
+#media-editor #media-more-tools[open] { margin-inline-start:0; }
+#media-editor #media-more-tools:not([open]):has(#media-move-scope option:not([value=point]):checked) summary { border-color:var(--accent,#1263a0); }
+#media-editor #media-more-tools #media-refine-hint { margin-inline-start:8px; }
+@media(min-width:1000px) {
+  .draft-timing-active #media-editor-toolbar { float:left; padding-right:12px; }
+  .draft-timing-active #media-editor #media-alignment-tools { padding:0 40px 5px 0; }
+  .draft-timing-active #media-draft-timing { clear:both; }
+}
+.draft-timing-active #media-editor #media-action-status { display:none; }
+@media(max-width:1350px) {
+  #media-editor #media-point-tools button,#media-editor #media-alignment-tools button { font-size:13px; padding-inline:7px; }
+  #media-editor #media-alignment-tools > details > summary { padding-inline:6px; font-size:13px; }
+  #media-editor #media-alignment-tools { gap:4px; }
+}
+@media (min-width:701px) and (max-height:630px) {
+  #media-editor #media-timeline { height:90px; }
+  #media-editor #media-alignment-tools { padding-block:3px; }
+  #media-editor .media-timeline-scroll { margin-block:3px; }
+}
+@media (max-width:700px) {
+  #media-editor :is(#media-alignment-tools,#media-point-tools,#media-explanation-tools,#media-jump-review) :is(select,button,summary),
+  #media-editor #media-editor-toolbar button,#media-editor #media-point-tools :is(input,select) { min-height:44px; }
+  #media-zoom-toolbar { margin-inline-start:0; }
+  #media-editor #media-selection { margin:0; order:3; }
+  #media-editor #media-mode-controls { flex-wrap:wrap; }
+  #media-mode-controls > span { display:none; }
+}
 .media-editor-clock { display:grid; gap:3px; font-size:12px; }
 #media-playhead-time { min-width:8ch; display:flex; align-items:center; min-height:36px; font-size:14px; }
 #media-playhead-time,#media-point-time { font-variant-numeric:tabular-nums; }
 #media-mode-controls { flex-wrap:nowrap; }
 #media-point-tools { align-items:end; }
-#media-point-tools > label:first-child select { width:200px; max-width:100%; }
+#media-point-tools > label:first-child select { width:170px; max-width:100%; }
 #media-point-tools #media-beat { width:55px; }
 .media-time-tools { display:flex; flex-wrap:wrap; align-items:end; gap:4px; padding-left:8px; border-left:1px solid #cbd5e1; }
 #media-point-time { width:100px; }
@@ -154,8 +219,6 @@ body.media-editor-visible.fretboard-visible .app-main { grid-template-rows:minma
 }
 #media-sync-json { display:block; box-sizing:border-box; width:100%; max-width:100%; resize:vertical; margin-top:6px; font:12px/1.4 monospace; }
 
-/* Keep zoom beside the timeline in a short manually resized editor. */
-#media-zoom-toolbar { position:sticky; top:0; z-index:1; background:var(--control-bg,#f8fafc); padding:4px 0; }
 .media-lane-divider { stroke:#64748b; stroke-width:1.5; vector-effect:non-scaling-stroke; }
 .media-guide.is-selected line,.media-marker.is-selected line { stroke:#7c3aed; }
 .media-guide.is-selected path,.media-marker.is-selected path { fill:#7c3aed; }

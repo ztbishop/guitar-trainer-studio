@@ -17,6 +17,7 @@ export async function profileFingerprint(input,timeline,reviewCuts=[]) {
   const data=['recording-alignment-v1',profile.scoreHash,recording,profile.durationMs,
     profile.points??profile.timingPlan,clock,targets,reviewCuts,timeline.ambiguousHoldEvidenceComplete,
     timeline.ambiguousHoldRanges?.map(h=>[h.startTick,h.endTick,h.openEnded])];
+  if(profile.continuous)data.push(profile.continuous);
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(data)));
   return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
 }

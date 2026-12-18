@@ -121,18 +121,23 @@ function wav(){
     assert.deepEqual(errors,[]);
     console.log('PASS explicit proportional fit, original JSON, edit history, source switches and approval before saving a separate profile');
 
-    const reset=page.locator('#media-reset-timing'),dialog=page.locator('#media-reset-dialog');
+    const dialog=page.locator('#media-reset-dialog');
+    async function reset(){
+      await page.locator('#media-load-options').click();
+      await page.locator('#media-reset-timing').click();
+    }
     await click('edit-sync');
     await page.evaluate(()=>{
       window.loaded={score:s.currentScoreFile,recording:document.querySelector('#media-audio').currentSrc};
     });
-    await reset.click();
+    await reset();
     await page.keyboard.press('Escape');
     await dialog.waitFor({state:'hidden'});
     assert.deepEqual(await points(),adjusted);
     assert.equal(await page.locator('#media-profile-select').inputValue(),added.id);
+    await page.locator('#media-more-tools > summary').click();
     await page.locator('#media-move-scope').selectOption('stretch');
-    await reset.click();
+    await reset();
     await dialog.locator('button[value=reset]').click();
     await page.waitForFunction(()=>s.media.points.length===2 && s.playerReady && s.media.editing && !s.isPlaying);
     assert.deepEqual(await points(),[0,12000]);
@@ -152,7 +157,7 @@ function wav(){
     assert.deepEqual(copy.points.map(p=>p.millisecondOffset),[50,12000]);
     await click('practice');
     await page.waitForFunction(()=>!s.media.preview && s.playerReady);
-    await reset.click();await dialog.locator('button[value=reset]').click();
+    await reset();await dialog.locator('button[value=reset]').click();
     await page.waitForFunction(()=>s.media.preview && s.playerReady && s.media.editing && !s.isPlaying &&
       !document.querySelector('#media-reset-timing').disabled);
     assert.deepEqual(await points(),[0,12000]);

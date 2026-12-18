@@ -94,9 +94,11 @@ export function defaultPoints(timeline,durationMs) {
 
 // Use the expanded playback order so each written repeat keeps its own time.
 // At a shared bar line ordinary points can hold only one recording time.
-export function continuousSyncPoints(compiled,timeline,durationMs) {
+export function continuousSyncPoints(compiled,timeline,durationMs,{estimateEdges=true}={}) {
   const visits=compiled.visits, measures=timeline.measures;
   if (!visits.length)throw new Error('Time at least one measure in Edit timed measures before filling gaps.');
+  if(compiled.plan?.intervals?.some(i=>i.id.startsWith('manual-break-')))
+    throw Error('Keep timed measures to preserve the marked breaks.');
   // Scale the written tempo map by the nearest matched bar's performed duration.
   // Using the entire bar avoids projecting one short attack interval across the ending.
   function estimateEdge(visit,opening) {
@@ -111,9 +113,10 @@ export function continuousSyncPoints(compiled,timeline,durationMs) {
     return {barIndex:measure.measureNumber-1,barOccurence:measure.occurrence-1,barPosition:opening?0:1,millisecondOffset:time};
   }
   const points=[];
-  if(visits[0].startTick>0)points.push(estimateEdge(visits[0],true));
+  if(estimateEdges && visits[0].startTick>0)points.push(estimateEdge(visits[0],true));
   for (const visit of visits) {
-    const next=measures[visit.originalVisit];
+    // A bounded performance ends on the last matched measure itself.
+    const next=estimateEdges || visit!==visits.at(-1) ? measures[visit.originalVisit] : null;
     for (const anchor of visit.anchors) {
       const previous=points.at(-1);
       // Prefer the following downbeat to the preceding release. This stretches
@@ -129,7 +132,7 @@ export function continuousSyncPoints(compiled,timeline,durationMs) {
         millisecondOffset:anchor.timeMs});
     }
   }
-  if(visits.at(-1).endTick<timeline.endTick)points.push(estimateEdge(visits.at(-1),false));
+  if(estimateEdges && visits.at(-1).endTick<timeline.endTick)points.push(estimateEdge(visits.at(-1),false));
   return validatePoints(points,timeline,durationMs);
 }
 export function tickAtMediaTime(points,timeline,timeMs) {
@@ -176,8 +179,21 @@ export function validateProfile(data) {
     const timingPlan=validateTimingPlan(data.timingPlan,{allowReviewed:true});
     if(timingPlan.scoreSha256!==data.scoreHash)throw new Error('Explanation profile belongs to a different score.');
     validateTimingPlanDuration(timingPlan,data.durationMs);
+    if(data.continuous!==undefined){
+      // Older readers can still play the bounded timingPlan. Preserve the
+      // sparse editable points and the original matches for comparison.
+      const original=validateTimingPlan(data.continuous?.original,{allowReviewed:true});
+      const points=validatePoints(data.continuous?.points,null,data.durationMs);
+      if(points.length<2 || timingPlan.recordingId!=='continuous-'+timingPlan.sourceSha256 ||
+        original.recordingId!=='audio-'+timingPlan.sourceSha256 || original.sourceSha256!==timingPlan.sourceSha256 ||
+        original.scoreSha256!==data.scoreHash || original.timingSha256!==timingPlan.timingSha256)
+        throw Error('Continuous timing does not match the original score and recording.');
+      validateTimingPlanDuration(original,data.durationMs);
+      return {...metadata,timingPlan,continuous:{original,points}};
+    }
     return {...metadata,timingPlan};
   }
+  if(data.continuous!==undefined)throw Error('Continuous timing needs a bounded playback plan.');
   if(!Array.isArray(data.points) || data.points.length<2)throw new Error('A sync profile needs at least a start and end point.');
   return {...metadata,points:validatePoints(data.points)};
 }

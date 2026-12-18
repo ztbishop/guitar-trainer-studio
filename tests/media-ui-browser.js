@@ -114,7 +114,7 @@ document.getElementById('ui-run').addEventListener('click',async()=>{
     get('media-practice').click();await until(()=>!doc.body.classList.contains('media-preview') && get('media-status').textContent.includes('Practice restored'));
     get('media-edit-sync').click();check(!get('media-editor').hidden && get('media-show-editor').checked,'Edit sync opens the editor directly');
     const mediaLauncher=doc.querySelector('[data-open-media-editor]');mediaLauncher.click();mediaLauncher.click();
-    check(!get('btn-media-sync') && !get('media-panel-listen') && !get('media-speed'),'Media Sync is More-only and recording has no duplicate Play or speed controls');
+    check(get('btn-media-sync')?.hasAttribute('data-open-media-editor') && doc.querySelector('.more-shortcut-button[data-open-media-editor]') && !get('media-panel-listen') && !get('media-speed'),'Media Sync is available from the toolbar and More with no duplicate Play or speed controls');
     check(!get('media-editor').hidden && !doc.body.classList.contains('media-preview'),'Main Media Sync toggles editor visibility without changing playback mode');
     check(get('media-popup').contains(get('media-source-kind')) && get('media-editor').contains(get('media-save-profile')),'Load/options holds setup while Save stays directly in the editor');
     if(view.innerWidth>700) {

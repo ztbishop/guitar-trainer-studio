@@ -1,5 +1,12 @@
 # Guitar Trainer Studio status and to-do
 
+## Media Sync editor · 2026-12-17
+
+- [x] Group the session, search and horizontal zoom, and active editing controls in three rows. Keep the playhead next to the timeline. Check normal zoom with a short laptop viewport.
+- [x] Fill Continuous timing inside the first and last matched measures, preserve repeat passes and the original matches, and call out possible separate takes. Keep marked breaks intact. See [Media Sync](MEDIA-SYNC.md#continuous-performances-and-lesson-breaks).
+- [x] Review filled gaps, switch between timing versions, save and reopen, and mark unscored breaks between timed measures without adding another toolbar button.
+- [ ] Check readability on the owner's laptop with saved panel sizes and practice the first and last matched bars and a spoken break with the Fishman.
+
 ## Library transfers · 2026-12-17
 
 - [x] Open Manage folders even with no custom folders. Check that Cancel stays on the same line after Select All. Verified in Chrome.
@@ -261,7 +268,7 @@ Guitar grading, PDF companions, MIDI import, Auto-sync and library recovery are 
 - [x] Limit Auto-sync to a recording range set from the playhead while retaining full-video times for the detected music.
 - [x] Put the companion PDF switch beside Scores, retain Realtime results on recording Pause, and add independent Play and recording-break count-in choices.
 - [x] Correct the slow count on the Arirang folder export and keep the recording count audible when the synth is muted. Verified with Chrome audio measurements.
-- [x] Close the November 28 issue list at the owner's request. The owner skipped the proposed Wait-mode explanation playback and automatic filling of interior gaps in Continuous Auto-sync.
+- [x] Close the November 28 issue list at the owner's request. Wait-mode explanation playback was skipped. The December 17 request superseded the earlier deferral of interior Continuous gap filling.
 - [x] Check *The Life of a Fool* across measure 16 with the supplied original timing and downloaded score at desktop and ultrawide widths. See the November 28 development notes.
 
 - [x] Find a first-note PDF guide anchor on image-only system openings with recognizable noteheads.

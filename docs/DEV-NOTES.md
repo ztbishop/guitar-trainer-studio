@@ -1,5 +1,17 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Media Sync on laptops and Continuous timing · 2026-12-17
+
+The editor now shows session actions, analysis with horizontal zoom, then tools for the active edit just above the timeline. Gap review takes the place of point tools. The options panel has a return button and holds Reset timing. The timed-measure editor offers a collapsible Mark unscored break tool below the chart. Marking both edges is one undoable change. The original draft and supplied labels remain intact.
+
+Continuous applies interpolation after matching and also when selected on existing Auto-sync matches with no point version yet. It keeps only the span between the first and last matched measures. A possible jump between performances asks for a narrower range, permission to fill or separate timing. Lesson / takes keeps the former manual conversion that can estimate missing score ends. See [the workflow](MEDIA-SYNC.md#continuous-performances-and-lesson-breaks) and [playback details](ARCHITECTURE.md#optional-audio-based-sync-suggestions).
+
+In an isolated Chrome profile the 16:20 recording from the review had a jump from 0:43.6 to 14:25.5 on a full Continuous scan. The editor flagged it. Searching the first 61 seconds matched 30 of 32 score visits. The result ran from 0.800 to 51.827 seconds with both interior seams filled. Switching the earlier Lesson / takes result for that same range to Continuous filled all eight of its gaps immediately. No personal recordings or generated screenshots are in the changes.
+
+Chrome showed the whole timeline at 1366 × 650 at normal zoom, with a 305 px editor content area and the timeline starting 148 px down. The layout test also checks 1280 × 720, 1440 × 800, 1536 × 864 and 1920 × 970. At 1280 × 600 both editors fit their charts. A smaller saved height or phone can still require scrolling. The draft import notice can briefly cover a corner of the chart.
+
+Automated checks passed with 1,207 Node tests and five optional external-fixture skips, plus the 100 checks in `tests/media-layout.html`. That page caught a one-pixel pointer offset at the timeline border. Its toolbar check now covers both Media Sync entry points. `tests/run-media-editor-browser.cjs` controls the worker response to reproduce missing visits, a jump and a tiny seam. The recording picker timed out intermittently during repeated page loads in early test runs. With a listener to check file selection the full scenario passed three successive runs. Separate Chrome scripts exercised real audio analysis, reviewed timing and pulse, lesson imports, drafts, group edits, recording seeks, loops, repeated measures and practice with simulated MIDI. Physical Fishman input and the owner's usual laptop settings remain to be checked.
+
 ## Library controls · 2026-12-17
 
 Manage folders now opens the full toolbar on the first click even with only built-in views. New Folder and Cancel remain available. Verified the empty drawer and the populated toolbar with Select All and Deselect All in Chrome, including a 320px viewport. Owner confirmation on the usual device remains pending.
