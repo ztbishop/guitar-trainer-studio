@@ -14,6 +14,8 @@ The Open File picker and empty-pane drops route JSON through scoreLibrary.import
 
 ## Library import preview
 
+The importer changes a sync profile’s score name only when creating a new copy. Reusing the saved metadata preserves profile signature equality across song renames. When the local recording lacks a valid profile ID, Merge can reconnect the validated, remapped profile for that edition and matching source. A current local choice wins.
+
 The dialog keeps decisions outside the JSON and asks for confirmation before submitting replacements. Each override binds to the incoming row and its match. The adapter reads details for catalog matches, assigns fresh edition keys for copies and remaps loops, recording references and profile IDs. The write transaction verifies replacement targets and affected profile sets against the preview, checks the music bytes and releases retired PDFs after score writes. Replaced standalone pairs invalidate working timing caches. Practice data is written after the library transaction. No new backup version is needed.
 
 The native dialog in `js/library-import.js` owns the file list, search, selection, destinations and inclusion options. Text from backups uses DOM text nodes. New choices invalidate pending previews. The adapter in `js/guitar-import.js` validates each source, remaps folder and profile IDs, and filters assets, profiles and loops by selected fingerprints. LibraryStore revalidates the combined payload before one atomic library write. Practice storage follows the commit. No backup format or database version change.

@@ -114,7 +114,7 @@ export async function previewGuitarImport(files,store,current,direct=false) {
                 if(!profiles.has(key))profiles.set(key,[]);
                 for(const profile of sync){
                     const id=score.id+'p'+profiles.get(key).length;
-                    profiles.get(key).push({...profile,id,...(score.copyId?{copyId:score.copyId,scoreName:score.title}:{})});
+                    profiles.get(key).push({...profile,id,...(match?.action==='copy'?{copyId:score.copyId,scoreName:score.title}:{})});
                     if(score.recording && row.recordingProfileId===profile.id)score.recordingProfileId=id;
                 }
                 if(loop && (replacing || !loops.has(key))){

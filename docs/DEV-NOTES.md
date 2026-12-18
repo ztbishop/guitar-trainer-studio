@@ -6,6 +6,10 @@ Phase 6 adds a single-song open action to the import preview reached from Open F
 
 In isolated Chrome, `tests/run-trainer-file-browser.cjs` checks invalid JSON content, cancellation, multiple files, collections, narrow-screen controls, opening a dropped song, Skip, opening the numbered copy and importing without switching. It also checks opening a standalone PDF and recording pair with a reconnect prompt. Personal libraries and hardware remain untested.
 
+## Library restore review · 2026-12-17
+
+Reproduced duplicate timing profiles when merging a renamed copy and a missing preferred profile link after restoring a deleted profile. Both cases passed after preserving the profile’s saved score name during normal import and restoring a missing link from the mapped profile ID. Existing duplicates remain for manual review. Chrome coverage in tests/run-library-copies-browser.cjs also checks that an existing local choice wins and different recordings stay unlinked. Personal libraries and physical hardware remain untested.
+
 ## Manage all profiles · 2026-12-17
 
 Phase 5 uses library folders and edition identities to group profiles. Selection survives filtering and shows the hidden count. Confirming deletion checks for changes since review and clears only the selected timing links. Separate profile import accepts several files together.

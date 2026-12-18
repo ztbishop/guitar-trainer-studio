@@ -123,6 +123,32 @@ const server=require('../local-web-server.cjs').createAppServer();
     assert.equal(replaced.mediaProfiles.find(p=>p.copyId===check.two.copyId).name,'New timing');
     assert(replaced.scores.find(s=>s.copyId===check.two.copyId).pdf.boxes[1]);
     assert.equal(replaced.practice.loops.find(l=>l.copyId===check.two.copyId).loop.endIndex,0);
+    // A title change must not rewrite the profile's original score name on
+    // repeat import. Deleting just that profile leaves the recording saved.
+    update.scores[0].title='Renamed edition';
+    const repeated=await transfer('merge');
+    const forEdition=data=>data.mediaProfiles.filter(p=>p.copyId===check.two.copyId);
+    const link=data=>data.scores.find(s=>s.copyId===check.two.copyId).recordingProfileId;
+    assert.equal(forEdition(repeated).length,1);
+    await target.evaluate(async id=>{
+      const store=new (await import('./js/library-store.js')).LibraryStore();
+      await store.deleteProfile(id);
+    },link(repeated));
+    const repaired=await transfer('merge');
+    assert.equal(forEdition(repaired).length,1);
+    assert.equal(link(repaired),forEdition(repaired)[0].id);
+    assert.notEqual(link(repaired),link(repeated));
+    update.mediaProfiles[0].name='Another timing';
+    const preserved=await transfer('merge');
+    assert.equal(forEdition(preserved).length,2);
+    assert.equal(link(preserved),link(repaired));
+    await target.evaluate(async id=>{
+      const store=new (await import('./js/library-store.js')).LibraryStore();
+      await store.deleteProfile(id);
+    },link(preserved));
+    update.scores[0].recording.fileName=update.mediaProfiles[0].source.fileName='different.wav';
+    const unrelated=await transfer('merge');
+    assert.equal(link(unrelated),'');
     const pairTest=await page.evaluate(async()=>{
       const pair={mediaHash:'a'.repeat(64),mediaName:'one.wav',boxes,anchors:[]};
       const id=await store.savePdfRecording(printFile,null,pair);

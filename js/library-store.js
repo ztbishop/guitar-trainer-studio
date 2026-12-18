@@ -696,6 +696,7 @@ export class LibraryStore {
           }
           profileIds.set(profile.id,bySignature.get(signature));
         }
+        const profileKeys=new Set([...profiles.map(p=>p.id),...profileIds.values()]);
         const retired=new Set();
         for(const [index,score] of incoming.scores.entries()) {
           const key=editionKey(score), existing=byHash.get(key);
@@ -735,6 +736,11 @@ export class LibraryStore {
           }
           const addPulse=hasPulse(score) && existing && !hasPulse(existing);
           const addPdf=score.pdf && !existing?.pdf,addRecording=score.recording && !existing?.recording;
+          // Restore a missing timing choice only for the same edition and recording.
+          // The validator already checked the incoming profile against both.
+          const link=profileIds.get(score.recordingProfileId);
+          const restoreLink=link && existing && !profileKeys.has(existing.recordingProfileId) &&
+            sourceMatches(existing.recording,score.recording);
           const addPdfRecording=score.pdfRecording && !existing?.pdfRecording;
           // A duplicate can keep a newer local recording or edited timing.
           if(data.practice && (!score.pdfRecording || addPdfRecording ||
@@ -742,7 +748,7 @@ export class LibraryStore {
             practiceScores.push(addPdfRecording?score:existing??score);
           const addFingering=score.fingering && !existing?.fingering &&
             (score.fingering.kind!=='pdf' || addPdf || existing?.pdf?.hash===score.fingering.hash);
-          if(existing && !replace && !addPulse && !addPdf && !addRecording && !addPdfRecording && !addFingering){skipped++;continue;}
+          if(existing && !replace && !restoreLink && !addPulse && !addPdf && !addRecording && !addPdfRecording && !addFingering){skipped++;continue;}
           const row=existing || {...score,id:libraryId(score),folderId:folderMap.get(score.folderId)||null,createdAt:Date.now()};
           if(addPulse)row.scorePulse=score.scorePulse;
           if(addPdf){
@@ -751,7 +757,8 @@ export class LibraryStore {
           }
           if(addPdfRecording)row.pdfRecording=score.pdfRecording;
           if(addFingering)row.fingering=score.fingering;
-          if(addRecording){row.recording=score.recording;row.recordingProfileId=profileIds.get(score.recordingProfileId)||'';}
+          if(addRecording)row.recording=score.recording;
+          if(addRecording || restoreLink)row.recordingProfileId=link || '';
           stores.scores.put(row);byHash.set(editionKey(row),row);
           if(existing)skipped++;else added++;
         }

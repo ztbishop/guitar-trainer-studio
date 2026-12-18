@@ -2,6 +2,8 @@
 
 ## Library transfers · 2026-12-17
 
+- [x] Verify that merging a renamed copy does not duplicate sync profiles. Restore missing timing links only for the matching recording and edition. See the library restore review in DEV-NOTES.
+- [ ] Check a renamed copy and its selected timing after restoring a personal backup in a spare profile.
 - [x] **Phase 1. Flexible exports.** Download Trainer File below the saved music download, Export beside score and folder selection actions, and one compatible JSON per selection. Include saved attachments, markings, loops and recording references and related sync profiles. Keep personal history exclusive to full backups. Verify with the owner's own marked scores on another device.
 - [x] **Phase 2. Import preview.** Accept multiple compatible JSON files together. Validate each, allow adding or removing files, explain invalid files and flag overlaps within and across files and the library before writing. Default to everything with optional searchable folder and song checkboxes. Preview totals, include dependencies and preserve locations of existing matches. Keep original folders by default, prefer the current folder for individual files and offer Unfiled, existing or new destinations. Allow advanced per-folder mapping and optional PDF/markings, loops, recording links and profiles and history. Default history on only for a full personal restore.
 - [ ] Check Phase 2 with personal backups on a second device. Confirm selected PDF markings and recording links and sync profiles after reopening.
