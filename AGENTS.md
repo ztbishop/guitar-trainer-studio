@@ -45,6 +45,7 @@
 ## Verification and handoff
 
 - Update relevant TODO, development notes, and architecture documentation as changes are made. Distinguish implemented behavior, automated evidence, user-confirmed behavior, and pending hardware/browser acceptance.
+- When a change affects how players set up, use or troubleshoot the app, check the player guides in the same task. Update affected steps, control names, recommendations, examples and screenshots in README.md, docs/MEDIA-SYNC.md and the linked references. Keep the main guide brief. Verify relative links, images and existing section links in GitHub Markdown and the local HTML viewers. Both viewers read the same Markdown that GitHub displays.
 - Run checks appropriate to the change. The regression suite is `node --test tests/*.test.js` with Node 22 or newer; use `node --check` for changed application modules where relevant.
 - Automated tests do not substitute for physical MIDI/browser checks. Briefly describe what the owner should test locally.
 - After verification, review the diff and outgoing commits. Stage only the task's files and make a descriptive commit with validation details. Recheck that the branch is `dev`, the upstream is `origin/dev` and `origin` points to [this repository](https://github.com/ztbishop/guitar-trainer-studio). Push with `git push --no-follow-tags origin refs/heads/dev:refs/heads/dev`. No confirmation is needed for this routine backup. Report the commit ID, branch and push result. Explain any failed checks or blocked steps.

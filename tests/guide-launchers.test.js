@@ -12,6 +12,30 @@ import {runInNewContext} from 'node:vm';
 const require = createRequire(import.meta.url);
 const {createAppServer,copyAddress} = require('../local-web-server.cjs');
 
+test('player Markdown links, downloads, screenshots and app help anchors resolve without the HTML viewer', () => {
+  const root = new URL('../',import.meta.url);
+  const chapters = ['README.md','docs/MEDIA-SYNC.md','docs/MIDI-INPUTS.md','docs/PLAYER-REFERENCE.md','docs/MEDIA-SYNC-REFERENCE.md'];
+  const headings = body => [...body.toString().matchAll(/^#+ (.+)$/gm)].map(([,title])=>
+    '#'+title.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu,'').replaceAll(' ','-'));
+  for (const chapter of chapters) {
+    const file=new URL(chapter,root);
+    const md=readFileSync(file,'utf8');
+    for (const [,href] of md.matchAll(/\]\(([^)]+)\)/g)) {
+      if (/^https?:/.test(href)) continue;
+      const target=new URL(href,file);
+      assert(target.href.startsWith(root.href),href);
+      const body=readFileSync(target);
+      assert(body.length>0,href);
+      if (target.hash) assert(headings(body).includes(target.hash),chapter+' → '+href);
+    }
+  }
+  const player = headings(readFileSync(new URL('README.md',root)));
+  for (const source of ['index.html','js/pdf-editor-layout.js']) {
+    const html=readFileSync(new URL(source,root),'utf8');
+    for (const [,hash] of html.matchAll(/README\.html(#[\w-]+)/g)) assert(player.includes(hash),source+' → '+hash);
+  }
+});
+
 for (const platform of ['win32','darwin']) {
   test(`${platform} launcher reopens the same localhost URL and still copies it`, async () => {
     const server = new EventEmitter();
@@ -117,6 +141,8 @@ test('local ZIP server serves offline app/guide assets and rejects nonpublic pat
     req.on('error', reject); req.end();
   });
   for (const [url, type] of [['/assets/styles/appearance.css','text/css'], ['/','text/html'], ['/README.html','text/html'], ['/README.md','text/plain'],
+    ['/docs/MEDIA-SYNC.html','text/html'], ['/docs/MEDIA-SYNC.md','text/plain'], ['/docs/MIDI-INPUTS.md','text/plain'],
+    ['/docs/images/media-matches.png','image/png'], ['/docs/examples/Two-bars.wav','audio/wav'], ['/docs/examples/Two-bars.gp','application/octet-stream'],
     ['/LICENSE','text/plain'], ['/docs/LICENSING.md','text/plain'], ['/docs/licenses/Apache-2.0.txt','text/plain'],
     ['/assets/vendor/alphatab/LICENSE','text/plain'], ['/assets/vendor/alphatab/font/Bravura-OFL.txt','text/plain'],
     ['/assets/vendor/alphatab/soundfont/LICENSE','text/plain'],

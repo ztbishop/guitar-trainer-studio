@@ -698,7 +698,7 @@
       <h2>Help &amp; Guide</h2>
       <h3 id="quick-start" tabindex="-1">Quick start</h3>
       <p>The folder opens Scores. Hover over a toolbar icon to see its name. On a smaller screen, open <strong>⋯ More</strong> for the tools that no longer fit.</p>
-      <a href="./README.html" target="_blank" rel="noopener">Open full guide — setup, settings and finding music</a>
+      <p><a href="./README.html" target="_blank" rel="noopener">Player guide</a> · <a href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener">Media Sync walkthrough</a> · <a href="./README.html?guide=midi" target="_blank" rel="noopener">MIDI inputs</a></p>
       <ol class="menu-help-list">
         <li>Choose <strong>Try a demo</strong> to open First notes, or open your own score from <strong>Scores</strong>.</li>
         <li>In <strong>Practice</strong>, pick a guitar track. You can listen without a MIDI guitar using Realtime → Listen only.</li>
@@ -708,7 +708,7 @@
         <li>Use <strong>Tempo</strong> to adjust speed and see BPM. <strong>Loop</strong> remembers your range and whether it was on for each score.</li>
         <li>Open the status button beside Settings for <strong>Practice results</strong>. Pause or finish, choose a passage under <strong>Loop to review</strong>, then press Play. The Loop menu lets you save this temporary range or return to your previous loop. <strong>History</strong> keeps up to 50 completed attempts with MIDI input.</li>
       </ol>
-      <p><strong>Guitar recognition requires MIDI input, not standard guitar audio.</strong> The app does not listen to your microphone/audio interface or convert audio to MIDI. Use a MIDI guitar system such as Fishman TriplePlay, or separate conversion software such as MIDI Guitar 3, then select its MIDI input in Settings. Scores and playback work without MIDI; grading and Wait progression need it.</p>
+      <p><strong>Grading and Wait for Me need a MIDI input.</strong> You can read scores and listen without one. Use a pickup system such as Fishman TriplePlay or convert your guitar audio with software such as Guitarcatcher. Select the MIDI input in Settings. The trainer cannot convert microphone or interface audio directly.</p>
       <details class="menu-section"><summary>PDFs and score layout</summary>
       <ul class="menu-help-list">
         <li>Open, drop or paste PNG, JPEG or WebP pages. Check the order, crop and rotation in the preview, then choose <strong>Use PDF</strong> to continue.</li>
@@ -731,7 +731,7 @@
       </details>
       <details class="menu-section"><summary>MIDI setup and troubleshooting</summary>
       <p>Tracking errors can make correctly played notes appear wrong or remain unrecognized. Review your MIDI setup and open Presets beside Practice → MIDI tolerance to compare General, Chords and Soloing. If the visuals are distracting, turn off Tab highlights, Incorrect fret numbers or Estimate incorrect frets (Poly) under Practice → Visual feedback. Hiding feedback changes neither grading nor Wait progression and does not fix missing detections.</p>
-      <p>Using Fishman TriplePlay or MIDI Guitar 3? Check pickup sensitivity or interface input gain and the tracking gate first. Conversion can add or miss notes, especially with complex chords from ordinary guitar audio. Try a slower, even rake in Wait → One at a time; Together still requires attacks within its chord window. <a href="./README.html#getting-clean-midi-from-a-standard-guitar" target="_blank" rel="noopener">MIDI options and clean-input setup</a>.</p>
+      <p>For a TriplePlay with high E on channel 1, select Hexaphonic, enable Reverse channel order and check that Base string channel reads 6 for low E. For Guitarcatcher or MIDI Guitar 3, use Poly with standard MIDI output. Check pickup sensitivity or interface gain, then try a slow, even strum in Wait → One at a time. <a href="./README.html#getting-clean-midi-from-a-standard-guitar" target="_blank" rel="noopener">MIDI options and clean-input setup</a>.</p>
       <p class="field-help">Both MIDI modes grade pitch; Poly fret estimates are guidance, not detected positions. Left-handed display does not reverse MIDI channels. Back up your browser score library from Scores.</p>
       </details>
       <p><a href="https://github.com/ztbishop/guitar-trainer-studio/releases" target="_blank" rel="noopener">Downloads &amp; releases</a> — view published versions on GitHub. See the full guide for local update steps and the current project ZIP.</p>

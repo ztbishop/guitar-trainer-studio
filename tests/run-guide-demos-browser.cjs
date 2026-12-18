@@ -114,14 +114,97 @@ const {createAppServer} = require('../local-web-server.cjs');
       await page.screenshot({path:path.join(process.env.TEMP || '.',`gts-scores-${width}.png`)});
       await guide.screenshot({path:path.join(process.env.TEMP || '.',`gts-guide-${width}.png`)});
     }
+    // The two readers use relative Markdown links on GitHub and formatted
+    // chapter links on the site. Follow the actual links at phone width.
+    const ready = () => guide.locator('#guide-content[aria-busy=false] h1').waitFor();
+    await guide.locator('article a').filter({hasText:'Sync audio or video'}).click();
+    await ready();
+    assert.equal(guide.url(),base+'/docs/MEDIA-SYNC.html');
+    assert.equal(await guide.locator('#contents').evaluate(e=>e.open),false);
+    assert.equal(await guide.locator('article img').count(),4);
+    assert(await guide.locator('article img').evaluateAll(images=>images.every(img=>img.naturalWidth>0)));
+    assert(await guide.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    for (const file of ['Two-bars.gp','Two-bars.wav']) {
+      const link = guide.locator(`article a[download][href$="${file}"]`);
+      const [download] = await Promise.all([guide.waitForEvent('download'),link.click()]);
+      assert.equal(download.suggestedFilename(),file);
+      assert(fs.readFileSync(await download.path()).equals(fs.readFileSync(path.join(__dirname,'../docs/examples',file))));
+    }
+    await guide.locator('#contents summary').click();
+    await guide.locator('#contents a[href="#timed-measures"]').click();
+    assert.equal(await guide.locator('#contents').evaluate(e=>e.open),false);
+    await guide.locator('article .screenshot').last().click();
+    assert(await guide.locator('dialog[open] img').isVisible());
+    await guide.keyboard.press('Escape');
+    assert(await guide.locator('dialog').isHidden());
+    await guide.locator('article a').filter({hasText:'More on recording controls'}).click();
+    await ready();
+    assert.equal(guide.url(),base+'/README.html?guide=recording');
+    await guide.locator('article a').filter({hasText:'Start with the illustrated'}).click();
+    await ready();
+    assert.equal(guide.url(),base+'/docs/MEDIA-SYNC.html');
+    await guide.locator('header [data-page=midi]').click();
+    await ready();
+    assert.equal(guide.url(),base+'/README.html?guide=midi');
+    assert(await guide.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await guide.locator('article a').filter({hasText:'Adjust MIDI tolerance'}).click();
+    await ready();
+    assert.equal(guide.url(),base+'/README.html?guide=reference#practice-and-midi-input-tolerance');
+    await guide.locator('#practice-and-midi-input-tolerance').waitFor();
+    await guide.goto(`${base}/README.html?guide=../AGENTS.md`);
+    await ready();
+    assert.equal(await guide.locator('h1').innerText(),'Guitar Trainer Studio');
     await guide.goto(`${base}/README.html#practice-modes-and-feedback`);
+    await ready();
     await guide.locator('#practice-modes-and-feedback').waitFor();
     assert(await guide.locator('#practice-modes-and-feedback').evaluate(el => Math.abs(el.getBoundingClientRect().top - 20) < 10),'initial anchor scroll');
     await guide.route('**/README.md', route => route.fulfill({status:500,body:'Unavailable'}));
     await guide.reload();
     await guide.locator('#guide-content').filter({hasText:'could not load'}).waitFor();
+
+    // Follow the illustrated lesson with the same public files as the reader.
+    await page.setViewportSize({width:1366,height:768});
+    await page.goto(base);
+    await page.locator('#fretboard-content svg').waitFor();
+    // Resolve the module once. Each poll must return the current boolean,
+    // never an import promise while the player is still switching sources.
+    await page.evaluate(async () => { window.lessonState=(await import('./js/app-state.js')).AppState; });
+    await page.locator('#score-file-input').setInputFiles(path.join(__dirname,'../docs/examples/Two-bars.gp'));
+    await page.waitForFunction(() => {
+      const s=window.lessonState;
+      return s.playerReady && s.playbackTimeline?.measures.length===4 && s.currentScoreFile?.fileName==='Two-bars.gp' &&
+        document.querySelector('#media-status').textContent.includes('Score ready');
+    });
+    await page.locator('#btn-media-sync').click();
+    await page.locator('#media-popup').waitFor();
+    await page.locator('#media-file').setInputFiles(path.join(__dirname,'../docs/examples/Two-bars.wav'));
+    await page.locator('#media-popup').waitFor({state:'hidden'});
+    await page.waitForFunction(() => {
+      const s=window.lessonState;
+      return s.playerReady && s.media.preview && !document.querySelector('#media-auto-sync').disabled;
+    });
+    assert.equal(await page.locator('#media-sync-mode').inputValue(),'lesson');
+    await page.locator('#media-auto-sync').click();
+    await page.waitForFunction(() => {
+      const s=window.lessonState;
+      return s.media.timingPlan?.visits.length===4 && s.playerReady &&
+        document.querySelector('#media-action-status').textContent.includes('Timing applied');
+    });
+    const {visits,gaps}=await page.evaluate(() => {
+      const plan=window.lessonState.media.timingPlan;
+      return {visits:plan.visits.length,gaps:plan.intervals.map(gap=>[gap.startMs,gap.endMs])};
+    });
+    assert.equal(visits,4);
+    assert.equal(gaps.length,1);
+    assert(Math.abs(gaps[0][0]-4760)<100 && Math.abs(gaps[0][1]-11960)<100,'The break should match the walkthrough');
+    await page.locator('#media-save-profile').click();
+    await page.locator('#media-dirty').filter({hasText:'Saved profile'}).waitFor();
+    await page.locator('#media-finish-editing').click();
+    await page.locator('#btn-scores').click();
+    await page.locator('#library-save').click();
+    await page.locator('#library-status').filter({hasText:'Score, recording and sync timing saved'}).waitFor();
     assert.equal(errors.length,0,errors.join('\n')); assert.equal(remote.length,0,remote.join('\n'));
-    console.log('PASS: three native demos, explicit save/reopen, recoverable demo error, full guide/new tab/anchors/fallback, desktop/phone fit, no external runtime requests or page errors.');
+    console.log('PASS demos, player and Media Sync guides, MIDI links, screenshots, downloads, working sample lesson, library save and offline navigation.');
   } finally {
     if (browser) await browser.close();
     if (server) await new Promise(resolve => server.close(resolve));

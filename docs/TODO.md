@@ -12,6 +12,12 @@
 - [x] Review filled gaps, switch between timing versions, save and reopen, and mark unscored breaks between timed measures without adding another toolbar button.
 - [ ] Check readability on the owner's laptop with saved panel sizes and practice the first and last matched bars and a spoken break with the Fishman.
 
+## Player guides · 2026-12-18
+
+- [x] Start the [player guide](../README.md) with a playable exercise. Link the [MIDI comparison](MIDI-INPUTS.md) and [Media Sync walkthrough](MEDIA-SYNC.md) directly from Help. Keep the full practice and recording references available.
+- [x] Use the same Markdown for GitHub and the formatted guides. Include a downloadable score and recording and verify the timing example in Chrome.
+- [ ] Confirm the TriplePlay channel check on the physical pickup and try the guided exercise at the usual laptop zoom. Check the published links after the next approved site update.
+
 ## Library transfers · 2026-12-17
 
 - [x] Open Manage folders even with no custom folders. Check that Cancel stays on the same line after Select All. Verified in Chrome.

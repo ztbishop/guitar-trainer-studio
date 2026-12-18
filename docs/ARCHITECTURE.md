@@ -1,5 +1,13 @@
 # Guitar Trainer Studio architecture
 
+## Player guides and screenshots
+
+[README.md](../README.md) is the player’s starting point. [Media Sync](MEDIA-SYNC.md) follows the two-bar example in `docs/examples`. The [MIDI comparison](MIDI-INPUTS.md), [player reference](PLAYER-REFERENCE.md) and [recording reference](MEDIA-SYNC-REFERENCE.md) hold the longer setup, PDF, practice and timing material. All player-facing Markdown uses relative source links for GitHub.
+
+The two entry pages, `README.html` and `docs/MEDIA-SYNC.html`, share `guide.css`, bundled Marked and `js/readme-guide.js`. The renderer looks up trusted chapters in a fixed map. It resolves links and images relative to each Markdown file, maps player chapters to formatted pages, preserves section links and makes the example files downloadable. Supplemental chapters use the main viewer’s `guide` parameter. The same code builds section navigation, applies the saved appearance and enlarges screenshots. It waits for images before scrolling to an initial section. The launcher already serves these files. No build or download of a renderer is needed.
+
+Keep existing Help and PDF setup anchors stable. The guide launcher tests check relative Markdown targets and public files. The Chrome guide test covers cross-page navigation, mobile contents, downloads and analysis of the published sample.
+
 ## Media Sync profile management
 
 The profile manager in `js/profile-manager.js` owns grouping, search, selection, individual and batch controls, confirmation and profile JSON transfer. Media controls still own the active alignment, selector and pending profiles. Opening the manager reads folder names and matching score details by edition key. This keeps independent profiles visible and avoids a second folder hierarchy. LibraryStore rechecks each selected profile and its saved link in one write transaction before deleting profiles and clearing affected recordingProfileId fields. Recording files and working timing stay intact. Multi-file import validates the complete batch before one existing mergeProfiles transaction.

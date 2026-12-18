@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Illustrated player and Media Sync guides · 2026-12-18
+
+The [player guide](../README.md) starts with First notes and covers MIDI setup, feedback, tolerance, practice and library basics. The [input comparison](MIDI-INPUTS.md) keeps the owner’s playing notes. TriplePlay multichannel mode starts with high E on channel 1. The trainer’s base field refers to low E, so the illustrated channel order uses reverse with base 6. The [Media Sync walkthrough](MEDIA-SYNC.md) uses an original score and synthetic recording with two passes and an interruption. The longer player and timing references remain linked. Future user-facing changes include a guide review in AGENTS.md.
+
+The hosted and local readers share Markdown with GitHub. Verified relative Markdown targets, Help anchors and launcher assets. Chrome checked guide navigation and screenshot display at desktop and phone widths, including local simulation of the project subdirectory. Two runs downloaded both example files, matched four played measures with a gap from 4.76 to 11.96 seconds and saved the score, recording and timing in an isolated library. The browser check waits for timing to be applied before inspecting the result. Menu access passed. Node reported 1,211 passes and five optional fixture skips. Physical MIDI testing and checking the published site after approval remain open.
+
 ## Media Sync match review and timing controls · 2026-12-18
 
 Mark start and Mark end copy the playhead into the search limits. Review matches now distinguishes score passes from candidate recording times. Preview match plays one measure. Follow this performance reports how many later choices changed. Refining a passage and timing a missing measure remain available above the list. Open timed measures editor explains the replacement of working timing when prompted to save. Timed measures keeps Play/Pause and resumes in place. The analysis modes remain Lesson and Continuous.
