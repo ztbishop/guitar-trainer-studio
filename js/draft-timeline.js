@@ -29,7 +29,8 @@ export function createDraftTimeline({container,controls,reviewStatus,options,tra
   const closer=button(zoomTools,'media-draft-zoom-in','+',()=>zoomAt(zoom*1.2));
   closer.setAttribute('aria-label','Zoom in timed measures');
   const fitMusic=button(zoomTools,'media-draft-fit-music','Fit music',()=>fit(music));
-  const fitRange=button(zoomTools,'media-draft-fit-range','Fit range',()=>fit(options().searchRange));
+  const fitRange=button(zoomTools,'media-draft-fit-range','Fit selection',()=>fit(options().searchRange));
+  fitRange.title='Zoom to the times chosen for Auto-sync';
   button(zoomTools,'media-draft-fit-recording','Fit recording',()=>zoomAt(1));
   controls.append(zoomTools);
   const clock=node('output');clock.id='media-draft-clock';

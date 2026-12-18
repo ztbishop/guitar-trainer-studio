@@ -1,7 +1,7 @@
 import {printedMeasure} from './printed-measure.js';
 import {fingerprint,recordingContentId} from './library-store.js';
 import {scoreQueries,passageScore,followTake,suggestionDraft,setPerformanceAnchors} from './audio-sync-score.js';
-import {createPassageRange,cropSearchAudio,restoreRecordingTimes} from './audio-sync-range.js';
+import {createPassageRange,createRecordingSearch,cropSearchAudio,restoreRecordingTimes} from './audio-sync-range.js';
 import {HOP,SAMPLE_RATE} from './audio-sync-match.js';
 import {createMissingMeasureForm} from './missing-measure.js';
 
@@ -134,26 +134,14 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
   modeField.className='media-sync-mode-field';
   modeCaption.textContent='Mode';modeField.append(modeCaption,mode);
   auto.id='media-auto-sync';
-  let searchStart=null,searchEnd=null;
-  const searchRange=document.createElement('details'),rangeTitle=document.createElement('summary');
-  searchRange.className='sync-editor-help';searchRange.id='media-search-range';
-  rangeTitle.title='Search the whole recording or mark one take with the playhead.';
-  const rangeActions=document.createElement('div');rangeActions.className='media-actions';
-  const markStart=button('Set start from playhead',()=>changeRange(playhead(),searchEnd));
-  const markEnd=button('Set end from playhead',()=>changeRange(searchStart,playhead()));
-  const clearRange=button('Clear range',()=>changeRange(null,null));
-  const rangeHint=document.createElement('p');rangeHint.className='field-help';
-  rangeHint.setAttribute('role','status');
-  rangeActions.append(markStart,markEnd,clearRange);
-  searchRange.append(rangeTitle,rangeActions,rangeHint);
-  function changeRange(start,end){
-    searchStart=start;searchEnd=end;
-    reset({keepAudio:true});sync();
-  }
-  function searchBounds(duration){
-    if(searchStart===null && searchEnd===null)return null;
-    return {start:searchStart??0,end:searchEnd??duration};
-  }
+  const searchRange=after.querySelector('#media-search-range');
+  const search=createRecordingSearch(searchRange,playhead,()=>{
+    // Opening the time fields alone leaves the current take choices intact.
+    const valid=sync(),bounds=search.bounds;
+    if(result && (!valid || result.bounds?.start!==bounds?.start || result.bounds?.end!==bounds?.end)){
+      reset({keepAudio:true});sync();
+    }
+  });
   const manual=createMissingMeasureForm({
     measures:()=>result.snapshot.timeline.measures,notation:()=>result.snapshot.notation,playhead,
     visit:number=>{
@@ -165,7 +153,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
       const i=number-1;
       if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>result.snapshot.duration)
         throw Error('Set the first beat and a later end within the recording.');
-      if(result.bounds && (start<result.bounds.start || end>result.bounds.end))throw Error('Set both times within the Auto-sync range.');
+      if(result.bounds && (start<result.bounds.start || end>result.bounds.end))throw Error('Set both times inside the section chosen for Auto-sync.');
       if(result.choices.some((c,j)=>c>=0 && (j<i?result.matches[j][c].end>start:result.matches[j][c].start<end)))
         throw Error('These times cross another selected take.');
       result.choices[i]=result.matches[i].push({start,end,manual:true,pinnedStart:true,pinnedEnd:true})-1;
@@ -173,7 +161,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     }
   });
   panel.append(title,help,start,cancel,status,apply,passage,comparisons,manual.box,rows);
-  after.prepend(searchRange,modeField,auto,panel);
+  searchRange.after(modeField,auto,panel);
   let job = null, result = null, applying = false, cachedAudio = null;
   let modeSource=null,modeScore=null;
   mode.onchange=()=>{reset({keepAudio:true});sync();};
@@ -197,7 +185,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     if(cachedAudio && !current(cachedAudio.snapshot)) cachedAudio=null;
     if (now.source!==modeSource || now.score!==modeScore) {
       mode.value='lesson';modeSource=now.source;modeScore=now.score;
-      searchStart=searchEnd=null;searchRange.open=false;
+      search.reset();
     }
     if ((job && !current(job.snapshot)) || (result && !current(result.snapshot))) reset();
     let reason = '';
@@ -207,15 +195,8 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     else if (now.timeline.measures.length > 4096) reason = 'This score exceeds the draft editor limit of 4,096 played measures.';
     else if (now.blocked) reason = now.blocked;
     mode.disabled=Boolean(reason || job || applying);
-    const bounds=searchBounds(now.duration);
-    markStart.disabled=markEnd.disabled=Boolean(reason || job || applying);
-    clearRange.disabled=!bounds || Boolean(job || applying);
-    const rangeLabel='Range · '+(bounds?time(bounds.start)+'–'+time(bounds.end):'Full recording');
-    if(rangeTitle.textContent!==rangeLabel)rangeTitle.textContent=rangeLabel;
-    const invalid=bounds && !(bounds.start>=0 && bounds.start<bounds.end && bounds.end<=now.duration);
-    const hint=invalid?'Set the end later than the start within the recording.':'Mark the part of the recording to search. Auto-sync will find the music inside it.';
-    if(rangeHint.textContent!==hint)rangeHint.textContent=hint;
-    if(!reason && invalid)reason=hint;
+    const searchError=search.sync(now.duration,reason,Boolean(job || applying));
+    if(!reason)reason=searchError;
     if (!reason && (now.hasPlan && !now.canRedoAudio || now.hasDraft && !now.canRedoDraft))
       reason='Keep the imported timing or reset timing before starting a new analysis.';
     help.textContent = reason || (mode.value==='continuous'
@@ -225,7 +206,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     auto.disabled=start.disabled;
     auto.textContent=now.hasDraft || now.canRedoAudio?'Auto-sync again':'Auto-sync';
     const fitRange=document.getElementById('media-zoom-range');
-    fitRange.hidden=!bounds;fitRange.disabled=Boolean(invalid || !now.duration);
+    fitRange.hidden=!search.bounds;
     auto.title=reason || 'Analyze the recording and use the suggested timing. You can edit it afterward.';
     apply.textContent = now.hasDraft ? 'Replace draft mapping with selected takes' : 'Review selected takes';
     manual.box.inert = rows.inert = passage.inert = comparisons.inert = Boolean(reason || job || applying);
@@ -236,7 +217,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     if (job || !sync()) return;
     reset();
     const snapshot = context(), controller = new AbortController();
-    const bounds=searchBounds(snapshot.duration);
+    const bounds=search.bounds;
     const task = {snapshot,controller}; job = task;
     const {signal} = controller;
     const check = () => {signal.throwIfAborted(); if (!current(snapshot)) throw Error('Score, practice track or recording changed. Analyze again.');};
@@ -349,7 +330,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
       return;
     }
     if(r.bounds && (start<r.bounds.start || end>r.bounds.end)){
-      status.textContent='Set both passage pins within the Auto-sync range.';return;
+      status.textContent='Set both passage pins inside the section chosen for Auto-sync.';return;
     }
     const task = {snapshot:r.snapshot,controller:new AbortController()};
     job = task; cancel.hidden = false; sync();
@@ -431,7 +412,7 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     return results;
   }
   return {sync,reset,refineStandard,
-    get searchRange(){return searchBounds(context().duration);},
+    get searchRange(){return search.bounds;},updateClock:search.updateClock,chooseTimes:search.chooseTimes,
     get musicRanges(){return panel.open?musicRanges:null;},selectScoreBeat(index,fraction){
     if(!result || !panel.open || !current(result.snapshot) || job || applying)return false;
     const take=result.matches[index]?.[result.choices[index]];

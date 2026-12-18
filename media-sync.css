@@ -105,6 +105,24 @@ body.media-editor-visible.fretboard-visible .app-main { grid-template-rows:minma
   #media-editor #media-alignment-tools > details[open] > summary { margin-bottom:0; }
 }
 #media-alignment-tools .media-sync-mode-field { font-size:14px; margin-inline:4px; }
+/* Search times and point times share the row above the waveform. */
+#media-editor:has(#media-search-range[open]) #media-point-tools,
+#media-editor:has(#media-point-tools[hidden]) #media-search-back { display:none; }
+#media-search-back { margin-inline-start:auto; }
+#media-search-range .media-search-options,#media-search-times { gap:6px 16px; font-variant-numeric:tabular-nums; }
+#media-search-range .practice-choices {
+  max-width:100%; --menu-radius:8px; --menu-input-border:var(--control-border-soft); --menu-accent:#1263a0;
+}
+#media-search-range .practice-choices span { font-size:13px; min-height:34px; padding-inline:10px; }
+#media-search-range .practice-choices input:disabled + span { opacity:.6; }
+#media-editor #media-search-times input { width:12ch; min-height:34px; padding:5px 8px; border-radius:8px; }
+#media-search-clock { font-size:13px; }
+#media-search-preview { height:5px; margin:7px 0; background:#ccd7e3; border-radius:3px; overflow:hidden; }
+#media-search-preview span { display:block; position:relative; height:100%; min-width:2px; background:#1263a0; }
+#media-editor #media-search-hint { font-size:13px; margin:5px 0 0; }
+#media-editor #media-search-times input[aria-invalid=true] { border-color:#c2410c; }
+#media-search-hint.search-error { font-weight:600; color:#ad3213; }
+:root[data-appearance='dark'] #media-search-hint.search-error { color:#ffb59f; }
 #media-audio-suggestions { overflow-wrap:anywhere; }
 #media-audio-suggestions :is(select,fieldset,button) { min-width:0; max-width:100%; box-sizing:border-box; }
 #media-editor #media-sync-mode { font-weight:600; width:auto; }
@@ -146,11 +164,14 @@ body.media-editor-visible.fretboard-visible .app-main { grid-template-rows:minma
   #media-alignment-tools:has(#media-review-gaps:not([hidden])) .media-sync-mode-field > span { display:none; }
 }
 @media (min-width:701px) and (max-height:630px) {
+  #media-editor #media-alignment-tools > #media-search-range[open]::details-content { padding-block:0; }
+  #media-search-preview { margin-block:4px; }
   #media-editor #media-timeline { height:90px; }
   #media-editor #media-alignment-tools { padding-block:3px; }
   #media-editor .media-timeline-scroll { margin-block:3px; }
 }
 @media (max-width:700px) {
+  #media-editor #media-search-times input,#media-search-range .practice-choices span { min-height:44px; }
   #media-editor :is(#media-alignment-tools,#media-point-tools,#media-explanation-tools,#media-jump-review) :is(select,button,summary),
   #media-editor #media-editor-toolbar button,#media-editor #media-point-tools :is(input,select) { min-height:44px; }
   #media-zoom-toolbar { margin-inline-start:0; }

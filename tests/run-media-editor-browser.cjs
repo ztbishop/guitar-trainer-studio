@@ -103,6 +103,20 @@ async function layout(page,points){
       assert.deepEqual(await positions(),closed,'Opening '+id+' keeps the workflow controls in place');
       await toggle.click();
     }
+    const range=media('search-range');
+    await range.locator('summary').click();
+    await range.getByRole('radio',{name:'Part of recording'}).check();
+    await media('search-start').focus();
+    await media('search-end').focus();
+    assert.equal(await media('search-start').inputValue(),'0:00');
+    await media('search-end').fill('0:16');
+    await layout(page,false);
+    await click('search-back');
+    assert(await media('point-tools').isVisible());
+    assert.match(await range.locator('summary').innerText(),/0:00–0:16/);
+    await range.locator('summary').click();
+    await range.getByRole('radio',{name:'Full recording'}).check();
+    await click('search-back');
     await click('load-options');await page.locator('#media-view-options > summary').click();
     await media('wide-timeline').check();await click('options-back');
     assert.equal(await media('sync-mode').inputValue(),'lesson');
@@ -120,8 +134,9 @@ async function layout(page,points){
     await media('sync-mode').selectOption('continuous');
     await click('auto-sync');
     await media('jump-review').waitFor();
-    const range=media('search-range');
     await click('choose-range');assert(await range.evaluate(el=>el.open));
+    assert(await range.getByRole('radio',{name:'Part of recording'}).isChecked());
+    assert.equal(await media('search-start').inputValue(),'0:00');
     await click('keep-gaps');
     await page.waitForFunction(()=>s.media.timingPlan?.visits.length===3 && s.playerReady);
     assert.deepEqual(await times(),[[2,2000,4000],[3,4120,6000],[5,28000,30000]],'Different takes stay separate');
@@ -129,7 +144,9 @@ async function layout(page,points){
     if(!await range.evaluate(el=>el.open))await range.locator('summary').click();
     await media('seek').evaluate(el=>{el.value=16;el.dispatchEvent(new Event('input'));});
     await page.waitForFunction(()=>Math.abs(document.querySelector('#media-audio').currentTime-16)<.02);
-    await range.getByText('Set end from playhead').click();
+    await range.getByRole('button',{name:'Set end here'}).click();
+    assert.equal(await media('search-end').inputValue(),'0:16');
+    assert.match(await range.locator('summary').innerText(),/Search · 0:00–0:16/);
     if(await range.evaluate(el=>el.open))await range.locator('summary').click();
     const zoom=async()=>parseInt(await media('timeline-zoom').textContent(),10);
     await click('zoom-range');const rangeZoom=await zoom();assert(rangeZoom>100);

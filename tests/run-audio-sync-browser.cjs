@@ -33,10 +33,11 @@ async function checkLargeRecording(page,score,wav) {
   await page.locator('#media-timeline .media-wave').waitFor();
   const range=page.locator('#media-search-range');
   await range.locator('summary').click();
+  await range.getByRole('radio',{name:'Part of recording'}).check();
   for(const [edge,time] of [['start',11.51],['end',16.55]]){
     await page.locator('#media-seek').evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input'));},time);
     await page.waitForFunction(t=>Math.abs(document.querySelector('#media-audio').currentTime-t)<0.02,time);
-    await range.getByText('Set '+edge+' from playhead').click();
+    await range.getByRole('button',{name:'Set '+edge+' here'}).click();
   }
   await page.locator('#media-auto-sync').click();
   await page.waitForFunction(()=>JSON.parse(document.querySelector('#media-draft-json').value).candidatePlan.musicalVisits[0].startSeconds>=11.51);
@@ -73,10 +74,12 @@ async function checkLargeRecording(page,score,wav) {
   await page.waitForFunction(()=>document.querySelector('#media-audio').duration>45*60 && !document.querySelector('#media-listen').disabled);
   await page.locator('#media-show-editor').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change'));});
   if(!await range.evaluate(el=>el.open))await range.locator('summary').click();
+  assert(await range.getByRole('radio',{name:'Full recording'}).isChecked());
+  await range.getByRole('radio',{name:'Part of recording'}).check();
   const lateStart=delay+11.51;
   await page.locator('#media-seek').evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input'));},lateStart);
   await page.waitForFunction(t=>Math.abs(document.querySelector('#media-audio').currentTime-t)<0.02,lateStart);
-  await range.getByText('Set start from playhead').click();
+  await range.getByRole('button',{name:'Set start here'}).click();
   await page.locator('#media-auto-sync').click();
   await page.waitForFunction(t=>{
     const json=document.querySelector('#media-draft-json').value;
@@ -172,6 +175,14 @@ async function run() {
     await missing.getByLabel('Start (s)').fill('0.81');
     await missing.getByLabel('End (s)').fill('2.65');
     await missing.getByRole('button',{name:'Add timed measure'}).click();
+    assert.match(await selects.nth(0).locator('option:checked').innerText(),/Manually timed/);
+    // Inspecting the search options without changing the times preserves
+    // the takes currently under review, including manual assignments.
+    const options=page.locator('#media-search-range');
+    await options.locator('summary').click();
+    await options.getByRole('radio',{name:'Part of recording'}).check();
+    await options.getByRole('radio',{name:'Full recording'}).check();
+    await options.locator('summary').click();
     assert.match(await selects.nth(0).locator('option:checked').innerText(),/Manually timed/);
     await selectTakeNear(0,0.8);
     await panel.getByRole('button',{name:'Continue this take'}).nth(0).click();
@@ -350,6 +361,27 @@ async function run() {
     await page.locator('#media-show-editor').evaluate(box=>{box.checked=true;box.dispatchEvent(new Event('change'));});
     const search=page.locator('#media-search-range');
     await search.locator('summary').click();
+    const full=search.getByRole('radio',{name:'Full recording'});
+    const part=search.getByRole('radio',{name:'Part of recording'});
+    const from=search.locator('#media-search-start'),to=search.locator('#media-search-end');
+    assert(await full.isChecked());
+    assert(await from.isHidden());
+    await part.check();
+    assert.equal(await from.inputValue(),'0:00');
+    const originalEnd=await to.inputValue();
+    await to.fill('1:01');
+    await search.getByText(/The recording ends at/).waitFor();
+    assert(await page.locator('#media-auto-sync').isDisabled());
+    await to.fill('1:60');
+    assert.equal(await to.getAttribute('aria-invalid'),'true');
+    assert(await panel.getByText('Analyze for review').isDisabled());
+    await to.fill('16.55');await to.blur();
+    assert.equal(await to.inputValue(),'0:16.55');
+    assert.match(await search.locator('summary').innerText(),/0:00–0:16.55/);
+    assert(await search.locator('#media-search-preview span').isVisible());
+    await full.check();
+    await part.check();
+    assert.equal(await to.inputValue(),originalEnd);
     const seekForRange=async seconds=>{
       await page.locator('#media-seek').evaluate((slider,value)=>{
         slider.value=String(value);slider.dispatchEvent(new Event('input'));
@@ -357,13 +389,16 @@ async function run() {
       await page.waitForFunction(value=>Math.abs(document.querySelector('#media-audio').currentTime-value)<0.02,seconds);
     };
     await seekForRange(11.51);
-    await search.getByText('Set start from playhead').click();
+    await search.getByRole('button',{name:'Set start here'}).click();
+    await search.getByText(/Start set to 0:11.51/).waitFor();
+    await search.getByRole('button',{name:'Set end here'}).click();
+    await search.getByText(/End must be later than Start/).waitFor();
     await seekForRange(9);
-    await search.getByText('Set end from playhead').click();
+    await search.getByRole('button',{name:'Set end here'}).click();
     assert(await page.locator('#media-auto-sync').isDisabled());
-    await search.getByText('Set the end later than the start within the recording.').waitFor();
-    await seekForRange(16.55);
-    await search.getByText('Set end from playhead').click();
+    assert.equal(await to.inputValue(),'0:09');
+    await to.fill('0:16.55');
+    assert.equal(await to.getAttribute('aria-invalid'),'false');
     assert.match(await search.locator('summary').innerText(),/0:11.51–0:16.55/);
     await page.locator('#media-auto-sync').click();
     // This rerun would replace the manually refined point copy too.
@@ -381,10 +416,11 @@ async function run() {
     assert(Math.abs(limited.musicalVisits.at(-1).endSeconds-16)<0.2);
     await page.waitForFunction(()=>!document.querySelector('#media-search-range').open);
     await search.locator('summary').click();
-    await search.getByText('Clear range').click();
+    await full.check();
     assert.match(await search.locator('summary').innerText(),/Full recording/);
+    await part.check();
     await seekForRange(0.55);
-    await search.getByText('Set end from playhead').click();
+    await search.getByRole('button',{name:'Set end here'}).click();
     await page.locator('#media-auto-sync').click();
     await panel.getByText(/Analyze found 0 suggested sync points/).waitFor();
     assert.deepEqual(JSON.parse(await draftJSON.inputValue()).candidatePlan,limited);

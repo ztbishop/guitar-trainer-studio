@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Choosing the recording time for Auto-sync · 2026-12-17
+
+Search replaces Range. Full recording is the default. Part of recording shows editable start and end clocks, the current recording position and a blue strip showing the selected time. Set start here and Set end here copy the current position and confirm the result. Invalid times explain the problem and block analysis. The controls temporarily replace the point row so the waveform stays visible. Back to points keeps the selection. Fit selection only changes zoom.
+
+The initial scan matches the practice track against the chosen part of the recording. The measure and repeat selectors are in Review takes → Refine a continuous passage after analysis. Opening the time boxes preserves manual take choices. Changing the limits clears earlier suggestions and leaves applied timing in place.
+
+Chrome verified typed and copied times, invalid entries, changing recordings, cancellation, manual take choices and passage refinement. The waveform fit at 1280 × 600 with Search open and after applying timing. A 0:00–1:01 search on a tutorial matched 30 of 32 played measures, filled two gaps and left both outside measures unscored. The editor, group adjustment and audio browser checks and 100 Media Sync UI checks passed. The Node suite passed 1,208 tests with five optional fixture skips. Readability with the owner's saved layout and physical MIDI remain owner checks.
+
 ## Auto-sync toolbar order · 2026-12-17
 
 Range, Mode, Auto-sync and Review takes now appear in that order. Auto-sync uses the highlighted button. Analyze for review lets the player choose candidates before applying them. Both actions use the same two modes. The matching algorithms and playback behavior are unchanged.

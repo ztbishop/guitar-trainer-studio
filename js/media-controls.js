@@ -172,12 +172,12 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     proposed=proposal;
     const row=get('jump-review'),first=jumps[0];
     row.querySelector('span').textContent='Possible separate takes at '+clock(first.startMs)+' – '+clock(first.endMs)+
-      (jumps.length>1?' and '+(jumps.length-1)+' other jumps':'')+'. Choose one range or fill all gaps.';
+      (jumps.length>1?' and '+(jumps.length-1)+' other jumps':'')+'. Choose the times for one take or fill all gaps.';
     row.hidden=false;
     return true;
   }
   get('choose-range').addEventListener('click',()=>{
-    get('search-range').open=true;get('search-range').querySelector('summary').focus();
+    suggestions.chooseTimes();
   });
   get('keep-gaps').addEventListener('click',()=>{
     clearProposal();get('sync-mode').value='lesson';renderExplanationSummary();sync();message('Kept timed measures and unscored gaps.');
@@ -723,7 +723,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       catch(error) {message(`Recording loaded, but playback selection failed: ${error.message} Choose Recording to retry.`);return;}
       if(token!==generation)return;
       showMissing(null);
-      message(pendingReview?'Check this alignment before practicing. The original profile is unchanged.':matched?'Saved alignment restored.':'Recording selected. Press Preview to listen; choose a measure and recording time, then add/update its sync point.');
+      message(pendingReview?'Check this alignment before practicing. The original profile is unchanged.':matched?'Saved alignment restored.':'Recording selected. Press Play to listen.');
       if(continuous){
         get('sync-mode').value='continuous';selectPoint(0);fitMusic(true);
       }
@@ -1000,6 +1000,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }
   function renderTarget(time=player?.currentTime || 0) {
     get('playhead-time').textContent=(time/1000).toFixed(3);
+    suggestions.updateClock(time/1000);
   }
   function seekSelectedTarget() {
     const measure=AppState.playbackTimeline.measures[Number(get('measure').value)];
@@ -1413,6 +1414,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       showEditor=true;renderLayout();message('Listen first, then choose Use checked timing. Grading remains paused.');
       approve.focus();return;
     }
+    get('search-range').open=false;
     showEditor=false;renderLayout();persistLayout();
     message('Editing finished. Press Play to practice with the selected audio source. Save profile to keep unsaved alignment changes.');
     document.getElementById('play-pause-button').focus();
