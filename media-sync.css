@@ -78,17 +78,17 @@ body.media-editor-visible.fretboard-visible .app-main { grid-template-rows:minma
 .media-popup-title h2 { margin:0; }
 #media-loaded-name { flex:1 1 200px; overflow-wrap:anywhere; }
 #media-editor-toolbar { padding:0 38px 5px 0; border-bottom:1px solid var(--control-border-soft); }
-.media-editor-heading { display:inline-flex; align-items:center; gap:2px; white-space:nowrap; }
-#media-editor-guide {
+.media-sync-heading { display:inline-flex; align-items:center; gap:2px; white-space:nowrap; }
+.media-sync-help {
   display:grid; place-items:center; width:28px; height:34px; border-radius:8px;
   color:inherit; text-decoration:none;
 }
-#media-editor-guide span {
+.media-sync-help span {
   display:grid; place-items:center; width:18px; height:18px; border:1.5px solid currentColor;
   border-radius:50%; font-size:13px; line-height:1; font-weight:700;
 }
-#media-editor-guide:is(:hover,:focus-visible) { background:var(--control-bg-hover); }
-#media-editor-guide:focus-visible { outline:2px solid currentColor; }
+.media-sync-help:is(:hover,:focus-visible) { background:var(--control-bg-hover); }
+.media-sync-help:focus-visible { outline:2px solid currentColor; }
 #media-editor-save { margin-inline-start:auto; }
 #media-editor :is(#media-finish-editing,#media-auto-sync,#media-add-point,#media-draft-use,#media-open-matches):enabled {
   background:#1263a0; color:white; border:1px solid #0e5489;
@@ -217,8 +217,12 @@ body.media-editor-visible.fretboard-visible .app-main { grid-template-rows:minma
 @media (min-width:1200px) and (max-height:630px) {
   #media-editor:has(#media-more-tools[open]) #media-timeline { height:74px; }
 }
+@media (max-width:370px) {
+  .media-popup-title h2 { font-size:1rem; }
+  #media-options-back { font-size:14px; padding-inline:6px; }
+}
 @media (max-width:700px) {
-  #media-editor-guide { width:44px; height:44px; }
+  .media-sync-help { width:44px; height:44px; }
   #media-editor #media-search-times input,#media-search-range .practice-choices span { min-height:44px; }
   #media-editor :is(#media-alignment-tools,#media-point-tools,#media-explanation-tools,#media-jump-review) :is(select,button,summary),
   #media-editor #media-editor-toolbar button,#media-editor #media-point-tools :is(input,select) { min-height:44px; }

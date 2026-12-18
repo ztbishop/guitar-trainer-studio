@@ -2,7 +2,7 @@
 
 [Open Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/) to read guitar tab and sheet music, slow down a song or loop a difficult passage. It’s free and runs in your browser. You can listen and play along with any guitar. Connect a MIDI input for note feedback, scoring and practice that waits for you.
 
-[Set up a MIDI guitar](#getting-clean-midi-from-a-standard-guitar) · [Sync audio or video](docs/MEDIA-SYNC.md) · [Run a local copy](#download-for-local-and-offline-practice)
+[Set up a MIDI guitar](#getting-clean-midi-from-a-standard-guitar) · [Built-in PDF tools](#built-in-pdf-tools) · [Media Sync](#media-sync) · [Run a local copy](#download-for-local-and-offline-practice)
 
 Open **?** on the toolbar for these Quick start steps and links to the full guides.
 
@@ -88,29 +88,59 @@ Choose **Scores → Open File** for Guitar Pro, MusicXML, compressed MusicXML (M
 - **Scores → Library backup & restore → Backup Library** downloads your saved scores, profiles, loops and practice history. Keep original recordings separately. The backup holds recording references, so you may need to reconnect files.
 - To move computers or change website addresses, use **Import Library (Merge)**. Check the browser profile, address and port if your library looks empty. The hosted site, `localhost` and `127.0.0.1` have separate storage.
 
-### If you only have a PDF
-
-Open the PDF to read it. To follow the notes and grade your playing, choose **Open matching digital score…** or **Attach to current score**. You can also pair printed pages with a recording for playback. If you have no digital score, [compare conversion options](docs/PLAYER-REFERENCE.md#if-you-only-have-a-pdf) and check the resulting notes and repeats before practicing.
-
-### Photos and scans
-
-For a photographed page, start with a straight, evenly lit image showing the whole system. [Prepare the pages and place measure boxes](docs/PLAYER-REFERENCE.md#photos-and-scans) to help the cursor follow the print.
-
-### Optional desktop PDF analysis
-
-For local analysis, install [Audiveris](https://github.com/Audiveris/audiveris) separately and restart the bundled launcher. With the matching score and PDF open, use **Scores → PDF → Add note positions… → Audiveris options**. On the hosted site, import an Audiveris MXL instead. [Setup, import and correction steps](docs/PLAYER-REFERENCE.md#optional-desktop-pdf-analysis)
-
 ### Where to find music
 
 Try the [Guitar Pro free tabs](https://www.guitar-pro.com/free-tabs) or [Michel Lelong’s Music House](https://www.michel-lelong-music-house.com/en/free-tablatures/). When buying music, check whether the download includes a playable score. You can also export MusicXML from a notation editor.
 
-## Play along with a recording
+## Built-in PDF tools
 
-Open a score, choose **Media Sync** (the clapperboard) and load the matching audio or video. Choose **Continuous** for an uninterrupted performance or **Lesson** to keep spoken breaks unscored. Click **Auto-sync**, listen at the beginning, middle and end, then **Save profile** and **Finish editing**.
+Read your original sheet music while the trainer follows the beat. You can mark measures, follow individual notes and see feedback on the printed page right in the browser.
 
-The editor pauses grading and practice loops. Open **?** beside **Media Sync** for the illustrated walkthrough in a new tab. For graded play along with the recording, choose **Recording** and practice in **Realtime**. Use **Scores → Save to Library** to reopen the score and recording together.
+**Try it with First notes.** Download the [one-page PDF](docs/examples/First-notes.pdf). If GitHub shows a preview, use **Download raw file**. Open **Scores → Demo Scores → First notes**, then choose **Scores → PDF → Attach PDF or images…** and select the download. The score supplies the pitches and timing. The PDF supplies the page you read.
 
-[Follow the illustrated Media Sync walkthrough](docs/MEDIA-SYNC.md) · [Choose between the two editors](docs/MEDIA-SYNC.md#which-editor-am-i-looking-at)
+For your own music, you can start with **Scores → Open File** and select the PDF. Choose **Open matching digital score…** for a Guitar Pro, MusicXML or MIDI file, or **Attach to current score** if the right score is open. This pairing supports **Wait for Me** and MIDI grading. [Have a PDF without a matching score?](#if-you-only-have-a-pdf)
+
+### Mark measures and follow the beat
+
+1. Choose **Find boxes in score**. For First notes, expect four boxes, each covering the notation and tab. If a barline is missing, choose **Correct this page**, make the correction and return to **Review whole score**.
+2. Choose **Use score boxes** to accept the results. For manual marking, drag around each measure and choose **Done marking**. Reopen **Scores → PDF → Mark measures** to make changes later.
+3. Choose **View → PDF** to read the page alone or **View → Side by side** to compare it with the digital score. Click a marked measure and press **Play**.
+4. Under **Scores → PDF → Practice markers**, keep **Measure box** and **Beat markers & feedback** on. Turn on **Precise note cursor** to follow matched notes and chords. Dashed marks show estimated positions.
+
+![First notes PDF with green marks above six correct notes and a blue cursor on beat three of measure two](docs/images/pdf-markers.png)
+
+In this **Wait for Me** example, the blue box surrounds measure 2. The six green marks show the notes already played correctly. The blue line is waiting for **fret 1 on the second string**. With MIDI and **Staff feedback** enabled, pause to review mistakes above the music.
+
+If the cursor misses a note, choose **Scores → PDF → Add note positions…** (later **Edit note positions…**). Try **Find notes automatically** or **Place manually…**. Select the note, click its printed position and choose **Save positions**.
+
+Choose **Scores → Save to Library** with the PDF attached to reopen both files together. [See how to fix boxes, map repeats and follow the printed score](docs/PLAYER-REFERENCE.md#attach-a-pdf-to-a-score) or [adjust individual note positions](docs/PLAYER-REFERENCE.md#place-notes-without-audiveris).
+
+### If you only have a PDF
+
+For an ungraded play-along, choose **PDF + recording** when you open the PDF. Check the boxes under **Mark measures**, choose **Open audio or video…** and press Play. Click **Tap measure start** on the first beat of measure 1. Select measure 3 and tap again on its first beat. The trainer estimates the start of measure 2, and you can loop the first two bars. [Set up loops, repeats and breaks](docs/PLAYER-REFERENCE.md#practice-with-a-printed-pdf)
+
+If you need grading and have no matching score, [compare conversion options](docs/PLAYER-REFERENCE.md#if-you-only-have-a-pdf). Check the notes and repeats before practicing.
+
+### Photos and scans
+
+With a score open, choose **Scores → PDF → Attach PDF or images…** for photos. For a tilted or faint scan, use **Clean up scanned PDF…**. Check the page order, crop and rotation before choosing **Use PDF**. [Prepare photos and scans](docs/PLAYER-REFERENCE.md#photos-and-scans)
+
+### Optional desktop PDF analysis
+
+[Audiveris](https://github.com/Audiveris/audiveris) can help create a practice score from printed standard notation or locate notes on the page. Install it separately and restart the bundled launcher for local analysis. With a matching score, choose **Scores → PDF → Add note positions… → Audiveris options**. On the website you can import an Audiveris MXL there. [Setup, import and correction steps](docs/PLAYER-REFERENCE.md#optional-desktop-pdf-analysis)
+
+## Media Sync
+
+Make a playable score follow a performance or a video lesson. [Try the illustrated Media Sync walkthrough](docs/MEDIA-SYNC.md) with a two-bar score and a 17-second recording. You can also open it with **?** beside **Media Sync** in **Load / options** or either editor.
+
+### Play along with a recording
+
+1. Open the matching score, choose **Media Sync** (the clapperboard) and load a local audio or video file. For one performance in a longer video, use **Sync Range → Part of recording** to mark its start and end.
+2. Choose **Continuous** for one uninterrupted performance. It fills gaps between the first and last matched measures. Choose **Lesson** to leave explanations and pauses unscored. Click **Auto-sync**.
+3. Press **Play** and check the beginning, middle and end. Adjust **Sync points** if the beat drifts. Use **Timed measures** when you need to move one measure’s start or end around a break. [Compare the two editors](docs/MEDIA-SYNC.md#which-editor-am-i-looking-at)
+4. Choose **Save profile** to keep the timing, then **Finish editing** to restore grading and loops. Select **Recording** and practice in **Realtime**. **Scores → Save to Library** keeps the score and recording together.
+
+For YouTube or a recording that can’t be analyzed, [place sync points by hand](docs/MEDIA-SYNC.md#sync-points).
 
 ## Download for local and offline practice
 

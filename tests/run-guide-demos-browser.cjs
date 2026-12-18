@@ -77,6 +77,7 @@ const {createAppServer} = require('../local-web-server.cjs');
     await page.locator('#demo-score-status').filter({hasText:'could not be read'}).waitFor();
     assert(!(await page.locator('[data-demo-score=melody]').isDisabled()));
     assert.equal((await snapshot()).scores,1);
+    await page.unroute('**/assets/demos/first-notes.gp');
     await page.keyboard.press('Escape');
     assert.equal(guideReads,0,'the app only reads the guide on demand');
     await page.locator('#btn-help').click();
@@ -141,7 +142,31 @@ const {createAppServer} = require('../local-web-server.cjs');
     // The two readers use relative Markdown links on GitHub and formatted
     // chapter links on the site. Follow the actual links at phone width.
     const ready = () => guide.locator('#guide-content[aria-busy=false] h1').waitFor();
-    await guide.locator('article a').filter({hasText:'Sync audio or video'}).click();
+    for (const section of ['built-in-pdf-tools','media-sync']) {
+      await guide.locator('#contents summary').click();
+      await guide.locator(`#contents a[href="#${section}"]`).click();
+      assert.equal(new URL(guide.url()).hash,'#'+section);
+      assert.equal(await guide.locator('#contents').evaluate(e=>e.open),false);
+      assert(await guide.locator('article h2#'+section).isVisible());
+    }
+    await guide.locator('article a[href="#built-in-pdf-tools"]').click();
+    assert(await guide.locator('#mark-measures-and-follow-the-beat').isVisible());
+    const sections = await guide.locator('article h2, article h3').evaluateAll(headings=>headings.map(h=>h.id));
+    assert.equal(sections[sections.indexOf('media-sync')-1],'optional-desktop-pdf-analysis');
+    const [sheet] = await Promise.all([guide.waitForEvent('download'),
+      guide.locator('article a[download][href$="/First-notes.pdf"]').click()]);
+    assert.equal(sheet.suggestedFilename(),'First-notes.pdf');
+    const pdf = fs.readFileSync(await sheet.path());
+    assert(pdf.equals(fs.readFileSync(path.join(__dirname,'../docs/examples/First-notes.pdf'))));
+    assert(await guide.locator('article img[src$="/pdf-markers.png"]').evaluate(img=>img.naturalWidth>0));
+    await guide.locator('article a[href$="#attach-a-pdf-to-a-score"]').click();
+    await ready();
+    assert.equal(guide.url(),base+'/README.html?guide=reference#attach-a-pdf-to-a-score');
+    await guide.locator('#attach-a-pdf-to-a-score').waitFor();
+    await guide.goBack();
+    await ready();
+    await guide.locator('article a[href="#media-sync"]').click();
+    await guide.locator('article a[href$="/docs/MEDIA-SYNC.html"]').click();
     await ready();
     assert.equal(guide.url(),base+'/docs/MEDIA-SYNC.html');
     assert.equal(await guide.locator('#contents').evaluate(e=>e.open),false);
@@ -186,8 +211,25 @@ const {createAppServer} = require('../local-web-server.cjs');
     await guide.reload();
     await guide.locator('#guide-content').filter({hasText:'could not load'}).waitFor();
 
-    // Follow the illustrated lesson with the same public files as the reader.
+    // Pair the actual guide download with the built-in First notes demo.
     await page.setViewportSize({width:1366,height:768});
+    await page.goto(base);
+    await page.locator('#btn-scores').click();
+    await page.getByRole('button',{name:'Demo Scores',exact:true}).click();
+    await page.locator('[data-demo-score=melody]').click();
+    await page.locator('#pdf-attach:enabled').waitFor({state:'attached'});
+    if (!await page.locator('#scores-panel').isVisible()) await page.locator('#btn-scores').click();
+    await page.locator('[popovertarget=score-pdf-tools]').click();
+    const [picker] = await Promise.all([page.waitForEvent('filechooser'),page.locator('#pdf-attach').click()]);
+    await picker.setFiles({name:sheet.suggestedFilename(),mimeType:'application/pdf',buffer:pdf});
+    await page.locator('#pdf-find').click();
+    await page.locator('#pdf-use-score').waitFor();
+    assert.equal(await page.locator('.pdf-review-boxes .pdf-box').count(),4);
+    await page.locator('#pdf-use-score').click();
+    await page.locator('#pdf-status').filter({hasText:'4 measures marked'}).waitFor();
+    assert(await page.locator('#pdf-show-beats').isChecked());
+
+    // Follow the illustrated lesson with the same public files as the reader.
     await page.goto(base);
     await page.locator('#fretboard-content svg').waitFor();
     // Resolve the module once. Each poll must return the current boolean,
@@ -201,6 +243,18 @@ const {createAppServer} = require('../local-web-server.cjs');
     });
     await page.locator('#btn-media-sync').click();
     await page.locator('#media-popup').waitFor();
+    const checkWalkthrough = async (panel) => {
+      const help = panel.getByRole('link',{name:'Open the Media Sync guide in a new tab'});
+      assert.equal(await help.getAttribute('rel'),'noopener');
+      const [walkthrough] = await Promise.all([page.waitForEvent('popup'),help.click()]);
+      await walkthrough.locator('#guide-content[aria-busy=false] h1').waitFor();
+      assert.equal(walkthrough.url(),base+'/docs/MEDIA-SYNC.html');
+      assert(await walkthrough.locator('#which-editor-am-i-looking-at').isVisible());
+      await walkthrough.close();
+      assert(await panel.isVisible());
+    };
+    await checkWalkthrough(page.locator('#media-popup'));
+    assert.equal(await page.locator('#media-file').inputValue(),'');
     await page.locator('#media-file').setInputFiles(path.join(__dirname,'../docs/examples/Two-bars.wav'));
     await page.locator('#media-popup').waitFor({state:'hidden'});
     await page.waitForFunction(() => {
@@ -221,12 +275,7 @@ const {createAppServer} = require('../local-web-server.cjs');
     assert.equal(visits,4);
     assert.equal(gaps.length,1);
     assert(Math.abs(gaps[0][0]-4760)<100 && Math.abs(gaps[0][1]-11960)<100,'The break should match the walkthrough');
-    const editorHelp = page.getByRole('link',{name:'Open the Media Sync guide in a new tab'});
-    const [walkthrough] = await Promise.all([page.waitForEvent('popup'),editorHelp.click()]);
-    await walkthrough.locator('#guide-content[aria-busy=false] h1').waitFor();
-    assert.equal(walkthrough.url(),base+'/docs/MEDIA-SYNC.html');
-    assert(await walkthrough.locator('#which-editor-am-i-looking-at').isVisible());
-    await walkthrough.close();
+    await checkWalkthrough(page.locator('#media-editor'));
     assert(await page.evaluate(() => window.lessonState.media.preview));
     assert.equal(await page.evaluate(() => window.lessonState.media.timingPlan.visits.length),visits);
     await page.locator('#media-save-profile').click();
@@ -236,7 +285,7 @@ const {createAppServer} = require('../local-web-server.cjs');
     await page.locator('#library-save').click();
     await page.locator('#library-status').filter({hasText:'Score, recording and sync timing saved'}).waitFor();
     assert.equal(errors.length,0,errors.join('\n')); assert.equal(remote.length,0,remote.join('\n'));
-    console.log('PASS demos, player and Media Sync guides, MIDI links, screenshots, downloads, working sample lesson, library save and offline navigation.');
+    console.log('PASS demos, guides, First notes PDF marking, Media Sync help before and after loading, screenshots, downloads, lesson, library save and offline navigation.');
   } finally {
     if (browser) await browser.close();
     if (server) await new Promise(resolve => server.close(resolve));

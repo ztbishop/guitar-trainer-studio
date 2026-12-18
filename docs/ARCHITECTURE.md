@@ -8,6 +8,8 @@ The two entry pages, `README.html` and `docs/MEDIA-SYNC.html`, share `guide.css`
 
 The toolbar question mark, compact Help shortcut and welcome screen share one Help panel. On first open, `js/toolbar-ui.js` loads the bundled Markdown parser and renders the `## Quick start` section of `README.md` up to the next level-two heading. Keep that heading stable. Section links open in the formatted player guide. The panel reuses a successful load and retries a failed read on reopening. Both Media Sync editors share a direct link to the formatted walkthrough in a separate tab.
 
+The player guide’s level-two headings put Built-in PDF tools and Media Sync in the contents. The First notes PDF in `docs/examples` pairs with the bundled demo. The local launcher serves it as `application/pdf`. The Media Sync source picker and editor use the same help link style and walkthrough URL.
+
 Keep existing Help and PDF setup anchors stable. The guide launcher tests check relative Markdown targets and public files. The Chrome guide test covers cross-page navigation, mobile contents, downloads and analysis of the published sample.
 
 ## Media Sync profile management

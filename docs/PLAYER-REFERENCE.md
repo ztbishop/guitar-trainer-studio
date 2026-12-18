@@ -84,11 +84,13 @@ Choose **Save to Library** to reopen the PDF and timing from Scores. After corre
 
 You can also reopen the same two files to restore the taps and any reviewed passage timing. The browser saves box positions and timing. PDF practice and the optional audio comparison run in the hosted app using your local files. For Wait mode and pitch grading, use the playable-score workflow below.
 
+### Attach a PDF to a score
+
 Use a PDF with any playable score for the original page layout. With MIDI or MusicXML, a digital TAB PDF can also supply fretboard positions under **Fingering score**.
 
 1. Open the playable score, then choose **Scores → PDF → Attach PDF or images…**. For a lesson with a downloadable PDF, select the saved PDF from your device.
 2. Choose **Find boxes in score** to preview the whole PDF. Scroll or jump to any page. If a box needs work, choose **Correct this page**, make your edits, then choose **Review whole score**. Later pages renumber automatically unless you set their **First measure** explicitly. **Use score boxes** saves all pages in one click. **Cancel** discards the draft. Existing markings are kept unless you edit them. **Find on this page** can replace the markings on one page.
-3. Choose **Done marking** to practice with the full reading area. Click a mapped measure to pause there. After clicking, use **Scores → PDF → Jump to** to choose a note or chord within that measure. The blue box follows the current measure. When Loop is on, a light gray shade marks measures outside its range. Unmarked measures still play and grade.
+3. **Use score boxes** returns you to the reading view. If you drew the boxes by hand, choose **Done marking**. Click a mapped measure to pause there. After clicking, use **Scores → PDF → Jump to** to choose a note or chord within that measure. The blue box follows the current measure. When Loop is on, a light gray shade marks measures outside its range. Unmarked measures still play and grade.
 4. To edit again, choose **Scores → PDF → Mark measures**. Drag the blue **↔** handle between touching boxes to move their shared barline. You can also focus it and use the arrow keys. Moving the start of measure 5 widens or narrows measure 4 and adjusts measure 5. Measure 6 stays put. The handle stops before either box collapses. For an isolated box, choose its measure and redraw it.
 5. To rebuild an already mapped page, choose **Find on this page**, check **First measure**, then select **Replace saved boxes on this page → Use page boxes**. If an earlier page had an extra division, check the first measure on each subsequent page. The editor blocks replacement if a number belongs to another page.
 

@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Built-in PDF tools and Media Sync in the Player Guide · 2026-12-18
+
+The [PDF section](../README.md#built-in-pdf-tools) pairs a downloadable page with First notes. It covers marking measures, reading beat feedback, correcting note positions and playing along with just a PDF and recording. Optional desktop analysis comes last. [Media Sync](../README.md#media-sync) has its own contents entry and links to the illustrated lesson. Load / options now opens the same walkthrough as the editor via the question mark beside its heading.
+
+Isolated Chrome downloaded the example, opened the demo, attached the sheet and accepted four detected measures. The screenshot uses simulated MIDI in Wait for Me. Chrome also opened the walkthrough before and after loading audio, retained the working timing, and verified the source picker at 320, 390 and 1366 pixels. The toolbar and editor checks passed. Node reported 1,211 passes and five optional fixture skips. The live site and physical MIDI remain separate checks.
+
 ## Quick start and help inside Media Sync · 2026-12-18
 
 Help and the welcome shortcut now read Quick start from the [player guide](../README.md). The toolbar tips remain under Practice and display. The question mark beside Media Sync opens the [walkthrough](MEDIA-SYNC.md) in another tab from both editors. Updated all four editor screenshots.

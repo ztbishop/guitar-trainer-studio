@@ -142,6 +142,7 @@ test('local ZIP server serves offline app/guide assets and rejects nonpublic pat
   });
   for (const [url, type] of [['/assets/styles/appearance.css','text/css'], ['/','text/html'], ['/README.html','text/html'], ['/README.md','text/plain'],
     ['/docs/MEDIA-SYNC.html','text/html'], ['/docs/MEDIA-SYNC.md','text/plain'], ['/docs/MIDI-INPUTS.md','text/plain'],
+    ['/docs/images/pdf-markers.png','image/png'], ['/docs/examples/First-notes.pdf','application/pdf'],
     ['/docs/images/media-matches.png','image/png'], ['/docs/examples/Two-bars.wav','audio/wav'], ['/docs/examples/Two-bars.gp','application/octet-stream'],
     ['/LICENSE','text/plain'], ['/docs/LICENSING.md','text/plain'], ['/docs/licenses/Apache-2.0.txt','text/plain'],
     ['/assets/vendor/alphatab/LICENSE','text/plain'], ['/assets/vendor/alphatab/font/Bravura-OFL.txt','text/plain'],

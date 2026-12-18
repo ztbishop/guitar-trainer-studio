@@ -4,7 +4,7 @@ Make the score follow a recording so you can practice with the original sound. F
 
 [Open Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/) · [Player guide](../README.md) · [Fix a timing problem](#when-something-sounds-wrong)
 
-While editing, click **?** beside **Media Sync** to open this guide in a new tab. Switch back to the trainer to continue where you left off.
+Click **?** beside **Media Sync** to open this guide in a new tab. You can do this in **Load / options** before choosing a recording or in either editor while you work.
 
 ## Try a short lesson
 

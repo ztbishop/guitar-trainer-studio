@@ -736,7 +736,14 @@
     </div></section>
 
     <section id="media-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true"><div class="menu-content">
-      <div class="media-actions media-popup-title"><h2>Media Sync</h2><button type="button" id="media-options-back">Back to editor</button></div>
+      <div class="media-actions media-popup-title">
+        <div class="media-sync-heading">
+          <h2>Media Sync</h2>
+          <a id="media-options-guide" class="media-sync-help" href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener"
+             title="Open the Media Sync guide in a new tab" aria-label="Open the Media Sync guide in a new tab"><span aria-hidden="true">?</span></a>
+        </div>
+        <button type="button" id="media-options-back">Back to editor</button>
+      </div>
       <p class="field-help">Choose a recording or restore a saved profile. Use Auto-sync or place points by hand.</p>
       <div id="media-source-card" class="popup-card media-source-card">
       <div id="media-loaded" class="media-actions" hidden>
@@ -1050,9 +1057,9 @@
         <button id="media-close-editor" class="panel-close" type="button" aria-label="Finish editing and close sync editor" title="Finish editing; pause preview and restore practice. Alignment is retained.">×</button>
         <div class="panel-content">
         <div id="media-editor-toolbar" class="media-actions">
-          <div class="media-editor-heading">
+          <div class="media-sync-heading">
             <strong>Media Sync</strong>
-            <a id="media-editor-guide" href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener"
+            <a id="media-editor-guide" class="media-sync-help" href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener"
                title="Open the Media Sync guide in a new tab" aria-label="Open the Media Sync guide in a new tab"><span aria-hidden="true">?</span></a>
           </div>
           <button type="button" id="media-load-options" data-launch-panel="media-popup">Load / options</button>

@@ -14,7 +14,7 @@ const TYPES = {'':'text/plain; charset=utf-8', '.txt':'text/plain; charset=utf-8
   '.css':'text/css; charset=utf-8', '.json':'application/json', '.webmanifest':'application/manifest+json',
   '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon',
   '.woff':'font/woff', '.woff2':'font/woff2', '.otf':'font/otf', '.ttf':'font/ttf',
-  '.xml':'application/xml', '.musicxml':'application/xml', '.wasm':'application/wasm',
+  '.xml':'application/xml', '.musicxml':'application/xml', '.pdf':'application/pdf', '.wasm':'application/wasm',
   '.mp3':'audio/mpeg', '.wav':'audio/wav', '.ogg':'audio/ogg'};
 
 function within(root, target) {
