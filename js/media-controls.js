@@ -474,7 +474,6 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     gapReview.row.hidden=Boolean(!gapMode || proposed || draftTiming);
     get('point-tools').hidden=Boolean(gapMode || draftTiming);
     get('fill-jump').disabled=get('keep-gaps').disabled=busy;
-    get('more-tools').querySelector('summary').textContent=({all:'Move all',section:'Section',stretch:'Stretch'})[get('move-scope').value] || 'More';
     document.body.classList.toggle('draft-timing-active',Boolean(draftTiming));
     get('close-editor').hidden=Boolean(draftTiming);
     recovery.hidden=!recordingError;recoveryStatus.textContent=reloadInProgress?'Reloading recording… Timing and score are retained.':recordingError?.message || (recordingError?'Recording unavailable. Check Load / options.':'');reloadRecording.hidden=!player?.reload;reloadRecording.disabled=busy || reloadInProgress;
@@ -510,7 +509,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       'Switching pauses playback and starts a new attempt. Sync points stay in place.');
     if(audioHint.textContent!==hint)audioHint.textContent=hint;
     approve.disabled=!ready || !AppState.media.preview || Boolean(recordingError) || Boolean(draftTiming);
-    get('reset-timing').disabled=!canResetTiming();
+    get('editor-reset-timing').disabled=get('reset-timing').disabled=!canResetTiming();
     get('unload').disabled=!player || busy;get('save-profile').disabled=Boolean(draftTiming || pendingReview || savingProfile) || !ready || !scoreHash;
     get('delete-profile').disabled=!profileId || busy;get('export-profile').disabled=!profiles.length || busy;
     get('waveform').disabled=!localFile || busy || waveformBusy;get('undo').disabled=!undo.length || busy || dragging;get('redo').disabled=!redo.length || busy || dragging;
@@ -930,6 +929,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       }
     }
     const scope=get('move-scope').value;
+    get('move-summary').textContent=({all:'Move all',section:'Move section',stretch:'Stretch section'})[scope] || 'Move/Stretch';
     get('section-first-label').hidden=get('section-last-label').hidden=scope!=='section' && scope!=='stretch';
     get('section-first').value=String(sectionFirst);get('section-last').value=String(sectionLast);
     get('move-help').textContent=scope==='point'?'Drag a saved point or use the nudge arrows.':
@@ -1435,7 +1435,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       AppState.playbackTimeline?.measures.length && AppState.playerReady && !AppState.audio.changingSoundFont &&
       !busy && !dragging && !recordingError && !AppState.media.returning && !savingProfile;
   }
-  get('reset-timing').addEventListener('click',action(async()=>{
+  const resetTiming=action(async()=>{
     const dialog=get('reset-dialog');
     if(!canResetTiming() || dialog.open)return;
     closeMenu();
@@ -1482,7 +1482,9 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     } finally {
       if(current()){busy=false;sync();renderPoints();}
     }
-  }));
+  });
+  get('editor-reset-timing').addEventListener('click',resetTiming);
+  get('reset-timing').addEventListener('click',resetTiming);
 
   function pastedTiming(){
     if(!player || busy || AppState.media.returning || !AppState.playbackTimeline)throw new Error('Load a score and recording before applying sync points.');

@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Finding Reset timing and Move/Stretch · 2026-12-17
+
+Reset timing now appears next to Load / options, including during timed-measure review. The original entry inside Load / options remains available. Both use the same confirmation. The point row labels its menu Move/Stretch and shows the active group action when one is selected.
+
+Verified the three rows and waveform at 1280 × 600 in isolated Chrome with the recording from the review. Cancel kept the Continuous alignment. Reset left Start and End at the recording limits, with the score and recording loaded. The editor, profile review and group adjustment browser checks passed, including saved profile preservation. The full Node suite passed 1,207 tests with five optional fixture skips. Owner device checks are pending.
+
 ## Media Sync on laptops and Continuous timing · 2026-12-17
 
 The editor now shows session actions, analysis with horizontal zoom, then tools for the active edit just above the timeline. Gap review takes the place of point tools. The options panel has a return button and holds Reset timing. The timed-measure editor offers a collapsible Mark unscored break tool below the chart. Marking both edges is one undoable change. The original draft and supplied labels remain intact.

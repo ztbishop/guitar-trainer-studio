@@ -558,7 +558,7 @@ For one uninterrupted performance, select **Continuous** and run **Auto-sync**. 
 
 Use **Return to timed measures** to compare the original matches and **Return to points** to resume your edits. To leave speech unscored, open **Edit timed measures → Mark unscored break** below the chart. Choose the two surrounding measures, set both times and click **Mark break**. Preview and choose **Use reviewed timing**, then **Save profile**.
 
-To tighten part of a standard alignment, choose **More → Refine between points**. Click two blue markers whose timing you trust, with at least one point between them. Listen through the passage afterward. **Undo** restores the original points in one step. **Save profile** keeps the alignment for another session.
+To tighten part of a standard alignment, choose **Move/Stretch → Refine between points**. Click two blue markers whose timing you trust, with at least one point between them. Listen through the passage afterward. **Undo** restores the original points in one step. **Save profile** keeps the alignment for another session.
 
 Open **Audio → Track sounds, volume & mute** while synth playback is paused. Each melodic track has a sound menu. Try **Grand piano** or **Electric piano 1**, or choose **Score instrument** to restore the written sounds, including instrument changes within the piece. Tracks that share MIDI channels share one row. Drum tracks keep their kit. Track settings reset when you load a score.
 
@@ -566,7 +566,7 @@ Choose **Audio → Synth options → Synth sound bank (quality)** before opening
 
 In **Audio → Playback source**, choose **Synth audio** or **Recording**. Load the recording in **Media Sync** first. You can then switch sources from Audio with the editor closed. Switching pauses playback and starts a fresh Realtime attempt. Your sync points stay in place. The trainer remembers the two volume levels separately. The switches for practice and backing tracks control what you hear from the synth. Expand **Synth options** for the sound bank and playback pitch. On narrower screens, **More** also contains **Tempo** and **Loop**.
 
-To start an alignment over, choose **Media Sync → Load / options → Reset timing**. Confirm to discard unsaved timing edits and keep just Start and End. The score, recording and saved profiles stay in place.
+To start over, choose **Reset timing** beside **Load / options** on the first row of Media Sync. Confirm to clear the current timing, drafts and undo history. You keep the score, recording and saved profiles. The new alignment starts with just Start and End.
 
 Synth playback pitch shifts the synthesized sound only. It does not transpose the written score, tab, MIDI targets or recordings.
 
@@ -574,7 +574,7 @@ Synth playback pitch shifts the synthesized sound only. It does not transpose th
 
 While editing, the fretboard is temporarily hidden to leave room for the timeline. Your saved display choices return when you finish. Choose a **score measure** in the top (purple) lane and **recording seconds** in the bottom (red) lane. **Use playhead** copies the current recording position into **Time to apply (s)**. **Add/Update sync point** saves that value and pauses. The seconds arrows move by 0.01 s, and you can type three decimal places. Use **Fit music** for the synced passage, **Fit range** for a marked search or **Fit recording** for the whole file. Timestamps stay sharp and show finer time intervals as you zoom in. **Paste sync points** is under **Load / options**.
 
-**More → Drag / nudge** starts with **Move one point**. **Move all** and **Move selected section** shift points together and keep their spacing. If the passage lines up at its end, choose **Stretch selected section**. For example, choose points 3 through 10 and drag point 3. Point 10 stays fixed, and points 4–9 adjust in proportion to their original recording times. The nudge arrows also work on point 3. All moves respect neighboring points and recording boundaries. One Undo restores the entire edit.
+**Move/Stretch → Drag / nudge** starts with **Move one point**. **Move all** and **Move selected section** shift points together and keep their spacing. If the passage lines up at its end, choose **Stretch selected section**. For example, choose points 3 through 10 and drag point 3. Point 10 stays fixed, and points 4–9 adjust in proportion to their original recording times. The nudge arrows also work on point 3. All moves respect neighboring points and recording boundaries. One Undo restores the entire edit.
 
 If ordinary imported sync points do not fit, valid score and recording files can still load. The sync editor opens with a warning so you can align them manually. The rejected timing is not applied or automatically stretched; ordinary rejected point data is available under **Load / options → Paste sync points** for reference. A failed timing-only update leaves the existing alignment unchanged. Review the alignment before finishing editing and saving a profile.
 

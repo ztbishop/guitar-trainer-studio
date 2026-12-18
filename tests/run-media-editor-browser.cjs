@@ -30,9 +30,9 @@ async function layout(page,points){
       return {scroll:panel.scrollTop,overflow:panel.scrollWidth-panel.clientWidth,
         waveform:rect('timeline').bottom,limit:Math.min(innerHeight,panel.getBoundingClientRect().bottom),
         distance:rect('timeline').top-rect('playhead-time').bottom,
-        session:row('load-options','save-profile','finish-editing'),
+        session:row('load-options','editor-reset-timing','save-profile','finish-editing'),
         alignment:row('auto-sync','sync-mode','zoom-out','timeline-zoom','zoom-in','zoom-fit'),
-        point:row('point-time','playhead-time','add-point','nudge-right','redo'),
+        point:row('point-time','playhead-time','add-point','nudge-right','redo','more-tools'),
         hidden:rect('point-tools').height===0};
     });
     const label=width+' × '+height+': '+JSON.stringify(bounds);
@@ -90,6 +90,7 @@ async function layout(page,points){
       await media('popup').waitFor({state:'hidden'});
     }
     await load();
+    assert.equal(await media('more-tools').locator('summary').innerText(),'Move/Stretch');
     await layout(page,true);
     await click('load-options');await page.locator('#media-view-options > summary').click();
     await media('wide-timeline').check();await click('options-back');
@@ -143,7 +144,9 @@ async function layout(page,points){
     await page.waitForFunction(()=>s.media.timingPlan?.visits.length===3 && s.playerReady);
     assert.deepEqual(await times(),[[2,2000,4000],[3,4120,6000],[5,8000,10000]]);
     await layout(page,false);
-    await click('edit-timed-measures');await click('draft-use');
+    await click('edit-timed-measures');
+    assert(await media('editor-reset-timing').isVisible());
+    await click('draft-use');
     await page.waitForFunction(()=>s.media.preview && s.media.editing && s.playerReady && s.media.timingPlan?.visits.length===3);
     await click('continuous-points');await continuous();
     assert.deepEqual(await times(),expected(4170),'Reviewing the original preserves the edited copy');

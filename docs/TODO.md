@@ -2,6 +2,8 @@
 
 ## Media Sync editor · 2026-12-17
 
+- [x] Make Reset timing visible beside Load / options and rename the point editor's More menu to Move/Stretch.
+
 - [x] Group the session, search and horizontal zoom, and active editing controls in three rows. Keep the playhead next to the timeline. Check normal zoom with a short laptop viewport.
 - [x] Fill Continuous timing inside the first and last matched measures, preserve repeat passes and the original matches, and call out possible separate takes. Keep marked breaks intact. See [Media Sync](MEDIA-SYNC.md#continuous-performances-and-lesson-breaks).
 - [x] Review filled gaps, switch between timing versions, save and reopen, and mark unscored breaks between timed measures without adding another toolbar button.

@@ -31,6 +31,7 @@ function wav(){
     }
     await openScore();
     assert(await page.locator('#media-reset-timing').isDisabled());
+    assert(await page.locator('#media-editor-reset-timing').isDisabled());
     const attach=async()=>{
       await page.locator('#media-file').setInputFiles(wav());
       try {await page.waitForFunction(()=>s.media.preview && s.playerReady,null,{timeout:10000});}
@@ -122,10 +123,7 @@ function wav(){
     console.log('PASS explicit proportional fit, original JSON, edit history, source switches and approval before saving a separate profile');
 
     const dialog=page.locator('#media-reset-dialog');
-    async function reset(){
-      await page.locator('#media-load-options').click();
-      await page.locator('#media-reset-timing').click();
-    }
+    const reset=()=>page.locator('#media-editor-toolbar').getByRole('button',{name:'Reset timing'}).click();
     await click('edit-sync');
     await page.evaluate(()=>{
       window.loaded={score:s.currentScoreFile,recording:document.querySelector('#media-audio').currentSrc};
@@ -137,6 +135,7 @@ function wav(){
     assert.equal(await page.locator('#media-profile-select').inputValue(),added.id);
     await page.locator('#media-more-tools > summary').click();
     await page.locator('#media-move-scope').selectOption('stretch');
+    assert.equal(await page.locator('#media-more-tools > summary').innerText(),'Stretch section');
     await reset();
     await dialog.locator('button[value=reset]').click();
     await page.waitForFunction(()=>s.media.points.length===2 && s.playerReady && s.media.editing && !s.isPlaying);
@@ -145,6 +144,7 @@ function wav(){
       loaded.recording===document.querySelector('#media-audio').currentSrc && !s.media.timingPlan));
     assert.equal(await page.locator('#media-profile-select').inputValue(),'');
     assert.equal(await page.locator('#media-move-scope').inputValue(),'point');
+    assert.equal(await page.locator('#media-more-tools > summary').innerText(),'Move/Stretch');
     for(const id of ['undo','redo','delete-profile'])assert(await page.locator('#media-'+id).isDisabled());
     assert.deepEqual(await page.evaluate(()=>store.listProfiles()),updated);
     await page.locator('#media-nudge-right').click();
@@ -157,7 +157,9 @@ function wav(){
     assert.deepEqual(copy.points.map(p=>p.millisecondOffset),[50,12000]);
     await click('practice');
     await page.waitForFunction(()=>!s.media.preview && s.playerReady);
-    await reset();await dialog.locator('button[value=reset]').click();
+    await page.locator('#media-load-options').click();
+    await page.locator('#media-reset-timing').click();
+    await dialog.locator('button[value=reset]').click();
     await page.waitForFunction(()=>s.media.preview && s.playerReady && s.media.editing && !s.isPlaying &&
       !document.querySelector('#media-reset-timing').disabled);
     assert.deepEqual(await points(),[0,12000]);
