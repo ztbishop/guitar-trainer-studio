@@ -25,6 +25,8 @@ function targets(tex) {
 }
 const pair=targets('5.2{h}.4 7.2.4 r.2');
 const chain=targets('5.2{h}.4 7.2{h}.4 5.2.4 5.2.4');
+const longerSlide=targets('5.2{sl}.4 10.2.4 7.2.4 r.4');
+const repeatedMiddle=targets('5.2{sl}.4 7.2.4 6.2.4 r.4');
 const cases=[
   ['5.2{sl}.4 7.2.4 r.2','slide',683,1365],
   ['7.2{sl}.4 5.2.4 r.2','slide',-682,-1364],
@@ -121,6 +123,80 @@ test('unmarked notes require All, and a shared Poly channel cannot supply the pi
 
 for(const mode of ['collect','together','realtime'])for(const hex of [true,false]){
   const label=mode+' '+(hex?'Hex':'Poly');
+  const noFilters={pitchBendRange:0,pitchSettlingMs:0,filterHexSpikes:false,
+    filterHexSemitones:false,ignoreBriefErrors:false};
+  test(label+' passes through fret 6 on a marked slide with Ignore bends and still requires the landing',()=>{
+    for(const [events,kind] of cases)for(const slideGuitar of ['standard','balanced']){
+      if(kind!=='slide')continue;
+      const h=harness(mode,hex,events,{...noFilters,slideGuitar});
+      const [from,to]=events.map(e=>e.notes[0].midi);
+      assert.equal(h.hit(from).type,'correct');
+      if(!hex)h.off(from,680);
+      const step=h.hit(65,690);
+      assert.equal(step.type,'ignored-slide-intermediate');
+      assert.equal(step.eventId,events[1].id);
+      assert.equal(h.session.slides.pending,null);
+      assert.equal(h.session.stats().wrong,0);
+      assert.equal(h.session.stats().correct,1);
+      assert.equal(h.session.held.size,0);
+      assert.equal(h.wheel(to>from?8191:-8192,730),null);
+      assert.ok(!h.session.records[1].slots[0].hit);
+      h.off(65,740);
+      assert.equal(h.hit(to,755).type,'correct');
+      assert.equal(h.session.stats().correct,2);
+      assert.equal(h.session.stats().wrong,0);
+    }
+  });
+  test(label+' follows several connected frets and can switch from notes to wheel input',()=>{
+    const h=harness(mode,hex,longerSlide,noFilters);
+    h.hit(64);
+    for(const [pitch,at] of [[65,110],[66,355],[67,490],[68,710]]){
+      h.off(pitch-1,at-4);
+      assert.equal(h.hit(pitch,at).type,'ignored-slide-intermediate');
+    }
+    h.off(68,750);
+    assert.equal(h.hit(69,755).type,'correct');
+    assert.equal(h.session.stats().wrong,0);
+    const mixed=harness(mode,hex,cases[0][0],{...noFilters,pitchBendRange:12});
+    mixed.hit(64);mixed.off(64,670);
+    assert.equal(mixed.hit(65,680).type,'ignored-slide-intermediate');
+    assert.equal(mixed.wheel(683,770).type,'legato');
+    assert.equal(mixed.session.stats().correct,2);
+    assert.equal(mixed.session.stats().wrong,0);
+  });
+  test(label+' protects only connected, isolated pitches strictly toward a written slide destination',()=>{
+    const missingStart=harness(mode,hex,cases[0][0],noFilters);
+    assert.equal(missingStart.hit(65).type,'wrong');
+    for(const reason of ['unmarked','hammer','pull','gap','channel','opposite','overshoot','overlap','break','pause']){
+      const events=structuredClone(reason==='hammer'?pair:reason==='pull'?cases.at(-1)[0]:cases[0][0]);
+      if(reason==='unmarked')delete events[1].notes[0].legatoFrom;
+      if(reason==='break')events[1].practiceBreakBefore=true;
+      const h=harness(mode,hex,events,noFilters),from=events[0].notes[0].midi;
+      h.hit(from);
+      if(reason==='pause'){
+        if(h.wait){h.wait.toggle();h.wait.toggle();}
+        else{h.session.setRunning(false,100);h.session.setRunning(true,200);}
+      }
+      h.off(from,reason==='gap'?635:690);
+      const input=reason==='channel'?{channel:3}:reason==='overlap'?{channelNoteCount:2}:{};
+      const note=reason==='opposite'?63:reason==='overshoot'?67:65;
+      assert.equal(h.hit(note,700,input).type,'wrong',reason);
+      assert.equal(h.session.stats().wrong,1,reason);
+    }
+    const reversed=harness(mode,hex,longerSlide,noFilters);
+    reversed.hit(64);reversed.off(64,490);
+    assert.equal(reversed.hit(67,500).type,'ignored-slide-intermediate');
+    reversed.off(67,690);
+    assert.equal(reversed.hit(66,700).type,'wrong');
+    if(mode==='realtime'){
+      const late=harness(mode,hex,repeatedMiddle,noFilters);
+      late.hit(64);late.off(64,1499);
+      const next=late.hit(65,1500);
+      assert.equal(next.type,'correct');
+      assert.equal(next.eventId,repeatedMiddle[2].id);
+      assert.equal(late.session.stats().missed,1);
+    }
+  });
   test(label+' fretted gauge follows the raw key through both slide directions without changing credit',()=>{
     for(const [events,kind,mid,end] of cases){
       if(kind!=='slide')continue;

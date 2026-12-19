@@ -138,9 +138,13 @@ export class WaitSession {
     const rapid=release && this.heldNoteTolerance!=='off' && !this.events[index].practiceBreakBefore &&
       rapidChordRepeat(this.records[index-1],this.records[index],release,played,at,this.hex);
     const feedback=this.grade(index,rapid?{...played,rapidRepeat:true}:played,at,false,release);
-    if(feedback?.type==='correct' && feedback.complete && this.pitch.range &&
-        (played.rawMidi??played.midi)===played.midi && this.bendGestures.isOnlyVoice(played))
-      this.legato=nextConnection(this.events,index,played,at);
+    // A converter can report the whole slide as Note Ons. Keep the written
+    // link even when the player has disabled pitch-wheel interpretation.
+    if(feedback?.type==='correct' && feedback.complete &&
+        (played.rawMidi??played.midi)===played.midi && this.bendGestures.isOnlyVoice(played)){
+      const link=nextConnection(this.events,index,played,at);
+      this.legato=(this.pitch.range || link?.kind==='slide')?link:null;
+    }
     if(this.hex && (this.filterHexSpikes || this.filterHexSemitones) && feedback) {
       const record=this.records[index];
       const correction=confirmedSpike(candidate,played,feedback,record,index,at,this.events[index],this);
@@ -167,6 +171,10 @@ export class WaitSession {
     }
     return feedback;
   }
+  canContinueSlide(index){
+    const record=this.records[index];
+    return record && !record.skipped && !record.finalized && record.slots.every(s=>!s.hit && !s.missed);
+  }
   consumeBendContinuation(note,at) {
     // Runs for every new attack, including filtered or out-of-window notes.
     this.endPitchAttack(note.channel,at);
@@ -176,21 +184,30 @@ export class WaitSession {
     const landing=this.landing;
     this.landing=null;
     const continuation=this.bendGestures.attack({...note,at},{hex:this.hex});
-    if(this.slides.enabled && (!this.slides.pending || this.slides.pending.channel===note.channel)){
+    if((this.slides.enabled || link?.kind==='slide' || this.slides.rekey) &&
+        (!this.slides.pending || this.slides.pending.channel===note.channel)){
       const isolated=!continuation && this.bendGestures.isOnlyVoice(note);
       const route=this.slides.intermediate(link,note,at,this.hex,isolated);
-      const approach=this.slides.replaceKey(note,at,this.hex,isolated);
-      if(approach==null){
-        this.resolveSlide(at,true);
-        this.slides.clear();
+      let intermediate;
+      if(this.slides.enabled){
+        intermediate=this.slides.replaceKey(note,at,this.hex,isolated);
+        if(intermediate==null){
+          this.resolveSlide(at,true);
+          this.slides.clear();
+        }
       }
-      if(route && !this.records[route.index].finalized){
+      // A passing fret keeps the link open. Only the optional bottleneck
+      // grader needs a pitch hold. The destination uses normal grading.
+      if(route && this.canContinueSlide(route.index)){
         this.legato=route;
-        this.slides.start(this.records[route.index],route.index,this.events[route.index],note,at,true);
-        this.slides.sample(0,at,null,()=>false);
+        intermediate=route.index;
+        if(this.slides.enabled){
+          this.slides.start(this.records[route.index],route.index,this.events[route.index],note,at,true);
+          this.slides.sample(0,at,null,()=>false);
+        }
       }
-      const intermediate=approach??this.slides.pending?.index;
       if(intermediate!=null){
+        if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
         return this.lastFeedback={type:'ignored-slide-intermediate',eventId:this.events[intermediate].id,
           channel:note.channel,midi:note.midi,complete:false};
       }

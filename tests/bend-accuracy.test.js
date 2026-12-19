@@ -36,6 +36,24 @@ function harness(mode,hex,bendAccuracy,events=[target(0,bend()),target(1,{midi:6
 for(const mode of ['collect','together','realtime'])for(const hex of [false,true]){
   const name=mode+(hex?' Hex':' Poly');
   const practice=(level,path,options)=>harness(mode,hex,level,path?[target(0,bend(path))]:undefined,options);
+  test(name+' Ignore bends keeps re-keyed passing frets with the original bend through the release',()=>{
+    for(const accuracy of ['forgiving','moderate','accurate','written']){
+      const h=harness(mode,hex,accuracy,[target(0,bend([64,66,64])),target(1,{midi:65})],
+        {pitchBendRange:0,ignoreBriefErrors:false,filterHexSpikes:false,filterHexSemitones:false});
+      assert.equal(h.pick(64).type,'correct');
+      let last=64;
+      for(const [pitch,at] of [[65,200],[66,425],[65,600],[64,740]]){
+        if(!hex)h.off(at-5,last);
+        assert.equal(h.pick(pitch,at).type,'ignored-bend-continuation');
+        assert.equal(h.session.stats().correct,1);
+        assert.equal(h.session.stats().wrong,0);
+        last=pitch;
+      }
+      h.off(770,64);
+      assert.equal(h.pick(65,1000).type,'correct');
+      assert.equal(h.session.stats().correct,2);
+    }
+  });
   test(name+' keeps immediate range credit and tracks a held note after the gate',()=>{
     for(const midi of [64,65,66]){
       const h=harness(mode,hex,'forgiving',[

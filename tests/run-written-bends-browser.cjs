@@ -152,40 +152,43 @@ const {createAppServer}=require('../local-web-server.cjs');
         const label=kind+' '+practice+' '+(hex?'Hex':'Poly');
         assert.equal(await page.evaluate(()=>bendState.midi.pitchBendRange),0);
         await play(practice,120);
-        const samples=await page.evaluate(async hex=>{
-          const channel=hex?4:0,readings=[];
-          const sample=async(...messages)=>{
-            for(const [status,key,value] of messages)sendBendMidi([status+channel,key,value]);
-            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-            const panel=document.querySelector('#bend-feedback');
-            const dot=panel.querySelector('.bend-pointer').getBoundingClientRect();
-            const meter=panel.querySelector('#bend-meter').getBoundingClientRect();
-            readings.push({kind:panel.dataset.kind,pitch:panel.querySelector('#bend-current').textContent,
-              x:dot.width>0?Math.round(dot.left-meter.left):null});
-          };
-          await sample([0x90,64,100]);
-          await sample([0xe0,0,80]);
+        const sample=(...messages)=>page.evaluate(async({channel,messages})=>{
+          for(const [status,key,value] of messages)sendBendMidi([status+channel,key,value]);
+          const trainer=bendState.mode==='wait'?bendState.waitTrainer:bendState.trainer;
+          const {correct,wrong}=trainer.results,feedback=trainer.lastFeedback?.type;
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          const panel=document.querySelector('#bend-feedback');
+          const dot=panel.querySelector('.bend-pointer').getBoundingClientRect();
+          const meter=panel.querySelector('#bend-meter').getBoundingClientRect();
+          return {correct,wrong,feedback,kind:panel.dataset.kind,pitch:panel.querySelector('#bend-current').textContent,
+            x:dot.width>0?Math.round(dot.left-meter.left):null};
+        },{channel:hex?4:0,messages});
+        const samples=[await sample([0x90,64,100]),await sample([0xe0,0,80])];
+        for(const key of [65,66]){
+          // Approach the written landing shortly before its onset and play
+          // the destination on the score clock, independent of frame rate.
+          if(kind==='slide' && practice==='realtime')await page.waitForFunction(
+            offset=>bendState.tickPosition>=bendState.expectedEvents[1].startTick+offset,key===65?-120:0);
           // Hex can replace the key without Note Off. Poly releases first.
-          for(const key of [65,66])await sample(...(hex?[]:[[0x80,key-1,0]]),[0x90,key,100]);
-          return readings;
-        },hex);
+          samples.push(await sample(...(hex?[]:[[0x80,key-1,0]]),[0x90,key,100]));
+        }
         assert.deepEqual(samples.map(s=>s.pitch),['E4','E4','F4','F♯4'],label);
         assert.ok(samples.every(s=>s.kind===kind && s.x!==null),label+' visible pointer');
         const [start,wheel,mid,end]=samples.map(s=>s.x);
         assert.equal(wheel,start,label+' ignores wheel');
         assert.ok(start<mid && mid<end,label+' pointer travels in two steps');
-        if(kind==='bend' && practice==='wait'){
-          const state=await result();
-          assert.equal(state.index,1,'Forgiving advances while the bend still sounds');
-          assert.equal(state.correct,1,'bend tail cannot fill the next F♯4');
-          assert.equal(state.wrong,0);
-        }
+        assert.equal(samples[2].feedback,kind==='slide'?'ignored-slide-intermediate':'ignored-bend-continuation',label+' passing F4');
+        assert.deepEqual(samples.map(s=>s.correct),[1,1,1,kind==='slide'?2:1],label+' only written attacks earn credit');
+        assert.deepEqual(samples.map(s=>s.wrong),[0,0,0,0],label+' no wrong note during movement');
+        if(kind==='bend' && practice==='wait')
+          assert.equal((await result()).index,1,'Forgiving advances while the bend still sounds');
         await note(hex,0,66,true);
+        assert.equal((await result()).wrong,0,label+' no wrong note after release');
         await page.locator('#stop-button').click();
         await gauge.locator('.bend-pointer').waitFor({state:'hidden'});
       }
       await select('wait-hex-bend-range','12');
-      console.log('PASS '+kind+' follows individual notes with Ignore bends in Hex and Poly, Wait and Realtime.');
+      console.log('PASS '+kind+' follows individual notes with Ignore bends in Hex and Poly, Wait and Realtime. F4 earns no credit or penalty.');
     };
     await page.locator('#count-in-on-play').evaluate(el=>{if(el.checked)el.click();});
     await select('bend-accuracy','forgiving');

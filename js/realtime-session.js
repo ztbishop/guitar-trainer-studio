@@ -141,6 +141,11 @@ export class RealtimeSession extends WaitSession {
       attackAssignment(r.slots,note,{allow:this.allowWrittenBendRanges,hex:this.hex}));
     return candidates[0]??nearest;
   }
+  canContinueSlide(index){
+    // A new note can arrive before advance() has closed the previous window.
+    const {scoreMs,speed}=this.inputClock;
+    return super.canContinueSlide(index) && !realtimeWindowExpired(this.window(index,speed),scoreMs);
+  }
   noteOn(note,scoreMs,speed=1){
     if(!this.started||this.completed||!Number.isFinite(scoreMs))return null;
     const correctedMs=scoreMs-this.latencyMs*speed,at=note.at??correctedMs/speed;
@@ -149,10 +154,10 @@ export class RealtimeSession extends WaitSession {
     this.resolveSlide(at);
     this.flushPendingErrors(at);
     const preview=this.hex?this.pitch.noteOn({...note,at}):{...note,at};
+    this.inputClock={scoreMs:correctedMs,speed};
     const continuation=this.consumeBendContinuation(preview,at);
     if(continuation){this.advance(correctedMs,speed,at);return continuation;}
     let record=this.selectTarget(preview,correctedMs,speed,scoreMs);
-    this.inputClock={scoreMs:correctedMs,speed};
     if (this.ornaments.length && !record?.event.isPercussive &&
         (!record || !attackAssignment(record.slots,preview,{allow:this.allowWrittenBendRanges,hex:this.hex}))) {
       const ornament=realtimeOrnament(this.ornaments,preview.midi,correctedMs,this.timing.earlyMs*speed,this.timing.lateMs*speed,this.fromMs);

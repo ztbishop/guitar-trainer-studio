@@ -293,13 +293,15 @@ Written muted **X** beats need a fresh MIDI attack. If your muted strum produces
 
 ### Slides, hammer-ons and pull-offs
 
-In **Wait for Me** and **Realtime**, both Poly and Hex can follow a held note to the next pitch of a marked slide, hammer-on or pull-off. For example, pick fret 5 on the B string and slide to fret 7. If your converter sends pitch changes, the trainer can credit fret 7 without another pick. Passing through fret 6 adds no credit or penalty. With **Standard**, a device that sends a separate note for each fret can trigger extra attacks. For bottleneck playing, see [Slide guitar](#slide-guitar).
+In **Wait for Me** and **Realtime**, both Poly and Hex can follow a held note to the next pitch of a marked slide, hammer-on or pull-off. For example, pick fret 5 on the B string and slide to fret 7. If your converter sends pitch changes, the trainer can credit fret 7 without another pick.
+
+**If the converter sends separate notes**, a written slide from 5 to 7 can arrive as 5 → 6 → 7. Fret 6 earns no credit or penalty. You still need fret 7. This also works going down, in Standard or [slide guitar](#slide-guitar), even with **Ignore bends** or the gauge off. Each passing note must move closer to the written destination on the same channel. In Poly, the converter must release the previous note and send the next one within 60 ms. Hex can also replace a note directly on its string channel.
 
 - Under **Settings → Pitch-bend range**, match the device, for example **±12 semitones**. **Ignore bends** disables this way of following the pitch. Your [bend accuracy](#bends-pre-bends-whammy-and-vibrato) stays a separate choice.
 - Play the first pitch correctly. Keep it sounding until the second pitch arrives. In Poly, mute other strings before you start. If notes overlap on the same channel, the trainer needs a fresh note. In Realtime, reach the second pitch in its usual timing window.
 - The score must link consecutive single notes on one string. A plain slur, a slide-out with no landing note, a tie, a chord or a bend marking alone won't trigger this. Very fast changes in the first 60 ms can still require a new note. If the converter immediately repeats the destination as a new note within 60 ms, the trainer can group both messages together. A correct result confirms the pitch, not the fingering.
 
-If Wait stalls, check that the score includes the link and the device sends pitch changes or a new note. Use **Settings → Record MIDI & feedback** to save a short report. A pitch change marked `legato` earned the second note.
+If Wait stalls, check that the score includes the link and the device sends pitch changes or a new note. Use **Settings → Record MIDI & feedback** to save a short report. A pitch change marked `legato` earned the second note. An `ignored-slide-intermediate` entry shows a passing fret.
 
 ### Slide guitar
 
@@ -319,7 +321,7 @@ A semitone is 100 cents. For example, an F♯ that reads 20 cents flat is inside
 - **Hold briefly** — Stay inside the band for 40 ms, less on fast notes. This helps distinguish a landing from a passing pitch. Once you earn the note, vibrato won't take the credit away.
 - **Live feedback** — The line is the target, the green band is your slide guitar tolerance and the dot follows your MIDI pitch. Follow **Move higher** or **Move lower** toward the line. [Slide gauge](#when-the-gauges-appear) changes which notes show feedback without affecting the score.
 
-Match **Settings → Pitch-bend range** to your converter to grade slide movement. With a range selected, the trainer can also group a quick run of separate notes toward the destination. Two separate picks alone do not establish an unmarked slide. **Ignore bends** disables slide movement grading. The gauge still shows separate MIDI notes. In Poly, mute other strings on the same channel.
+Match **Settings → Pitch-bend range** to your converter for slide guitar intonation and hold checks. With a range selected, the trainer can also group a quick run of separate notes toward an unmarked target. Two separate picks alone do not establish an unmarked slide. **Ignore bends** skips the intonation and hold checks. Passing frets on a written slide still count as part of the movement. In Poly, mute other strings on the same channel.
 
 Chords, written bends, hammer-ons and pull-offs keep their own grading. Return to **Off · Standard (fretted)** for ordinary fretted playing.
 
@@ -370,7 +372,7 @@ In **Moderate** and **Accurate**, keep the same note ringing. For a pre-bend tha
 
 For movement tracking, match **Settings → Pitch-bend range** to your converter. Use one sounding note per channel. If the device sends only fresh notes, choose **Forgiving**. If you see **Range credit**, the trainer could check the pitch but could not verify movement. This happens for chords, overlapping voices at the start, a bend cut short by a loop or a range setting that cannot track the bend, including **Ignore bends**. Each chord tone still needs its own credit. A fine bend halfway from C to C♯ does not admit C♯ as a starting note.
 
-Vibrato alone keeps the original pitch requirement. Moving through a bend or vibrato cannot earn the next note. If the converter turns one bend into several closely spaced notes, the trainer can group them with the original note. Very quick separate notes can look similar, especially in Poly.
+Vibrato alone keeps the original pitch requirement. Moving through a bend or vibrato cannot earn the next note. If the converter reports a written bend and release as 5 → 6 → 7 → 6 → 5, the trainer can group the connected notes within the written range with the original bend. This earns one credit with **Forgiving**, even with **Ignore bends** selected. Look for `ignored-bend-continuation` in the MIDI report. Very quick separate notes can look similar, especially in Poly.
 
 ### Reading the feedback
 

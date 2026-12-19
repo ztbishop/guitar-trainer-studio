@@ -64,6 +64,10 @@ In 18 simulated Realtime chord transitions, 65 and 80 ms each yielded 70/72 chor
 
 ## Connected guitar notes
 
+2026-12-19. With Ignore bends and incidental filters off, a simulated B-string 5 → 6 → 7 produced two correct and one wrong on a written slide in Hex and Poly, Wait and Realtime. A written bend already produced one correct and zero wrong. The slide now scores two correct and zero wrong. Connected passing frets are neutral even in Standard with the gauge hidden. The separate slide guitar approach and hold rules, written bend ranges and accuracy choices are unchanged.
+
+The native score tests cover both directions, longer slides, mixed notes and wheel data, late Realtime input, wrong directions, missing starts, breaks and ambiguous channels. Bend tests cover a stepped rise and release at all four accuracy settings with Ignore bends. The Chrome exercise checked the moving dot and the score in Standard and Balanced for slides and Forgiving for bends. These were synthetic messages. A physical Fishman check remains open.
+
 December 18, 2026. The owner reported needing a second pick in both Hex and Poly. The Hex Wait capture shows two-step slides and single-step hammer-on and pull-off changes. At ±12, all four destinations arrived within 0.002 semitone of the target. The old trainer accepted the channel and waited for a fresh attack in each case.
 
 The original capture reproduced all 92 channel decisions and cursor transitions before the change. Removing the four extra picks and their associated messages in memory left the earlier Wait grading at 8/14. Chrome with the revised trainer credited 14/14 with zero errors, using four connected destinations and keeping two independent written bend credits. The Poly replay used the same accepted bytes remapped to one channel. The Realtime replays used the score clock. These are simulated browser inputs. Physical acceptance of the fix and a separate Poly recording remain open.

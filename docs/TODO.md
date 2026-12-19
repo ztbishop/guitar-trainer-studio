@@ -15,6 +15,9 @@
 
 ## Connected guitar notes · 2026-12-18
 
+- [x] Ignore connected passing frets on written slides, including Standard and Ignore bends. Verify stepped bends and releases keep their original credit. [Checks](DEV-NOTES.md#connected-guitar-notes)
+- [ ] Confirm the Fishman actually sends separate notes in the selected configuration. With Ignore bends, check 5 → 6 → 7 on a marked slide for two correct and zero wrong, then on a Forgiving bend for one correct and zero wrong.
+
 - [x] Follow individual MIDI notes on slide and bend gauges with Ignore bends selected. Preserve scoring in Hex and Poly, Wait and Realtime. [Checks](DEV-NOTES.md#pitch-gauge-placement-and-preview)
 - [ ] With the Fishman sending individual notes, try a B-string slide up and down and a bend and release with Ignore bends. Check for one dot position per reported note. Repeat with the matching pitch-bend range for finer movement.
 

@@ -84,24 +84,22 @@ export class SlidePractice {
     this.sample(0,at,null,()=>false);
     return g.index;
   }
-  // Some converters replace the sounding key along a written slide. Only
-  // follow successive intermediate pitches toward that explicit destination.
-  // A release revokes wheel ownership even while a re-key is still possible.
+  // A marked slide can arrive as a series of keys even with the wheel off.
+  // The 200 ms approach budget is for unlinked notes. Here each replacement
+  // must stay connected and make progress toward the written destination.
   release(link,note,at){
-    if(this.enabled && link?.kind==='slide' && link.channel===note.channel && link.rawMidi===note.midi)
+    if(link?.kind==='slide' && link.channel===note.channel && link.rawMidi===note.midi)
       this.rekey={link,at};
   }
   intermediate(link,note,at,hex,isolated){
-    if(!this.enabled)return;
     const previous=this.rekey;
     this.rekey=null;
     const route=hex && link?.channel===note.channel?link:
       previous && at>=previous.at && at-previous.at<=REKEY_GAP_MS?previous.link:null;
-    if(!isolated || route?.kind!=='slide' || route.channel!==note.channel ||
-        at<route.at || at-(route.rekeyAt??at)>APPROACH_MS)return;
+    if(!isolated || route?.kind!=='slide' || route.channel!==note.channel || at<route.at)return;
     const rawMidi=note.rawMidi??note.midi;
     const from=route.intermediate??route.from;
     if(!((rawMidi-from)*(route.midi-rawMidi)>0))return;
-    return {...route,rawMidi,intermediate:rawMidi,rekeyAt:route.rekeyAt??at};
+    return {...route,rawMidi,intermediate:rawMidi};
   }
 }
