@@ -1,6 +1,7 @@
 // Read-only display of accepted MIDI. A key change supplies a new pitch
 // even when the converter's pitch wheel is disabled.
 import {slideGaugeMode} from './slide-gauge-settings.js';
+import {onOverlapDecision,POLY_OVERLAP_MS} from './poly-overlap.js';
 
 const finishing=s=>s.mode==='wait' && ['settling','complete'].includes(s.waitTrainer?.phase);
 const practicing=s=>s.playerReady && !s.listenOnly && !s.countInActive && !s.media?.editing && !s.media?.returning &&
@@ -8,10 +9,11 @@ const practicing=s=>s.playerReady && !s.listenOnly && !s.countInActive && !s.med
 
 // Wait stops returning continuation results as soon as it credits the last
 // note. Let only that bend finish on screen, within the feedback timeout.
-function finalBendKey(state,voice,input){
+function finalBendKey(state,voice,input,overlap=false){
   if(!finishing(state) || !voice?.target.path || voice.target.eventId!==state.waitTrainer.currentEvent?.id ||
       input.midi===voice.input.midi || input.at<voice.started || input.at-voice.started>1400)return false;
-  if(voice.releasedAt==null?input.inputMode!=='hex-6ch':input.at<voice.releasedAt || input.at-voice.releasedAt>60)return false;
+  if(!overlap && (voice.releasedAt==null?input.inputMode!=='hex-6ch':
+      input.at<voice.releasedAt || input.at-voice.releasedAt>60))return false;
   const {base,path}=voice.target;
   return input.midi>=Math.min(base,...path) && input.midi<=Math.max(base,...path);
 }
@@ -67,25 +69,42 @@ function keyDisplay(state,voice,target,choice){
 
 export function createLivePitchGauge(){
   let voice,lastTarget,lastLive,reading;
-  function observe(state,input,target,outcome,slides){
+  function observe(state,input,target,outcome,slides,confirmed=false){
     if(voice && (voice.slides!==slides || voice.events!==state.expectedEvents))voice=null;
     const sameChannel=voice?.input.channel===input.channel;
+    if(outcome?.type==='pending-poly-overlap'){
+      if(sameChannel)voice.waiting=true;
+      onOverlapDecision(outcome,(result,matched)=>observe(state,input,target,result,slides,matched));
+      return;
+    }
     if(input.type!=='note-on'){
       if(!sameChannel)return;
-      if(input.type==='note-off' && input.midi===voice.input.midi)voice.releasedAt=input.at??0;
+      if(input.type==='note-off' && input.midi===voice.input.midi){
+        voice.releasedAt=input.at??0;
+        const next=voice.finalKey;
+        if(next && input.at>=next.at && input.at-next.at<=POLY_OVERLAP_MS &&
+            state.midi.activeNotes.get(next.channel+':'+next.midi)===next)
+          observe(state,next,voice.target,null,slides,true);
+      }
       else if(input.type==='pitch-bend' && state.midi.pitchBendRange && Number.isFinite(input.bendValue) &&
-          voice.releasedAt==null)sample(voice,voice.input.midi+input.bendValue*state.midi.pitchBendRange/8192);
+          !voice.waiting && voice.releasedAt==null)sample(voice,voice.input.midi+input.bendValue*state.midi.pitchBendRange/8192);
       return;
+    }
+    // The last Wait bend can outlive the session. No grader is running
+    // to resolve its final key changes, so match the release visually.
+    if(sameChannel && !outcome && input.channelNoteCount===2 &&
+        voice.releasedAt==null && finalBendKey(state,voice,input,true)){
+      voice.finalKey=input;voice.waiting=true;return;
     }
     // After immediate range credit the cursor can be on a different note.
     // Use the session's existing continuation decision, including its channel,
     // release-gap and duration checks. Never guess from the next note alone.
     const continuation=outcome?.type==='ignored-bend-continuation';
     const linked=sameChannel && (continuation?voice.target.path && voice.target.eventId===outcome.eventId:
-      !outcome && finalBendKey(state,voice,input));
+      !outcome && finalBendKey(state,voice,input,confirmed));
     if(linked)target=voice.target;
     else if(continuation)target=null;
-    if(!target || input.channelNoteCount>1){
+    if(!target || input.channelNoteCount>1 && !confirmed){
       if(sameChannel)voice=null;
       return;
     }

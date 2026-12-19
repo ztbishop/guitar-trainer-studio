@@ -12,6 +12,7 @@ import {BendGestures} from './bend-gestures.js';
 import {BendPractice,bendAccuracy} from './bend-practice.js';
 import {nextConnection,legatoArrival} from './legato.js';
 import {SlidePractice,slideTarget} from './slide-practice.js';
+import {deferOverlap,resolveOverlap} from './poly-overlap.js';
 import {waitOrnament} from './ornament-rules.js';
 const HEX_RELEASE_OVERLAP_MS=10;
 const SHORT_RAKE_NOTE_MS=80;
@@ -43,6 +44,7 @@ export class WaitSession {
     this.chordWindowMs=Number.isFinite(chordWindowMs)&&chordWindowMs>=50&&chordWindowMs<=1000?chordWindowMs:200;
   }
   clearInputEvidence(){
+    this.overlap=null;
     this.slides.clear();
     this.bends.clear();
     this.legato=null;this.landing=null;
@@ -95,6 +97,15 @@ export class WaitSession {
     record.attemptStartAt=null;
   }
   noteOn(index,note,at=note.at??0,recoverRangeOnset=true) {
+    // Realtime checks before target selection using its own playback clock.
+    if(!this.hex && !note._bendChecked){
+      if(this.overlap)resolveOverlap(this,at,null,true);
+      const deferred=deferOverlap(this,note,at,index,input=>this.gradeAttack(index,input,at,recoverRangeOnset));
+      if(deferred)return deferred;
+    }
+    return this.gradeAttack(index,note,at,recoverRangeOnset);
+  }
+  gradeAttack(index,note,at,recoverRangeOnset) {
     const key=this.releaseKey(note),release=this.releases.get(key);
     this.releases.delete(key);
     const burst=this.records[index]?.burst;
@@ -444,7 +455,11 @@ export class WaitSession {
     missing.missed=true;record.partial=true;record.partialOutcome=type;this.tail=null;
     return this.lastFeedback={type,eventId:record.eventId,confirmed:record.slots.length-1,unconfirmedMidi:missing.midi,complete:true};
   }
-  settle(index,at,beforeInput=false) {
+  settle(index,at,beforeInput=false,newAttack=false) {
+    if(this.overlap){
+      const resolved=resolveOverlap(this,at,null,newAttack);
+      if(resolved?.result || this.overlap)return resolved?.result??null;
+    }
     const slide=this.resolveSlide(at);
     if(slide)return slide;
     const record=this.records[index],burst=record?.burst;
@@ -476,6 +491,8 @@ export class WaitSession {
       channel:slot.channel,noteIds,at,complete:true};
   }
   noteOff(note,index) {
+    const resolved=this.overlap && resolveOverlap(this,note.at,note);
+    if(resolved?.confirmed)return resolved.result??true;
     const tracked=this.slides.active;
     let slideChanged=false;
     if(tracked && tracked.channel===note.channel && tracked.rawMidi===(note.rawMidi??note.midi)){
@@ -521,11 +538,16 @@ export class WaitSession {
           note.at>=burst.at && note.at-burst.at<=HEX_RELEASE_OVERLAP_MS)burst.releasedTone={...value,releasedAt:note.at};
       this.held.delete(key);
     }
-    let changed=briefChanged || Boolean(incomplete) || slideChanged;
+    let changed=briefChanged || Boolean(incomplete) || slideChanged || Boolean(resolved);
     for(const [key,value] of this.liveWrong)if(value.channel===note.channel && (value.rawMidi??value.midi)===note.midi){this.liveWrong.delete(key);changed=true;}
     return changed;
   }
   pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true) {
+    if(this.overlap){
+      const resolved=resolveOverlap(this,at);
+      if(resolved?.result?.complete)return resolved.result;
+      if(this.overlap?.note.channel===note.channel)return null;
+    }
     if(this.slides.enabled && (allowCorrection || this.slides.active?.done) && this.trackSlide(note,at,currentIndex))return null;
     const bend=this.bends.active.get(note.channel);
     if(bend && (!bend.pending || allowCorrection && bend.record===this.records[currentIndex]))

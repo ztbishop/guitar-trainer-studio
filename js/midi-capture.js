@@ -1,5 +1,6 @@
 // Bounded, opt-in evidence capture. Never suppresses or alters MIDI/grading.
 import {AppState} from './app-state.js';
+import {onOverlapDecision} from './poly-overlap.js';
 
 const LIMIT=10000;
 let recording=false,events=[],startedAt=null,startedClock=0,reason='',listeners=[],score=null,latestView=null,snapshots=[],lastSlide=null;
@@ -121,6 +122,15 @@ export function captureMidiOutcome(row,outcome) {
   row.handlerDurationMs=Math.max(0,performance.now()-startedClock-row.receivedTimeMs);
   captureSlideCredit(outcome);
   row.grading=gradingInfo(row,outcome?.slide?.result==='reached'?null:outcome);
+  if(outcome?.type==='pending-poly-overlap'){
+    const source=events;
+    onOverlapDecision(outcome,(result,confirmed,elapsed)=>{
+      if(source!==events)return;
+      row.grading=gradingInfo(row,result);
+      row.polyOverlap={confirmed,elapsedMs:elapsed,decidedAfterSequence:events.length};
+      revision++;
+    });
+  }
   const target=AppState.mode==='wait'?AppState.waitTrainer?.currentEvent:AppState.trainer.currentEvent;
   row.targetAfter=targetInfo(target);
   const ids=new Set(row.targetBefore?.notes.map(n=>n.sourceNoteId)??[]);

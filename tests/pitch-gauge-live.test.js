@@ -49,6 +49,7 @@ function player(mode,hex,events,{range=0,slideGuitar='standard',bendAccuracy='fo
     return read();
   }
   return {state,session,read,report:()=>[session.stats(),session.feedbackHistory()],
+    tick(at){now=at;if(wait)wait.advance(at);else session.advance(at,1,at);},
     pick:(midi,at=0)=>send('note-on',at,{midi,velocity:92}),
     off:(midi,at)=>send('note-off',at,{midi}),
     wheel:(bendValue,at,c=channel)=>send('pitch-bend',at,{bendValue,channel:c})};
@@ -126,13 +127,43 @@ test('shared Poly keys, disabled gauges, stops and replaced scores cannot supply
     for(const reason of ['shared','hidden','stopped','replaced']){
       const p=player('realtime',false,events);
       assert.equal(p.pick(64).pitch,64);
-      if(reason==='shared')p.pick(65,120);
+      if(reason==='shared'){p.pick(65,120);p.tick(136);}
       if(reason==='hidden'){p.state.showBendFeedback=false;p.state.slideGaugeFretted='off';}
       if(reason==='stopped')p.state.isPlaying=false;
       if(reason==='replaced')p.state.expectedEvents=[...events];
       assert.equal(p.read(),null,reason);
     }
   }
+});
+
+for(const mode of ['collect','together','realtime']){
+  test(mode+' Poly keeps a stable gauge through connected note overlaps and uses the replacement wheel only',()=>{
+    for(const range of [0,12])for(const events of [slide(64,66),bend(64,66)]){
+      const p=player(mode,false,events,{range});
+      assert.equal(p.pick(64).pitch,64);
+      assert.equal(p.pick(65,900).pitch,64,'keep the last unambiguous reading');
+      assert.equal(p.wheel(1365,902).pitch,64);
+      assert.equal(p.off(64,908).pitch,65);
+      assert.equal(p.wheel(256,910).pitch,range?65.375:65);
+      p.pick(66,995);
+      assert.equal(p.off(65,1010).pitch,66);
+      assert.equal(p.session.stats().wrong,0);
+      assert.equal(p.session.stats().correct,events[0].notes[0].bendRange?1:2);
+    }
+  });
+}
+
+test('the last Wait bend follows a 15 ms overlap without grading after completion',()=>{
+  const p=player('together',false,bend(64,66,64).slice(0,1));
+  p.pick(64);
+  const report=p.report();
+  p.pick(65,200);
+  assert.equal(p.off(64,215).pitch,65);
+  p.pick(66,350);
+  assert.equal(p.off(65,359).pitch,66);
+  p.pick(65,500);
+  assert.equal(bendReading(p.off(66,510)).route,'F♯4 → E4');
+  assert.deepEqual(p.report(),report);
 });
 
 test('a bend on the final Wait gate can finish briefly without reopening the completed score',()=>{

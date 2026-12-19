@@ -1,5 +1,7 @@
 // Display-only provenance for accepted MIDI attacks. Never changes input,
 // session records, grading, or the independent score/tab projections.
+import {onOverlapDecision} from './poly-overlap.js';
+
 export class FretboardHeldNotes {
   constructor(){this.accepted=new WeakMap();this.ungradedAttacks=new WeakSet();}
   isUngraded(note){return this.ungradedAttacks.has(note);}
@@ -8,6 +10,10 @@ export class FretboardHeldNotes {
     return credit?.noteIds.some(id=>['correct','completed-with-errors'].includes(states[id]))?credit.midi:null;
   }
   remember(event,outcome,activeNotes,{events=[],noteStates={}}={}) {
+    if(outcome?.type==='pending-poly-overlap'){
+      onOverlapDecision(outcome,result=>this.remember(event,result,activeNotes,{events,noteStates}));
+      return false;
+    }
     if(event.type==='note-on' && !outcome) {
       const source=activeNotes.get(`${event.channel}:${event.midi}`);
       if(source){this.ungradedAttacks.add(source);return true;}

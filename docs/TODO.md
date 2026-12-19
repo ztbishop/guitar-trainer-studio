@@ -15,6 +15,9 @@
 
 ## Connected guitar notes · 2026-12-18
 
+- [x] Allow a 15 ms Poly overlap for connected MIDI notes on written slides and bends, independent of presets. Preserve the original attack clock and raw report order. [Checks](DEV-NOTES.md#connected-guitar-notes)
+- [ ] In one Fishman Poly capture, compare a marked slide in each direction, a bend and release, and a deliberately ringing second string. Check the reported overlaps against 15 ms and confirm the ordinary chord stays independent.
+
 - [x] Ignore connected passing frets on written slides, including Standard and Ignore bends. Verify stepped bends and releases keep their original credit. [Checks](DEV-NOTES.md#connected-guitar-notes)
 - [ ] Confirm the Fishman actually sends separate notes in the selected configuration. With Ignore bends, check 5 → 6 → 7 on a marked slide for two correct and zero wrong, then on a Forgiving bend for one correct and zero wrong.
 

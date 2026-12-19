@@ -64,6 +64,10 @@ In 18 simulated Realtime chord transitions, 65 and 80 ms each yielded 70/72 chor
 
 ## Connected guitar notes
 
+2026-12-19. Poly now accepts the new MIDI note up to 15 ms before the old note ends on a written slide or bend. This supplements the existing 60 ms gap in the opposite order. It applies in Wait and Realtime, including Ignore bends, with no preset or new preference. The 15 ms value is a design choice. The earlier B-string report was Hex with wheel messages and did not measure Poly overlaps.
+
+Chrome with synthetic MIDI verified the score and dot across 8 ms and 15 ms overlaps, release-first input and Hex replacements. Session tests check the 15 ms boundary, a late release, a missing release, extra pitches, both slide directions, bend releases, strict accuracy, speed and latency at a Realtime boundary, pause and raw report timestamps. The last Wait bend also has a display-only test after completion. A physical Poly capture remains open.
+
 2026-12-19. With Ignore bends and incidental filters off, a simulated B-string 5 → 6 → 7 produced two correct and one wrong on a written slide in Hex and Poly, Wait and Realtime. A written bend already produced one correct and zero wrong. The slide now scores two correct and zero wrong. Connected passing frets are neutral even in Standard with the gauge hidden. The separate slide guitar approach and hold rules, written bend ranges and accuracy choices are unchanged.
 
 The native score tests cover both directions, longer slides, mixed notes and wheel data, late Realtime input, wrong directions, missing starts, breaks and ambiguous channels. Bend tests cover a stepped rise and release at all four accuracy settings with Ignore bends. The Chrome exercise checked the moving dot and the score in Standard and Balanced for slides and Forgiving for bends. These were synthetic messages. A physical Fishman check remains open.

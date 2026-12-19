@@ -114,13 +114,15 @@ export class WaitController {
     let settled;
     if(this.active && ['waiting','seeking'].includes(this.phase)) {
       const at=(Number.isFinite(note.at)?note.at:this.now())-this.pauseOffset;
-      settled=this.session.settle(this.index,at,true);
+      settled=this.session.settle(this.index,at,true,note.type==='note-on');
       if(settled?.complete)this.finishGate();
       else if(settled)this.publish();
     }
     if(note.type==='note-off') {
       const at=(this.phase==='paused'?this.pausedAt:(Number.isFinite(note.at)?note.at:this.now()))-this.pauseOffset;
-      if(this.session.noteOff({...note,at},this.index))this.publish();
+      const changed=this.session.noteOff({...note,at},this.index);
+      if(changed?.complete)this.finishGate();
+      else if(changed)this.publish();
       return settled?.slide?settled:null;
     }
     if(note.type==='pitch-bend') {

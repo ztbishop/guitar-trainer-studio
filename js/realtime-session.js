@@ -8,6 +8,7 @@ import {matchesRecord,attackAssignment} from './bend-matching.js';
 import {realtimeOrnament} from './ornament-rules.js';
 import {legatoArrival} from './legato.js';
 import {APPROACH_MS,slideTarget} from './slide-practice.js';
+import {deferOverlap,resolveOverlap} from './poly-overlap.js';
 
 // Real milliseconds between attacks, independent of playback speed.
 const MUTE_SEPARATION_MS=100;
@@ -22,6 +23,7 @@ export class RealtimeSession extends WaitSession {
     // Reinitialize tolerance evidence without retaining held notes across attempts.
     const clean=new WaitSession(this.events,this.options);
     this.bends=clean.bends;
+    this.overlap=null;
     this.slides=clean.slides;
     this.deferredBends=new Set();
     for(const key of ['held','releases','pitch','pitchAttacks','spikeCandidates','singlePrecursors','pendingErrors','activeBriefErrors','bendGestures'])this[key]=clean[key];
@@ -63,11 +65,20 @@ export class RealtimeSession extends WaitSession {
     if(!this.started || this.completed)return;
     if(Number.isFinite(at))this.clockAt=at;
     else if(Number.isFinite(scoreMs)&&this.lastClock)this.clockAt=this.lastClock.at+(scoreMs-this.lastClock.scoreMs)/speed;
+    // Do not finalize the landing while its original, in-time attack awaits
+    // the predecessor's Note Off. A silent overlap expires on this clock too.
+    let resolved;
+    if(this.overlap){
+      const now=this.clockAt;
+      resolved=resolveOverlap(this,now,null,scoreMs===Infinity);
+      if(this.overlap)return false;
+      this.clockAt=now;
+    }
     // Report changes to the display history without skipping any timing work.
     const pending=this.slides.pending;
     const closed=pending && realtimeWindowExpired(this.window(pending.index,speed),scoreMs);
     const slide=this.resolveSlide(this.clockAt,scoreMs===Infinity || (closed && !pending.arrival));
-    let historyChanged=this.flushPendingErrors(this.clockAt) || Boolean(slide);
+    let historyChanged=this.flushPendingErrors(this.clockAt) || Boolean(slide || resolved);
     this.bends.expire(scoreMs);
     for(const record of this.deferredBends)if(!this.bends.pending(record)){
       this.deferredBends.delete(record);this.finalizeRecord(record);historyChanged=true;
@@ -149,12 +160,24 @@ export class RealtimeSession extends WaitSession {
   noteOn(note,scoreMs,speed=1){
     if(!this.started||this.completed||!Number.isFinite(scoreMs))return null;
     const correctedMs=scoreMs-this.latencyMs*speed,at=note.at??correctedMs/speed;
+    if(this.overlap)resolveOverlap(this,at,null,true);
     // Incoming attacks get first chance before held-note settlement.
     this.clockAt=at;this.lastClock={scoreMs:correctedMs,at};
     this.resolveSlide(at);
     this.flushPendingErrors(at);
+    const clock=this.inputClock={scoreMs:correctedMs,speed};
+    if(!this.hex){
+      const deferred=deferOverlap(this,note,at,null,input=>{
+        // A correction on another channel can update the session clock.
+        this.inputClock=clock;
+        return this.gradeTimedAttack(input,scoreMs,speed,at,correctedMs);
+      });
+      if(deferred)return deferred;
+    }
+    return this.gradeTimedAttack(note,scoreMs,speed,at,correctedMs);
+  }
+  gradeTimedAttack(note,scoreMs,speed,at,correctedMs){
     const preview=this.hex?this.pitch.noteOn({...note,at}):{...note,at};
-    this.inputClock={scoreMs:correctedMs,speed};
     const continuation=this.consumeBendContinuation(preview,at);
     if(continuation){this.advance(correctedMs,speed,at);return continuation;}
     let record=this.selectTarget(preview,correctedMs,speed,scoreMs);
@@ -242,6 +265,10 @@ export class RealtimeSession extends WaitSession {
   }
   pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true,
       scoreMs=this.scoreTime(note.at??at),speed=this.anchor?.speed??1){
+    if(this.overlap){
+      resolveOverlap(this,at);
+      if(this.overlap?.note.channel===note.channel)return null;
+    }
     let prior=null;
     if(this.slides.enabled && allowCorrection && this.started && !this.completed && this.pausedAt===null && Number.isFinite(scoreMs)){
       const clock={scoreMs:scoreMs-this.latencyMs*speed,speed,receivedMs:scoreMs};

@@ -295,13 +295,15 @@ Written muted **X** beats need a fresh MIDI attack. If your muted strum produces
 
 In **Wait for Me** and **Realtime**, both Poly and Hex can follow a held note to the next pitch of a marked slide, hammer-on or pull-off. For example, pick fret 5 on the B string and slide to fret 7. If your converter sends pitch changes, the trainer can credit fret 7 without another pick.
 
-**If the converter sends separate notes**, a written slide from 5 to 7 can arrive as 5 → 6 → 7. Fret 6 earns no credit or penalty. You still need fret 7. This also works going down, in Standard or [slide guitar](#slide-guitar), even with **Ignore bends** or the gauge off. Each passing note must move closer to the written destination on the same channel. In Poly, the converter must release the previous note and send the next one within 60 ms. Hex can also replace a note directly on its string channel.
+**If the converter sends separate notes**, a written slide from 5 to 7 can arrive as 5 → 6 → 7. Fret 6 earns no credit or penalty. You still need fret 7. This also works going down, in Standard or [slide guitar](#slide-guitar), even with **Ignore bends** or the gauge off. Each passing note must move closer to the written destination on the same channel.
+
+**Poly timing for written slides and bends** works in either message order. If the previous note ends first, the next note can follow within 60 ms. If the new note starts first, the previous one must end within **15 ms**. For example, if fret 6 starts 8 ms before fret 5 ends, the gauge follows fret 6 as a passing pitch. Longer overlaps and additional ringing notes use normal grading. Realtime keeps the original start time. This rule is automatic in every MIDI tolerance preset. Hex can replace a note directly on its string channel.
 
 - Under **Settings → Pitch-bend range**, match the device, for example **±12 semitones**. **Ignore bends** disables this way of following the pitch. Your [bend accuracy](#bends-pre-bends-whammy-and-vibrato) stays a separate choice.
-- Play the first pitch correctly. Keep it sounding until the second pitch arrives. In Poly, mute other strings before you start. If notes overlap on the same channel, the trainer needs a fresh note. In Realtime, reach the second pitch in its usual timing window.
+- Play the first pitch correctly. Keep it sounding until the second pitch arrives. In Poly, mute other strings before you start. A pitch-bend message on a shared channel cannot tell the trainer which of two ringing notes moved. In Realtime, reach the second pitch in its usual timing window.
 - The score must link consecutive single notes on one string. A plain slur, a slide-out with no landing note, a tie, a chord or a bend marking alone won't trigger this. Very fast changes in the first 60 ms can still require a new note. If the converter immediately repeats the destination as a new note within 60 ms, the trainer can group both messages together. A correct result confirms the pitch, not the fingering.
 
-If Wait stalls, check that the score includes the link and the device sends pitch changes or a new note. Use **Settings → Record MIDI & feedback** to save a short report. A pitch change marked `legato` earned the second note. An `ignored-slide-intermediate` entry shows a passing fret.
+If Wait stalls, check that the score includes the link and the device sends pitch changes or a new note. Use **Settings → Record MIDI & feedback** to save a short report. A pitch change marked `legato` earned the second note. An `ignored-slide-intermediate` entry shows a passing fret. Search the full report for `polyOverlap` to see whether a brief overlap was confirmed and how many milliseconds elapsed before the decision.
 
 ### Slide guitar
 

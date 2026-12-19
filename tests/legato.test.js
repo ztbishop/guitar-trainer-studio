@@ -7,7 +7,7 @@ import {RealtimeSession} from '../js/realtime-session.js';
 import {FretboardHeldNotes} from '../js/fretboard-held-notes.js';
 import {AppState} from '../js/app-state.js';
 import {initMidiRouter,setActiveMidiInput} from '../js/midi-router.js';
-import {startMidiCapture,stopMidiCapture,midiCaptureReport} from '../js/midi-capture.js';
+import {startMidiCapture,stopMidiCapture,midiCaptureReport,captureMidiEvent,captureMidiOutcome} from '../js/midi-capture.js';
 import {pitchGaugePreview} from '../js/pitch-gauge-preview.js';
 import {createLivePitchGauge} from '../js/pitch-gauge-live.js';
 import {slideReading} from '../js/bend-feedback.js';
@@ -317,6 +317,106 @@ for(const mode of ['collect','together','realtime'])for(const hex of [true,false
     }
   });
 }
+
+for(const mode of ['collect','together','realtime']){
+  const play=(events=cases[0][0],options={})=>harness(mode,false,events,
+    {pitchBendRange:0,pitchSettlingMs:0,ignoreBriefErrors:false,...options});
+  const tick=(h,at)=>h.wait?h.wait.advance(at):h.session.advance(at,1,at);
+  test(mode+' Poly waits up to 15 ms for the old key on both passing and landing notes',()=>{
+    for(const [events,kind] of cases)for(const gap of [0,8,15]){
+      if(kind!=='slide')continue;
+      const h=play(events),[from,to]=events.map(e=>e.notes[0].midi);
+      h.hit(from);
+      assert.equal(h.hit(65,700,{channelNoteCount:2}).type,'pending-poly-overlap');
+      tick(h,700+gap);
+      assert.equal(h.session.stats().wrong,0);
+      h.off(from,700+gap);
+      assert.equal(h.session.lastFeedback.type,'ignored-slide-intermediate');
+      assert.equal(h.hit(to,750,{channelNoteCount:2}).type,'pending-poly-overlap');
+      assert.equal(h.session.stats().correct,1);
+      h.off(65,750+gap);
+      assert.equal(h.session.records[1].slots[0].hitAt,750);
+      assert.equal(h.session.stats().correct,2);
+      assert.equal(h.session.stats().wrong,0);
+      if(h.wait)assert.equal(h.wait.phase,'complete');
+    }
+  });
+  test(mode+' Poly resolves a sustained overlap, another attack or the new key releasing first as normal input',()=>{
+    for(const reason of ['timeout','late','new off','third']){
+      const h=play();
+      h.hit(64);h.hit(65,700);
+      if(reason==='timeout')tick(h,716);
+      if(reason==='late')h.off(64,715.1);
+      if(reason==='new off')h.off(65,706);
+      if(reason==='third')h.hit(63,705,{channelNoteCount:3});
+      assert.equal(h.session.overlap,null);
+      assert.equal(h.session.stats().wrong,reason==='third'?2:1);
+      tick(h,740);
+      assert.equal(h.session.stats().correct,1);
+    }
+    for(const reason of ['channel','opposite','third','hammer','paused']){
+      const h=play(reason==='hammer'?pair:cases[0][0]);
+      h.hit(64);
+      if(reason==='paused'){
+        h.hit(65,680);
+        if(h.wait){h.wait.toggle();h.wait.toggle();}
+        else{h.session.setRunning(false,685);h.session.setRunning(true,690);}
+        assert.equal(h.session.overlap,null);
+        h.off(64,690);
+        assert.equal(h.session.stats().wrong,0);
+      }else{
+        const extra=reason==='channel'?{channel:2}:reason==='third'?{channelNoteCount:3}:{};
+        assert.equal(h.hit(reason==='opposite'?63:65,700,extra).type,'wrong',reason);
+      }
+    }
+  });
+  test(mode+' Poly overlapping replacements keep the real slide guitar hold and reject an ambiguous wheel',()=>{
+    const h=play(cases[0][0],{slideGuitar:'balanced',pitchBendRange:12});
+    h.hit(64);tick(h,50);
+    h.hit(65,700);h.wheel(1365,705);h.off(64,710);
+    assert.equal(h.session.stats().correct,1);
+    h.hit(66,750);h.off(65,765);
+    tick(h,789);assert.equal(h.session.stats().correct,1);
+    tick(h,790);assert.equal(h.session.stats().correct,2);
+    assert.equal(h.session.stats().wrong,0);
+  });
+}
+
+test('Realtime preserves a Poly landing across the window end, including speed and latency',()=>{
+  const h=harness('realtime',false,repeatedMiddle,{pitchBendRange:0,latencyMs:30});
+  h.session.anchorPosition(0,0,0.5);
+  h.hit(64,30);
+  h.hit(66,3020,{channelNoteCount:2}); // adjusted score time 1495, window ends at 1500
+  h.session.advance(1501,0.5,3032);
+  assert.equal(h.session.stats().missed,0);
+  h.off(64,3035);
+  const slot=h.session.records[1].slots[0];
+  assert.equal(slot.hitAt,3020);
+  assert.equal(slot.hit.scoreMs,1495);
+  assert.equal(slot.hit.deltaMs,1490);
+  assert.equal(h.session.stats().correct,2);
+  assert.equal(h.session.stats().wrong,0);
+});
+
+test('Poly capture keeps raw timing and attributes deferred grading to the original attack',()=>{
+  const h=harness('collect',false,cases[0][0],{pitchBendRange:0});
+  startMidiCapture();
+  try{
+    for(const [at,midi,off] of [[0,64],[700,65],[711,64,true],[750,66],[765,65,true]]){
+      const input={type:off?'note-off':'note-on',at,channel:1,midi,velocity:off?0:90,
+        raw:[off?128:144,midi,off?0:90],channelNoteCount:!off && at?2:1};
+      const row=captureMidiEvent(input,{accepted:true,receivedAt:at});
+      captureMidiOutcome(row,h.wait.noteOn(input));
+    }
+    const rows=midiCaptureReport().events;
+    assert.deepEqual(rows.map(r=>r.at),[0,700,711,750,765]);
+    assert.deepEqual(rows.map(r=>r.grading?.type),['correct','ignored-slide-intermediate',undefined,'correct',undefined]);
+    assert.equal(rows[0].durationMs,711);
+    assert.equal(rows[1].channelNoteCount,2);
+    assert.equal(rows[1].polyOverlap.elapsedMs,11);
+    assert.equal(rows[3].polyOverlap.confirmed,true);
+  }finally{stopMidiCapture();}
+});
 
 for(const mode of ['collect','realtime'])test(mode+' Poly rejects ambiguous wheel ownership even after the extra string releases',()=>{
   for(const overlap of ['pre-play','before','after']){

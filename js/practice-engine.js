@@ -483,8 +483,9 @@ export function handleMidiEvent(midiEvent) {
     changed=true;
   }
   if(midiEvent?.type==='pitch-bend' && realtime && !outside){
+    const waiting=realtime.overlap;
     outcome=realtime.pitchBend(midiEvent,realtime.eventTime(at),null,AppState.isPlaying,scoreMs,realtime.anchor?.speed || 1);
-    changed=Boolean(outcome);
+    changed=Boolean(outcome || waiting && !realtime.overlap);
   }
   if(changed || outside)publishRealtimeMatch();
   else refreshTrainerMatchState();

@@ -33,6 +33,45 @@ function harness(mode,hex,bendAccuracy,events=[target(0,bend()),target(1,{midi:6
     move:(semitones,at,data={})=>send('pitch-bend',at,{bendValue:Math.round(semitones*8192/12),...data})};
 }
 
+for(const mode of ['collect','together','realtime']){
+  test(mode+' Poly accepts short overlaps throughout a written bend and release without consuming another note',()=>{
+    for(const [accuracy,pitchBendRange] of [['forgiving',12],['forgiving',0],['accurate',0],['moderate',0],['written',0]]){
+      const h=harness(mode,false,accuracy,[target(0,bend([64,66,64])),target(1,{midi:65})],{pitchBendRange});
+      h.pick();
+      let previous=64;
+      for(const [midi,at] of [[65,205],[66,450],[65,720],[64,955]]){
+        assert.equal(h.pick(midi,at,{channelNoteCount:2}).type,'pending-poly-overlap');
+        assert.equal(h.session.stats().wrong,0);
+        h.off(at+15,previous);
+        assert.equal(h.session.lastFeedback.type,'ignored-bend-continuation');
+        previous=midi;
+      }
+      assert.equal(h.session.stats().correct,1);
+      assert.equal(h.session.stats().wrong,0);
+      h.off(975,64);
+      assert.equal(h.pick(65,1100).type,'correct');
+    }
+  });
+  test(mode+' Poly keeps sustained notes, outside pitches, chords and strict bend requirements independent',()=>{
+    const run=(events,accuracy='forgiving')=>harness(mode,false,accuracy,events,{pitchSettlingMs:0});
+    const long=run();
+    long.pick();long.pick(65,500,{channelNoteCount:2});long.off(516);
+    assert.equal(long.session.stats().wrong,1);
+    const out=run();out.pick();
+    assert.equal(out.pick(67,550,{channelNoteCount:2}).type,'wrong');
+    const chord=run([target(0,bend(),{midi:66})]);
+    chord.pick();
+    assert.equal(chord.pick(66,20,{channelNoteCount:2}).type,'correct');
+    assert.equal(chord.session.stats().correct,2);
+    const strict=run(undefined,'accurate');
+    assert.equal(strict.pick().type,'bend-start');
+    assert.equal(strict.pick(66,200,{channelNoteCount:2}).type,'pending-poly-overlap');
+    strict.off(210);
+    assert.equal(strict.session.stats().correct,0);
+    assert.equal(strict.record.bendResult,'pending');
+  });
+}
+
 for(const mode of ['collect','together','realtime'])for(const hex of [false,true]){
   const name=mode+(hex?' Hex':' Poly');
   const practice=(level,path,options)=>harness(mode,hex,level,path?[target(0,bend(path))]:undefined,options);

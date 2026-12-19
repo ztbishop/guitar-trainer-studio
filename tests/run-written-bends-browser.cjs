@@ -22,7 +22,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     await context.addInitScript(()=>{
       const input={id:'written-bends-test',name:'Synthetic bend input',type:'input',state:'connected',
         addEventListener(_,f){this.receive=f;},removeEventListener(){this.receive=null;},close(){return Promise.resolve();}};
-      window.sendBendMidi=data=>input.receive({data:new Uint8Array(data),timeStamp:performance.now()});
+      window.sendBendMidi=(data,timeStamp=performance.now())=>input.receive({data:new Uint8Array(data),timeStamp});
       Object.defineProperty(navigator,'requestMIDIAccess',{value:async()=>({inputs:new Map([[input.id,input]])})});
     });
     const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -143,42 +143,57 @@ const {createAppServer}=require('../local-web-server.cjs');
     await gauge.locator('.bend-pointer').waitFor({state:'hidden'});
     console.log('PASS Accurate waits for the endpoint, displays pitch and cents and scores with feedback hidden.');
     const select=(id,value)=>page.locator('#'+id).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'));},value);
-    // The solo bend and the first slide both run E4 → F♯4. With Ignore bends,
-    // re-keyed MIDI notes move the dot and a wheel message must leave it still.
+    // The solo bend and first slide both run E4 → F♯4. Include Poly converters
+    // that report each new fret just before releasing the previous one.
     const stepped=async kind=>{
-      await select('wait-hex-bend-range','0');
-      for(const mode of ['realtime','collect'])for(const hex of [false,true]){
+      const inputs=[{},{overlap:true}];
+      if(kind==='bend' || await page.locator('#slide-guitar').inputValue()==='standard')
+        inputs.push({overlap:true,range:12});
+      inputs.push({hex:true});
+      for(const mode of ['realtime','collect'])for(const {hex=false,overlap=false,range=0} of inputs){
         const practice=await configure(mode,hex);
-        const label=kind+' '+practice+' '+(hex?'Hex':'Poly');
-        assert.equal(await page.evaluate(()=>bendState.midi.pitchBendRange),0);
+        await select('wait-hex-bend-range',String(range));
+        const label=kind+' '+practice+' '+(hex?'Hex':overlap?'Poly overlap':'Poly')+' range '+range;
+        assert.equal(await page.evaluate(()=>bendState.midi.pitchBendRange),range);
         await play(practice,120);
         const sample=(...messages)=>page.evaluate(async({channel,messages})=>{
-          for(const [status,key,value] of messages)sendBendMidi([status+channel,key,value]);
-          const trainer=bendState.mode==='wait'?bendState.waitTrainer:bendState.trainer;
-          const {correct,wrong}=trainer.results,feedback=trainer.lastFeedback?.type;
+          const trainer=()=>bendState.mode==='wait'?bendState.waitTrainer:bendState.trainer;
+          const at=Math.floor(performance.now());
+          let wrongDuring=0;
+          for(const [status,key,value,delay=0] of messages){
+            sendBendMidi([status+channel,key,value],at+delay);
+            wrongDuring=Math.max(wrongDuring,trainer().results.wrong);
+          }
+          const feedback=trainer().lastFeedback?.type;
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          const {correct,wrong}=trainer().results;
           const panel=document.querySelector('#bend-feedback');
           const dot=panel.querySelector('.bend-pointer').getBoundingClientRect();
           const meter=panel.querySelector('#bend-meter').getBoundingClientRect();
-          return {correct,wrong,feedback,kind:panel.dataset.kind,pitch:panel.querySelector('#bend-current').textContent,
+          return {correct,wrong,wrongDuring,feedback,kind:panel.dataset.kind,pitch:panel.querySelector('#bend-current').textContent,
             x:dot.width>0?Math.round(dot.left-meter.left):null};
         },{channel:hex?4:0,messages});
-        const samples=[await sample([0x90,64,100]),await sample([0xe0,0,80])];
+        const samples=[await sample([0x90,64,100]),await sample([0xe0,0,66])];
         for(const key of [65,66]){
           // Approach the written landing shortly before its onset and play
           // the destination on the score clock, independent of frame rate.
           if(kind==='slide' && practice==='realtime')await page.waitForFunction(
             offset=>bendState.tickPosition>=bendState.expectedEvents[1].startTick+offset,key===65?-120:0);
-          // Hex can replace the key without Note Off. Poly releases first.
-          samples.push(await sample(...(hex?[]:[[0x80,key-1,0]]),[0x90,key,100]));
+          // Fixed MIDI timestamps exercise the exact 15 ms boundary without
+          // depending on the host timer or waiting between message deliveries.
+          const on=[0x90,key,100],off=[0x80,key-1,0];
+          if(overlap)samples.push(await sample(on,[...off,key===65?8:15]));
+          else samples.push(await sample(...(hex?[]:[off]),on));
         }
-        assert.deepEqual(samples.map(s=>s.pitch),['E4','E4','F4','F♯4'],label);
+        assert.deepEqual(samples.map(s=>s.pitch),['E4',range?'E4+38¢':'E4','F4','F♯4'],label);
         assert.ok(samples.every(s=>s.kind===kind && s.x!==null),label+' visible pointer');
         const [start,wheel,mid,end]=samples.map(s=>s.x);
-        assert.equal(wheel,start,label+' ignores wheel');
+        if(range)assert.ok(start<wheel && wheel<mid,label+' still follows wheel before overlap');
+        else assert.equal(wheel,start,label+' ignores wheel');
         assert.ok(start<mid && mid<end,label+' pointer travels in two steps');
-        assert.equal(samples[2].feedback,kind==='slide'?'ignored-slide-intermediate':'ignored-bend-continuation',label+' passing F4');
+        if(!overlap)assert.equal(samples[2].feedback,kind==='slide'?'ignored-slide-intermediate':'ignored-bend-continuation',label+' passing F4');
         assert.deepEqual(samples.map(s=>s.correct),[1,1,1,kind==='slide'?2:1],label+' only written attacks earn credit');
+        assert.ok(samples.every(s=>!s.wrongDuring),label+' no transient wrong note before release');
         assert.deepEqual(samples.map(s=>s.wrong),[0,0,0,0],label+' no wrong note during movement');
         if(kind==='bend' && practice==='wait')
           assert.equal((await result()).index,1,'Forgiving advances while the bend still sounds');
@@ -188,7 +203,7 @@ const {createAppServer}=require('../local-web-server.cjs');
         await gauge.locator('.bend-pointer').waitFor({state:'hidden'});
       }
       await select('wait-hex-bend-range','12');
-      console.log('PASS '+kind+' follows individual notes with Ignore bends in Hex and Poly, Wait and Realtime. F4 earns no credit or penalty.');
+      console.log('PASS '+kind+' follows individual notes in Hex and Poly, Wait and Realtime, including 8 and 15 ms Poly overlaps. F4 earns no credit or penalty.');
     };
     await page.locator('#count-in-on-play').evaluate(el=>{if(el.checked)el.click();});
     await select('bend-accuracy','forgiving');
