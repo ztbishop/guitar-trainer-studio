@@ -3,6 +3,7 @@
 // Do NOT: put business logic here
 
 import {DEFAULT_PITCH_SETTLING_MS} from './midi-pitch.js';
+import {slideGaugeSettings} from './slide-gauge-settings.js';
 
 export const AppState = {
   score: null,
@@ -38,7 +39,7 @@ export const AppState = {
   bendAccuracy: 'forgiving',
   showBendFeedback: true,
   slideGuitar: 'standard',
-  showSlideFeedback: true,
+  ...slideGaugeSettings(),
   inputMode: 'single-channel',
   correctnessMode: 'pitch-only',
   alphaTabReady: false,

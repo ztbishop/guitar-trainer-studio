@@ -38,7 +38,7 @@ Try these starting settings on your converter. The [playing tests](#playing-test
 
 ## Check live pitch without a song
 
-This test needs a real MIDI signal. To [preview the practice gauges](PLAYER-REFERENCE.md#when-the-gauges-appear) without connecting a guitar, select a written bend or an eligible single note in slide guitar mode. Targets appear even when **Ignore bends** is selected.
+This test needs a real MIDI signal. To [preview the practice gauges](PLAYER-REFERENCE.md#when-the-gauges-appear) without connecting a guitar, select a written slide or bend in Standard mode. For bottleneck practice, slide guitar shows all eligible single notes by default. Targets appear even when **Ignore bends** is selected.
 
 1. Select your input and match its range. Open **Settings → Diagnostics**. Mute all strings and press **Reset** if you have earlier readings.
 2. Pick fret 5 on the B string once. Bend slowly toward the sound of fret 7 and release. Pause partway through the bend to check for pitches between frets.

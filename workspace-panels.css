@@ -21,7 +21,8 @@
 #bend-feedback[data-status="reached"] .bend-pointer { background:#16814d; box-shadow:0 0 0 1px #0f6539; }
 #bend-feedback[data-status="preview"] .bend-pointer { display:none; }
 #bend-feedback[data-kind="slide"] #bend-meter::before {
-  content:""; position:absolute; inset:-3px calc(50% - var(--slide-limit));
+  content:""; position:absolute; top:-3px; bottom:-3px; left:var(--bend-goal);
+  width:calc(2 * var(--slide-limit)); transform:translateX(-50%);
   background:rgba(22,129,77,.25); border-inline:1px solid #16814d; border-radius:3px;
 }
 #bend-feedback[data-kind="slide"] #bend-instruction { font-variant-numeric:tabular-nums; }

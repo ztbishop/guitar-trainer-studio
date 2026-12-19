@@ -7,6 +7,8 @@ import {initBriefErrorControls} from './brief-error-controls.js';
 import {renderBendFeedback} from './bend-feedback.js';
 import {initPitchGaugeLayout} from './pitch-gauge-layout.js';
 import {pitchGaugePreview} from './pitch-gauge-preview.js';
+import {slideGaugeKey,slideGaugeMode,slideGaugeSettings} from './slide-gauge-settings.js';
+import {createSlideGauge} from './slide-gauge.js';
 import {initPitchMonitor} from './pitch-monitor.js';
 import {bendAccuracy} from './bend-practice.js';
 import {slideMode} from './slide-practice.js';
@@ -86,12 +88,13 @@ let waitUiRevision=0,suppressWaitPaint=false;
 const scheduleMidiUi=frameTask(()=>renderMidiUi());
 let pitchMonitor,gaugeLayout;
 const currentSlides=()=>AppState.mode==='wait'?waitController.session?.slides:realtimeSlides();
+const slideGauge=createSlideGauge();
 const schedulePitchUi=frameTask(()=>{
   const visible=!AppState.listenOnly && !AppState.countInActive &&
     AppState.playerReady && !AppState.media.editing && !AppState.media.returning;
-  const slide=AppState.showSlideFeedback && currentSlides()?.feedback;
+  const preview=pitchGaugePreview(AppState,waitController.session?.events);
+  const slide=slideGauge.read(AppState,preview,currentSlides()?.feedback);
   const bend=AppState.showBendFeedback && (AppState.mode==='wait'?waitController.session?.bends.feedback:realtimeBendFeedback());
-  const preview=pitchGaugePreview(AppState);
   const gauge=renderBendFeedback(visible?slide || bend || null:null,document,preview,schedulePitchUi);
   gaugeLayout?.update(gauge,pitchMonitor.gaugePosition);
 });
@@ -558,8 +561,8 @@ function wirePracticeControls(closeMenus) {
     scheduleMidiUi();
     savePracticePreferences(AppState);resetRealtimeSession('slide-guitar');configureWaitSession();renderTrainerUi();
   });
-  document.getElementById('show-slide-feedback').addEventListener('change',event=>{
-    AppState.showSlideFeedback=event.target.checked;
+  document.getElementById('slide-gauge').addEventListener('change',event=>{
+    AppState[slideGaugeKey(AppState.slideGuitar)]=event.target.value;
     savePracticePreferences(AppState);schedulePitchUi();
   });
   const settling=document.getElementById('pitch-settling-ms');
@@ -948,8 +951,9 @@ function renderTrainerUi() {
   if(liveBends)liveBends.checked=AppState.showBendFeedback;
   const slideControl=document.getElementById('slide-guitar');
   slideControl.value=AppState.slideGuitar;slideControl.disabled=AppState.media.editing;
-  const liveSlides=document.getElementById('show-slide-feedback');
-  liveSlides.checked=AppState.showSlideFeedback;liveSlides.disabled=AppState.slideGuitar==='standard';
+  const gaugeControl=document.getElementById('slide-gauge');
+  const gaugeMode=slideGaugeMode(AppState);
+  if(gaugeControl.value!==gaugeMode)gaugeControl.value=gaugeMode;
   const multi=AppState.additionalPracticeTrackIds.length>0;
   if(rangeFilter){rangeFilter.checked=AppState.filterScoreRange;rangeFilter.disabled=multi || AppState.media.editing;}
   for (const id of ['show-tab-mistakes','infer-poly-mistakes']) {
@@ -1144,7 +1148,7 @@ export async function bootstrap() {
   AppState.bendAccuracy=preferences.bendAccuracy;
   AppState.showBendFeedback=preferences.showBendFeedback;
   AppState.slideGuitar=preferences.slideGuitar;
-  AppState.showSlideFeedback=preferences.showSlideFeedback;
+  Object.assign(AppState,slideGaugeSettings(preferences));
   const displayPreferences=readDisplayPreferences();
   AppState.viewMode=displayPreferences.viewMode;
   Object.assign(AppState.ui,displayPreferences.ui);
@@ -1340,6 +1344,7 @@ export async function bootstrap() {
     onMidiEvent: (event) => {
       pitchMonitor.observe(event);
       if(AppState.media.returning || AppState.media.editing){scheduleMidiUi();return null;}
+      slideGauge.observe(AppState,event,waitController.session?.events);
       const revision=waitUiRevision;
       let outcome;
       if(AppState.mode==='wait')outcome=waitController.noteOn(event);

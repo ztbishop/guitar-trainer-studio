@@ -22,6 +22,10 @@ Node checks cover same-line neighbors, clipped targets, repeated visits, placeme
 
 ## Slide guitar and live feedback
 
+2026-12-19. [Slide gauge](PLAYER-REFERENCE.md#when-the-gauges-appear) replaces the slide checkbox. Standard defaults to Written slides only. Precise, Balanced and Forgiving share All eligible notes by default. Each group also offers Off. The existing bend checkbox remains independent and on by default. Changing visibility preserves the current attempt and all grading settings.
+
+With the TriplePlay offline, the B-string exercise in Standard showed the rising and falling routes only in measures 3 and 4. Measures 1, 2, 5 and 6 stayed clear. Measures 7 and 8 kept their bend targets. The native GP and simulated MIDI checks cover both slide directions, both Wait chord choices and Realtime in Poly and Hex. Browser checks cover a one-pick chain, changes during practice, saved preferences and the PDF reader. Physical slide tracking still needs a player check.
+
 2026-12-18. Standard keeps existing fretted behavior. The three optional tolerances are 15, 25 and 40 cents on either side of an eligible single pitch. Slide guitar and its visible-by-default gauge save separately from presets and both bend choices. No per-song or multi-string slide grading in this stage. [Implementation](ARCHITECTURE.md#slide-guitar)
 
 In the supplied B-string MIDI report, the rising and falling slides reached their destinations about 946 and 941 ms after the first picks. The intermediate steps lasted about 37 and 32 ms. Each destination arrived in one wheel sample. This motivated a 40 ms hold that can complete on the practice clock, shorter on fast notes. The 200 ms approach applies to picked notes. Linked destinations can take longer.

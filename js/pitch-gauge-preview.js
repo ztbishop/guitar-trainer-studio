@@ -1,6 +1,8 @@
 // Project written targets only. No MIDI measurements, attempts or grades.
 import {bendAccuracy} from './bend-practice.js';
 import {slideCents,slideTarget} from './slide-practice.js';
+import {slideGaugeMode} from './slide-gauge-settings.js';
+import {nextConnection,singleNote} from './legato.js';
 import {practicePlanPosition} from './media-practice.js';
 import {outsideRecordingScore} from './media-score-range.js';
 
@@ -17,32 +19,48 @@ function onsetIndex(events,tick,index){
   return low-1;
 }
 
+// Only a performed shift or legato slide has two written pitches. Do not
+// infer a destination from the next note after a rest, jump or slide-out.
+function slidePair(events,index,loop,section){
+  const a=events[index],b=events[index+1];
+  if(!a || !b || a.startTick<loop?.startTick || b.startTick>=loop?.endTick ||
+      a.startTick<section?.startTick || b.startTick>=section?.endTick ||
+      !b.notes?.some(n=>n.legatoFrom?.kind==='slide'))return null;
+  const source=singleNote(a);
+  if(!source || nextConnection(events,index,source,0)?.kind!=='slide')return null;
+  return {from:source.midi,goal:singleNote(b).midi,startId:a.id,endId:b.id};
+}
+
 // The renderer compares feedback by identity. Reuse a note's preview between
 // transport frames without adding presentation data to the practice events.
 const previews=new WeakMap();
-function preview(event,mode,cents){
+function preview(event,mode,cents,pair){
   const cached=previews.get(event);
-  if(cached && cached.mode===mode && cached.cents===cents)return cached;
+  if(cached && cached.mode===mode && cached.cents===cents &&
+      cached.startId===pair?.startId && cached.endId===pair?.endId)return cached;
   const note=event.notes[0];
   const view=Object.freeze({preview:true,status:'preview',eventId:event.id,
     measureNumber:event.measureNumber,
     originalVisit:Number.isInteger(event.playbackMeasureIndex)?event.playbackMeasureIndex+1:event.originalVisit??null,
-    ...(cents?{slide:true,goal:note.midi,cents}:
+    ...(cents!==undefined?{slide:true,goal:note.midi,cents,...pair}:
       {base:note.midi,path:Object.freeze([...note.bendPath]),step:note.bendPath.length>1?1:0,mode})});
   previews.set(event,view);
   return view;
 }
 
-export function pitchGaugePreview(state){
+export function pitchGaugePreview(state,waitEvents){
   // A written target needs no input device. Ignore bends and a converter's
   // range constrain live measurements only, including while reconnecting.
-  const events=state.expectedEvents;
-  if(!state.playerReady || !events?.length || state.countInActive ||
+  if(!state.playerReady || state.countInActive ||
       state.media?.editing || state.media?.returning)return null;
   const wait=state.mode==='wait',trainer=wait?state.waitTrainer:state.trainer;
   // Wait owns the target before its native cursor seek is acknowledged.
   // Otherwise follow the score cursor, even while paused or browsing.
   const gate=wait && trainer?.active;
+  // Wait's projection already excludes skipped visits and marks boundaries
+  // between recording sections. A slide must not cross those breaks.
+  const events=gate && waitEvents?waitEvents:state.expectedEvents;
+  if(!events?.length)return null;
   if(gate && !['seeking','waiting','paused'].includes(trainer.phase))return null;
   if(wait?trainer?.phase==='complete':!state.listenOnly && trainer?.sessionCompleted)return null;
   const tick=gate?trainer.currentEvent?.startTick:state.tickPosition;
@@ -59,15 +77,16 @@ export function pitchGaugePreview(state){
   const end=note.bendPath && Number.isFinite(note.endTick)?note.endTick:event.targetEndTick??event.endTick;
   if(!gate && !(tick<end))return null;
   const path=note.bendPath;
-  let cents,mode;
+  let cents,mode,choice;
   if(note.bendRange || path){
     if(!state.showBendFeedback || event.notes.length!==1 || !note.bendRange || !path?.length ||
         path.some(p=>!Number.isFinite(p)) ||
         path.length===1 && path[0]===note.midi)return null;
     mode=bendAccuracy(state.bendAccuracy,state.allowWrittenBendRanges);
   }else{
-    cents=state.showSlideFeedback && slideCents(state.slideGuitar);
-    if(!cents || !slideTarget(events,index))return null;
+    choice=slideGaugeMode(state);
+    if(choice==='off' || !slideTarget(events,index))return null;
+    cents=slideCents(state.slideGuitar);
   }
   let section;
   if(!gate && state.media?.preview){
@@ -79,5 +98,13 @@ export function pitchGaugePreview(state){
   // Match the clipping of written bends in practiceEvents without projecting
   // the whole score on every playback update.
   if(path && (note.endTick>loop?.endTick || note.endTick>section?.endTick))return null;
-  return preview(event,mode,cents);
+  let pair;
+  if(choice){
+    // A chain's middle note is the current landing in Wait. At a parked
+    // cursor or during playback it begins the next slide.
+    const first=gate?index-1:index,second=gate?index:index-1;
+    pair=slidePair(events,first,loop,section)??slidePair(events,second,loop,section);
+    if(!pair && choice==='written')return null;
+  }
+  return preview(event,mode,cents,pair);
 }

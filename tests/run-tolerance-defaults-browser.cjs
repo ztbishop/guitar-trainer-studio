@@ -50,10 +50,15 @@ async function checkPresetSwitching(browser,base){
   await page.locator('.practice-input-filters').evaluate(el=>{el.open=true;});
   await page.locator('#bend-accuracy').selectOption('accurate');
   await page.locator('#show-bend-feedback').uncheck();
-  assert.equal(await page.locator('#slide-guitar').inputValue(),'standard');
-  await page.locator('#slide-guitar').selectOption('balanced');
-  assert(await page.locator('#show-slide-feedback').isChecked());
-  await page.locator('#show-slide-feedback').uncheck();
+  const slide=page.locator('#slide-guitar'),gauge=page.locator('#slide-gauge');
+  assert.equal(await slide.inputValue(),'standard');
+  assert.equal(await gauge.inputValue(),'written');
+  await gauge.selectOption('all');
+  assert.equal(await slide.inputValue(),'standard');
+  await slide.selectOption('balanced');
+  assert.equal(await gauge.inputValue(),'all');
+  await gauge.selectOption('off');
+  assert(!await page.locator('#show-bend-feedback').isChecked());
   await open.click();
   const labels=await page.locator('.practice-filter-option:not([hidden]) > label').allTextContents();
   const rows=await guide.getByRole('rowheader').allTextContents();
@@ -83,8 +88,12 @@ async function checkPresetSwitching(browser,base){
   assert.equal(saved.showBendFeedback,false);
   assert.equal(saved.fishmanHexWait.bendAccuracy,undefined);
   assert.equal(saved.slideGuitar,'balanced');
-  assert.equal(saved.showSlideFeedback,false);
+  assert.equal(saved.slideGaugeFretted,'all');
+  assert.equal(saved.slideGaugeBottleneck,'off');
+  assert.equal(saved.showSlideFeedback,undefined);
   assert.equal(saved.fishmanHexWait.slideGuitar,undefined);
+  assert.equal(saved.fishmanHexWait.slideGaugeFretted,undefined);
+  assert.equal(saved.fishmanHexWait.slideGaugeBottleneck,undefined);
   assert.deepEqual({...saved,fishmanHexWait:null},{...previous,fishmanHexWait:null});
   assert.equal(saved.fishmanHexWait.heldNoteTolerance,'off');
   assert(await button('Soloing').evaluate(el=>el===document.activeElement));
@@ -94,8 +103,8 @@ async function checkPresetSwitching(browser,base){
   await page.reload();await firstLoad();
   assert.equal(await page.locator('#bend-accuracy').inputValue(),'accurate');
   assert(!await page.locator('#show-bend-feedback').isChecked());
-  assert.equal(await page.locator('#slide-guitar').inputValue(),'balanced');
-  assert(!await page.locator('#show-slide-feedback').isChecked());
+  assert.equal(await slide.inputValue(),'balanced');
+  assert.equal(await gauge.inputValue(),'off');
   assert(!await page.locator('#count-in-on-play').isChecked());
   assert(await page.locator('#count-in-on-resume').isChecked());
   await open.click();
@@ -166,6 +175,20 @@ async function checkPresetSwitching(browser,base){
   assert.equal(await settling.inputValue(),'0');
   await settling.selectOption('100');
   assert.equal((await practice()).pitchSettlingMs,100);
+  // Both choices follow the player from Hex Wait to Poly Realtime, even
+  // after applying presets, reloading and changing the slide tolerance.
+  assert.equal(await gauge.inputValue(),'off');
+  await slide.selectOption('standard');
+  assert.equal(await gauge.inputValue(),'all');
+  await slide.selectOption('precise');
+  assert.equal(await gauge.inputValue(),'off');
+  await gauge.selectOption('written');
+  await slide.selectOption('forgiving');
+  assert.equal(await gauge.inputValue(),'written');
+  await slide.selectOption('standard');
+  assert.equal(await gauge.inputValue(),'all');
+  assert(!await page.locator('#show-bend-feedback').isChecked());
+  assert.equal(await page.locator('#bend-accuracy').inputValue(),'accurate');
   assert.deepEqual(errors,[]);
   await context.close();
 }
@@ -193,6 +216,8 @@ async function checkPresetSwitching(browser,base){
         assert(!(await page.locator('#filter-score-range').isChecked()));
         assert.equal(await page.locator('#bend-accuracy').inputValue(),'forgiving');
         assert(!(await page.locator('#bend-accuracy').isDisabled()));
+        assert(await page.locator('#show-bend-feedback').isChecked());
+        assert.equal(await page.locator('#slide-gauge').inputValue(),'written');
         assert(!(await page.locator('#ignore-brief-errors').isChecked()));
         assert.equal(await page.locator('#minimum-error-ms').inputValue(),'30');
         assert(await page.locator('#show-notation-feedback').isChecked());assert(await page.locator('#show-tab-circles').isChecked());

@@ -15,7 +15,7 @@ function event(i,...notes){
 }
 const playback=(...expectedEvents)=>({mode:'realtime',playerReady:true,isPlaying:true,
   expectedEvents,tickPosition:0,trainer:{currentEvent:expectedEvents[0],currentEventIndex:0},
-  midi:{pitchBendRange:12},slideGuitar:'standard',showSlideFeedback:true,
+  midi:{pitchBendRange:12},slideGuitar:'standard',
   bendAccuracy:'forgiving',showBendFeedback:true});
 
 test('Standard previews written bends, pre-bends and releases without a measured pitch or grade',()=>{
@@ -35,7 +35,7 @@ test('Standard previews written bends, pre-bends and releases without a measured
   assert.deepEqual(preview({...state,tickPosition:2880}).path,[60,59.5]);
   assert.equal(preview({...state,bendAccuracy:'accurate'}).mode,'accurate');
   assert.equal(preview({...state,showBendFeedback:false,slideGuitar:'balanced'}),null);
-  assert.equal(preview({...state,showSlideFeedback:false,slideGuitar:'balanced'}).eventId,'e0');
+  assert.equal(preview({...state,slideGaugeBottleneck:'off',slideGuitar:'balanced'}).eventId,'e0');
 });
 
 test('a live reading takes priority until it fades, then the current preview resumes',t=>{
@@ -74,7 +74,7 @@ test('Slide guitar uses the live tolerances and changes targets at the next onse
       slide:true,goal:60,cents});
     assert.equal(preview({...state,tickPosition:200,showBendFeedback:false}),first);
     assert.equal(preview({...state,tickPosition:960}).goal,64);
-    assert.equal(preview({...state,showSlideFeedback:false}),null);
+    assert.equal(preview({...state,slideGaugeBottleneck:'off'}),null);
     assert.equal(preview({...state,midi:{pitchBendRange:0}}),first);
   }
 });

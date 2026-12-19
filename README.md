@@ -78,7 +78,8 @@ Choose **Bend and slide gauges ↓** near the top of MIDI tolerance to jump to t
 
 - **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts at **Off · Standard (fretted)**. Choose **Balanced (±25 cents)** to turn it on for bottleneck playing. Precise and Forgiving also turn it on. Slide into a single note and hold briefly inside the green band.
 - **[Bend accuracy](docs/PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato)** starts at **Forgiving**, which accepts the full written range. Choose **Moderate** for halfway or **Accurate** to reach the target.
-- Both [gauges](docs/PLAYER-REFERENCE.md#when-the-gauges-appear) start on. Click a written bend or an eligible single note in slide guitar mode to see the target, even with MIDI offline. It follows the cursor during playback. The dot shows your pitch when you play with pitch tracking enabled.
+- **[Slide gauge](docs/PLAYER-REFERENCE.md#when-the-gauges-appear)** defaults to **Written slides only** in Standard and **All eligible notes** in slide guitar. Choose either setting or **Off** in each mode. The browser remembers both choices separately. **Show live bend feedback** has its own saved switch and starts on.
+- Click a written slide or bend to see the target before you play, even with MIDI offline. The dot follows your pitch with tracking enabled. Changing a gauge leaves grading alone.
 - **Gauge position** defaults to **Near active measure** in notation and PDF. **Gauge background** starts at 75%. The browser saves both choices independently of MIDI presets and grading.
 
 **Pitch steps** on the Settings button means recent MIDI shifts landed only on semitones while slide guitar or Accurate bends were enabled. [Test your input](#test-pitch-without-a-song) before tightening the tolerance.

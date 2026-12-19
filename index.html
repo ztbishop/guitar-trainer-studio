@@ -462,7 +462,7 @@
               <p id="range-filter-help" class="field-help">Written shape ±5 frets, plus open strings. Can hide real mistakes.</p>
             </div>
             <h3 id="pitch-gauges-heading" tabindex="-1">Bend and slide gauges</h3>
-            <p class="field-help">Select a written bend or an eligible single note in slide guitar mode to see the target, even with MIDI offline. It follows the cursor during playback. The dot shows your pitch when you play with pitch tracking enabled.</p>
+            <p class="field-help">Select a written bend or slide to see its target, even with MIDI offline. The dot follows your pitch when you play with pitch tracking enabled. Gauge choices only affect the display.</p>
             <div class="practice-filter-select">
               <label for="bend-accuracy">Bend accuracy</label>
               <select id="bend-accuracy" aria-describedby="written-bend-help">
@@ -482,9 +482,17 @@
                 <option value="balanced">Balanced · ±25 cents</option>
                 <option value="forgiving">Forgiving · ±40 cents</option>
               </select>
-              <p id="slide-guitar-help" class="field-help">Balanced, Precise and Forgiving check every eligible single note, even without a slide marking. Try Balanced for bottleneck playing. Reach the note within 200 ms and hold briefly. Marked slides can take longer. The checkbox below only controls the gauge.</p>
+              <p id="slide-guitar-help" class="field-help">Balanced, Precise and Forgiving check every eligible single note, even without a slide marking. Try Balanced for bottleneck playing. Reach the note within 200 ms and hold briefly. Marked slides can take longer.</p>
             </div>
-            <label class="toggle-row"><input type="checkbox" id="show-slide-feedback" checked /><span>Show live slide feedback</span></label>
+            <div class="practice-filter-select">
+              <label for="slide-gauge">Slide gauge</label>
+              <select id="slide-gauge" aria-describedby="slide-gauge-help">
+                <option value="off">Off</option>
+                <option value="written" selected>Written slides only</option>
+                <option value="all">All eligible notes</option>
+              </select>
+              <p id="slide-gauge-help" class="field-help">Standard shows written slides by default. Slide guitar shows all eligible notes. Each remembers its own choice.</p>
+            </div>
             <div class="practice-filter-select">
               <label for="pitch-gauge-position">Gauge position</label>
               <select id="pitch-gauge-position" aria-describedby="pitch-position-help">

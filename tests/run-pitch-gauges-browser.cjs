@@ -33,7 +33,9 @@ const {createAppServer}=require('../local-web-server.cjs');
       await page.evaluate(async()=>{window.s=(await import('./js/app-state.js')).AppState;});
       await el('count-in-on-play').evaluate(e=>{if(e.checked)e.click();});
     };
-    const setPosition=value=>position.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'));},value);
+    const select=(field,value)=>field.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'));},value);
+    const setPosition=value=>select(position,value);
+    const slideGauge=el('slide-gauge');
     const placed=value=>page.locator('#bend-feedback[data-placement="'+value+'"]').waitFor();
     const closeMenu=()=>page.keyboard.press('Escape');
     const toggle=id=>el(id).evaluate(el=>el.click());
@@ -97,7 +99,9 @@ const {createAppServer}=require('../local-web-server.cjs');
     await el('btn-practice').click();
     await page.locator('input[name=practice-mode][value=wait]').check();
     await page.locator('.practice-input-filters').evaluate(el=>el.open=true);
+    assert.equal(await slideGauge.inputValue(),'written');
     await el('slide-guitar').selectOption('balanced');
+    assert.equal(await slideGauge.inputValue(),'all');
     await closeMenu();
     await el('play-pause-button').click();
     await placed('bottom-center');
@@ -116,10 +120,13 @@ const {createAppServer}=require('../local-web-server.cjs');
     await placed('above');
     const box=await panel.boundingBox();
     assert.ok(box.y+box.height<(await measure.boundingBox()).y);
-    await toggle('show-slide-feedback');
-    await panel.waitFor({state:'hidden'});
-    await toggle('show-slide-feedback');
-    await panel.waitFor();
+    // This ordinary note stays at the same Wait gate through display changes.
+    for(const choice of ['written','off']){
+      await select(slideGauge,choice);
+      await panel.waitFor({state:'hidden'});
+      await select(slideGauge,'all');
+      await placed('above');
+    }
     assert.ok(await page.locator('.bend-pointer').isHidden());
     assert.deepEqual(await page.evaluate(()=>[s.waitTrainer.phase,s.waitTrainer.currentEventIndex,
       s.waitTrainer.results.correct,s.waitTrainer.results.wrong]),['waiting',0,0,0]);

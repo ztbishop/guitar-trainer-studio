@@ -15,6 +15,9 @@
 
 ## Connected guitar notes · 2026-12-18
 
+- [x] Remember [Slide gauge](PLAYER-REFERENCE.md#when-the-gauges-appear) separately for Standard and slide guitar, preserve the independent bend switch and follow both written pitches without changing grading. [Checks](DEV-NOTES.md#slide-guitar-and-live-feedback)
+- [ ] With the Fishman connected and its range matched, play the B-string slides both ways in Standard. Check the dot through the two slides and try hiding the gauge while holding a note.
+
 - [x] Default bend and slide feedback to **Near active measure** in notation and PDF. Save position and [show targets before the first pick](PLAYER-REFERENCE.md#when-the-gauges-appear), including paused notes and offline inputs set to Ignore bends. Retire the force switch and the separate Live pitch meter. [Checks](DEV-NOTES.md#pitch-gauge-placement-and-preview)
 - [x] Owner confirmed automatic gauge visibility in the browser with the TriplePlay offline on 2026-12-19.
 - [ ] Check live feedback on a crowded line, an end bar and a marked PDF. Try the Fishman in Hex and Poly, Wait and Realtime.

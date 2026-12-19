@@ -317,7 +317,7 @@ A semitone is 100 cents. For example, an F♯ that reads 20 cents flat is inside
 - **Single notes** — Pick on pitch or approach from either direction. Reach the target within 200 ms of the pick, even when the score has no slide marking. Give each new unlinked note its own pick.
 - **Marked slides** — Keep the first note ringing and glide through the intermediate frets. You can follow several consecutive written slides on one pick. The 200 ms limit applies to the initial approach. In Wait, take your time reaching each linked note. In Realtime, arrive during its playing window. The arrival time determines the timing result.
 - **Hold briefly** — Stay inside the band for 40 ms, less on fast notes. This helps distinguish a landing from a passing pitch. Once you earn the note, vibrato won't take the credit away.
-- **Live feedback** — The line is the target, the green band is your tolerance and the dot follows your MIDI pitch. Follow **Move higher** or **Move lower** until you see **In tune**. You can toggle **Show live slide feedback** without affecting the score. This gauge is separate from live bend feedback.
+- **Live feedback** — The line is the target, the green band is your slide guitar tolerance and the dot follows your MIDI pitch. Follow **Move higher** or **Move lower** toward the line. [Slide gauge](#when-the-gauges-appear) changes which notes show feedback without affecting the score.
 
 Match **Settings → Pitch-bend range** to your converter. **Ignore bends** disables slide tracking. In Poly, mute other strings on the same channel. If the device sends a separate note per fret, the trainer can group a quick run toward the destination. Two separate picks alone do not establish an unmarked slide. A device that reports only whole semitones cannot show fine intonation.
 
@@ -325,17 +325,25 @@ Chords, written bends, hammer-ons and pull-offs keep their own grading. Return t
 
 ### When the gauges appear
 
-Both **Show live bend feedback** and **Show live slide feedback** start checked. The gauge shows the written target **before you pick**. Select a note while paused, or let the cursor reach it during playback. In Wait, the gauge follows the note the trainer asks you to play.
+Open **Practice → MIDI tolerance → Bend and slide gauges ↓**. To see marked slides while playing normally, keep **Slide guitar → Off · Standard (fretted)** and **Slide gauge → Written slides only**. You can change the gauge during a song without pausing or resetting your score.
 
-Written bends work with slide guitar off. With slide guitar on, the gauge can follow a single note without a written slide. For linked slides, it switches to the next goal as the pitch moves away from the first one. If Wait advances while you are bending, the gauge keeps following the held note.
+| Slide gauge | When it appears |
+| --- | --- |
+| **Written slides only** | A marked slide connects two pitches. This is the Standard default. |
+| **All eligible notes** | Single notes suitable for pitch tracking, including written slides. This is the default for Precise, Balanced and Forgiving slide guitar. |
+| **Off** | Hide the slide gauge. Bend feedback stays independent. |
+
+Standard remembers its own choice. The three slide guitar tolerances share a second saved choice. Both apply to Hex and Poly in Wait and Realtime. **Show live bend feedback** saves separately and starts on.
+
+Select either end of a written slide or let playback reach it. The gauge shows both pitches **before you pick**, for example **E4 → F♯4**. The line marks the destination. The dot moves toward it as you slide up or down. A slide into or out of an unspecified pitch has no pair of written pitches to display. If Wait advances while you are bending, the gauge keeps following the held note.
 
 Under **Practice → MIDI tolerance → Bend and slide gauges ↓**, **Gauge position** starts at **Near active measure** for both gauges. In notation and marked PDFs, look below the measure, under the TAB if shown. If space is tight, the trainer tries above the measure, then over the next measure on the same line, then the previous one. It falls back to the upper left if none fit or the measure is unavailable. In split view it tries notation first. Choose **Upper left** or **Bottom center** for a fixed position if the gauge covers printed directions or other music.
 
 Keep one note sounding on the moving channel. **Gauge background** changes the background of both gauges. Try **50%** for more visible music, **75%** (default) for a balance or **100%** for a solid background. These choices save in this browser. Hiding a gauge or changing its background preserves the grade.
 
-**To try it without a guitar**, choose **Slide guitar → Balanced** and open the *First notes* demo. Look under the first measure before pressing Play. With slide guitar off, select a written bend. Use **Realtime → Listen only** to watch the targets during playback without recording misses.
+**To try it without a guitar**, choose **Slide guitar → Balanced** and **Slide gauge → All eligible notes**. Open the *First notes* demo and look under the first measure before pressing Play. Use **Realtime → Listen only** to watch the targets during playback without recording misses.
 
-The target stays available with **MIDI offline** or **Ignore bends** selected. For a moving pitch dot, connect your guitar and match **Settings → Pitch-bend range** to your converter. Keep the relevant live feedback checkbox on.
+The target stays available with **MIDI offline** or **Ignore bends** selected. For a moving pitch dot, connect your guitar and match **Settings → Pitch-bend range** to your converter.
 
 ![Slide target below the first measure of the First notes PDF before playing a note](images/pitch-gauge-preview.png)
 
@@ -432,7 +440,7 @@ Other MIDI tracking options handle different messages.
 ### Written notes
 
 - **Ignore notes outside written fret range** filters notes more than five frets outside the written shape. Open strings still count. The app cannot tell where your hand is.
-- [**Slide guitar** and **Show live slide feedback**](#slide-guitar) let you practice bottleneck intonation on single notes.
+- [**Slide guitar**](#slide-guitar) lets you practice bottleneck intonation on single notes. [**Slide gauge**](#when-the-gauges-appear) also works in Standard.
 - [**Bend accuracy** and **Show live bend feedback**](#bends-pre-bends-whammy-and-vibrato) apply across presets, devices and practice modes.
 
 ### Fine-tuning
