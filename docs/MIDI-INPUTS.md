@@ -1,18 +1,41 @@
 # MIDI inputs for Guitar Trainer Studio
 
-[Back to the player guide](../README.md) · [Choose a setup](#choose-a-setup-for-your-playing) · [Test live pitch](#check-live-pitch-without-a-song) · [Adjust MIDI tolerance](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
+[Full Guide](../README.md) · [Software trials](#try-before-you-buy) · [Choose a setup](#choose-a-setup-for-your-playing) · [Test live pitch](#check-live-pitch-without-a-song) · [Adjust MIDI tolerance](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 
 ## Two places to start
 
-**For a dedicated pickup, I recommend Fishman TriplePlay.** My TriplePlay Connect gave me the most consistent results on dense rhythm parts. In [TriplePlay Utility](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=13), choose Multi-Channel (Mono Mode). Check string sensitivity using your normal picking strength. Follow [Fishman’s instructions](https://fishman.com/tripleplay-support/) for pickup height and fit.
+Guitar Trainer needs MIDI notes for grading and **Wait for Me**. A MIDI pickup can send those notes directly. A standard guitar plugged into an audio interface needs software to convert its sound into MIDI.
 
-Choose **Hexaphonic (6 channels)** and **Reverse channel order**. Confirm the base channel is **6** for low E. With the usual TriplePlay multichannel assignment, check each open string in **Settings → Diagnostics → Show MIDI debug**.
+Open the trainer in a browser with Web MIDI support, such as desktop Chrome. Allow MIDI access, then choose **Set up MIDI guitar** or **Settings → Input device**. Select the input for your setup below. Hold a note and look for **MIDI active**. When you release it, look for **MIDI ready**.
+
+### Connect a Fishman TriplePlay
+
+I recommend **Fishman TriplePlay** for a six-string guitar. My TriplePlay Connect gave me the steadiest strumming on dense rhythm parts.
+
+1. Check [pickup height and fit](https://fishman.com/tripleplay-support/). In [TriplePlay Utility](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=13), set sensitivity for your usual picking strength and choose **Multi-Channel (Mono Mode)**.
+2. Select the TriplePlay input in the trainer. Choose **Hexaphonic (6 channels)** and enable **Reverse channel order**. Check that **Base string channel** is **6** for low E.
+3. In **Settings → Diagnostics → Show MIDI debug**, pluck each open string separately. Check the channels against this table.
 
 | String in standard tuning | Low E | A | D | G | B | High E |
 | --- | --- | --- | --- | --- | --- | --- |
 | MIDI channel | 6 | 5 | 4 | 3 | 2 | 1 |
 
-**For an ordinary pickup, I recommend [Nudist Audio Guitarcatcher](https://www.nudistaudio.com/guitarcatcher).** Connect the guitar to an audio interface, run the plug-in in a compatible host and send its standard MIDI output to a port your browser can select. Choose that input under **Settings → Input device**, then **Poly / single channel → Any**. A virtual MIDI port may be needed. This is a useful way to try chord practice without fitting a pickup, although I had to repeat some strums.
+If all six strings send on the same channel, choose **Poly / single channel** until you switch the pickup to per-string output.
+
+### Connect Guitarcatcher
+
+[Nudist Audio Guitarcatcher](https://www.nudistaudio.com/guitarcatcher) is my software pick for chord practice with a regular pickup. I sometimes needed a second strum where the Fishman tracked the first.
+
+1. Connect your guitar to an audio interface. Send a clean, dry signal to the plug-in in a compatible host.
+2. Choose regular **MIDI** for notes and chords or **MPE** for pitch changes. Route the output to a MIDI port the browser can see. You may need a virtual loopback port.
+3. Select that port in **Settings → Input device**. Choose **Poly / single channel → Listen to channel → Any**. Try one note before a chord.
+
+## Try before you buy
+
+Use a free trial to play the same two measures with your own instrument. Try repeated notes, a full strum or your lowest bass notes. Check for missed or extra notes in **Wait for Me** before changing the trainer’s tolerance.
+
+- [Guitarcatcher](https://www.nudistaudio.com/guitarcatcher) offers a 10-day trial.
+- [Jam Origin’s trial](https://www.jamorigin.com/download/) includes **MIDI Guitar 3** and **MIDI Bass 3** in one installer. Playback pauses occasionally during the trial. I tried MIDI Guitar 3 in the [playing tests](#playing-tests). MIDI Bass 3 is untested here.
 
 ## Choose a setup for your playing
 
@@ -85,7 +108,7 @@ I compared five inputs in Wait mode on the same passage from *The Life of a Fool
 | --- | --- | --- |
 | [Fishman TriplePlay](https://fishman.com/tripleplay-support/) | Six-string guitar; dedicated pickup converts separate string signals to MIDI. Compatible pickup fit and device setup. Poly or per-string Hex output must match the app; this is not a bass pickup recommendation. | My TriplePlay Connect let me keep the down-up rhythm most easily. This was a particularly good take. On other runs I’ve seen the trainer show a fret one above or below the one I played in a dense chord. |
 | [Nudist Audio Guitarcatcher](https://www.nudistaudio.com/guitarcatcher) | Polyphonic guitar audio to MIDI from a regular pickup. Audio interface, plug-in host and a MIDI route to the browser. Select regular MIDI output and Poly input. | My software pick for chord practice. Both takes had fewer initially off-target attacks in the opening two measures than MIDI Guitar 3. Some chords still took a second strum, and Wait occasionally moved past a muted rake sooner than I expected. |
-| [Jam Origin MIDI Guitar 3](https://jam.live/products/MG3/) | Polyphonic MIDI from a regular pickup and audio interface. Route MIDI to the browser and choose Poly with Any channel. | I could get dense chords to register more readily by brushing across the strings. With my usual strum, Wait sometimes advanced past a muted X earlier than I expected. [Demo available](https://jam.live/downloads/). |
+| [Jam Origin MIDI Guitar 3](https://jam.live/products/MG3/) | Polyphonic MIDI from a regular pickup and audio interface. Route MIDI to the browser and choose Poly with Any channel. | I could get dense chords to register more readily by brushing across the strings. With my usual strum, Wait sometimes advanced past a muted X earlier than I expected. [Free trial](https://www.jamorigin.com/download/). |
 | [Direkt DSP Polygraph](https://direktdsp.com/products/polygraph/) | Guitar audio to polyphonic MIDI. I used the standalone app with MIDI Out enabled and routed it to the trainer in Poly mode. | Muted rakes were the sticking point for me. Sometimes Wait stayed on an X until I played a pitched note. Other times it moved through the X sooner than I expected. |
 | [Algoriffix Transkr](https://www.algoriffix.com/guide/transkr) | Guitar audio to polyphonic MIDI. I used the standalone app with live conversion and a MIDI loopback port to the trainer. | I got MIDI into the trainer, but had trouble keeping the strumming pattern going. The opening two measures had more initially off-target attacks than either Guitarcatcher take. |
 
@@ -95,7 +118,7 @@ These are alternatives to investigate. A monophonic converter handles single not
 
 | Input | Signal and setup | Playing notes |
 | --- | --- | --- |
-| [Jam Origin MIDI Bass 3](https://jam.live/products/MB3/) | Bass audio → MIDI/MPE; software optimized for bass. Audio interface and MIDI routing. Check current note-range/polyphony limits; bass setup in this app remains unverified. | Not tested. |
+| [Jam Origin MIDI Bass 3](https://www.jamorigin.com/products/midi-bass-3/) | Converts bass audio to MIDI or MPE through an audio interface. Jam Origin describes tracking up to two notes at once. Route the MIDI to the browser. | Not tested. |
 | [MiGiC NX / MiGiC Poly](https://migic.com/products/guitar-midi) | Guitar audio → MIDI; NX is monophonic, Poly supports chord tracking. Audio interface, compatible software host/setup and MIDI routing. No bass compatibility claim. | In an earlier, separate MiGiC Poly trial, I saw extra attacks while notes were ringing, which made my Wait results harder to interpret. I haven’t tried NX. [Demo available](https://migic.com/poly). |
 | [Submarine SubSix](https://www.submarinepickup.com/pages/compare) | Six independent guitar **audio** channels; passive pickup, not a MIDI converter. Multichannel audio input, breakout cabling and separate audio-to-MIDI conversion software. Submarine/SubPro have different routing; they are not equivalent six-channel MIDI devices. | Not tested. |
 | [BOSS GK-5 / GK-5B + GM-800](https://www.boss.info/us/products/gm-800/) | Guitar or bass divided-pickup system; GM-800 provides guitar-to-MIDI output over USB or MIDI cable. Compatible guitar/bass pickup, Serial GK cable and processor; the pickup alone is not a USB MIDI converter. Match outgoing channels to the app. | Not tested. |
@@ -104,4 +127,4 @@ These are alternatives to investigate. A monophonic converter handles single not
 
 The trainer’s Hex mapping assumes six guitar strings. The bass entries are research leads. If a trial is available, test your own instrument with the music you intend to play.
 
-[Return to the setup steps](../README.md#getting-clean-midi-from-a-standard-guitar)
+[Return to setup](#two-places-to-start) · [Practice modes and feedback](../README.md#practice-modes-and-feedback)

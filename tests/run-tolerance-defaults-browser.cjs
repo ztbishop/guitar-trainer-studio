@@ -236,7 +236,7 @@ async function checkPresetSwitching(browser,base){
           const guide=page.locator('#midi-guide'), opener=page.getByRole('button',{name:'MIDI tolerance presets'});
           const body=guide.locator('.midi-guide-scroll');
           const before=await page.evaluate(()=>localStorage.getItem('gts.practicePreferences'));
-          const help=page.getByRole('link',{name:'Open MIDI tolerance in the Player Guide in a new tab'});
+          const help=page.getByRole('link',{name:'Open MIDI tolerance in the Full Guide in a new tab'});
           const box=await help.boundingBox(), presets=await opener.boundingBox();
           assert(box.width>=44 && box.height>=44 && box.x+box.width<=presets.x,'separate help target at '+width);
           const [reader]=await Promise.all([page.waitForEvent('popup'),width===1440?help.press('Enter'):help.click()]);

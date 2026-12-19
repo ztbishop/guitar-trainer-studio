@@ -46,6 +46,7 @@
 
 ## Player guides · 2026-12-18
 
+- [x] Label the main link **Full Guide**, keep the [Quick start](../README.md#quick-start) brief and link the MIDI summary to [setup and software trials](MIDI-INPUTS.md#try-before-you-buy). [Guide checks](DEV-NOTES.md#full-guide-and-midi-inputs)
 - [x] Start the [player guide](../README.md) with a playable exercise. Link the [MIDI comparison](MIDI-INPUTS.md) and [Media Sync walkthrough](MEDIA-SYNC.md) directly from Help. Keep the full practice and recording references available.
 - [x] Use the same Markdown for GitHub and the formatted guides. Include a downloadable score and recording and verify the timing example in Chrome.
 - [x] Show the player guide’s Quick start in Help and on the welcome screen. Open the walkthrough directly from either Media Sync editor.

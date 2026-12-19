@@ -1,6 +1,6 @@
 # Guitar Trainer Studio player reference
 
-[Start with the player guide](../README.md) · [Compare MIDI inputs](MIDI-INPUTS.md) · [Sync audio or video](MEDIA-SYNC.md)
+[Start with the Full Guide](../README.md) · [Compare MIDI inputs](MIDI-INPUTS.md) · [Sync audio or video](MEDIA-SYNC.md)
 
 Use this reference when you need the details of a particular control.
 

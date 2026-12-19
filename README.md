@@ -2,49 +2,35 @@
 
 [Open Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/) to read guitar tab and sheet music, slow down a song or loop a difficult passage. It’s free and runs in your browser. You can listen and play along with any guitar. Connect a MIDI input for note feedback, scoring and practice that waits for you.
 
-[Set up a MIDI guitar](#getting-clean-midi-from-a-standard-guitar) · [MIDI setup guide](docs/MIDI-INPUTS.md) · [Built-in PDF tools](#built-in-pdf-tools) · [Media Sync](#media-sync) · [Run a local copy](#download-for-local-and-offline-practice)
+[Set up a MIDI guitar](#getting-clean-midi-from-a-standard-guitar) · [MIDI inputs](docs/MIDI-INPUTS.md) · [Built-in PDF tools](#built-in-pdf-tools) · [Media Sync](#media-sync) · [Run a local copy](#download-for-local-and-offline-practice)
 
-Open **?** on the toolbar for these Quick start steps and links to the full guides.
+Open **?** on the toolbar for **Quick start**. Choose **Full Guide** there to return to this page.
 
 ## Quick start
 
-1. Choose **Try a demo**. If a song is already open, choose **Scores → Demo Scores → First notes**.
-2. Open **Practice**, choose **Realtime** and turn on **Listen only**. Close the menu and press **Listen** to hear the four measures.
-3. In standard tuning, play the first measure on the thinnest string. Pick **open, fret 1, fret 3, fret 1** for E, F, G, F. Each lasts one beat.
-4. With [MIDI connected](#getting-clean-midi-from-a-standard-guitar), choose **Practice → Wait for Me**. Go back to the beginning and press **Play**. The cursor waits for each pitch. If you miss one, try it again.
-5. Once you can play the phrase, switch to **Realtime** with **Listen only** off. Lower the speed under **Tempo** and play through without stopping.
+1. **Try a demo** opens **First notes**. Find it alongside **Easy chords** and **Gentle picking** in **Scores → Demo Scores**.
+2. In **Practice → Realtime**, turn on **Listen only**. Press **Listen** to hear the demo.
+3. Pick **open, fret 1, fret 3, fret 1** on the thinnest string, one beat each (E, F, G, F in standard tuning).
+4. With [MIDI connected](#getting-clean-midi-from-a-standard-guitar), choose **Practice → Wait for Me**. Press **Play**. The cursor waits for each pitch.
+5. **Realtime** with **Listen only** off grades you at tempo. Use **Tempo** to slow down or **Loop** to repeat a passage.
 
-Try **Easy chords** for strumming or **Gentle picking** for fingerpicking. On a small screen, look in **⋯ More** for tools that no longer fit on the toolbar.
+**Scores → Open File** accepts Guitar Pro, MusicXML (including MXL) and MIDI. Pair a PDF with a score. Use **Media Sync** to follow audio or video.
 
 ## Getting clean MIDI from a standard guitar
 
-Guitar Trainer reads the MIDI notes sent by a pickup or converter. Plugging your guitar into an audio interface alone supplies sound. You need a separate converter to turn that sound into notes.
-
-| My recommendation | What to use it for | Guitar Trainer setting |
-| --- | --- | --- |
-| [Fishman TriplePlay](https://fishman.com/tripleplay-support/) | My first choice for a six-string guitar. The pickup tracks each string separately. I had the best results keeping a steady strum with TriplePlay Connect. | **Hexaphonic (6 channels)** for per-string output |
-| [Nudist Audio Guitarcatcher](https://www.nudistaudio.com/guitarcatcher) | My software pick for a regular pickup and audio interface. It can recognize chords, though I sometimes needed a second strum where the Fishman tracked the first. | **Poly / single channel**, listen to **Any** |
+Open [MIDI inputs](docs/MIDI-INPUTS.md) for setup steps, [software trials](docs/MIDI-INPUTS.md#try-before-you-buy) and [playing tests](docs/MIDI-INPUTS.md#playing-tests). For feedback and **Wait for Me**, use a MIDI pickup or software that converts guitar audio to MIDI. An audio interface alone supplies sound.
 
 ### Connect a Fishman TriplePlay
 
-1. Set TriplePlay to [Multi-Channel (Mono Mode)](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=13). It uses channels 1–6, starting with **high E on channel 1**.
-2. Open the trainer in a browser with Web MIDI support, such as desktop Chrome. Allow MIDI access. Choose **Set up MIDI guitar** or **Settings → Input device**, then select the TriplePlay input.
-3. Select **Hexaphonic (6 channels)** and enable **Reverse channel order**. Check that **Base string channel** reads **6**. That field asks for the *lowest* string. From low E to high E the order should read **6, 5, 4, 3, 2, 1**.
-4. Pluck a string and look for **MIDI active**. To verify the order, use **Settings → Diagnostics → Show MIDI debug**. Play low E, then high E separately and check for channels 6 and 1. Match **Pitch-bend range** to your device.
-
-If the pickup sends every string on one channel, choose **Poly / single channel** until you switch the device to per-string output.
+For separate string channels, choose **Hexaphonic (6 channels)**. [Check the string order](docs/MIDI-INPUTS.md#connect-a-fishman-tripleplay) before you play.
 
 ### Connect Guitarcatcher
 
-Run Guitarcatcher in a compatible plug-in host. Feed it a clean, dry guitar signal from your interface. Use regular MIDI for notes and chords or **MPE** to send pitch changes. Route the output to a MIDI port the browser can see, using a virtual loopback port if needed. Select that port in **Settings**, choose **Poly / single channel → Any** and try one note before a chord.
-
-[Recommended settings for Fishman TriplePlay, Guitarcatcher and MIDI Guitar 3](docs/MIDI-INPUTS.md#choose-a-setup-for-your-playing) · [Playing tests](docs/MIDI-INPUTS.md#playing-tests)
+With a regular pickup and an audio interface, [route the plug-in’s MIDI output](docs/MIDI-INPUTS.md#connect-guitarcatcher) to the trainer. Choose **Poly / single channel** and listen to **Any** channel.
 
 ### Test pitch without a song
 
-Match **Settings → Pitch-bend range** to your converter. Choose **±2, ±12, ±24 or ±48 semitones**. The default is ±12. The browser remembers the range for each input.
-
-Open **Settings → Diagnostics**. Pick one string, slowly bend it partway toward the next fret’s pitch and release. Repeat a few times. Look for **Fine pitch detected** beside **Diagnostics**. If you see **Semitone steps only**, check the range and try continuous pitch output, such as **Smooth** on TriplePlay. **Reset** clears the test without affecting your practice. [See the readings and how to interpret them](docs/MIDI-INPUTS.md#check-live-pitch-without-a-song)
+Open **Settings → Diagnostics** and bend one note slowly. [Check the pitch reading](docs/MIDI-INPUTS.md#check-live-pitch-without-a-song) before practicing bends or slides.
 
 ## Practice modes and feedback
 

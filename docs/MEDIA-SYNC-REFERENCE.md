@@ -1,6 +1,6 @@
 # Recording and timing reference
 
-[Start with the illustrated Media Sync guide](MEDIA-SYNC.md) · [Player guide](../README.md)
+[Start with the illustrated Media Sync guide](MEDIA-SYNC.md) · [Full Guide](../README.md)
 
 ## Editing and playback
 

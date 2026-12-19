@@ -2,7 +2,7 @@
 
 Make the score follow a recording so you can practice with the original sound. For a live performance, you can follow small tempo changes. For a lesson, you can listen to the teacher between phrases without being graded during the explanation.
 
-[Open Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/) · [Player guide](../README.md) · [Fix a timing problem](#when-something-sounds-wrong)
+[Open Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/) · [Full Guide](../README.md) · [Fix a timing problem](#when-something-sounds-wrong)
 
 Click **?** beside **Media Sync** to open this guide in a new tab. You can do this in **Load / options** before choosing a recording or in either editor while you work.
 
@@ -161,4 +161,4 @@ Under **Load / options → Saved profiles**, give a version a recognizable **Pro
 | The recording is missing | Use **Reconnect recording** and choose the same performance. Save the corrected library link. |
 | I need a clean start | Save your work or **Export draft and original evidence** first. Confirm **Reset timing** to return to Start and End. This clears unsaved timing and undo history. Saved profiles, the score and recording remain available. |
 
-[More on recording controls, imported timing and profiles](MEDIA-SYNC-REFERENCE.md) · [Back to the player guide](../README.md)
+[More on recording controls, imported timing and profiles](MEDIA-SYNC-REFERENCE.md) · [Back to the Full Guide](../README.md)

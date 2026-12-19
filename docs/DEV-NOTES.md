@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Full Guide and MIDI inputs
+
+December 19, 2026. Help links to the [Full Guide](../README.md), [MIDI inputs](MIDI-INPUTS.md) and [Media Sync](MEDIA-SYNC.md). Quick start covers First notes, practice modes, formats and playing with a recording. The MIDI summary keeps existing section links. Device setup, software trials and the owner’s playing comparisons are together in MIDI inputs.
+
+The Node suite and isolated Chrome checks covered guide links, Help retry, First notes, its PDF, Media Sync and the MIDI tolerance shortcut. Checked Help at 320 and 1366 pixels. No physical MIDI, converter trial or live site verification.
+
 ## MIDI tolerance help in Practice · 2026-12-18
 
 The question mark links directly to [Practice and MIDI input tolerance](../README.md#practice-and-midi-input-tolerance). Isolated Chrome tested keyboard and pointer access at 1440, 390 and 320 pixels. The guide opened at the heading, the settings stayed collapsed, the presets dialog stayed closed and preferences were unchanged. No grading or MIDI handling changed.
