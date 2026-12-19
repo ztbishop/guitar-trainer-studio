@@ -676,6 +676,16 @@ Only `alphatab-host.js` maps actual recording time to the original native musica
 
 After the 60 ms settling interval, one sample within 0.10 semitone of the linked target can earn one `legato` credit. Wait requires its current target. Realtime uses the arriving message’s playback or recording clock, speed, latency and normal target selection. Ambiguous chords, expressive ranges, vibrato, ties and practice breaks stay excluded. The capture distinguishes wheel credit from an attack. Display feedback follows the written target without claiming a new physical fret. The per-device range control applies to either input mode.
 
+## Slide guitar
+
+`slide-practice.js` tracks a solo approach and its first in-band sample. `slideGuitar` defaults to Standard, which bypasses this path. Precise, Balanced and Forgiving allow 15, 25 and 40 cents plus half a MIDI wheel step. `showSlideFeedback` controls the display only. Both preferences are shared across practice modes, outside MIDI tolerance profiles and independent of the written bend options.
+
+An isolated pick has 200 active milliseconds to arrive. A linked slide follows the written route from `nextConnection` without that deadline. The raw sounding key remains the reference for wheel movement through a chain. Marked hammer-ons and pull-offs retain the original rule. Distinct directional MIDI re-keys can be intermediate evidence. In Poly they require a release and a gap of at most 60 ms. An unmarked run needs an intermediate step within the original approach budget. A release immediately ends wheel ownership. New attempts, pause and practice boundaries clear evidence.
+
+The sessions confirm a held sample on the player clock before the next message or during periodic advance. The hold is 40 ms, shortened to one quarter of the target span on fast notes with an 8 ms floor. Leaving the band before confirmation restarts the hold. Wait advances once. Realtime checks the latency-adjusted arrival against normal target selection, keeps that timestamp through confirmation, and allows an off-pitch lead-in up to 200 ms before an eligible upcoming note. A failed picked approach is one wrong attempt. An unreached linked destination consumes no extra attack.
+
+`bend-feedback.js` shares one score overlay between the two independent live displays. It shows the written goal, sounding pitch, signed direction and tolerance band. Session history records arrival and cents. MIDI capture associates confirmed movement with its original sample even if no second message arrives. [Validation](DEV-NOTES.md#slide-guitar-and-live-feedback)
+
 ## Written bend accuracy and feedback
 
 `written-bends.js` sums finger and whammy curves at their joint breakpoints. It preserves the inclusive fractional `bendRange` including the base, plus a separate ordered path of the initial pitch, turning points and destination. `score-playback.js` attaches `bendPath` to the required attack of each valid performed tie chain. A late bend starts from the base. A pre-bend starts at its first written height. Repeats cannot inherit a different ending. `media-practice.js` projects the sounding end through recording timing and drops the path if a section or loop truncates it.

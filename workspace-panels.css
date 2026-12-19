@@ -18,6 +18,11 @@
 .bend-pointer { left:var(--bend-current); width:13px; height:13px; border-radius:50%; background:#1677ba; border:2px solid white; box-shadow:0 0 0 1px #235981; }
 #bend-instruction { font-size:.8rem; font-weight:600; margin-top:4px; }
 #bend-feedback[data-status="reached"] .bend-pointer { background:#16814d; box-shadow:0 0 0 1px #0f6539; }
+#bend-feedback[data-kind="slide"] #bend-meter::before {
+  content:""; position:absolute; inset:-3px calc(50% - var(--slide-limit));
+  background:rgba(22,129,77,.25); border-inline:1px solid #16814d; border-radius:3px;
+}
+#bend-feedback[data-kind="slide"] #bend-instruction { font-variant-numeric:tabular-nums; }
 @container (max-width:160px) {
   .bend-reading, #bend-instruction { font-size:.75rem; }
 }

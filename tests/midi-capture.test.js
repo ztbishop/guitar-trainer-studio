@@ -100,6 +100,27 @@ test('Realtime reports preserve attack timing and strum decisions for live check
   }
 });
 
+test('a timed slide confirmation belongs to its arrival sample, never to a later release',()=>{
+  const saved=AppState.slideGuitar;
+  try{
+    AppState.slideGuitar='balanced';startMidiCapture();
+    const at=performance.now();
+    const send=(data,time)=>captureMidiEvent(normalizeMidiMessage({data,timeStamp:time}),{accepted:true});
+    const row=send([0xe0,85,74],at);
+    captureMidiOutcome(row,null);
+    const feedback={type:'legato',channel:1,midi:66,continuation:'slide',freshAttack:false,
+      pitch:{bendValue:1365},slide:{result:'reached',sourceAt:at}};
+    captureFeedbackView([],{lastFeedback:feedback});
+    captureMidiOutcome(send([0x80,64,0],at+80),feedback);
+    const [wheel,release]=midiCaptureReport().events;
+    assert.equal(wheel.grading.type,'legato');
+    assert.equal(wheel.grading.confirmedAfterSequence,1);
+    assert.equal(wheel.grading.freshAttack,false);
+    assert.equal(wheel.slideGuitar,'balanced');
+    assert.equal(release.grading,null);
+  }finally{stopMidiCapture();AppState.slideGuitar=saved;}
+});
+
 test('capture retains written bend policy and acceptance evidence without changing raw MIDI',()=>{
   const saved={bendAccuracy:AppState.bendAccuracy,allowWrittenBendRanges:AppState.allowWrittenBendRanges,mode:AppState.mode,expectedEvents:AppState.expectedEvents,waitTrainer:AppState.waitTrainer};
   try {

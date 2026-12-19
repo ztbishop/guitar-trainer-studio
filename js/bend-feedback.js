@@ -30,6 +30,21 @@ export function bendReading({path,step,mode,pitch,base,status}) {
   return {route,instruction,current:name(pitch),position:position(pitch),goal:position(goal)};
 }
 
+// The slide gauge is centered on the destination and spans one semitone
+// on each side. Clamp only the dot, never the measured pitch or grade.
+export function slideReading({goal,pitch,status,inside}) {
+  const cents=Math.round((pitch-goal)*100);
+  const offset=cents===0?'Centered':Math.abs(cents)+(cents>0?'¢ sharp':'¢ flat');
+  let instruction;
+  if(status==='incomplete')instruction='Try again · '+offset;
+  else if(status==='released')instruction='Released';
+  else if(status==='holding')instruction='Hold · '+offset;
+  else if(inside)instruction=(status==='reached'?'✓ In tune':'Wait for note')+' · '+offset;
+  else instruction=(cents>0?'Move lower':'Move higher')+' · '+offset;
+  return {route:'Slide to '+name(goal),current:name(pitch),instruction,
+    position:Math.min(100,Math.max(0,50+cents/2)),goal:50};
+}
+
 let last=null,hideTimer;
 export function renderBendFeedback(state,doc=globalThis.document) {
   const panel=doc.getElementById('bend-feedback');
@@ -38,12 +53,15 @@ export function renderBendFeedback(state,doc=globalThis.document) {
   clearTimeout(hideTimer);
   panel.hidden=!state;
   if(!state)return;
-  const reading=bendReading(state);
-  panel.dataset.status=state.status;
+  const reading=state.slide?slideReading(state):bendReading(state);
+  panel.dataset.kind=state.slide?'slide':'bend';
+  panel.dataset.status=state.slide && state.status==='reached' && !state.inside?'drift':state.status;
   doc.getElementById('bend-route').textContent=reading.route;
   doc.getElementById('bend-current').textContent=reading.current??'';
   doc.getElementById('bend-instruction').textContent=reading.instruction;
   const meter=doc.getElementById('bend-meter');
+  meter.setAttribute('aria-label',state.slide?'Slide pitch':'Bend pitch');
+  if(state.slide)meter.style.setProperty('--slide-limit',state.cents/2+'%');
   meter.hidden=reading.position==null;
   if(!meter.hidden){
     meter.style.setProperty('--bend-current',reading.position+'%');
@@ -51,5 +69,5 @@ export function renderBendFeedback(state,doc=globalThis.document) {
     meter.setAttribute('aria-valuenow',String(Math.round(reading.position)));
     meter.setAttribute('aria-valuetext',reading.current+' · '+reading.instruction);
   }
-  if(state.status!=='tracking')hideTimer=setTimeout(()=>{panel.hidden=true;},1400);
+  if(!['tracking','holding'].includes(state.status))hideTimer=setTimeout(()=>{panel.hidden=true;},1400);
 }

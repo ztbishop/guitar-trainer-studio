@@ -132,6 +132,44 @@ const {createAppServer}=require('../local-web-server.cjs');
     await page.locator('#stop-button').click();
     await gauge.waitFor({state:'hidden'});
     console.log('PASS Accurate waits for the endpoint, displays pitch and cents and scores with feedback hidden.');
+    const slide=new at.importer.AlphaTexImporter();
+    slide.initFromString(String.raw`\title "Slide guitar" \tempo 100 . 5.2{sl}.4 7.2{sl}.4 5.2.2`,settings);
+    await page.locator('#score-file-input').setInputFiles({name:'slide.gp',mimeType:'application/octet-stream',
+      buffer:Buffer.from(new at.exporter.Gp7Exporter().export(slide.readScore(),settings))});
+    await page.waitForFunction(()=>bendState.playerReady && bendState.expectedEvents.length===3);
+    await page.locator('#btn-practice').click();
+    await page.locator('.practice-input-filters').evaluate(el=>{el.open=true;});
+    assert.equal(await page.locator('#slide-guitar').inputValue(),'standard');
+    await page.locator('#slide-guitar').selectOption('balanced');
+    assert.equal(await page.locator('#bend-accuracy').inputValue(),'accurate');
+    await page.locator('#show-bend-feedback').uncheck();
+    await page.keyboard.press('Escape');
+    await play('wait');
+    await page.evaluate(()=>{
+      sendBendMidi([0x94,62,92]);sendBendMidi([0xe4,0,74]); // +1.875 semitones
+    });
+    await page.waitForFunction(()=>bendState.waitTrainer.currentEventIndex===1);
+    await page.locator('[data-kind="slide"][data-status="reached"]').waitFor({state:'visible'});
+    assert.match(await gauge.innerText(),/In tune/);
+    await wheel(2048);
+    await page.waitForFunction(()=>document.querySelector('#bend-instruction').textContent.includes('higher'));
+    assert.match(await gauge.innerText(),/100¢ flat/);
+    assert.equal((await result()).correct,1);
+    await page.locator('#show-slide-feedback').evaluate(el=>el.click());
+    await gauge.waitFor({state:'hidden'});
+    await wheel(2731);
+    await page.waitForFunction(()=>bendState.waitTrainer.currentEventIndex===2);
+    assert(await gauge.isHidden());
+    await page.locator('#show-slide-feedback').evaluate(el=>el.click());
+    await wheel(2048);
+    await page.waitForFunction(()=>document.querySelector('#bend-instruction').textContent.includes('lower'));
+    assert.match(await gauge.innerText(),/100¢ sharp/);
+    await wheel(1365);
+    await page.waitForFunction(()=>bendState.waitTrainer.results.correct===3);
+    assert.equal((await result()).wrong,0);
+    await page.locator('#stop-button').click();
+    await gauge.waitFor({state:'hidden'});
+    console.log('PASS Slide guitar grades a single pick through an approach and two marked slides with independent live feedback.');
     assert.deepEqual(errors,[]);
     console.log('PASS written bend metadata and real UI on/off persistence across reloads and score loads.');
   } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}

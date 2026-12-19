@@ -15,6 +15,9 @@
 
 ## Connected guitar notes · 2026-12-18
 
+- [x] Add [Slide guitar](PLAYER-REFERENCE.md#slide-guitar) and optional live feedback to Hex and Poly in Wait and Realtime. Standard preserves the fretted rules. [Replay and test notes](DEV-NOTES.md#slide-guitar-and-live-feedback)
+- [ ] Verify with a physical bottleneck in both Fishman modes. Approach a single note from above and below, drift past it, hold it, and try consecutive written slides. Check whether MIDI reports fractional pitches. Revisit the hold and approach times with real slide recordings.
+
 - [x] Add [bend accuracy and live feedback](PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato) across Hex and Poly in both practice modes. Keep Forgiving as the default and separate both controls from presets. [Replay results](DEV-NOTES.md#bend-accuracy-and-live-feedback)
 - [ ] Check bars 7 and 8 on the Fishman in Hex and Poly, Wait and Realtime. In Accurate, stop halfway, try the whole bend and release, then repeat with the gauge hidden. Check Forgiving still advances immediately and the gauge is readable at the preferred zoom.
 

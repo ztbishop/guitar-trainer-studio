@@ -4,6 +4,14 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 The question mark links directly to [Practice and MIDI input tolerance](../README.md#practice-and-midi-input-tolerance). Isolated Chrome tested keyboard and pointer access at 1440, 390 and 320 pixels. The guide opened at the heading, the settings stayed collapsed, the presets dialog stayed closed and preferences were unchanged. No grading or MIDI handling changed.
 
+## Slide guitar and live feedback
+
+2026-12-18. Standard keeps existing fretted behavior. The three optional tolerances are 15, 25 and 40 cents on either side of an eligible single pitch. Slide guitar and its visible-by-default gauge save separately from presets and both bend choices. No per-song or multi-string slide grading in this stage. [Implementation](ARCHITECTURE.md#slide-guitar)
+
+In the supplied B-string MIDI report, the rising and falling slides reached their destinations about 946 and 941 ms after the first picks. The intermediate steps lasted about 37 and 32 ms. Each destination arrived in one wheel sample. This motivated a 40 ms hold that can complete on the practice clock, shorter on fast notes. The 200 ms approach applies to picked notes. Linked destinations can take longer.
+
+In isolated Chrome the B-string replay with Balanced slides and Accurate bends earned 14/14 with zero wrong notes in Hex and Poly, Wait and Realtime. The four extra picks after marked connections were removed. Poly used the recorded Hex messages on one channel and Realtime used the score clock. A separate GP fixture reached three notes with one synthetic pick, including a slide-in, an upward slide with feedback hidden and a downward slide with feedback visible. Automated tests check boundaries, crossings, isolation, arrival timing, brief errors, re-keying and preset independence. The original recording contains nearly whole-semitone steps. A physical bottleneck check remains open.
+
 ## Bend accuracy and live feedback
 
 2026-12-18. Forgiving remains the first-use behavior. Moderate, Accurate and Written note only are shared across inputs and modes. An old opt-out in either practice profile migrates to Written note only. Changing accuracy clears the attempt. Hiding the gauge does not change results. MIDI presets neither set nor compare the two choices. See [grading and lifecycle](ARCHITECTURE.md#written-bend-accuracy-and-feedback).

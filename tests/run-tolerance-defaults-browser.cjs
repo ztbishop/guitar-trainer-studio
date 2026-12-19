@@ -50,6 +50,10 @@ async function checkPresetSwitching(browser,base){
   await page.locator('.practice-input-filters').evaluate(el=>{el.open=true;});
   await page.locator('#bend-accuracy').selectOption('accurate');
   await page.locator('#show-bend-feedback').uncheck();
+  assert.equal(await page.locator('#slide-guitar').inputValue(),'standard');
+  await page.locator('#slide-guitar').selectOption('balanced');
+  assert(await page.locator('#show-slide-feedback').isChecked());
+  await page.locator('#show-slide-feedback').uncheck();
   await open.click();
   const labels=await page.locator('.practice-filter-option:not([hidden]) > label').allTextContents();
   const rows=await guide.getByRole('rowheader').allTextContents();
@@ -78,6 +82,9 @@ async function checkPresetSwitching(browser,base){
   assert.equal(saved.bendAccuracy,'accurate');
   assert.equal(saved.showBendFeedback,false);
   assert.equal(saved.fishmanHexWait.bendAccuracy,undefined);
+  assert.equal(saved.slideGuitar,'balanced');
+  assert.equal(saved.showSlideFeedback,false);
+  assert.equal(saved.fishmanHexWait.slideGuitar,undefined);
   assert.deepEqual({...saved,fishmanHexWait:null},{...previous,fishmanHexWait:null});
   assert.equal(saved.fishmanHexWait.heldNoteTolerance,'off');
   assert(await button('Soloing').evaluate(el=>el===document.activeElement));
@@ -87,6 +94,8 @@ async function checkPresetSwitching(browser,base){
   await page.reload();await firstLoad();
   assert.equal(await page.locator('#bend-accuracy').inputValue(),'accurate');
   assert(!await page.locator('#show-bend-feedback').isChecked());
+  assert.equal(await page.locator('#slide-guitar').inputValue(),'balanced');
+  assert(!await page.locator('#show-slide-feedback').isChecked());
   assert(!await page.locator('#count-in-on-play').isChecked());
   assert(await page.locator('#count-in-on-resume').isChecked());
   await open.click();

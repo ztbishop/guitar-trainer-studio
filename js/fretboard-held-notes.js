@@ -19,14 +19,14 @@ export class FretboardHeldNotes {
       noteIds??=events.find(target=>target.id===outcome.eventId)?.notes
         .filter(note=>note.midi===outcome.midi && ['correct','completed-with-errors'].includes(noteStates[note.id]))
         .map(note=>note.id);
-    } else if(!['correct','pitch-corrected','ignored-bend-continuation','bend-complete','legato','ignored-legato-retrigger'].includes(outcome?.type))return false;
+    } else if(!['correct','pitch-corrected','ignored-bend-continuation','bend-complete','slide-in','legato','ignored-legato-retrigger'].includes(outcome?.type))return false;
     if(!noteIds?.length)return false;
     const rawMidi=event.type==='note-on'?event.midi:outcome.correction?.rawMidi??outcome.pitch?.rawMidi;
-    const source=activeNotes.get(`${event.channel}:${rawMidi}`);
+    const source=activeNotes.get(`${outcome.slide?.channel??event.channel}:${rawMidi}`);
     if(!source)return false;
     this.ungradedAttacks.delete(source);
     this.accepted.set(source,{eventId:outcome.eventId,midi:outcome.midi,noteIds:[...noteIds],
-      hidePosition:outcome.writtenBendRange===true || outcome.type==='legato'});
+      hidePosition:outcome.writtenBendRange===true || outcome.type==='legato' || outcome.type==='slide-in'});
     return true;
   }
   visible(activeNotes,trainer) {

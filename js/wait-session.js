@@ -11,13 +11,14 @@ import {acceptsSlot,matchesRecord,attackAssignment} from './bend-matching.js';
 import {BendGestures} from './bend-gestures.js';
 import {BendPractice,bendAccuracy} from './bend-practice.js';
 import {nextConnection,legatoArrival} from './legato.js';
+import {SlidePractice,slideTarget} from './slide-practice.js';
 import {waitOrnament} from './ornament-rules.js';
 const HEX_RELEASE_OVERLAP_MS=10;
 const SHORT_RAKE_NOTE_MS=80;
 const neighboringPitch=(slot,raw)=>!slot.hit && !slot.missed && !slot.bendRange &&
   !slot.hasVibrato && Math.abs(slot.midi-raw)===1;
 export class WaitSession {
-  constructor(events, {hex=false,chordMode='collect',chordWindowMs=200,partialAfterRake=false,ringingBeforeRake=false,extraStringTolerance='off',heldNoteTolerance='one',filterHexSpikes=true,filterHexSemitones=false,filterScoreRange=false,allowWrittenBendRanges=true,bendAccuracy:accuracy,ignoreBriefErrors=false,minErrorMs=30,rangeStaves=[],pitchBendRange=12,pitchSettlingMs,pitchState=null} = {}) {
+  constructor(events, {hex=false,chordMode='collect',chordWindowMs=200,partialAfterRake=false,ringingBeforeRake=false,extraStringTolerance='off',heldNoteTolerance='one',filterHexSpikes=true,filterHexSemitones=false,filterScoreRange=false,allowWrittenBendRanges=true,bendAccuracy:accuracy,slideGuitar,ignoreBriefErrors=false,minErrorMs=30,rangeStaves=[],pitchBendRange=12,pitchSettlingMs,pitchState=null} = {}) {
     this.partialAfterRake=partialAfterRake;
     this.ringingBeforeRake=ringingBeforeRake;
     this.heldNoteTolerance=heldNoteTolerance;this.events=events;this.extraStringTolerance=extraStringTolerance;this.tail=null;
@@ -34,6 +35,7 @@ export class WaitSession {
     this.spikeCandidates=new Map();this.singlePrecursors=new Map();
     this.pitch=pitchState??new MidiPitchState(pitchBendRange);this.pitchAttacks=new Map();
     this.bends=new BendPractice(this.bendAccuracy,this.pitch.range);
+    this.slides=new SlidePractice(slideGuitar,this.pitch.range);
     this.pitchSettlingMs=validPitchSettling(pitchSettlingMs)?pitchSettlingMs:DEFAULT_PITCH_SETTLING_MS;
     this.legato=null;this.landing=null;
     this.pitch.reset();
@@ -41,6 +43,7 @@ export class WaitSession {
     this.chordWindowMs=Number.isFinite(chordWindowMs)&&chordWindowMs>=50&&chordWindowMs<=1000?chordWindowMs:200;
   }
   clearInputEvidence(){
+    this.slides.clear();
     this.bends.clear();
     this.legato=null;this.landing=null;
     for(const channel of this.pitchAttacks.keys())this.endPitchAttack(channel);
@@ -120,6 +123,13 @@ export class WaitSession {
       this.pitchAttacks.delete(note.channel);
       const feedback={type:'ignored-score-range',eventId:this.events[index].id,midi:played.midi,range,complete:false};
       const record=this.records[index];
+      // Preserve fret-range filtering on failure, but let a real slide
+      // approach from outside the written shape.
+      const slide=this.beginSlide(index,played,at);
+      if(slide){
+        this.slides.active.filtered=feedback;
+        return slide;
+      }
       if(recoverRangeOnset && this.hex && this.pitch.range && record.slots.some(s=>!s.hit && s.string===note.stringHint)){
         this.pitchAttacks.set(note.channel,{note:{...note,at},index,at,feedback,retries:record.retries});
       }
@@ -161,10 +171,30 @@ export class WaitSession {
     // Runs for every new attack, including filtered or out-of-window notes.
     this.endPitchAttack(note.channel,at);
     this.bends.end(note.channel);
-    if(this.legato?.channel===note.channel)this.legato=null;
+    const link=this.legato;
+    if(link?.channel===note.channel)this.legato=null;
     const landing=this.landing;
     this.landing=null;
     const continuation=this.bendGestures.attack({...note,at},{hex:this.hex});
+    if(this.slides.enabled && (!this.slides.pending || this.slides.pending.channel===note.channel)){
+      const isolated=!continuation && this.bendGestures.isOnlyVoice(note);
+      const route=this.slides.intermediate(link,note,at,this.hex,isolated);
+      const approach=this.slides.replaceKey(note,at,this.hex,isolated);
+      if(approach==null){
+        this.resolveSlide(at,true);
+        this.slides.clear();
+      }
+      if(route && !this.records[route.index].finalized){
+        this.legato=route;
+        this.slides.start(this.records[route.index],route.index,this.events[route.index],note,at,true);
+        this.slides.sample(0,at,null,()=>false);
+      }
+      const intermediate=approach??this.slides.pending?.index;
+      if(intermediate!=null){
+        return this.lastFeedback={type:'ignored-slide-intermediate',eventId:this.events[intermediate].id,
+          channel:note.channel,midi:note.midi,complete:false};
+      }
+    }
     // Some converters immediately re-key the pitch they just reported on
     // the wheel. One landing must not also spend a repeated target.
     if(!continuation && landing && note.channel===landing.channel && note.midi===landing.midi &&
@@ -241,7 +271,7 @@ export class WaitSession {
   // Only the former can erase a note merely because it ended quickly.
   recordWrong(record,entry,note) {
     const raw=note.rawMidi??note.midi;
-    if(entry.wrongPitch && this.pitchSettlingMs && this.pitch.range && Number.isFinite(entry.at) &&
+    if(!entry.slide && entry.wrongPitch && this.pitchSettlingMs && this.pitch.range && Number.isFinite(entry.at) &&
         Number.isInteger(note.channel) && note.channel>=1 && note.channel<=16 &&
         this.bendGestures.isOnlyVoice(note) && record.slots.some(s=>neighboringPitch(s,raw)))
       entry.settling=true;
@@ -349,6 +379,8 @@ export class WaitSession {
       record.burst.keys.add(key);record.burst.seen.add(identity);
     }
     const expiredAttempt=this.expire(index,at) || note._expiredAttempt===true;
+    const slide=!correcting && this.beginSlide(index,note,at);
+    if(slide)return slide;
     const slot=event.isPercussive?record.slots.find(s=>!s.hit):this.assignAttack(record,note,at,
       {hit:true,channel:note.channel,hitAt:at,evidence:'attack'},correcting);
     if(slot?.type==='bend-start')return this.lastFeedback=slot;
@@ -396,6 +428,8 @@ export class WaitSession {
     return this.lastFeedback={type,eventId:record.eventId,confirmed:record.slots.length-1,unconfirmedMidi:missing.midi,complete:true};
   }
   settle(index,at,beforeInput=false) {
+    const slide=this.resolveSlide(at);
+    if(slide)return slide;
     const record=this.records[index],burst=record?.burst;
     if(!burst || record.attemptStartAt===null || record.partial || !Number.isFinite(at))return null;
     const together=this.chordMode==='together';
@@ -425,6 +459,18 @@ export class WaitSession {
       channel:slot.channel,noteIds,at,complete:true};
   }
   noteOff(note,index) {
+    const tracked=this.slides.active;
+    let slideChanged=false;
+    if(tracked && tracked.channel===note.channel && tracked.rawMidi===(note.rawMidi??note.midi)){
+      const brief=this.ignoreBriefErrors && note.at-tracked.at<this.minErrorMs;
+      if(brief || !this.slides.awaitReplacement(note.at)){
+        slideChanged=Boolean(this.resolveSlide(note.at,true));
+        if(this.slides.active)this.slides.show(tracked.done?'reached':'released');
+        this.slides.active=null;
+      }
+      this.slides.credit=null;
+    }
+    this.slides.release(this.legato,note,note.at);
     const incomplete=this.bends.end(note.channel,note.rawMidi??note.midi);
     if(this.legato && this.legato.channel===note.channel && this.legato.rawMidi===(note.rawMidi??note.midi))this.legato=null;
     this.bendGestures.release(note);
@@ -458,11 +504,12 @@ export class WaitSession {
           note.at>=burst.at && note.at-burst.at<=HEX_RELEASE_OVERLAP_MS)burst.releasedTone={...value,releasedAt:note.at};
       this.held.delete(key);
     }
-    let changed=briefChanged || Boolean(incomplete);
+    let changed=briefChanged || Boolean(incomplete) || slideChanged;
     for(const [key,value] of this.liveWrong)if(value.channel===note.channel && (value.rawMidi??value.midi)===note.midi){this.liveWrong.delete(key);changed=true;}
     return changed;
   }
   pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true) {
+    if(this.slides.enabled && (allowCorrection || this.slides.active?.done) && this.trackSlide(note,at,currentIndex))return null;
     const bend=this.bends.active.get(note.channel);
     if(bend && (!bend.pending || allowCorrection && bend.record===this.records[currentIndex]))
       return this.trackBend(note,at);
@@ -471,11 +518,107 @@ export class WaitSession {
     const pitch=legatoArrival(this.legato,note,at,this.pitch.range);
     return pitch?this.creditLegato(pitch,at):null;
   }
+  beginSlide(index,note,at) {
+    if(!this.slides.enabled)return;
+    const record=this.records[index],slot=record.slots[0],raw=note.rawMidi??note.midi;
+    const pending=this.slides.pending;
+    if(pending && pending.channel!==note.channel){
+      // A stray attack on another string cannot take ownership of a
+      // moving note. A real pick of that destination can replace it.
+      if(pending.record!==record || raw!==pending.target)return;
+      this.resolveSlide(at,true);
+    }
+    if(record.slots.length!==1 || slot.hit || slot.missed || record.finalized ||
+        !Number.isInteger(note.channel) || Math.abs(raw-slot.midi)>this.pitch.range ||
+        !this.bendGestures.isOnlyVoice(note) || !slideTarget(this.events,index))return;
+    this.bends.feedback=null;
+    const clock=note._scoreMs==null?null:{scoreMs:note._scoreMs,speed:note._speed};
+    this.slides.start(record,index,this.events[index],note,at,false,clock?.speed);
+    // Wait briefly even on a centered raw pick. The first wheel message
+    // can reveal that the actual sounding pitch is still sharp or flat.
+    this.slides.sample(0,at,clock,()=>true,note.inputAt??note.at);
+    return this.lastFeedback={type:'slide-start',eventId:record.eventId,midi:raw,channel:note.channel,complete:false};
+  }
+  trackSlide(note,at,index,clock=null) {
+    const link=this.legato?.channel===note.channel?this.legato:null;
+    let g=this.slides.active;
+    const marked=link?.kind==='slide' && (clock || index===link.index);
+    if(!marked && (link || g?.channel!==note.channel))return false;
+    if(g?.releasedAt!=null)return true;
+    if(!Number.isFinite(at) || !Number.isInteger(note.bendValue) || note.bendValue< -8192 || note.bendValue>8191)return true;
+    if(this.hex)this.pitch.bend({...note,at},0);
+    if(note.bendValue!==0)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
+    if(marked && (!g || g.done)){
+      const record=this.records[link.index],event=this.events[link.index];
+      const pitch=link.rawMidi+note.bendValue*this.pitch.range/8192;
+      if(!record.finalized && !record.skipped && !record.slots[0].hit &&
+          at>=link.at && Math.abs(pitch-link.from)*100>this.slides.cents){
+        this.slides.start(record,link.index,event,link,at,true,clock?.speed);
+        g=this.slides.active;
+      }
+    }
+    if(g?.channel===note.channel){
+      this.slides.sample(note.bendValue,at,clock,()=>!clock ||
+        this.selectTarget({...note,midi:g.target,at},clock.scoreMs,clock.speed,clock.receivedMs)===g.record,note.at);
+    }
+    return true;
+  }
+  resolveSlide(at,close=false) {
+    const decision=this.slides.decision(at,close);
+    if(!decision)return null;
+    const g=this.slides.pending;
+    const {record,index,channel,rawMidi,target,arrival,input}=g,slot=record.slots[0];
+    if(record.finalized || record.skipped || slot.hit || slot.missed){
+      this.slides.clear();return null;
+    }
+    if(decision==='incomplete'){
+      this.slides.show('incomplete');
+      this.slides.active=null;
+      if(g.filtered){
+        this.slides.feedback=null;
+        return this.lastFeedback=g.filtered;
+      }
+      // No new attack was spent on a marked destination.
+      if(g.linked)return null;
+      const wrong={type:'wrong',eventId:record.eventId,channel,rawMidi,midi:Math.round(g.pitch),soundingMidi:g.pitch,
+        stringHint:input.stringHint??null,wrongPitch:true,slide:true,at:g.at,scoreMs:input._scoreMs,complete:false};
+      if(!this.hex)wrong.inferredNoteIds=inferPolyExpectedNoteIds(record.slots);
+      this.recordWrong(record,wrong,input);
+      record.slide={result:'incomplete',rawMidi,target,cents:this.slides.cents,offsetCents:Math.round((g.pitch-target)*100)};
+      this.flushPendingErrors(at);
+      return this.lastFeedback=wrong.pending?{...wrong,type:'pending-off-target'}:wrong;
+    }
+    const {scoreMs,speed,soundingMidi,bendValue}=arrival;
+    const deltaMs=scoreMs==null?undefined:(scoreMs-record.timeMs)/speed;
+    const hit=scoreMs==null?true:{at:arrival.at,channel,scoreMs,deltaMs,stringHint:input.stringHint??null};
+    const pitch={rawMidi,soundingMidi,midi:target,bendValue,range:this.pitch.range};
+    let result;
+    if(g.linked){
+      if(this.legato?.index!==index || this.legato.channel!==channel){this.slides.clear();return null;}
+      result=this.creditLegato(pitch,arrival.at,hit);
+    }else{
+      const played={...input,...pitch,channel};
+      this.creditAttack(record,slot,played,{hit,channel,hitAt:arrival.at,evidence:'attack'},arrival.at);
+      this.legato=nextConnection(this.events,index,played,arrival.at);
+      if(rawMidi!==target)this.landing={index,at:arrival.at,channel,midi:target};
+      result={type:'slide-in',eventId:record.eventId,channel,midi:target,noteIds:slot.noteIds,
+        complete:true,pitch,freshAttack:false};
+    }
+    if(scoreMs!=null)record.firstHitMs??=scoreMs;
+    record.slide={result:'reached',rawMidi,target,cents:this.slides.cents,linked:g.linked,
+      arrivalAt:arrival.at,sourceAt:arrival.sourceAt,channel,deltaMs,holdMs:g.holdMs,
+      offsetCents:Math.round((soundingMidi-target)*100)};
+    g.done=true;
+    this.slides.show('reached');
+    this.slides.credit={...result,deltaMs,slide:record.slide};
+    return this.lastFeedback=this.slides.credit;
+  }
   creditLegato(pitch,at,hit=true) {
     const {index,channel,kind}=this.legato;
     const record=this.records[index],slot=record.slots[0];
     if(record.skipped || record.finalized || record.slots.length!==1 || slot.hit || slot.missed ||
         slot.midi!==pitch.midi)return null;
+    if(kind!=='slide' && this.slides.active?.channel===channel)this.slides.clear();
     Object.assign(slot,{hit,hitAt:at,channel,evidence:'legato',legatoKind:kind});
     this.landing={index,at,channel,midi:pitch.midi};
     this.legato=nextConnection(this.events,index,{...pitch,channel},at);
@@ -580,6 +723,7 @@ export class WaitSession {
         ...(s.releasedAt===undefined?{}:{releasedAt:s.releasedAt})})),
       ...(record.slots[0]?.legatoKind?{legato:record.slots[0].legatoKind}:{}),
       ...(record.bendResult?{bendResult:record.bendResult}:{}),
+      ...(record.slide?{slide:{...record.slide}}:{}),
       pitchCorrections:(record.pitchCorrections??[]).map(c=>({...c})),
       trackingSpikes:(record.trackingSpikes??[]).map(c=>({...c})),
       briefErrorDecisions:(record.briefErrorDecisions??[]).map(d=>({...d})),

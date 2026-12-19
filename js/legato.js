@@ -4,11 +4,11 @@ import {PITCH_SETTLE_MS} from './midi-pitch.js';
 
 const LANDING_TOLERANCE=0.10; // semitones, independent of written bend ranges
 
-function singleNote(event) {
+export function singleNote(event,requireString=true) {
   if(!event || event.isPercussive || event.mixedTracks || event.mutedStrings?.length)return;
   const notes=event.notes;
   // A verified MusicXML notation copy can share its TAB note's single slot.
-  const note=notes.find(n=>n.string>0);
+  const note=!requireString && notes.length===1?notes[0]:notes.find(n=>n.string>0);
   if(!note || notes.some(n=>n.isDead || n.bendRange || n.hasVibrato || n.trillMidi!=null ||
       n.tieOriginId!=null || n.tieDestinationId!=null ||
       n!==note && (n.pairedString!==note.string || n.midi!==note.midi)))return;
@@ -23,7 +23,7 @@ export function nextConnection(events,index,source,at) {
   if(!from || !to || to.legatoFrom?.noteId!==from.id || to.string!==from.string ||
       to.midi===from.midi || source.midi!==from.midi)return null;
   return {index:index+1,channel:source.channel,rawMidi:source.rawMidi??source.midi,
-    at,midi:to.midi,kind:to.legatoFrom.kind};
+    at,from:from.midi,midi:to.midi,kind:to.legatoFrom.kind};
 }
 
 export function legatoArrival(link,note,at,range) {

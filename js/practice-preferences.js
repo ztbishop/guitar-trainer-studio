@@ -1,6 +1,7 @@
 // Small browser preferences only; no session results, transport or native API calls.
 import {tolerancePresets} from './tolerance-presets.js';
 import {validPitchSettling} from './midi-pitch.js';
+import {slideMode} from './slide-practice.js';
 import {bendAccuracy} from './bend-practice.js';
 export const PRACTICE_PREFERENCES_KEY = 'gts.practicePreferences';
 const feedbackDefaults = {
@@ -56,6 +57,7 @@ export function createToleranceProfiles(generalPreferences, storage) {
 export function readPracticePreferences(storage) {
   const defaults = {...tolerancePresets.General, countInOnPlay:true, countInOnResume:true, countInAfterBreak:true, countInOnLoop:false, mode: 'realtime',
     bendAccuracy:'forgiving',showBendFeedback:true,allowWrittenBendRanges:true,
+    slideGuitar:'standard',showSlideFeedback:true,
     feedback:{...feedbackDefaults}, waitChord:{mode:'collect',windowMs:200}};
   try {
     storage ??= globalThis.window?.localStorage;
@@ -79,6 +81,8 @@ export function readPracticePreferences(storage) {
     defaults.bendAccuracy=bendAccuracy(saved?.bendAccuracy,allow);
     defaults.allowWrittenBendRanges=defaults.bendAccuracy!=='written';
     defaults.showBendFeedback=saved?.showBendFeedback!==false;
+    defaults.slideGuitar=slideMode(saved?.slideGuitar);
+    defaults.showSlideFeedback=saved?.showSlideFeedback!==false;
     for (const key of FEEDBACK_PREFERENCE_KEYS) {
       if (typeof saved?.feedback?.[key] === 'boolean') defaults.feedback[key] = saved.feedback[key];
     }
@@ -111,6 +115,8 @@ export function savePracticePreferences(state, storage, fishmanHexWait) {
       filterScoreRange: state.filterScoreRange===true,
       bendAccuracy:bendAccuracy(state.bendAccuracy,state.allowWrittenBendRanges),
       showBendFeedback:state.showBendFeedback!==false,
+      slideGuitar:slideMode(state.slideGuitar),
+      showSlideFeedback:state.showSlideFeedback!==false,
     }));
   } catch { /* Preferences still apply to the current session if storage is unavailable. */ }
 }

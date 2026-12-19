@@ -18,6 +18,7 @@ export class WaitController {
     this.pitchState=new MidiPitchState(chordSettings.pitchBendRange);
     this.chordSettings.pitchSettlingMs=chordSettings.pitchSettlingMs;
     this.chordSettings.bendAccuracy=chordSettings.bendAccuracy;
+    this.chordSettings.slideGuitar=chordSettings.slideGuitar;
     this.chordSettings.pitchState=this.pitchState;
     this.session=new WaitSession(events,{hex,...this.chordSettings});this.index=-1;this.publish();
   }
@@ -30,6 +31,7 @@ export class WaitController {
       matchState=hits?'partial':'waiting';
       status=`Waiting • measure ${currentEvent?.measureNumber??'—'} • ${hits}/${record?.slots.length??0} required attacks`;
       if(currentEvent?.isPercussive)status='Waiting • muted strum (X) • any fresh note attack';
+      if(this.session.slides.pending?.record===record)status='Waiting • slide to the target and hold briefly';
       if(record?.bendResult==='pending')status='Waiting • follow the written bend on this note';
       if(record?.bendResult==='incomplete')status='Incomplete bend • pick again and follow the bend';
       if(this.session.lastFeedback?.type==='wrong' && this.session.lastFeedback.eventId===currentEvent?.id) {matchState='mismatch';status+=' • wrong note; try again';}
@@ -109,20 +111,24 @@ export class WaitController {
     // Target identity is ready before the asynchronous native cursor seek.
     // Accept attacks during positioning; never depend on playback/duration.
     // Releases also apply while paused, so stale held markers never reappear.
+    let settled;
     if(this.active && ['waiting','seeking'].includes(this.phase)) {
       const at=(Number.isFinite(note.at)?note.at:this.now())-this.pauseOffset;
-      if(this.session.settle(this.index,at,true)?.complete)this.finishGate();
+      settled=this.session.settle(this.index,at,true);
+      if(settled?.complete)this.finishGate();
+      else if(settled)this.publish();
     }
     if(note.type==='note-off') {
       const at=(this.phase==='paused'?this.pausedAt:(Number.isFinite(note.at)?note.at:this.now()))-this.pauseOffset;
-      if(this.session.noteOff({...note,at},this.index))this.publish();return null;
+      if(this.session.noteOff({...note,at},this.index))this.publish();
+      return settled?.slide?settled:null;
     }
     if(note.type==='pitch-bend') {
       const active=this.active && ['waiting','seeking'].includes(this.phase);
       const at=(Number.isFinite(note.at)?note.at:this.now())-this.pauseOffset;
       const result=this.session.pitchBend(note,at,this.index,active);
       if(result){if(result.complete)this.finishGate();else this.publish();}
-      return result;
+      return result??(settled?.slide?settled:null);
     }
     if(!this.active || !['waiting','seeking'].includes(this.phase)) {
       if(note.type==='note-on')this.session.clearInputEvidence();
@@ -130,7 +136,7 @@ export class WaitController {
     }
     if(note.type!=='note-on')return null;
     const at=(Number.isFinite(note.at)?note.at:this.now())-this.pauseOffset;
-    const result=this.session.noteOn(this.index,note,at);
+    const result=this.session.noteOn(this.index,this.session.slides.enabled?{...note,inputAt:note.at}:note,at);
     if(result?.complete)this.finishGate();else this.publish();
     return result;
   }
@@ -158,7 +164,9 @@ export class WaitController {
     if(!this.active || !['waiting','seeking','settling'].includes(this.phase))return;
     if(this.session.flushPendingErrors(at-this.pauseOffset))this.publish();
     if(this.phase==='settling'){if(!this.session.pendingErrors.size)this.complete();return;}
-    if(this.session.settle(this.index,at-this.pauseOffset)?.complete){this.finishGate();return;}
+    const settled=this.session.settle(this.index,at-this.pauseOffset);
+    if(settled?.complete){this.finishGate();return;}
+    if(settled)this.publish();
     if(this.session.expire(this.index,at-this.pauseOffset))this.publish();
   }
   restartAt(tick) {

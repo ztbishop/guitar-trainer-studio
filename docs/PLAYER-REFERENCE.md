@@ -5,7 +5,7 @@
 Use this reference when you need the details of a particular control.
 
 - [Scores and library management](#scores-and-your-library) · [PDFs, scans and printed tab](#if-you-only-have-a-pdf) · [Saving and transferring music](#managing-saved-scores)
-- [Practice results](#practice-modes-and-feedback) · [Bends and vibrato](#bends-pre-bends-whammy-and-vibrato) · [Input tolerance](#practice-and-midi-input-tolerance)
+- [Practice results](#practice-modes-and-feedback) · [Slide guitar](#slide-guitar) · [Bends and vibrato](#bends-pre-bends-whammy-and-vibrato) · [Input tolerance](#practice-and-midi-input-tolerance)
 - [Tempo and loops](#tempo-and-loop) · [Display and fretboard](#display-and-the-fretboard) · [Audio and recordings](#audio-and-recordings)
 - [Local launchers](#download-for-local-and-offline-practice) · [Updates](#updating-your-local-copy) · [Troubleshooting](#troubleshooting)
 
@@ -293,13 +293,35 @@ Written muted **X** beats need a fresh MIDI attack. If your muted strum produces
 
 ### Slides, hammer-ons and pull-offs
 
-In **Wait for Me** and **Realtime**, both Poly and Hex can follow a held note to the next pitch of a marked slide, hammer-on or pull-off. For example, pick fret 5 on the B string and slide to fret 7. If your converter sends pitch changes, the trainer can credit fret 7 without another pick. Passing through fret 6 adds no credit or penalty. If the device sends each fret as a separate note, those notes are graded normally.
+In **Wait for Me** and **Realtime**, both Poly and Hex can follow a held note to the next pitch of a marked slide, hammer-on or pull-off. For example, pick fret 5 on the B string and slide to fret 7. If your converter sends pitch changes, the trainer can credit fret 7 without another pick. Passing through fret 6 adds no credit or penalty. With **Standard**, a device that sends a separate note for each fret can trigger extra attacks. For bottleneck playing, see [Slide guitar](#slide-guitar).
 
 - Under **Settings → Pitch-bend range**, match the device, for example **±12 semitones**. **Ignore bends** disables this way of following the pitch. Your [bend accuracy](#bends-pre-bends-whammy-and-vibrato) stays a separate choice.
 - Play the first pitch correctly. Keep it sounding until the second pitch arrives. In Poly, mute other strings before you start. If notes overlap on the same channel, the trainer needs a fresh note. In Realtime, reach the second pitch in its usual timing window.
 - The score must link consecutive single notes on one string. A plain slur, a slide-out with no landing note, a tie, a chord or a bend marking alone won't trigger this. Very fast changes in the first 60 ms can still require a new note. If the converter immediately repeats the destination as a new note within 60 ms, the trainer can group both messages together. A correct result confirms the pitch, not the fingering.
 
 If Wait stalls, check that the score includes the link and the device sends pitch changes or a new note. Use **Settings → Record MIDI & feedback** to save a short report. A pitch change marked `legato` earned the second note.
+
+### Slide guitar
+
+For bottleneck playing, choose **Practice → MIDI tolerance → Written notes → Slide guitar**. Try **Balanced** first. The setting applies across songs in Hex and Poly, Wait and Realtime. Switching it pauses practice and clears the current results. Changing presets or Bend accuracy leaves your slide choices alone.
+
+| Setting | What counts |
+| --- | --- |
+| **Standard** (default) | Keep the usual fretted-note rules, including marked slides. |
+| **Precise** | Within 15 cents above or below the target. |
+| **Balanced** | Within 25 cents above or below the target. |
+| **Forgiving** | Within 40 cents above or below the target. |
+
+A semitone is 100 cents. For example, an F♯ that reads 20 cents flat is inside Balanced and Forgiving. In Precise, move a little higher.
+
+- **Single notes** — Pick on pitch or approach from either direction. Reach the target within 200 ms of the pick, even when the score has no slide marking. Give each new unlinked note its own pick.
+- **Marked slides** — Keep the first note ringing and glide through the intermediate frets. You can follow several consecutive written slides on one pick. The 200 ms limit applies to the initial approach. In Wait, take your time reaching each linked note. In Realtime, arrive during its playing window. The arrival time determines the timing result.
+- **Hold briefly** — Stay inside the band for 40 ms, less on fast notes. This helps distinguish a landing from a passing pitch. Once you earn the note, vibrato won't take the credit away.
+- **Live feedback** — The line is the target, the green band is your tolerance and the dot follows your MIDI pitch. Follow **Move higher** or **Move lower** until you see **In tune**. You can toggle **Show live slide feedback** without affecting the score. This gauge is separate from live bend feedback.
+
+Match **Settings → Pitch-bend range** to your converter. **Ignore bends** disables slide tracking. In Poly, mute other strings on the same channel. If the device sends a separate note per fret, the trainer can group a quick run toward the destination. Two separate picks alone do not establish an unmarked slide. A device that reports only whole semitones cannot show fine intonation.
+
+Chords, written bends, hammer-ons and pull-offs keep their own grading. Return to **Standard** for ordinary fretted playing.
 
 ### Bends, pre-bends, whammy and vibrato
 
@@ -359,7 +381,7 @@ The **MIDI tolerance** row shows the current preset or **Custom**. Choose **Pres
 | **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Two | All unwritten strings | On | On in Hex |
 | **Soloing** | Melodies, scales and strict chord drills | 65 ms | Off | Off | Off | Off |
 
-All three leave bend accuracy and live bend feedback unchanged. They filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
+All three leave the bend and slide settings unchanged. They filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
 
 The highlighted column matches your current settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
 
@@ -392,6 +414,7 @@ Other MIDI tracking options handle different messages.
 ### Written notes
 
 - **Ignore notes outside written fret range** filters notes more than five frets outside the written shape. Open strings still count. The app cannot tell where your hand is.
+- [**Slide guitar** and **Show live slide feedback**](#slide-guitar) let you practice bottleneck intonation on single notes.
 - [**Bend accuracy** and **Show live bend feedback**](#bends-pre-bends-whammy-and-vibrato) apply across presets, devices and practice modes.
 
 ### Fine-tuning

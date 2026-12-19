@@ -31,6 +31,7 @@ export function resetRealtimeSession(reason = 'reset', tick = AppState.tickPosit
     filterScoreRange:AppState.filterScoreRange,
     allowWrittenBendRanges:AppState.allowWrittenBendRanges,
     bendAccuracy:AppState.bendAccuracy,
+    slideGuitar:AppState.slideGuitar,
     ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,
     pitchBendRange:AppState.midi.pitchBendRange,
     pitchSettlingMs:AppState.pitchSettlingMs,
@@ -98,6 +99,7 @@ export function realtimeHeldFeedback(eventId) {
   return realtime?.heldFeedbackColor(realtime.recordFor(eventId));
 }
 export function realtimeBendFeedback(){return realtime?.bends.feedback;}
+export function realtimeSlides(){return realtime?.slides;}
 
 export function newRealtimeAttemptHere(at = performance.now()) {
   const started = Boolean(realtime?.started || AppState.isPlaying);
@@ -177,7 +179,7 @@ export function advanceRealtimeClock(at = performance.now()) {
 
 export function finishRealtimeSession({expectRewind=true,onSettled}={}) {
   if(AppState.media.editing || AppState.listenOnly || !AppState.isPlaying)return;
-  realtime?.finish();
+  realtime?.finish(realtime.eventTime(performance.now()));
   if(realtime?.pendingErrors.size){
     const session=realtime;
     // Settling includes the endpoint. A final held note must get a decision
@@ -404,6 +406,7 @@ export function refreshTrainerMatchState(position = AppState.tickPosition, publi
       const hits = record.slots.filter(slot=>slot.hit).length;
       matchState = hits === record.slots.length ? 'match' : record.slots.some(slot=>slot.missed) ? 'missed' : hits ? 'partial' : 'waiting';
       status = `Measure ${currentEvent.measureNumber} • ${hits}/${record.slots.length} required attacks played`;
+      if(realtime.slides.pending?.record===record)status=`Measure ${currentEvent.measureNumber} • slide to the target and hold briefly`;
       if(record.bendResult==='pending')status=`Measure ${currentEvent.measureNumber} • follow the written bend`;
       if(record.bendResult==='incomplete')status=`Measure ${currentEvent.measureNumber} • incomplete bend`;
       if (record.slots.some(slot=>slot.missed)) status += ' • missing notes';
@@ -476,7 +479,7 @@ export function handleMidiEvent(midiEvent) {
   let changed=false;
   if(midiEvent?.type==='note-off' && realtime)changed=realtime.noteOff({...midiEvent,at:realtime.eventTime(midiEvent.at??performance.now())});
   if (midiEvent?.type === 'note-on' && AppState.isPlaying && realtime?.started && !outside) {
-    outcome=realtime.noteOn({...midiEvent,at:realtime.eventTime(at)},scoreMs,realtime.anchor?.speed || 1);
+    outcome=realtime.noteOn({...midiEvent,inputAt:at,at:realtime.eventTime(at)},scoreMs,realtime.anchor?.speed || 1);
     changed=true;
   }
   if(midiEvent?.type==='pitch-bend' && realtime && !outside){

@@ -37,6 +37,8 @@ export const AppState = {
   allowWrittenBendRanges: true,
   bendAccuracy: 'forgiving',
   showBendFeedback: true,
+  slideGuitar: 'standard',
+  showSlideFeedback: true,
   inputMode: 'single-channel',
   correctnessMode: 'pitch-only',
   alphaTabReady: false,

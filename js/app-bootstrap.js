@@ -6,6 +6,7 @@ import {applyAppearance} from './appearance.js';
 import {initBriefErrorControls} from './brief-error-controls.js';
 import {renderBendFeedback} from './bend-feedback.js';
 import {bendAccuracy} from './bend-practice.js';
+import {slideMode} from './slide-practice.js';
 import {practiceTrackKey} from './practice-tracks.js';
 import {initToleranceGuide,syncPracticeMenuSummary} from './practice-menu.js';
 import {clearPracticeReview,showMidiConnection,showPracticeOverview} from './practice-overview.js';
@@ -41,7 +42,7 @@ import {
   finishRealtimeSession,
   resetRealtimeSession,
   realtimeHeldFeedback,
-  realtimeBendFeedback,
+  realtimeBendFeedback,realtimeSlides,
   buildExpectedEventsFromPracticeTrack,
   handleMidiEvent,
   refreshTrainerMatchState,
@@ -80,10 +81,13 @@ let audioControls=null,scoreLibrary=null,mediaControls=null,pitchControls=null;
 let briefErrorControls=null;
 let waitUiRevision=0,suppressWaitPaint=false;
 const scheduleMidiUi=frameTask(()=>renderMidiUi());
-const scheduleBendUi=frameTask(()=>{
-  const visible=AppState.showBendFeedback && !AppState.listenOnly && !AppState.countInActive &&
+const currentSlides=()=>AppState.mode==='wait'?waitController.session?.slides:realtimeSlides();
+const schedulePitchUi=frameTask(()=>{
+  const visible=!AppState.listenOnly && !AppState.countInActive &&
     AppState.playerReady && !AppState.media.editing && !AppState.media.returning;
-  renderBendFeedback(visible?(AppState.mode==='wait'?waitController.session?.bends.feedback:realtimeBendFeedback()):null);
+  const slide=AppState.showSlideFeedback && currentSlides()?.feedback;
+  const bend=AppState.showBendFeedback && (AppState.mode==='wait'?waitController.session?.bends.feedback:realtimeBendFeedback());
+  renderBendFeedback(visible?slide || bend || null:null);
 });
 
 const waitController = new WaitController({
@@ -134,7 +138,7 @@ function savePracticePreferences(state){toleranceProfiles.save(state);}
 function configureWaitSession({preserveReview=false}={}) {
   if(!preserveReview)clearPracticeReview();
   toleranceProfiles?.sync(AppState);
-  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,bendAccuracy:AppState.bendAccuracy,pitchSettlingMs:AppState.pitchSettlingMs,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
+  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,bendAccuracy:AppState.bendAccuracy,slideGuitar:AppState.slideGuitar,pitchSettlingMs:AppState.pitchSettlingMs,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
 }
 
 function projectedPracticeLoop(loop) {
@@ -532,7 +536,18 @@ function wirePracticeControls(closeMenus) {
   });
   document.getElementById('show-bend-feedback').addEventListener('change',event=>{
     AppState.showBendFeedback=event.target.checked;
-    savePracticePreferences(AppState);scheduleBendUi();
+    savePracticePreferences(AppState);schedulePitchUi();
+  });
+  document.getElementById('slide-guitar').addEventListener('change',event=>{
+    const mode=slideMode(event.target.value);
+    if(mode===AppState.slideGuitar)return;
+    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
+    AppState.slideGuitar=mode;
+    savePracticePreferences(AppState);resetRealtimeSession('slide-guitar');configureWaitSession();renderTrainerUi();
+  });
+  document.getElementById('show-slide-feedback').addEventListener('change',event=>{
+    AppState.showSlideFeedback=event.target.checked;
+    savePracticePreferences(AppState);schedulePitchUi();
   });
   const settling=document.getElementById('pitch-settling-ms');
   settling?.addEventListener('change',()=>{
@@ -837,6 +852,9 @@ function renderMidiUi() {
 
 function renderPracticeFretboard(trainer) {
   if(!AppState.ui.showFretboard)return;
+  // A sustained slide can settle on the clock without a new MIDI sample.
+  const slide=currentSlides()?.credit;
+  if(slide)fretboardHeldNotes.remember({type:'pitch-bend',channel:slide.channel},slide,AppState.midi.activeNotes);
   const beats=fretboardBeatList();
   const browsing=fretboardBrowseTick!==null && Math.abs(fretboardBrowseTick-AppState.tickPosition)<=3 && !AppState.isPlaying;
   const browseBeats=browsing?beats.filter(event=>Math.abs(event.startTick-fretboardBrowseTick)<=1):[];
@@ -882,7 +900,7 @@ function requestTrainerPaint() {
 }
 
 function renderTrainerUi() {
-  scheduleBendUi();
+  schedulePitchUi();
   fingeringControls?.sync();
   audioControls?.syncAvailability();
   // Input, seeks and controls still paint immediately. Cancel an older queued
@@ -914,6 +932,10 @@ function renderTrainerUi() {
   if(bendMode){bendMode.value=AppState.bendAccuracy;bendMode.disabled=AppState.media.editing;}
   const liveBends=document.getElementById('show-bend-feedback');
   if(liveBends)liveBends.checked=AppState.showBendFeedback;
+  const slideControl=document.getElementById('slide-guitar');
+  slideControl.value=AppState.slideGuitar;slideControl.disabled=AppState.media.editing;
+  const liveSlides=document.getElementById('show-slide-feedback');
+  liveSlides.checked=AppState.showSlideFeedback;liveSlides.disabled=AppState.slideGuitar==='standard';
   const multi=AppState.additionalPracticeTrackIds.length>0;
   if(rangeFilter){rangeFilter.checked=AppState.filterScoreRange;rangeFilter.disabled=multi || AppState.media.editing;}
   for (const id of ['show-tab-mistakes','infer-poly-mistakes']) {
@@ -1107,6 +1129,8 @@ export async function bootstrap() {
   AppState.allowWrittenBendRanges=preferences.allowWrittenBendRanges;
   AppState.bendAccuracy=preferences.bendAccuracy;
   AppState.showBendFeedback=preferences.showBendFeedback;
+  AppState.slideGuitar=preferences.slideGuitar;
+  AppState.showSlideFeedback=preferences.showSlideFeedback;
   const displayPreferences=readDisplayPreferences();
   AppState.viewMode=displayPreferences.viewMode;
   Object.assign(AppState.ui,displayPreferences.ui);
@@ -1307,7 +1331,7 @@ export async function bootstrap() {
         events:AppState.expectedEvents,noteStates:(AppState.mode==='wait'?AppState.waitTrainer:AppState.trainer)?.noteStates,
       });
       scheduleMidiUi();
-      scheduleBendUi();
+      schedulePitchUi();
       // Continuous bend/controller traffic does not need a full score/UI repaint.
       if((event.type==='note-on' || event.type==='note-off' || outcome) &&
           (AppState.mode!=='wait' || revision===waitUiRevision))renderTrainerUi();

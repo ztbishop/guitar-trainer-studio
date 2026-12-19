@@ -390,12 +390,12 @@
                   <tr><td id="midi-apply-note"></td></tr>
                 </tfoot>
               </table>
-              <p>Only available settings change. Presets leave bend accuracy and live bend feedback unchanged.</p>
+              <p>Only available settings change. Presets leave your bend and slide choices unchanged.</p>
             </div>
           </dialog>
           <details class="practice-input-filters practice-tuning">
             <summary><span id="practice-filters-title">MIDI tolerance</span><span id="practice-tolerance-summary" class="practice-setting-summary"></span></summary>
-            <p class="field-help practice-filter-intro">Strum the whole chord as usual. These settings help when MIDI misses a note or picks up an extra string. Changing grading settings pauses practice and clears its results. You can show or hide live bend feedback at any time.</p>
+            <p class="field-help practice-filter-intro">Strum the whole chord as usual. These settings help when MIDI misses a note or picks up an extra string. Changing grading settings pauses practice and clears its results. You can show or hide live bend and slide feedback at any time.</p>
             <h3>Chords &amp; strums</h3>
             <div class="practice-filter-option practice-filter-select" data-filter="heldNoteTolerance">
               <label for="held-note-tolerance">Allow held notes in repeated chords</label>
@@ -471,6 +471,17 @@
               <p id="written-bend-help" class="field-help">Forgiving accepts the full written range. Moderate and Accurate follow the bend and release in order. Presets keep your choice.</p>
             </div>
             <label class="toggle-row"><input type="checkbox" id="show-bend-feedback" checked /><span>Show live bend feedback</span></label>
+            <div class="practice-filter-select">
+              <label for="slide-guitar">Slide guitar</label>
+              <select id="slide-guitar" aria-describedby="slide-guitar-help">
+                <option value="standard">Standard · fretted guitar</option>
+                <option value="precise">Precise · ±15 cents</option>
+                <option value="balanced">Balanced · ±25 cents</option>
+                <option value="forgiving">Forgiving · ±40 cents</option>
+              </select>
+              <p id="slide-guitar-help" class="field-help">For bottleneck playing, try Balanced. Slide into a single note within 200 ms and hold briefly. Marked slides can take longer. Match Pitch-bend range in Settings.</p>
+            </div>
+            <label class="toggle-row"><input type="checkbox" id="show-slide-feedback" checked /><span>Show live slide feedback</span></label>
             <details class="practice-filter-details"><summary>How these settings work</summary>
               <p class="field-help"><strong>Held notes.</strong> In Wait, Two also allows a third ringing note on the repeat just before X. With the Before X option, Hex can also recognize a string that stops ringing just as the preceding repeat begins.</p>
               <p class="field-help"><strong>Extra strings:</strong> For chords with at least two pitched strings. Skipped strings lie between written pitched strings; All also forgives outside strings. Ignored input cannot satisfy required pitches. Other enabled filters still apply.</p>
@@ -479,6 +490,7 @@
               <p class="field-help"><strong>Brief off-target notes:</strong> forgive wrong pitches released before the chosen duration (5–100 ms). At or above the threshold, count the penalty against its original target. Correct pitches still count immediately, including very short notes. This can hide real brief mistakes; it does not prove a note was a ghost. Default 30 ms, adjustable in 5 ms steps or by typing. The enabled choice and duration save per MIDI input.</p>
               <p class="field-help"><strong>Written range:</strong> checks score positions without waiting for a confirming note. Hex checks the reported string; Poly ignores a pitch only if no string fits. It estimates the written range, not your physical hand position. Missing fingering leaves input unchanged.</p>
               <p class="field-help">For a C-to-D bend, Forgiving accepts C, C♯ or D. Moderate starts on C and reaches at least C♯. Accurate aims within 25 cents of D. Written note only requires C. Chords and untrackable bends keep range credit in Moderate and Accurate. Match Pitch-bend range in Settings and play one note per channel.</p>
+              <p class="field-help">Slide guitar follows one sounding note per channel in Wait and Realtime. The shaded band shows your tolerance. The pitch must stay inside for up to 40 ms. One semitone is 100 cents. Standard keeps the usual fretted-note rules. MIDI presets and Bend accuracy are separate.</p>
               <p class="field-help">The Before X and After X options apply only in Wait. String-based filters require Hex input.</p>
             </details>
           </details>

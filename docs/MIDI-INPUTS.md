@@ -18,6 +18,8 @@ Choose **Hexaphonic (6 channels)** and **Reverse channel order**. Confirm the ba
 
 For [slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs), match **Settings → Pitch-bend range** to the converter in either mode. Keep just one note ringing on the moving note’s channel.
 
+For [slide guitar](PLAYER-REFERENCE.md#slide-guitar), try a slow glide into one note. If the dot jumps a whole semitone at a time, check whether the converter can send continuous pitch changes. The trainer can only measure the pitch information it receives.
+
 For [live bend feedback](PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato), check that your converter sends pitch changes while the note rings. If it only sends separate notes, keep **Practice → MIDI tolerance → Bend accuracy** on **Forgiving**.
 
 If MIDI briefly reports a neighboring fret and corrects while the string rings, try [Allow pitch to settle](PLAYER-REFERENCE.md#midi-tracking) under **Practice → MIDI tolerance**. Start with **80 ms** for comping. Poly needs one sounding note on that channel until the pitch settles.

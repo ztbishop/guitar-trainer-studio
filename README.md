@@ -68,6 +68,8 @@ A ringing string, a squeak or a missed chord tone can make MIDI disagree with wh
 
 Open **Practice** and find **MIDI tolerance**. Click **?** to return to this guide or **Presets…** to compare settings. Try **General** for mixed playing, **Chords** for strumming and muted beats, or **Soloing** for scales and cleaner individual attacks. Fishman Hex in Wait starts with Chords on first use. Saved choices take priority.
 
+For bottleneck playing, try **Practice → MIDI tolerance → Written notes → [Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar) → Balanced**. Slide into a single note and hold briefly inside the green band. **Standard** keeps the usual fretted-guitar behavior.
+
 [Bend accuracy](docs/PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato) is under **Practice → MIDI tolerance → Written notes**. **Forgiving** keeps the full written range. Choose **Moderate** for halfway or **Accurate** to reach the target. The live gauge shows your pitch and where to aim. MIDI presets leave both choices alone.
 
 If a held note briefly reads one fret high or low, try **MIDI tolerance → Allow pitch to settle** at **80 ms** for chords. Match **Settings → Pitch-bend range** to your converter. Poly needs just one note sounding on the correcting channel.
