@@ -295,7 +295,7 @@ Written muted **X** beats need a fresh MIDI attack. If your muted strum produces
 
 In **Wait for Me** and **Realtime**, both Poly and Hex can follow a held note to the next pitch of a marked slide, hammer-on or pull-off. For example, pick fret 5 on the B string and slide to fret 7. If your converter sends pitch changes, the trainer can credit fret 7 without another pick. Passing through fret 6 adds no credit or penalty. If the device sends each fret as a separate note, those notes are graded normally.
 
-- Under **Settings → Pitch-bend range**, match the device, for example **±12 semitones**. **Ignore bends** disables this way of following the pitch. Your [written bend range](#bends-pre-bends-whammy-and-vibrato) stays a separate choice.
+- Under **Settings → Pitch-bend range**, match the device, for example **±12 semitones**. **Ignore bends** disables this way of following the pitch. Your [bend accuracy](#bends-pre-bends-whammy-and-vibrato) stays a separate choice.
 - Play the first pitch correctly. Keep it sounding until the second pitch arrives. In Poly, mute other strings before you start. If notes overlap on the same channel, the trainer needs a fresh note. In Realtime, reach the second pitch in its usual timing window.
 - The score must link consecutive single notes on one string. A plain slur, a slide-out with no landing note, a tie, a chord or a bend marking alone won't trigger this. Very fast changes in the first 60 ms can still require a new note. If the converter immediately repeats the destination as a new note within 60 ms, the trainer can group both messages together. A correct result confirms the pitch, not the fingering.
 
@@ -303,13 +303,24 @@ If Wait stalls, check that the score includes the link and the device sends pitc
 
 ### Bends, pre-bends, whammy and vibrato
 
-**Allow written bend ranges** is on by default under **Practice → MIDI tolerance → Written notes**. In Hex and Poly, Realtime and Wait, a marked C-to-D bend accepts C, C♯ or D for that note. Pre-bends, releases and whammy use the written base pitch and marked range too. This helps you practice the piece without requiring a perfectly tracked bend. A correct result can include a partial bend or a pitch anywhere within a broad whammy range.
+Choose **Practice → MIDI tolerance → Written notes → Bend accuracy**. The same choice applies to Hex and Poly in Wait and Realtime. Changing accuracy pauses practice and clears the current results. Switching MIDI presets leaves both bend controls alone.
 
-Each required chord note keeps its own range. One played attack cannot fill two chord requirements, even where their ranges overlap, and unbent chord notes still need their normal pitch. Tied continuations remain part of the original note. Fine bends retain their written limits: a bend halfway from C to C♯ does not make C♯ a correct starting note.
+| Bend accuracy | What counts for a written C to D bend |
+| --- | --- |
+| **Forgiving** (default) | C, C♯, D or any pitch between C and D counts immediately. |
+| **Moderate** | Start on C and bend at least halfway to D, reaching C♯ or higher. |
+| **Accurate** | Start on C and reach D within 25 cents, a quarter of a semitone. Fine bends use a smaller margin. |
+| **Written note only** | Pick the written base pitch, C. This restores the old checkbox’s off setting. |
 
-Vibrato alone does not widen the initial correct pitch. Moving through a written bend or vibrato cannot earn the next note. If a converter reports a continuing bend or vibrato as new notes instead, an automatic safeguard can keep closely linked changes with the original note. Very quick separate notes can look similar, especially in Poly, so this is a limited tracking aid. Check both expressive passages and deliberate separate notes with your MIDI setup.
+In **Moderate** and **Accurate**, keep the same note ringing. For a pre-bend that releases, start high and come down. For a bend and release, go up and then back down. Moderate checks at least half the movement in each direction. Accurate checks each written destination in order. A held pre-bend needs just its starting pitch. The trainer follows written whammy changes too. It checks pitch and order, without judging the shape or speed of your hand movement.
 
-Turn this option off to restore the original exact-pitch matching for new attacks; the automatic continuation safeguard remains active. The choice persists across score loads and sessions; changing it pauses practice and clears results. Other MIDI tolerances and ordinary note requirements are unchanged.
+**Wait** gives you time to finish. If you let go early, pick again. In **Realtime**, pick on time and finish before the written note ends, including any tie. The timing result uses your original pick.
+
+**Show live bend feedback** starts on. The dot follows your pitch and the line marks the current goal. The readout tells you how far to raise or lower the note. There are 100 cents in a semitone. The gauge can keep following a Forgiving bend after the score advances. Hide it at any time without changing your score.
+
+For movement tracking, match **Settings → Pitch-bend range** to your converter. Use one sounding note per channel. If the device sends only fresh notes, choose **Forgiving**. If you see **Range credit**, the trainer could check the pitch but could not verify movement. This happens for chords, overlapping voices at the start, a bend cut short by a loop or a range setting that cannot track the bend, including **Ignore bends**. Each chord tone still needs its own credit. A fine bend halfway from C to C♯ does not admit C♯ as a starting note.
+
+Vibrato alone keeps the original pitch requirement. Moving through a bend or vibrato cannot earn the next note. If the converter turns one bend into several closely spaced notes, the trainer can group them with the original note. Very quick separate notes can look similar, especially in Poly.
 
 ### Reading the feedback
 
@@ -348,7 +359,7 @@ The **MIDI tolerance** row shows the current preset or **Custom**. Choose **Pres
 | **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Two | All unwritten strings | On | On in Hex |
 | **Soloing** | Melodies, scales and strict chord drills | 65 ms | Off | Off | Off | Off |
 
-All three allow written bend ranges and filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
+All three leave bend accuracy and live bend feedback unchanged. They filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
 
 The highlighted column matches your current settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
 
@@ -381,7 +392,7 @@ Other MIDI tracking options handle different messages.
 ### Written notes
 
 - **Ignore notes outside written fret range** filters notes more than five frets outside the written shape. Open strings still count. The app cannot tell where your hand is.
-- **Allow written bend ranges** accepts pitches within a [marked bend or whammy range](#bends-pre-bends-whammy-and-vibrato) without grading technique accuracy.
+- [**Bend accuracy** and **Show live bend feedback**](#bends-pre-bends-whammy-and-vibrato) apply across presets, devices and practice modes.
 
 ### Fine-tuning
 

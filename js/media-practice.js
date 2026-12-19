@@ -74,10 +74,15 @@ export function practiceEvents(state) {
       projected.practiceBreakBefore=previousSection!==null && previousSection!==section;
       previousSection=section;
     }
-    if(section || event.notes.some(n=>n.trillMidi!=null)) {
-      projected.notes=event.notes.map(note=>({...note,
-        startTimeMs:time(note.startTick??event.startTick),endTimeMs:time(Math.min(note.endTick??event.endTick,sectionEnd,
-          note.trillMidi==null?Infinity:rangeEnd??Infinity),'end')}));
+    if(section || event.notes.some(n=>n.trillMidi!=null || n.bendPath)) {
+      projected.notes=event.notes.map(note=>{
+        const end=Math.min(note.endTick??event.endTick,sectionEnd,
+          note.trillMidi!=null || note.bendPath?rangeEnd??Infinity:Infinity);
+        // A loop or commentary cut can omit the required turnaround.
+        const clipped=note.bendPath && end<note.endTick;
+        return {...note,startTimeMs:time(note.startTick??event.startTick),endTimeMs:time(end,'end'),
+          ...(clipped?{bendPath:undefined}:{})};
+      });
     }
     return [projected];
   });

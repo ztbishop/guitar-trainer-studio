@@ -47,10 +47,13 @@ async function checkPresetSwitching(browser,base){
   assert(await page.locator('#infer-poly-mistakes').isHidden());
   await page.locator('#show-tab-circles').uncheck();
   assert.equal(await page.locator('#practice-feedback-summary').textContent(),'Staff · Frets');
+  await page.locator('.practice-input-filters').evaluate(el=>{el.open=true;});
+  await page.locator('#bend-accuracy').selectOption('accurate');
+  await page.locator('#show-bend-feedback').uncheck();
   await open.click();
   const labels=await page.locator('.practice-filter-option:not([hidden]) > label').allTextContents();
   const rows=await guide.getByRole('rowheader').allTextContents();
-  assert.equal(rows.length,10);
+  assert.equal(rows.length,9);
   const settling=page.locator('#pitch-settling-ms');
   assert.equal(await settling.inputValue(),'80');
   assert.deepEqual(await guide.locator('[data-setting="pitchSettlingMs"] td').allTextContents(),['65 ms','80 ms','65 ms']);
@@ -72,6 +75,9 @@ async function checkPresetSwitching(browser,base){
   assert.equal(await page.locator('#extra-string-tolerance').inputValue(),'off');
   assert(!(await page.locator('#filter-score-range').isChecked()));
   const saved=await practice();
+  assert.equal(saved.bendAccuracy,'accurate');
+  assert.equal(saved.showBendFeedback,false);
+  assert.equal(saved.fishmanHexWait.bendAccuracy,undefined);
   assert.deepEqual({...saved,fishmanHexWait:null},{...previous,fishmanHexWait:null});
   assert.equal(saved.fishmanHexWait.heldNoteTolerance,'off');
   assert(await button('Soloing').evaluate(el=>el===document.activeElement));
@@ -79,6 +85,8 @@ async function checkPresetSwitching(browser,base){
   assert(await open.evaluate(el=>el===document.activeElement));
   assert(await page.locator('#practice-popup').isVisible());
   await page.reload();await firstLoad();
+  assert.equal(await page.locator('#bend-accuracy').inputValue(),'accurate');
+  assert(!await page.locator('#show-bend-feedback').isChecked());
   assert(!await page.locator('#count-in-on-play').isChecked());
   assert(await page.locator('#count-in-on-resume').isChecked());
   await open.click();
@@ -111,7 +119,7 @@ async function checkPresetSwitching(browser,base){
   assert(await page.locator('#ringing-before-rake').isHidden());
   assert(await page.locator('#extra-string-tolerance').isVisible());
   await open.click();
-  assert.equal(await guide.getByRole('rowheader').count(),8);
+  assert.equal(await guide.getByRole('rowheader').count(),7);
   assert.deepEqual(await active(),['General']);
   await button('Chords').click();
   assert.deepEqual(await active(),['Chords']);
@@ -129,7 +137,7 @@ async function checkPresetSwitching(browser,base){
   assert(!(await page.locator('#show-tab-circles').isChecked()));
   assert(await page.locator('#extra-string-tolerance').isHidden());
   await open.click();
-  assert.equal(await guide.getByRole('rowheader').count(),5);
+  assert.equal(await guide.getByRole('rowheader').count(),4);
   assert.equal(await settling.inputValue(),'80');
   assert.deepEqual(await active(),[]); // Fret filtering from the Hex Chords choice is still on.
   await button('Soloing').click();
@@ -174,8 +182,8 @@ async function checkPresetSwitching(browser,base){
         assert(!await page.locator('#filter-hex-semitones').isChecked());
         assert(await page.locator('#filter-hex-semitones').isDisabled());
         assert(!(await page.locator('#filter-score-range').isChecked()));
-        assert(await page.locator('#allow-written-bend-ranges').isChecked());
-        assert(!(await page.locator('#allow-written-bend-ranges').isDisabled()));
+        assert.equal(await page.locator('#bend-accuracy').inputValue(),'forgiving');
+        assert(!(await page.locator('#bend-accuracy').isDisabled()));
         assert(!(await page.locator('#ignore-brief-errors').isChecked()));
         assert.equal(await page.locator('#minimum-error-ms').inputValue(),'30');
         assert(await page.locator('#show-notation-feedback').isChecked());assert(await page.locator('#show-tab-circles').isChecked());
@@ -215,7 +223,7 @@ async function checkPresetSwitching(browser,base){
           const rows=await guide.getByRole('rowheader').allTextContents();
           assert.equal(rows.length,labels.length);
           labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
-          assert.equal(rows.length,4,'Poly Realtime includes pitch settling without a device');
+          assert.equal(rows.length,3,'Poly Realtime includes pitch settling without a device');
           assert.deepEqual(await guide.locator('[data-setting="heldNoteTolerance"] td').allTextContents(),['Two notes','Two notes','Off']);
           assert.deepEqual(await guide.locator('[data-setting="filterScoreRange"] td').allTextContents(),['Off','Off','Off']);
           assert.deepEqual(await guide.locator('thead th[aria-current="true"]').allTextContents(),['General']);
@@ -278,10 +286,10 @@ async function checkPresetSwitching(browser,base){
       }
       await page.locator('#btn-practice').click();
       await page.locator('.practice-input-filters').evaluate(el=>{el.open=true;});
-      await page.locator('#allow-written-bend-ranges').uncheck();
-      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('gts.practicePreferences')).allowWrittenBendRanges),false);
+      await page.locator('#bend-accuracy').selectOption('written');
+      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('gts.practicePreferences')).bendAccuracy),'written');
       await page.reload();await page.locator('#fretboard-content svg').waitFor();
-      assert(!(await page.locator('#allow-written-bend-ranges').isChecked()));
+      assert.equal(await page.locator('#bend-accuracy').inputValue(),'written');
       assert.equal(await page.locator('#held-note-tolerance').inputValue(),returning?'one':'two');
       assert.deepEqual(errors,[]);await context.close();
     }

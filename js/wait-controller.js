@@ -17,6 +17,7 @@ export class WaitController {
     this.chordSettings={ringingBeforeRake:chordSettings.ringingBeforeRake===true,partialAfterRake:chordSettings.partialAfterRake===true,chordMode:chordSettings.mode,chordWindowMs:chordSettings.windowMs,extraStringTolerance:chordSettings.extraStringTolerance,heldNoteTolerance:chordSettings.heldNoteTolerance,filterHexSpikes:chordSettings.filterHexSpikes,filterHexSemitones:chordSettings.filterHexSemitones,filterScoreRange:chordSettings.filterScoreRange,allowWrittenBendRanges:chordSettings.allowWrittenBendRanges,rangeStaves:chordSettings.rangeStaves,ignoreBriefErrors:chordSettings.ignoreBriefErrors,minErrorMs:chordSettings.minErrorMs};
     this.pitchState=new MidiPitchState(chordSettings.pitchBendRange);
     this.chordSettings.pitchSettlingMs=chordSettings.pitchSettlingMs;
+    this.chordSettings.bendAccuracy=chordSettings.bendAccuracy;
     this.chordSettings.pitchState=this.pitchState;
     this.session=new WaitSession(events,{hex,...this.chordSettings});this.index=-1;this.publish();
   }
@@ -29,6 +30,8 @@ export class WaitController {
       matchState=hits?'partial':'waiting';
       status=`Waiting • measure ${currentEvent?.measureNumber??'—'} • ${hits}/${record?.slots.length??0} required attacks`;
       if(currentEvent?.isPercussive)status='Waiting • muted strum (X) • any fresh note attack';
+      if(record?.bendResult==='pending')status='Waiting • follow the written bend on this note';
+      if(record?.bendResult==='incomplete')status='Incomplete bend • pick again and follow the bend';
       if(this.session.lastFeedback?.type==='wrong' && this.session.lastFeedback.eventId===currentEvent?.id) {matchState='mismatch';status+=' • wrong note; try again';}
       if(this.session.lastFeedback?.type==='retry' && this.session.lastFeedback.eventId===currentEvent?.id)status+=' • chord window expired; play the whole chord again';
       if(this.session.chordMode==='together' && record?.slots.length>1)status+=` • chord window ${this.session.chordWindowMs} ms`;

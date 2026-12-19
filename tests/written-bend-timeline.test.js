@@ -64,6 +64,8 @@ for(const [name,library] of [['classic',classic],['core',core]]) {
     });
     const events=getPracticeEvents(timeline,'0');
     assert.deepEqual(events.slice(0,3).map(e=>e.notes[0].bendRange),Array(3).fill({min:60,max:62}));
+    assert.deepEqual(events.slice(0,3).map(e=>e.notes[0].bendPath),[[60,62],[62],[62,60]]);
+    assert.deepEqual(events[4].notes.map(n=>n.bendPath),[[60,48,62],[64,52,66]]);
     assert.equal(events[3].notes[0].hasVibrato,true);
     assert.equal(events[3].notes[0].bendRange,undefined);
     assert.deepEqual(events[4].notes.map(n=>[n.midi,n.bendRange]),[[60,{min:48,max:62}],[64,{min:52,max:66}]]);
@@ -86,6 +88,7 @@ for(const [name,library] of [['classic',classic],['core',core]]) {
     assert(notes.slice(0,3).every(n=>n.hasVibrato));
     assert.equal(events.length,2);
     assert.equal(events[0].notes[0].durationTicks,7680);
+    assert.deepEqual(events[0].notes[0].bendPath,[60,64]);
     assert.deepEqual(events[1].pitches,[71]);
     assert.equal(events[1].notes[0].bendRange,undefined);
   });
@@ -111,8 +114,16 @@ test('alternate played endings cannot leak a later wider bend into an earlier oc
   const timeline=playedTimeline([start,first,start,second]);
   const events=getPracticeEvents(timeline,'0');
   assert.deepEqual(events.map(e=>e.notes[0].bendRange),[{min:60,max:62},{min:60,max:64}]);
+  assert.deepEqual(events.map(e=>e.notes[0].bendPath),[[60,62],[60,64]]);
   assert.notEqual(events[0].notes[0].id,events[1].notes[0].id);
   assert.deepEqual(timeline.events.map(e=>e.notes[0].bendRange),[{min:60,max:62},{min:60,max:62},{min:60,max:64},{min:60,max:64}]);
+});
+
+test('only turning points survive across a delayed bend and a repeated tied bend',()=>{
+  const start=sourceBeat('a',0),up=sourceBeat('b',1,{origin:start,curve:points([[0,2],[60,4]])});
+  const again=sourceBeat('c',2,{origin:up,curve:points([[0,4],[30,0],[40,0],[60,1]])});
+  const events=getPracticeEvents(playedTimeline([start,up,again]),'0');
+  assert.deepEqual(events[0].notes[0].bendPath,[60,62,60,60.5]);
 });
 
 test('a rest or skipped origin blocks tie-range inheritance, and invalid ties leave the chain strict',()=>{

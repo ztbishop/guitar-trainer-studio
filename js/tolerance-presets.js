@@ -2,7 +2,7 @@
 import {DEFAULT_PITCH_SETTLING_MS} from './midi-pitch.js';
 const general=Object.freeze({
   pitchSettlingMs:DEFAULT_PITCH_SETTLING_MS,
-  allowWrittenBendRanges:true, ringingBeforeRake:false, partialAfterRake:false,
+  ringingBeforeRake:false, partialAfterRake:false,
   heldNoteTolerance:'two', extraStringTolerance:'internal', filterHexSpikes:true,
   filterHexSemitones:false, filterScoreRange:false,
 });

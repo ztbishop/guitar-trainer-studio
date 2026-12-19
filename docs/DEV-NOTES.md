@@ -4,6 +4,14 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 The question mark links directly to [Practice and MIDI input tolerance](../README.md#practice-and-midi-input-tolerance). Isolated Chrome tested keyboard and pointer access at 1440, 390 and 320 pixels. The guide opened at the heading, the settings stayed collapsed, the presets dialog stayed closed and preferences were unchanged. No grading or MIDI handling changed.
 
+## Bend accuracy and live feedback
+
+2026-12-18. Forgiving remains the first-use behavior. Moderate, Accurate and Written note only are shared across inputs and modes. An old opt-out in either practice profile migrates to Written note only. Changing accuracy clears the attempt. Hiding the gauge does not change results. MIDI presets neither set nor compare the two choices. See [grading and lifecycle](ARCHITECTURE.md#written-bend-accuracy-and-feedback).
+
+In isolated Chrome, the supplied B-string score and recorded MIDI reached 14 of 14 targets with zero wrong notes in Accurate across Wait and Realtime, Hex and Poly. The replay removed the four extra picks after marked connections, remapped the Hex recording to a single channel for Poly, and scheduled the Realtime messages against native playback. Bars 7 and 8 produced one bend completion each, E4 to F♯4 and F♯4 back to E4. Wait showed 200 cents, 100 cents and the target in both directions. This is recorded and simulated input. Physical acceptance remains open.
+
+The automated checks cover both Wait chord settings, movement in both directions, early release and retry, ties and recording clocks, clipping, isolation, fine pitches, preset independence and display-only changes. The GP browser fixture also verifies scoring while the gauge is hidden. No owner recordings are bundled.
+
 ## Pitch settling and chord replays
 
 December 18, 2026. The player reported low E fret 5 briefly registering as fret 4 during comping. In the November 30 Hex Wait recording, MIDI changed G♯2 to A2 on the held note after 62 ms. The earlier trainer could already remove this error when it was the final chord tone. The new control delays the error display and covers earlier chord tones as well. [Player instructions](PLAYER-REFERENCE.md#midi-tracking)

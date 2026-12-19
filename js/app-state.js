@@ -35,6 +35,8 @@ export const AppState = {
   countInAfterBreak: true,
   filterScoreRange: false,
   allowWrittenBendRanges: true,
+  bendAccuracy: 'forgiving',
+  showBendFeedback: true,
   inputMode: 'single-channel',
   correctnessMode: 'pitch-only',
   alphaTabReady: false,

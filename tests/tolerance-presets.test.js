@@ -93,7 +93,7 @@ test('manual changes are Custom until values match again, with multi-track range
   state.additionalPracticeTrackIds=['2'];
   state.filterScoreRange=true;
   assert.deepEqual(matchingPresets(state),['General']);
-  for(const key of ['filterHexSpikes','allowWrittenBendRanges','filterHexSemitones']){
+  for(const key of ['filterHexSpikes','filterHexSemitones']){
     state[key]=!state[key];
     assert.deepEqual(matchingPresets(state),[]);
     apply(state,'General');

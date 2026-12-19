@@ -15,6 +15,9 @@
 
 ## Connected guitar notes · 2026-12-18
 
+- [x] Add [bend accuracy and live feedback](PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato) across Hex and Poly in both practice modes. Keep Forgiving as the default and separate both controls from presets. [Replay results](DEV-NOTES.md#bend-accuracy-and-live-feedback)
+- [ ] Check bars 7 and 8 on the Fishman in Hex and Poly, Wait and Realtime. In Accurate, stop halfway, try the whole bend and release, then repeat with the gauge hidden. Check Forgiving still advances immediately and the gauge is readable at the preferred zoom.
+
 - [x] Add [pitch settling](PLAYER-REFERENCE.md#midi-tracking) to Hex and Poly in Wait and Realtime. [Compare the preset timings](DEV-NOTES.md#pitch-settling-and-chord-replays) using the saved comping reports.
 - [ ] On the physical guitar, try Am7 at 80 ms, a deliberately held wrong fret and a released wrong note. Check Poly with the bass alone and with other strings ringing. Repeat in Realtime and confirm the original pick gets the timing credit.
 - [x] Recognize [marked slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs) in Poly and Hex, Wait and Realtime. Preserve written bend ranges. [Replay evidence](DEV-NOTES.md#connected-guitar-notes)

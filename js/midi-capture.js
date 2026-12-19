@@ -17,6 +17,7 @@ function captureSettings(){
     filterHexSemitones:AppState.filterHexSemitones===true,
     pitchSettlingMs:AppState.pitchSettlingMs,
     allowWrittenBendRanges:AppState.allowWrittenBendRanges!==false,
+    bendAccuracy:AppState.bendAccuracy,
     ignoreBriefErrors:AppState.midi.ignoreBriefErrors===true,minErrorMs:AppState.midi.minErrorMs,
     pitchBendRange:AppState.midi.pitchBendRange
   };
@@ -45,6 +46,7 @@ function targetInfo(event){
   isPercussive:Boolean(event.isPercussive),mutedStrings:[...(event.mutedStrings??[])],
   notes:event.notes.map(n=>({midi:n.midi,string:n.string,fret:n.fret,isDead:Boolean(n.isDead),sourceNoteId:String(n.sourceNoteId),
     ...(n.legatoFrom?{legatoFrom:{...n.legatoFrom}}:{}),
+    ...(n.bendPath?{bendPath:[...n.bendPath]}:{}),
     ...(n.bendRange?{bendRange:{...n.bendRange}}:{}),...(n.hasVibrato?{hasVibrato:true}:{})}))};
   targetCache.set(event,info);
   return info;
@@ -86,8 +88,9 @@ export function captureMidiOutcome(row,outcome) {
   row.grading=outcome && typeof outcome==='object'?{
     type:outcome.type,eventId:outcome.eventId,midi:outcome.midi,wrongPitch:outcome.wrongPitch,
     deltaMs:outcome.deltaMs,earlyAfterMute:outcome.earlyAfterMute,replacedHeld:outcome.replacedHeld,
-    writtenBendRange:outcome.writtenBendRange,acceptedPitch:outcome.acceptedPitch,noteIds:outcome.noteIds?[...outcome.noteIds]:undefined,continuation:outcome.continuation,
-    ...(outcome.type==='legato'?{freshAttack:false}:{}),
+    writtenBendRange:outcome.writtenBendRange,bendResult:outcome.bendResult,
+    acceptedPitch:outcome.acceptedPitch,noteIds:outcome.noteIds?[...outcome.noteIds]:undefined,continuation:outcome.continuation,
+    ...(outcome.freshAttack===false || outcome.type==='legato'?{freshAttack:false}:{}),
     complete:outcome.complete,minimumMs:outcome.minimumMs,target:row.targetBefore && row.targetBefore.eventId===outcome.eventId?row.targetBefore:
       targetInfo(outcome.eventId==null?null:AppState.expectedEvents.find(event=>event.id===outcome.eventId)),
     range:outcome.range?structuredClone(outcome.range):undefined,

@@ -1,6 +1,7 @@
 // Small browser preferences only; no session results, transport or native API calls.
 import {tolerancePresets} from './tolerance-presets.js';
 import {validPitchSettling} from './midi-pitch.js';
+import {bendAccuracy} from './bend-practice.js';
 export const PRACTICE_PREFERENCES_KEY = 'gts.practicePreferences';
 const feedbackDefaults = {
   highlightCurrentMeasure: false,
@@ -54,6 +55,7 @@ export function createToleranceProfiles(generalPreferences, storage) {
 
 export function readPracticePreferences(storage) {
   const defaults = {...tolerancePresets.General, countInOnPlay:true, countInOnResume:true, countInAfterBreak:true, countInOnLoop:false, mode: 'realtime',
+    bendAccuracy:'forgiving',showBendFeedback:true,allowWrittenBendRanges:true,
     feedback:{...feedbackDefaults}, waitChord:{mode:'collect',windowMs:200}};
   try {
     storage ??= globalThis.window?.localStorage;
@@ -71,7 +73,12 @@ export function readPracticePreferences(storage) {
     if(typeof saved?.filterScoreRange==='boolean')defaults.filterScoreRange=saved.filterScoreRange;
     if(typeof saved?.filterHexSpikes==='boolean')defaults.filterHexSpikes=saved.filterHexSpikes;
     if(validPitchSettling(saved?.pitchSettlingMs))defaults.pitchSettlingMs=saved.pitchSettlingMs;
-    if(typeof saved?.allowWrittenBendRanges==='boolean')defaults.allowWrittenBendRanges=saved.allowWrittenBendRanges;
+    // The former checkbox could be saved separately in Fishman Hex Wait.
+    // Preserve an explicit opt-out when migrating to the shared choice.
+    const allow=saved?.allowWrittenBendRanges!==false && saved?.fishmanHexWait?.allowWrittenBendRanges!==false;
+    defaults.bendAccuracy=bendAccuracy(saved?.bendAccuracy,allow);
+    defaults.allowWrittenBendRanges=defaults.bendAccuracy!=='written';
+    defaults.showBendFeedback=saved?.showBendFeedback!==false;
     for (const key of FEEDBACK_PREFERENCE_KEYS) {
       if (typeof saved?.feedback?.[key] === 'boolean') defaults.feedback[key] = saved.feedback[key];
     }
@@ -102,7 +109,8 @@ export function savePracticePreferences(state, storage, fishmanHexWait) {
       pitchSettlingMs:validPitchSettling(state.pitchSettlingMs)?state.pitchSettlingMs:tolerancePresets.General.pitchSettlingMs,
       filterHexSemitones: state.filterHexSemitones===true,
       filterScoreRange: state.filterScoreRange===true,
-      allowWrittenBendRanges: state.allowWrittenBendRanges!==false,
+      bendAccuracy:bendAccuracy(state.bendAccuracy,state.allowWrittenBendRanges),
+      showBendFeedback:state.showBendFeedback!==false,
     }));
   } catch { /* Preferences still apply to the current session if storage is unavailable. */ }
 }

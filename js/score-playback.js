@@ -1,7 +1,7 @@
 // Normalize alphaTab's generated playback lookup into score-independent data.
 // No transport control or correctness decisions belong here.
 import { midiToNoteName } from './note-utils.js';
-import { writtenBendSegment } from './written-bends.js';
+import { writtenBendSegment,appendBendPitch } from './written-bends.js';
 
 export function tickToTimeMs(timeline, tick, speed = 1) {
   if (!timeline?.tempoMap?.length || !Number.isFinite(tick) || !(speed > 0)) return null;
@@ -685,6 +685,11 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
       const curves=writtenCurves.get(note.id);
       const bendState=writtenBendSegment(note.midi,curves.bend,curves.whammy,continues?origin.bendState:null);
       chain.notes.push(note);chain.valid=chain.valid && bendState.valid;chain.hasVibrato||=note.hasVibrato;
+      if(bendState.path){
+        // A delayed bend starts at the tied base. A pre-bend starts high.
+        chain.path??=continues?[note.midi]:[];
+        for(const pitch of bendState.path)appendBendPitch(chain.path,pitch);
+      }
       if(bendState.bendRange)chain.range=chain.range
         ? {min:Math.min(chain.range.min,bendState.bendRange.min),max:Math.max(chain.range.max,bendState.bendRange.max)}
         : bendState.bendRange;
@@ -699,10 +704,11 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
       latestNotes.set(`${event.trackId}:${note.sourceNoteId}`, {...note, root, chain, bendState, event, native});
     }
   }
-  // A late bend belongs to the original required attack. Share only the range
-  // of that actually played tie chain, including its continuation display data.
+  // A late bend belongs to the original required attack. The range is also
+  // available on its continuations for display, without duplicating the path.
   for(const chain of tieChains)for(const note of chain.notes) {
     if(chain.valid && chain.range)note.bendRange={...chain.range};
+    if(chain.valid && chain.path && note.attack)note.bendPath=chain.path;
     note.hasVibrato=chain.hasVibrato;
   }
   for (const event of timeline.events) for (const note of event.notes) {

@@ -30,6 +30,7 @@ export function resetRealtimeSession(reason = 'reset', tick = AppState.tickPosit
     filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,
     filterScoreRange:AppState.filterScoreRange,
     allowWrittenBendRanges:AppState.allowWrittenBendRanges,
+    bendAccuracy:AppState.bendAccuracy,
     ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,
     pitchBendRange:AppState.midi.pitchBendRange,
     pitchSettlingMs:AppState.pitchSettlingMs,
@@ -96,6 +97,7 @@ function advancePlaybackClock(scoreMs,speed,at) {
 export function realtimeHeldFeedback(eventId) {
   return realtime?.heldFeedbackColor(realtime.recordFor(eventId));
 }
+export function realtimeBendFeedback(){return realtime?.bends.feedback;}
 
 export function newRealtimeAttemptHere(at = performance.now()) {
   const started = Boolean(realtime?.started || AppState.isPlaying);
@@ -402,6 +404,8 @@ export function refreshTrainerMatchState(position = AppState.tickPosition, publi
       const hits = record.slots.filter(slot=>slot.hit).length;
       matchState = hits === record.slots.length ? 'match' : record.slots.some(slot=>slot.missed) ? 'missed' : hits ? 'partial' : 'waiting';
       status = `Measure ${currentEvent.measureNumber} • ${hits}/${record.slots.length} required attacks played`;
+      if(record.bendResult==='pending')status=`Measure ${currentEvent.measureNumber} • follow the written bend`;
+      if(record.bendResult==='incomplete')status=`Measure ${currentEvent.measureNumber} • incomplete bend`;
       if (record.slots.some(slot=>slot.missed)) status += ' • missing notes';
     }
     if (feedback?.type === 'wrong' && (!currentEvent || feedback.eventId === currentEvent.id)) {

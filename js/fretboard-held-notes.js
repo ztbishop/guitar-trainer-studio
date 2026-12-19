@@ -19,7 +19,7 @@ export class FretboardHeldNotes {
       noteIds??=events.find(target=>target.id===outcome.eventId)?.notes
         .filter(note=>note.midi===outcome.midi && ['correct','completed-with-errors'].includes(noteStates[note.id]))
         .map(note=>note.id);
-    } else if(!['correct','pitch-corrected','ignored-bend-continuation','legato','ignored-legato-retrigger'].includes(outcome?.type))return false;
+    } else if(!['correct','pitch-corrected','ignored-bend-continuation','bend-complete','legato','ignored-legato-retrigger'].includes(outcome?.type))return false;
     if(!noteIds?.length)return false;
     const rawMidi=event.type==='note-on'?event.midi:outcome.correction?.rawMidi??outcome.pitch?.rawMidi;
     const source=activeNotes.get(`${event.channel}:${rawMidi}`);

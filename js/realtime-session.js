@@ -20,6 +20,8 @@ export class RealtimeSession extends WaitSession {
   reset(scoreMs=0,speed=1) {
     // Reinitialize tolerance evidence without retaining held notes across attempts.
     const clean=new WaitSession(this.events,this.options);
+    this.bends=clean.bends;
+    this.deferredBends=new Set();
     for(const key of ['held','releases','pitch','pitchAttacks','spikeCandidates','singlePrecursors','pendingErrors','activeBriefErrors','bendGestures'])this[key]=clean[key];
     this.records=this.events.map((event,index)=>({eventId:event.id,event,timeMs:event.startTimeMs,slots:attackSlots(event,this.hex,null),
       firstHitMs:null,wrong:0,wrongNotes:[],retries:0,burst:null,finalized:false,
@@ -61,6 +63,10 @@ export class RealtimeSession extends WaitSession {
     else if(Number.isFinite(scoreMs)&&this.lastClock)this.clockAt=this.lastClock.at+(scoreMs-this.lastClock.scoreMs)/speed;
     // Report changes to the display history without skipping any timing work.
     let historyChanged=this.flushPendingErrors(this.clockAt);
+    this.bends.expire(scoreMs);
+    for(const record of this.deferredBends)if(!this.bends.pending(record)){
+      this.deferredBends.delete(record);this.finalizeRecord(record);historyChanged=true;
+    }
     for(let i=this.finalizeIndex;i<this.records.length;i++){
       const r=this.records[i];
       if(r.skipped || r.finalized)continue;
@@ -83,13 +89,23 @@ export class RealtimeSession extends WaitSession {
       // The attack was in time. Keep the window closed to fresh attacks
       // while its pitch settles, without flashing a missed note.
       if(r.wrongNotes.some(n=>n.settling))break;
-      if(!r.skipped){const missing=r.slots.filter(s=>!s.hit&&!s.missed);missing.forEach(s=>s.missed=true);
-        if(missing.length)this.lastFeedback={type:'missed',eventId:r.eventId,pitches:missing.map(s=>s.midi),isPercussive:r.event.isPercussive};}
-      r.finalized=true;this.finalizeIndex++;
+      // A bend can continue across a tie after the attack window closes.
+      // Keep judging the following notes on their own clock.
+      if(this.bends.pending(r))this.deferredBends.add(r);
+      else this.finalizeRecord(r);
+      this.finalizeIndex++;
       historyChanged=true;
     }
     if(this.finishRequested&&!this.pendingErrors.size)this.completed=true;
     return historyChanged;
+  }
+  finalizeRecord(r){
+    if(!r.skipped){
+      const missing=r.slots.filter(s=>!s.hit&&!s.missed);
+      missing.forEach(s=>s.missed=true);
+      if(missing.length)this.lastFeedback={type:'missed',eventId:r.eventId,pitches:missing.map(s=>s.midi),isPercussive:r.event.isPercussive};
+    }
+    r.finalized=true;
   }
   selectTarget(note,correctedMs,speed,receivedMs=correctedMs){
     // The current pending pitch wins over an early repeat. Only the immediate
@@ -169,6 +185,7 @@ export class RealtimeSession extends WaitSession {
     const deltaMs=(scoreMs-r.timeMs)/speed;
     const credit={hit:{at,scoreMs,deltaMs,channel:note.channel,stringHint:note.stringHint??null},channel:note.channel,hitAt:at,evidence:'attack'};
     let slot=event.isPercussive?r.slots.find(s=>!s.hit&&!s.missed):this.assignAttack(r,note,at,credit,correcting);
+    if(slot?.type==='bend-start')return this.lastFeedback=slot;
     let replacedHeld=false;
     // Ordinary pending pitches, including an eligible next beat, have already
     // had priority. Replace inferred ringing credit just once on this beat.
@@ -187,7 +204,8 @@ export class RealtimeSession extends WaitSession {
       r.firstHitMs??=scoreMs;
       return this.lastFeedback={type:'correct',eventId:r.eventId,midi:note.midi,deltaMs,noteIds:slot.noteIds,
         ...(replacedHeld?{replacedHeld:true}:{}),
-        ...(slot.bendRange?{writtenBendRange:true,acceptedPitch:note.soundingMidi??note.midi}:{}),complete:r.slots.every(s=>s.hit)};
+        ...(slot.bendRange?{writtenBendRange:true,acceptedPitch:note.soundingMidi??note.midi,
+          ...(r.bendResult?{bendResult:r.bendResult}:{})}:{}),complete:r.slots.every(s=>s.hit)};
     }
     const wrong={type:'wrong',eventId:r.eventId,midi:note.midi,rawMidi:note.rawMidi,channel:note.channel,stringHint:note.stringHint??null,at,scoreMs,wrongPitch:!matchesRecord(r,note,this.allowWrittenBendRanges)};
     if(!this.hex&&wrong.wrongPitch)wrong.inferredNoteIds=inferPolyExpectedNoteIds(r.slots);
@@ -200,6 +218,13 @@ export class RealtimeSession extends WaitSession {
   }
   pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true,
       scoreMs=this.scoreTime(note.at??at),speed=this.anchor?.speed??1){
+    if(this.bends.active.has(note.channel)){
+      if(!allowCorrection || !this.started || this.completed || this.pausedAt!==null || !Number.isFinite(scoreMs))return null;
+      const time=scoreMs-this.latencyMs*speed;
+      const result=this.trackBend(note,at,time);
+      if(result)this.advance(time,speed,at);
+      return result;
+    }
     const attack=this.pitchAttacks.get(note.channel);
     if(attack){const r=this.records[attack.index];this.inputClock={scoreMs:attack.note._scoreMs??r.timeMs,speed:attack.note._speed??1};}
     if(!this.hex && note.bendValue!==0)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);

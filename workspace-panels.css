@@ -3,6 +3,24 @@
 /* The native score and PDF panes expand in place. Keep Pause next to
    fullscreen, outside both scrolling readers and their gesture targets. */
 .score-overlay-controls { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+#bend-feedback {
+  position:absolute; z-index:4; top:14px; left:12px; pointer-events:none;
+  width:min(224px, calc(100% - 130px)); padding:10px 13px;
+  background:var(--panel-strong); color:var(--text); border:1px solid var(--border-strong);
+  border-radius:12px; box-shadow:var(--control-shadow); font-size:.84rem;
+  font-variant-numeric:tabular-nums; container-type:inline-size;
+}
+.score-stage:has(#media-reconnect:not([hidden])) #bend-feedback { top:66px; }
+.bend-reading { display:flex; justify-content:space-between; gap:4px; flex-wrap:wrap; }
+#bend-meter { position:relative; margin:11px 4px 10px; height:5px; border-radius:3px; background:var(--border); }
+.bend-goal, .bend-pointer { position:absolute; top:50%; transform:translate(-50%,-50%); }
+.bend-goal { background:var(--text); width:3px; height:15px; border-radius:3px; left:var(--bend-goal); }
+.bend-pointer { left:var(--bend-current); width:13px; height:13px; border-radius:50%; background:#1677ba; border:2px solid white; box-shadow:0 0 0 1px #235981; }
+#bend-instruction { font-size:.8rem; font-weight:600; margin-top:4px; }
+#bend-feedback[data-status="reached"] .bend-pointer { background:#16814d; box-shadow:0 0 0 1px #0f6539; }
+@container (max-width:160px) {
+  .bend-reading, #bend-instruction { font-size:.75rem; }
+}
 /* Use the flex position as the fixed anchor. Even if a short viewport
    scrolls the whole workspace the Pause button stays reachable. */
 .score-stage:has(#btn-floating-pause:not([hidden])) { z-index:1; }
