@@ -713,7 +713,7 @@ function renderMidiUi() {
   const reverseControl=document.getElementById('hex-channel-reverse');
   if(reverseControl){reverseControl.checked=AppState.midi.hexChannelReverse;reverseControl.disabled=!deviceAvailable || AppState.inputMode!=='hex-6ch';}
   const bendRange=document.getElementById('wait-hex-bend-range');
-  if(bendRange){bendRange.value=String(AppState.midi.pitchBendRange);bendRange.disabled=!deviceAvailable || AppState.inputMode!=='hex-6ch';}
+  if(bendRange){bendRange.value=String(AppState.midi.pitchBendRange);bendRange.disabled=!deviceAvailable;}
   const orderHelp=document.getElementById('hex-channel-order-help');
   if(orderHelp){const base=AppState.midi.hexChannelBase;orderHelp.textContent=`Channels, lowest → highest string: ${Array.from({length:6},(_,i)=>base+(AppState.midi.hexChannelReverse?-i:i)).join(', ')}`;}
   if (inputSelect) {

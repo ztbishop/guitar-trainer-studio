@@ -664,6 +664,14 @@ Only `alphatab-host.js` maps actual recording time to the original native musica
 
 `media-timeline.js:boundedAnchorShift` computes one delta for a contiguous anchor-index interval, bounded by adjacent fixed times with 1 ms separation and the recording edges. `media-controls.js` owns temporary movement scope/section state, previews all included arrows and commits one validated points array through the existing edit/Undo/host path. Point identities (bar/occurrence/position) reset scope when targets change; timestamp-only edits preserve it. Pointer capture has a disposal cleanup, generation/points-snapshot guards, and guarded Undo/Redo so stale drags cannot overwrite newer alignment. Highlighting is display-only. Existing native host mapping, preview/grading policy and profile schema remain unchanged. See MEDIA-SYNC and DEV-NOTES for behavior/evidence.
 
+## Connected guitar notes · 2026-12-18
+
+`score-playback.js` records a detached `legatoFrom` on the destination of a reciprocal hammer/pull or Shift/Legato slide. Its source ID belongs to the performed occurrence. Native beat adjacency and performed tick continuity exclude rests and skipped sources. The original note identities, timing, playback and required targets are unchanged.
+
+`legato.js` checks adjacent single pitches on the same written string and follows the MIDI channel of a credited attack. Physical string matching is never required. The session checks raw active voices, including Poly keys held before Play via the router’s channel count. Another onset on the channel, a matching release or a session boundary cancels the connection. This evidence is independent of the ringing-chord map, which can clear at the first wheel step. A chain retains its original raw MIDI base.
+
+After the 60 ms settling interval, one sample within 0.10 semitone of the linked target can earn one `legato` credit. Wait requires its current target. Realtime uses the arriving message’s playback or recording clock, speed, latency and normal target selection. Ambiguous chords, expressive ranges, vibrato, ties and practice breaks stay excluded. The capture distinguishes wheel credit from an attack. Display feedback follows the written target without claiming a new physical fret. The per-device range control applies to either input mode.
+
 ## Written bend ranges — 2026-11-15
 
 `written-bends.js` normalizes written note bend and beat whammy curves into an absolute fractional `bendRange` including the base pitch. It sums simultaneous curves at their joint breakpoints, preserves fine limits, and rejects malformed data. `score-playback.js` carries that range and `hasVibrato` through each actually played contiguous tie chain without leaking across independent repeats. Native alphaTab rendering, sound and integration remain unchanged.

@@ -16,6 +16,8 @@ Choose **Hexaphonic (6 channels)** and **Reverse channel order**. Confirm the ba
 
 **Choose the input mode by the signal.** Use Hex when each string has a fixed channel. Use Poly for a common note channel, including a TriplePlay in Single Channel mode. MPE can use several channels without assigning one to each string. Only use Hex if you can verify the string order. Both modes grade pitch.
 
+For [slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs), match **Settings → Pitch-bend range** to the converter in either mode. Keep just one note ringing on the moving note’s channel.
+
 ## Check the signal before changing the grade
 
 1. Tune up. Use a clean input and put distortion, delay and reverb after conversion. Set input gain so quiet notes register and hard strums don’t clip. The trainer’s Audio volume affects what you hear.

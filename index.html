@@ -865,8 +865,11 @@
             </label>
             <label class="toggle-row"><input id="hex-channel-reverse" type="checkbox" /><span>Reverse channel order</span></label>
             <p id="hex-channel-order-help" class="help-text">Six-string mapping: lowest string uses the base channel.</p>
+          </div>
+
+          <div class="midi-mode-section">
             <label class="field-group field-group--compact" for="wait-hex-bend-range"><span class="field-label">Pitch-bend range</span><select id="wait-hex-bend-range"><option value="0">Ignore bends</option><option value="2">±2 semitones</option><option value="12" selected>±12 semitones</option><option value="24">±24 semitones</option></select></label>
-            <p class="help-text">Match your device. Changing this clears practice results.</p>
+            <p class="help-text">Match your device for slides, hammer-ons and pull-offs. Changing this clears practice results.</p>
           </div>
 
           <div class="midi-mode-section">
@@ -881,7 +884,8 @@
             <p class="field-help">Poly/Hex mode, MIDI channel, Hex base channel and order, pitch-bend range and latency save separately for each selected input in this browser. Select a device before changing its settings.</p>
             <p class="field-help">The last selected input reconnects automatically, including if it appears before the first score loads. While it is unavailable, the app waits without selecting another input. Choosing another device or None replaces that preference; None cancels automatic selection. Use the same browser address and port to retain saved choices.</p>
             <p class="field-help">If a device ID changes, automatic recovery requires a unique matching name and manufacturer. Identically named inputs may require manual selection.</p>
-            <p class="field-help">Hex channels run consecutively from the lowest string; Reverse counts downward. The sequence above shows the resulting mapping. Match the pitch-bend range to your device. Early bend corrections follow their own raw note; old bends do not transpose a different note or a restarted attempt. Later bends do not create attacks.</p>
+            <p class="field-help">Hex channels run consecutively from the lowest string. Reverse counts downward. Hex can correct the pitch just after a note starts.</p>
+            <p class="field-help">In Poly and Hex, one held note on a channel can reach the next pitch of a marked slide, hammer-on or pull-off. Ignore bends turns off pitch changes from MIDI. Allow written bend ranges in Practice works independently.</p>
           </details>
         </div>
 

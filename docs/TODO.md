@@ -13,6 +13,11 @@
 - [x] Start with Media Sync closed on a fresh launch or reload. Preserve layout preferences and let imported lessons open the editor for timing review. [Chrome checks](DEV-NOTES.md#media-sync-on-startup)
 - [ ] Check readability on the owner's laptop with saved panel sizes and practice the first and last matched bars and a spoken break with the Fishman.
 
+## Connected guitar notes · 2026-12-18
+
+- [x] Recognize [marked slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs) in Poly and Hex, Wait and Realtime. Preserve written bend ranges. [Replay evidence](DEV-NOTES.md#connected-guitar-notes)
+- [ ] On the physical TriplePlay, pick once for each connected pair in both input modes. Check Realtime at a comfortable tempo, a repeated note, a bend and a pre-bend release. In Poly, also try a second string ringing on the same channel.
+
 ## Player guides · 2026-12-18
 
 - [x] Start the [player guide](../README.md) with a playable exercise. Link the [MIDI comparison](MIDI-INPUTS.md) and [Media Sync walkthrough](MEDIA-SYNC.md) directly from Help. Keep the full practice and recording references available.

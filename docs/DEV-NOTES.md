@@ -4,6 +4,14 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 The question mark links directly to [Practice and MIDI input tolerance](../README.md#practice-and-midi-input-tolerance). Isolated Chrome tested keyboard and pointer access at 1440, 390 and 320 pixels. The guide opened at the heading, the settings stayed collapsed, the presets dialog stayed closed and preferences were unchanged. No grading or MIDI handling changed.
 
+## Connected guitar notes
+
+December 18, 2026. The owner reported needing a second pick in both Hex and Poly. The Hex Wait capture shows two-step slides and single-step hammer-on and pull-off changes. At ±12, all four destinations arrived within 0.002 semitone of the target. The old trainer accepted the channel and waited for a fresh attack in each case.
+
+The original capture reproduced all 92 channel decisions and cursor transitions before the change. Removing the four extra picks and their associated messages in memory left the earlier Wait grading at 8/14. Chrome with the revised trainer credited 14/14 with zero errors, using four connected destinations and keeping two independent written bend credits. The Poly replay used the same accepted bytes remapped to one channel. The Realtime replays used the score clock. These are simulated browser inputs. Physical acceptance of the fix and a separate Poly recording remain open.
+
+[Regression tests](../tests/legato.test.js) cover both Wait choices, Realtime, Hex and Poly, overlap, pitch ranges, short changes, returns to center, timing and expression guards. No private recording or score is bundled.
+
 ## PDF help in Scores · 2026-12-18
 
 The question mark beside PDF opens [Built-in PDF tools](../README.md#built-in-pdf-tools) in a new tab before a score is loaded. The dropdown still opens the PDF commands. Chrome checked the four- and five-action library layouts, keyboard access and a touch tap at 320 pixels using the project subdirectory. The guide scrolled to the heading and the dropdown worked on return. Node reported 1,211 passes and five optional fixture skips. The published site awaits its next approved update.

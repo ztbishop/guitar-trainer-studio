@@ -472,7 +472,7 @@ export function handleMidiEvent(midiEvent) {
     changed=true;
   }
   if(midiEvent?.type==='pitch-bend' && realtime && !outside){
-    outcome=realtime.pitchBend(midiEvent,realtime.eventTime(midiEvent.at??performance.now()),null,AppState.isPlaying);
+    outcome=realtime.pitchBend(midiEvent,realtime.eventTime(at),null,AppState.isPlaying,scoreMs,realtime.anchor?.speed || 1);
     changed=Boolean(outcome);
   }
   if(changed || outside)publishRealtimeMatch();

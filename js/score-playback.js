@@ -538,6 +538,25 @@ function restoreTabDoublings(timeline,nativeNotes,pairs) {
   }
 }
 
+// Native connections can look ahead across rests. Keep only the reciprocal
+// link to the adjacent note that actually played, with its occurrence ID.
+function writtenConnection(event,note,native,latest) {
+  const hammer=native.hammerPullOrigin,slide=native.slideOrigin;
+  const from=hammer??slide;
+  if(!from || !note.string || event.grace || event.donorSourceBeatId || !note.attack ||
+      !from.beat || from.beat.nextBeat!==native.beat || from.string!==native.string)return;
+  const previous=latest.get(`${event.trackId}:${from.id}`);
+  if(previous?.native!==from || previous.endTick!==note.startTick || previous.midi===note.midi ||
+      previous.event.grace || previous.event.staffIndex!==event.staffIndex ||
+      previous.event.voiceIndex!==event.voiceIndex)return;
+  let kind;
+  if(hammer?.isHammerPullOrigin && hammer.hammerPullDestination===native)
+    kind=previous.midi<note.midi?'hammer-on':'pull-off';
+  // Shift and Legato both specify a landing pitch. Slide-outs do not.
+  else if(slide?.slideTarget===native && [1,2].includes(slide.slideOutType))kind='slide';
+  if(kind)return {noteId:previous.id,kind};
+}
+
 export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter = 960, score = null, midiFile = null, midiTypes = null, crossVoiceTies, xmlTrills, tabDoublings } = {}) {
   if (!tickCache?.masterBars?.length) return null;
   const timeline = { source: 'alphatab-playback', ticksPerQuarter, events: [], measures: [], tempoMap: [], endTick: 0 };
@@ -657,6 +676,8 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
       // Ordinary ties stay contiguous. A proved same-group grace sustain may
       // span other-string grace attacks; skipped/repeated occurrences do not.
       const native=nativeNotes.get(note.id);
+      const connection=writtenConnection(event,note,native,latestNotes);
+      if(connection)note.legatoFrom=connection;
       const continues=!note.attack && origin && origin.midi===note.midi &&
         (origin.endTick===note.startTick || playedGraceTie(origin,note,event,native,beatOccurrences));
       const root=continues?origin.root:note;

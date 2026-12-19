@@ -6,6 +6,7 @@ import {WaitSession} from './wait-session.js';
 import {supportedHeldTone} from './wait-chord-gesture.js';
 import {matchesRecord,attackAssignment} from './bend-matching.js';
 import {realtimeOrnament} from './ornament-rules.js';
+import {legatoArrival} from './legato.js';
 
 // Real milliseconds between attacks, independent of playback speed.
 const MUTE_SEPARATION_MS=100;
@@ -24,6 +25,7 @@ export class RealtimeSession extends WaitSession {
       firstHitMs:null,wrong:0,wrongNotes:[],retries:0,burst:null,finalized:false,
       skipped:realtimeWindowExpired(this.window(index,speed),scoreMs)}));
     this.mutedStroke=null;
+    this.legato=null;this.landing=null;
     this.fromMs=scoreMs;
     this.ornaments=this.records.filter(r=>r.event.optionalAttacks?.length || r.event.gracePitches || r.event.notes.some(n=>n.trillMidi!=null));
     this.recordsById=new Map(this.records.map(record=>[record.eventId,record]));
@@ -195,11 +197,27 @@ export class RealtimeSession extends WaitSession {
     this.mutedStroke?.pending.delete(note.channel+':'+note.midi);
     return super.noteOff(note,index);
   }
-  pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true){
+  pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true,
+      scoreMs=this.scoreTime(note.at??at),speed=this.anchor?.speed??1){
     const attack=this.pitchAttacks.get(note.channel);
     if(attack){const r=this.records[attack.index];this.inputClock={scoreMs:attack.note._scoreMs??r.timeMs,speed:attack.note._speed??1};}
     if(!this.hex && note.bendValue!==0)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
-    return super.pitchBend(note,at,attack?.index,allowCorrection);
+    const correction=this.updatePitch(note,at,attack?.index,allowCorrection);
+    if(correction || !allowCorrection || !this.started || this.completed || this.pausedAt!==null ||
+        !Number.isFinite(scoreMs))return correction;
+    const pitch=legatoArrival(this.legato,note,at,this.pitch.range);
+    if(!pitch)return null;
+    // Judge arrival at its own playback time, never the earlier pick's clock.
+    const {index,channel}=this.legato,record=this.records[index];
+    const correctedMs=scoreMs-this.latencyMs*speed;
+    if(this.selectTarget({...note,midi:pitch.midi,at},correctedMs,speed,scoreMs)!==record)return null;
+    const deltaMs=(correctedMs-record.timeMs)/speed;
+    const result=this.creditLegato(pitch,at,{at,scoreMs:correctedMs,deltaMs,channel});
+    if(!result)return null;
+    record.firstHitMs??=correctedMs;
+    result.deltaMs=deltaMs;
+    this.advance(correctedMs,speed,at);
+    return result;
   }
   feedbackHistory(){return super.feedbackHistory().map(r=>({...r,wrongNotes:r.wrongNotes.filter(n=>n.wrongPitch),completed:this.recordFor(r.eventId).finalized}));}
   finish(){if(!this.started)return;this.finishRequested=true;this.advance(Infinity);}

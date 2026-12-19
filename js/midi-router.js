@@ -125,6 +125,12 @@ function setActiveInput(input,restore=null) {
 
       if (!normalized) return;
       const accepted=isEventInSelectedChannelRange(normalized);
+      // Include keys already down before Play. A shared channel's wheel
+      // cannot identify one moving note among several sounding pitches.
+      if(accepted && normalized.type==='note-on' && normalized.inputMode==='single-channel'){
+        const keys=AppState.midi.activeNotesByChannel.get(normalized.channel);
+        normalized.channelNoteCount=(keys?.size??0)+(keys?.has(normalized.midi)?0:1);
+      }
       const capture=captureMidiEvent(normalized,{input:source,accepted,receivedAt});
       // Release tracked notes even if the selected filter has changed.
       if (normalized.type === 'note-off') removeActiveNote(normalized);

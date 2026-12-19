@@ -43,6 +43,7 @@ function targetInfo(event){
   const info={eventId:event.id,measure:event.measureNumber,occurrence:event.occurrence,
   isPercussive:Boolean(event.isPercussive),mutedStrings:[...(event.mutedStrings??[])],
   notes:event.notes.map(n=>({midi:n.midi,string:n.string,fret:n.fret,isDead:Boolean(n.isDead),sourceNoteId:String(n.sourceNoteId),
+    ...(n.legatoFrom?{legatoFrom:{...n.legatoFrom}}:{}),
     ...(n.bendRange?{bendRange:{...n.bendRange}}:{}),...(n.hasVibrato?{hasVibrato:true}:{})}))};
   targetCache.set(event,info);
   return info;
@@ -53,6 +54,7 @@ export function captureMidiEvent(note,{input,accepted,receivedAt=performance.now
   const row={sequence:events.length+1,timeMs:note.at-startedClock,at:note.at,type:note.type,channel:note.channel,
     receivedTimeMs:receivedAt-startedClock,dispatchDelayMs:Math.max(0,receivedAt-note.at),
     midi:note.midi,noteName:note.noteName,velocity:note.velocity,stringHint:note.stringHint,
+    ...(note.channelNoteCount!=null?{channelNoteCount:note.channelNoteCount}:{}),
     raw:[...note.raw],bendValue:note.bendValue,accepted:Boolean(accepted),
     device:{id:input?.id,name:input?.name},mode:AppState.mode,inputMode:AppState.inputMode,
     hexBase:AppState.midi.hexChannelBase,hexReverse:AppState.midi.hexChannelReverse,singleChannel:AppState.midi.singleChannel,
@@ -84,6 +86,7 @@ export function captureMidiOutcome(row,outcome) {
     type:outcome.type,eventId:outcome.eventId,midi:outcome.midi,wrongPitch:outcome.wrongPitch,
     deltaMs:outcome.deltaMs,earlyAfterMute:outcome.earlyAfterMute,replacedHeld:outcome.replacedHeld,
     writtenBendRange:outcome.writtenBendRange,acceptedPitch:outcome.acceptedPitch,noteIds:outcome.noteIds?[...outcome.noteIds]:undefined,continuation:outcome.continuation,
+    ...(outcome.type==='legato'?{freshAttack:false}:{}),
     complete:outcome.complete,minimumMs:outcome.minimumMs,target:row.targetBefore && row.targetBefore.eventId===outcome.eventId?row.targetBefore:
       targetInfo(outcome.eventId==null?null:AppState.expectedEvents.find(event=>event.id===outcome.eventId)),
     range:outcome.range?structuredClone(outcome.range):undefined,

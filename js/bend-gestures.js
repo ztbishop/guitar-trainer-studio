@@ -6,6 +6,12 @@ export class BendGestures {
   clear(){this.notes=new Map();this.active=new Map();}
   forgetRecord(record){for(const [key,g] of this.notes)if(g.record===record)this.notes.delete(key);}
   key(note){return `${note.channel}:${note.rawMidi??note.midi}`;}
+  isOnlyVoice(note) {
+    if(note.channelNoteCount>1)return false;
+    const key=this.key(note);
+    for(const [id,active] of this.active)if(active.channel===note.channel && id!==key)return false;
+    return this.active.has(key);
+  }
   remember(record,slot,input,event) {
     const key=this.key(input);
     const old=this.notes.get(key);

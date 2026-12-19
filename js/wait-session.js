@@ -9,6 +9,7 @@ import {outsideScoreRange} from './score-range-filter.js';
 import {spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset} from './hex-tracking-spikes.js';
 import {acceptsSlot,matchesRecord,attackAssignment} from './bend-matching.js';
 import {BendGestures} from './bend-gestures.js';
+import {nextConnection,legatoArrival} from './legato.js';
 import {waitOrnament} from './ornament-rules.js';
 const HEX_RELEASE_OVERLAP_MS=10;
 const LAST_TONE_BEND_MS=65;
@@ -29,11 +30,13 @@ export class WaitSession {
     this.filterHexSpikes=filterHexSpikes;this.filterHexSemitones=filterHexSemitones;
     this.spikeCandidates=new Map();this.singlePrecursors=new Map();
     this.pitch=pitchState??new MidiPitchState(pitchBendRange);this.pitchAttacks=new Map();
+    this.legato=null;this.landing=null;
     this.pitch.reset();
     this.chordMode=chordMode==='together'?'together':'collect';
     this.chordWindowMs=Number.isFinite(chordWindowMs)&&chordWindowMs>=50&&chordWindowMs<=1000?chordWindowMs:200;
   }
   clearInputEvidence(){
+    this.legato=null;this.landing=null;
     this.held.clear();this.releases.clear();this.pitch.reset();this.pitchAttacks.clear();
     if(this.tail){delete this.tail.lastTone;delete this.tail.repeatUntil;}
     this.bendGestures.clear();this.spikeCandidates.clear();this.singlePrecursors.clear();
@@ -111,6 +114,9 @@ export class WaitSession {
     const rapid=release && this.heldNoteTolerance!=='off' && !this.events[index].practiceBreakBefore &&
       rapidChordRepeat(this.records[index-1],this.records[index],release,played,at,this.hex);
     const feedback=this.grade(index,rapid?{...played,rapidRepeat:true}:played,at,false,release);
+    if(feedback?.type==='correct' && feedback.complete && this.pitch.range &&
+        (played.rawMidi??played.midi)===played.midi && this.bendGestures.isOnlyVoice(played))
+      this.legato=nextConnection(this.events,index,played,at);
     if(this.hex && (this.filterHexSpikes || this.filterHexSemitones) && feedback) {
       const record=this.records[index];
       const correction=confirmedSpike(candidate,played,feedback,record,index,at,this.events[index],this);
@@ -134,7 +140,21 @@ export class WaitSession {
     return feedback;
   }
   consumeBendContinuation(note,at) {
+    // Runs for every new attack, including filtered or out-of-window notes.
+    if(this.legato?.channel===note.channel)this.legato=null;
+    const landing=this.landing;
+    this.landing=null;
     const continuation=this.bendGestures.attack({...note,at},{hex:this.hex});
+    // Some converters immediately re-key the pitch they just reported on
+    // the wheel. One landing must not also spend a repeated target.
+    if(!continuation && landing && note.channel===landing.channel && note.midi===landing.midi &&
+        (note.rawMidi??note.midi)===landing.midi && at>=landing.at && at-landing.at<=PITCH_SETTLE_MS &&
+        this.bendGestures.isOnlyVoice(note)){
+      this.pitchAttacks.delete(note.channel);
+      this.legato=nextConnection(this.events,landing.index,note,at);
+      return this.lastFeedback={type:'ignored-legato-retrigger',eventId:this.events[landing.index].id,
+        midi:note.midi,noteIds:this.records[landing.index].slots[0].noteIds,complete:false};
+    }
     if(!continuation)return null;
     this.pitchAttacks.delete(note.channel);this.spikeCandidates.delete(note.channel);this.singlePrecursors.delete(note.channel);
     if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
@@ -318,6 +338,7 @@ export class WaitSession {
       channel:slot.channel,noteIds,at,complete:true};
   }
   noteOff(note,index) {
+    if(this.legato && this.legato.channel===note.channel && this.legato.rawMidi===(note.rawMidi??note.midi))this.legato=null;
     this.bendGestures.release(note);
     let briefChanged=false;
     for(const [entry,record] of this.activeBriefErrors)if(entry.channel===note.channel && (entry.rawMidi??entry.midi)===note.midi && Number.isFinite(note.at) && note.at>=entry.at && note.at-entry.at<this.minErrorMs) {
@@ -354,6 +375,23 @@ export class WaitSession {
     return changed;
   }
   pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true) {
+    const correction=this.updatePitch(note,at,currentIndex,allowCorrection);
+    if(correction || !allowCorrection || this.legato?.index!==currentIndex)return correction;
+    const pitch=legatoArrival(this.legato,note,at,this.pitch.range);
+    return pitch?this.creditLegato(pitch,at):null;
+  }
+  creditLegato(pitch,at,hit=true) {
+    const {index,channel,kind}=this.legato;
+    const record=this.records[index],slot=record.slots[0];
+    if(record.skipped || record.finalized || record.slots.length!==1 || slot.hit || slot.missed ||
+        slot.midi!==pitch.midi)return null;
+    Object.assign(slot,{hit,hitAt:at,channel,evidence:'legato',legatoKind:kind});
+    this.landing={index,at,channel,midi:pitch.midi};
+    this.legato=nextConnection(this.events,index,{...pitch,channel},at);
+    return this.lastFeedback={type:'legato',eventId:record.eventId,channel,midi:pitch.midi,
+      pitch,noteIds:slot.noteIds,continuation:kind,freshAttack:false,complete:true};
+  }
+  updatePitch(note,at,currentIndex,allowCorrection) {
     if(!this.hex)return null;
     if(note.bendValue!==0)this.releases.delete(note.channel);
     if(note.bendValue!==0)this.singlePrecursors.delete(note.channel);
@@ -437,6 +475,7 @@ export class WaitSession {
       ...(record.partial?{confirmed:record.slots.length-1,unconfirmedMidi:record.slots.find(s=>s.missed).midi}:{}),
       supportedHeldNotes:record.slots.filter(s=>s.evidence==='held').map(s=>({midi:s.midi,channel:s.channel,noteIds:[...s.noteIds],evidence:'held',freshAttack:false,
         ...(s.releasedAt===undefined?{}:{releasedAt:s.releasedAt})})),
+      ...(record.slots[0]?.legatoKind?{legato:record.slots[0].legatoKind}:{}),
       pitchCorrections:(record.pitchCorrections??[]).map(c=>({...c})),
       trackingSpikes:(record.trackingSpikes??[]).map(c=>({...c})),
       briefErrorDecisions:(record.briefErrorDecisions??[]).map(d=>({...d})),
