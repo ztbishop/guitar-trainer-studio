@@ -1,4 +1,4 @@
-// Isolated browser, no Web MIDI support. Exercise both reader surfaces.
+// Isolated browser. Exercise both readers with an offline converter and without Web MIDI.
 const {chromium}=require(process.env.GTS_PLAYWRIGHT_MODULE || 'playwright');
 const assert=require('node:assert/strict');
 const {createAppServer}=require('../local-web-server.cjs');
@@ -18,7 +18,15 @@ const {createAppServer}=require('../local-web-server.cjs');
     browser=await chromium.launch({headless:true,channel:process.env.GTS_BROWSER_CHANNEL || 'chrome'});
     const page=await browser.newPage({viewport:{width:1320,height:890}}),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.addInitScript(()=>Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined}));
+    await page.addInitScript(()=>{
+      // An offline remembered input can leave Ignore bends selected and disabled.
+      localStorage.setItem('gts.waitHexPitchBendRange','0');
+      const offline=!sessionStorage.getItem('withoutMidi');
+      if(offline)localStorage.setItem('gts.midiDevices',JSON.stringify({version:1,
+        lastInput:{id:'offline-test',name:'TriplePlay Connect'},profiles:[]}));
+      Object.defineProperty(navigator,'requestMIDIAccess',
+        {value:offline?async()=>({inputs:new Map()}):undefined});
+    });
     const el=id=>page.locator('#'+id),panel=el('bend-feedback'),position=el('pitch-gauge-position');
     const init=async()=>{
       await page.locator('#fretboard-content svg').waitFor({state:'attached'});
@@ -33,22 +41,37 @@ const {createAppServer}=require('../local-web-server.cjs');
     await page.goto(base);
     await init();
     assert.equal(await position.inputValue(),'near');
-    await el('btn-options').click();
-    await page.locator('#midi-diagnostics summary').click();
-    await el('midi-debug-toggle').check();
-    assert.equal(await el('force-pitch-gauges').isChecked(),false);
-    await el('force-pitch-gauges').check();
-    await closeMenu();
+    assert.equal(await el('midi-debug-toggle').isChecked(),false);
+    await el('toolbar-midi').filter({hasText:'MIDI offline'}).waitFor();
+    assert.equal(await el('wait-hex-bend-range').inputValue(),'0');
+    assert.ok(await el('wait-hex-bend-range').isDisabled());
+    assert.ok(await panel.isHidden());
     await el('score-file-input').setInputFiles({name:'bend.gp',mimeType:'application/octet-stream',buffer:fixture});
     await page.waitForFunction(()=>s.playerReady && s.expectedEvents[0]?.notes[0]?.bendPath);
+    await panel.waitFor();
+    assert.equal(await el('bend-instruction').innerText(),'Target F♯4');
+    assert.ok(await page.locator('.bend-pointer').isHidden());
+    await el('play-pause-button').click();
+    await page.waitForFunction(()=>s.isPlaying && s.tickPosition>100);
+    await panel.waitFor();
+    assert.ok(await page.evaluate(()=>s.isPlaying && s.mode==='realtime' && !s.listenOnly));
+    assert.equal(await el('bend-instruction').innerText(),'Target F♯4');
+    await toggle('show-bend-feedback');
+    await panel.waitFor({state:'hidden'});
+    await toggle('show-bend-feedback');
+    await panel.waitFor();
+    await el('stop-button').click();
+    await page.waitForFunction(()=>!s.isPlaying);
     await el('btn-practice').click();
     await el('listen-only').check();
     await closeMenu();
-    assert.ok(await panel.isHidden());
+    await panel.waitFor();
     await el('play-pause-button').click();
+    await page.waitForFunction(()=>s.isPlaying && s.tickPosition>100);
     await panel.waitFor();
     assert.equal(await panel.getAttribute('data-kind'),'bend');
-    assert.equal(await el('bend-current').innerText(),'Preview');
+    assert.equal(await el('bend-current').innerText(),'');
+    assert.equal(await el('bend-instruction').innerText(),'Target F♯4');
     assert.ok(await page.locator('.bend-pointer').isHidden());
     assert.match(await el('bend-route').innerText(),/E4 → F♯4/);
     await page.waitForFunction(()=>s.tickPosition>=3840);
@@ -56,10 +79,11 @@ const {createAppServer}=require('../local-web-server.cjs');
     assert.ok(await page.evaluate(()=>s.isPlaying && s.listenOnly),'ordinary fretted note has no preview');
     await el('stop-button').click();
     await setPosition('bottom-center');
+    await page.evaluate(()=>sessionStorage.setItem('withoutMidi','1'));
     await page.reload();
     await init();
     assert.equal(await position.inputValue(),'bottom-center');
-    assert.ok(await el('force-pitch-gauges').isChecked());
+    assert.equal(await el('midi-debug-toggle').isChecked(),false);
     await el('start-demo').click();
     await page.waitForFunction(()=>s.playerReady && !document.querySelector('#pdf-attach').disabled);
     if(!await el('scores-panel').isVisible())await el('btn-scores').click();
@@ -92,18 +116,18 @@ const {createAppServer}=require('../local-web-server.cjs');
     await placed('above');
     const box=await panel.boundingBox();
     assert.ok(box.y+box.height<(await measure.boundingBox()).y);
-    for(const id of ['show-slide-feedback','midi-debug-toggle','force-pitch-gauges']){
-      await toggle(id);
-      await panel.waitFor({state:'hidden'});
-      await toggle(id);
-      await panel.waitFor();
-    }
+    await toggle('show-slide-feedback');
+    await panel.waitFor({state:'hidden'});
+    await toggle('show-slide-feedback');
+    await panel.waitFor();
+    assert.ok(await page.locator('.bend-pointer').isHidden());
     assert.deepEqual(await page.evaluate(()=>[s.waitTrainer.phase,s.waitTrainer.currentEventIndex,
       s.waitTrainer.results.correct,s.waitTrainer.results.wrong]),['waiting',0,0,0]);
     await el('stop-button').click();
-    await panel.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>!s.waitTrainer.active);
+    assert.ok(await page.locator('.bend-pointer').isHidden());
     assert.deepEqual(errors,[]);
-    console.log('PASS no MIDI: Listen only bend, Wait slide, reader placement, PDF zoom, saved settings and no credit');
+    console.log('PASS no MIDI or debug: automatic Realtime and Listen only bends, Wait slide, reader placement, PDF zoom, saved settings and no credit');
   }finally{
     await browser?.close();
     await new Promise(resolve=>server.close(resolve));

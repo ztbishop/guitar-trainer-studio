@@ -22,7 +22,7 @@ export function showMidiConnection(state) {
   const node=document.getElementById('toolbar-midi');
   const status=stepped?'steps':device?(midi.activeNotes.size?'active':'ready'):'offline';
   if(node.dataset.status!==status)node.dataset.status=status;
-  const hint=stepped?'Only semitone steps detected. Check Settings → Diagnostics → Live pitch.':
+  const hint=stepped?'Only semitone steps detected. Check Settings → Diagnostics.':
     'Settings · '+(device ? device.name+' · '+(state.inputMode==='hex-6ch'?'Hex':'Poly') :
     (state.ui.midiStatus || 'Choose a MIDI input'));
   const button=document.getElementById('btn-options');

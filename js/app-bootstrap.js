@@ -91,7 +91,7 @@ const schedulePitchUi=frameTask(()=>{
     AppState.playerReady && !AppState.media.editing && !AppState.media.returning;
   const slide=AppState.showSlideFeedback && currentSlides()?.feedback;
   const bend=AppState.showBendFeedback && (AppState.mode==='wait'?waitController.session?.bends.feedback:realtimeBendFeedback());
-  const preview=pitchMonitor?.previewGauges?pitchGaugePreview(AppState):null;
+  const preview=pitchGaugePreview(AppState);
   const gauge=renderBendFeedback(visible?slide || bend || null:null,document,preview,schedulePitchUi);
   gaugeLayout?.update(gauge,pitchMonitor.gaugePosition);
 });
@@ -735,7 +735,7 @@ function renderMidiUi() {
   }
   if (debugToggleEl) {
     debugToggleEl.checked = Boolean(AppState.ui.showMidiDebug);
-    document.getElementById('pitch-preview-controls').hidden=!AppState.ui.showMidiDebug;
+    debugToggleEl.disabled = !AppState.midi.supported;
   }
   if (debugDetailsEl) {
     debugDetailsEl.classList.toggle('is-hidden', !AppState.ui.showMidiDebug);
@@ -1116,7 +1116,6 @@ function wireMidiControls() {
   document.getElementById('midi-debug-toggle')?.addEventListener('change', (event) => {
     AppState.ui.showMidiDebug = Boolean(event.target.checked);
     persistMidiDebugPreference();
-    schedulePitchUi();
     renderMidiUi();
   });
 }

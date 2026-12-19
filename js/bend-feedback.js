@@ -13,10 +13,10 @@ export function bendReading({path,step,mode,pitch,base,status}) {
   const start=path[Math.max(0,Math.min(step,path.length-1)-1)];
   const low=Math.min(base,...path),high=Math.max(base,...path);
   const position=value=>Math.max(0,Math.min(100,100*(value-low+0.3)/(high-low+0.6)));
-  const distance=Math.round((goal-pitch)*100);
   const route=path.length===1?'Pre-bend to '+name(goal):
     name(step?start:path[0])+' → '+name(step?goal:path[1]);
   if(status==='preview')return {route,instruction:'Target '+name(goal),goal:position(goal)};
+  const distance=Math.round((goal-pitch)*100);
   let instruction;
   if(status==='restart')instruction='Pick again on '+name(path[0]);
   else if(status==='incomplete')instruction='Incomplete · pick again';
@@ -50,18 +50,20 @@ export function slideReading({goal,pitch,status,inside,cents:limit}) {
 let last=null,expired=null,hideTimer;
 export function renderBendFeedback(live,doc=globalThis.document,preview=null,onExpire=null) {
   const panel=doc.getElementById('bend-feedback');
-  // A real reading owns the panel until its normal release timer expires.
+  // Wait can advance while the player is still bending. Keep tracking that
+  // string, but never let its release timer mask a new written target.
+  if(preview && live && !live.held && live.eventId!==preview.eventId)expired=live;
   const state=live && live!==expired?live:preview;
   if(!panel || last===state)return state;
   last=state;
   clearTimeout(hideTimer);
   panel.hidden=!state;
-  if(!state)return;
+  if(!state)return null;
   const reading=state.slide?slideReading(state):bendReading(state);
   panel.dataset.kind=state.slide?'slide':'bend';
   panel.dataset.status=state.slide && state.status==='reached' && !state.inside?'drift':state.status;
   doc.getElementById('bend-route').textContent=reading.route;
-  doc.getElementById('bend-current').textContent=state.preview?'Preview':reading.current??'';
+  doc.getElementById('bend-current').textContent=reading.current??'';
   doc.getElementById('bend-instruction').textContent=reading.instruction;
   const meter=doc.getElementById('bend-meter');
   meter.setAttribute('aria-label',state.slide?'Slide pitch':'Bend pitch');

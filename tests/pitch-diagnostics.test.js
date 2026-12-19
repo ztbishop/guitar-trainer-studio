@@ -4,18 +4,19 @@ import {normalizeMidiMessage} from '../js/midi-router.js';
 import {createPitchDiagnostics} from '../js/pitch-diagnostics.js';
 import {readPitchDisplay} from '../js/pitch-monitor.js';
 
-test('pitch display keeps explicit opt-outs and ignores invalid preferences',()=>{
-  const defaults={livePitch:true,warnSteps:true,gaugeOpacity:75,gaugePosition:'near',forceGauges:false};
+test('pitch display keeps warning and gauge preferences and ignores obsolete debug options',()=>{
+  const defaults={warnSteps:true,gaugeOpacity:75,gaugePosition:'near'};
   for(const getItem of [()=>null,()=>'{',()=>{throw Error('blocked');},
-    ()=>JSON.stringify({livePitch:'false',warnSteps:0,gaugeOpacity:0,gaugePosition:'middle',forceGauges:'yes'})]){
+    ()=>JSON.stringify({warnSteps:0,gaugeOpacity:0,gaugePosition:'middle'})]){
     assert.deepEqual(readPitchDisplay({getItem}),defaults);
   }
   for(const gaugeOpacity of [50,75,100])for(const gaugePosition of ['near','upper-left','bottom-center']){
-    const saved={livePitch:false,warnSteps:false,gaugeOpacity,gaugePosition,forceGauges:true};
+    const saved={warnSteps:false,gaugeOpacity,gaugePosition};
     assert.deepEqual(readPitchDisplay({getItem:()=>JSON.stringify(saved)}),saved);
+    const legacy={...saved,livePitch:false,forceGauges:true};
+    assert.deepEqual(readPitchDisplay({getItem:()=>JSON.stringify(legacy)}),saved);
   }
-  assert.deepEqual(readPitchDisplay({getItem:()=>JSON.stringify({gaugeOpacity:50,livePitch:false})}),
-    {...defaults,gaugeOpacity:50,livePitch:false});
+  assert.deepEqual(readPitchDisplay({getItem:()=>JSON.stringify({livePitch:true,forceGauges:false})}),defaults);
 });
 
 function monitor(inputMode='single-channel',range=12){

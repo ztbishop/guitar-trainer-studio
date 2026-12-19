@@ -43,7 +43,7 @@ test('a live reading takes priority until it fades, then the current preview res
   const doc={getElementById:id=>elements[id]??={dataset:{},style:{setProperty(){}},setAttribute(){}}};
   const panel=doc.getElementById('bend-feedback'),current=doc.getElementById('bend-current');
   const target=preview(playback(event(0,bend(60,62))));
-  const live={status:'released',slide:true,goal:64,pitch:64,cents:25,measureNumber:2};
+  const live={status:'reached',held:true,eventId:'prev',slide:true,goal:64,pitch:64,cents:25,measureNumber:2};
   let expire,shown;
   t.mock.method(globalThis,'setTimeout',fn=>{expire=fn;});
   const draw=()=>{shown=renderBendFeedback(live,doc,target,draw);};
@@ -53,8 +53,13 @@ test('a live reading takes priority until it fades, then the current preview res
   expire();
   assert.equal(shown,target);
   assert.equal(panel.hidden,false);
-  assert.equal(current.textContent,'Preview');
+  assert.equal(current.textContent,'');
   assert.equal(panel.dataset.kind,'bend');
+  const playing={...live,status:'tracking'};
+  assert.equal(renderBendFeedback(playing,doc,target),playing);
+  const finished={...live,held:false};
+  assert.equal(renderBendFeedback(finished,doc,target),target,'release immediately reveals the next goal');
+  assert.equal(renderBendFeedback(finished,doc),null,'the previous note cannot return on a rest');
   renderBendFeedback(null,doc);
   assert.equal(panel.hidden,true);
 });
@@ -70,11 +75,11 @@ test('Slide guitar uses the live tolerances and changes targets at the next onse
     assert.equal(preview({...state,tickPosition:200,showBendFeedback:false}),first);
     assert.equal(preview({...state,tickPosition:960}).goal,64);
     assert.equal(preview({...state,showSlideFeedback:false}),null);
-    assert.equal(preview({...state,midi:{pitchBendRange:0}}),null);
+    assert.equal(preview({...state,midi:{pitchBendRange:0}}),first);
   }
 });
 
-test('Wait follows the active gate during a seek and suppresses idle, pause, count-in and completion',()=>{
+test('Wait follows the active gate during a seek or pause and suppresses count-in and completion',()=>{
   const state={...playback(event(0,note(60)),event(1,bend(60,62))),mode:'wait',isPlaying:false};
   const wait=new WaitController({hold(){},pause(){},finish(){},release(){},acquire(){}},
     view=>{state.waitTrainer=view;},()=>100);
@@ -90,7 +95,7 @@ test('Wait follows the active gate during a seek and suppresses idle, pause, cou
   assert.equal(state.waitTrainer.phase,'waiting');
   assert.equal(preview(state),second);
   wait.toggle();
-  assert.equal(preview(state),null);
+  assert.equal(preview(state),second);
   wait.toggle();
   assert.equal(preview(state),second);
   for(const phase of ['count-in','settling','complete'])
@@ -108,12 +113,12 @@ test('Wait uses the projected note after omitted visits and respects a clipped w
   assert.equal(preview(state),null);
 });
 
-test('Realtime and Listen only hide on rests, pauses, count-in, editing and loop exits',()=>{
+test('Realtime and Listen only hide on rests, count-in, editing and loop exits',()=>{
   for(const listenOnly of [false,true]){
     const state={...playback(event(0,bend(60,62)),event(2,bend(62,60))),listenOnly};
     assert.equal(preview(state).eventId,'e0');
-    for(const patch of [{playerReady:false},{isPlaying:false},{media:{editing:true}},{media:{returning:true}},
-      {countInActive:true},{tickPosition:960},{tickPosition:1919},{tickPosition:2880},{midi:{pitchBendRange:0}}])
+    for(const patch of [{playerReady:false},{media:{editing:true}},{media:{returning:true}},
+      {countInActive:true},{tickPosition:960},{tickPosition:1919},{tickPosition:2880}])
       assert.equal(preview({...state,...patch}),null);
     state.trainer.sessionCompleted=true;
     assert.equal(Boolean(preview(state)),listenOnly);
@@ -143,7 +148,17 @@ test('ambiguous and ineligible attacks do not produce slide or bend instructions
     assert.equal(preview(state),null);
     assert.equal(preview({...state,tickPosition:960}),null);
   }
-  assert.equal(preview({...playback(event(0,bend(60,63))),midi:{pitchBendRange:2}}),null);
+});
+
+test('the written target follows the cursor without a MIDI device or a usable range',()=>{
+  for(const mode of ['wait','realtime'])for(const isPlaying of [false,true]){
+    const state={...playback(event(0,note()),event(1,bend(60,63))),mode,isPlaying,slideGuitar:'balanced'};
+    for(const midi of [undefined,{pitchBendRange:0,waitingInputName:'TriplePlay Connect'},{pitchBendRange:2}]){
+      assert.equal(preview({...state,midi}).goal,60);
+      assert.deepEqual(preview({...state,midi,tickPosition:960}).path,[60,63]);
+      assert.equal(preview({...state,midi,tickPosition:1920}),null);
+    }
+  }
 });
 
 test('a late tied bend stays with its performed attack and disappears if the loop cuts the tie',()=>{

@@ -248,4 +248,7 @@ test('live display follows signed cents and distinguishes waiting, holding and c
   h.wheel(230,100);assert.match(slideReading(h.gauge()).instruction,/lower.*30.*sharp/);
   h.wheel(180,120);assert.match(slideReading(h.gauge()).instruction,/Hold/);
   h.tick(160);assert.match(slideReading(h.gauge()).instruction,/In tune/);
+  assert.equal(h.gauge().held,true);
+  h.off(62,180);
+  assert.equal(h.gauge().held,false);
 });

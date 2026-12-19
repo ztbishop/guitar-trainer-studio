@@ -33,9 +33,9 @@ export class SlidePractice {
       originalVisit:Number.isInteger(event.playbackMeasureIndex)?event.playbackMeasureIndex+1:null,
       target:record.slots[0].midi,linked,at,holdMs,deadline:linked?Infinity:at+APPROACH_MS};
   }
-  show(status){
+  show(status,held=true){
     const g=this.active;
-    this.feedback={status,slide:true,goal:g.target,pitch:g.pitch,cents:this.cents,inside:g.inside,
+    this.feedback={status,held,slide:true,goal:g.target,pitch:g.pitch,cents:this.cents,inside:g.inside,
       eventId:g.eventId,measureNumber:g.measureNumber,originalVisit:g.originalVisit};
   }
   sample(value,at,clock,canArrive,sourceAt=at){

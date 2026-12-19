@@ -44,7 +44,7 @@ Run Guitarcatcher in a compatible plug-in host. Feed it a clean, dry guitar sign
 
 Match **Settings → Pitch-bend range** to your converter. Choose **±2, ±12, ±24 or ±48 semitones**. The default is ±12. The browser remembers the range for each input.
 
-Open **Settings → Diagnostics → Live pitch**. Pick one string, slowly bend it partway toward the next fret’s pitch and release. Repeat a few times. Look for **Fine pitch detected**. If you see **Semitone steps only**, check the range and try continuous pitch output, such as **Smooth** on TriplePlay. **Reset** clears the test without affecting your practice. [See the readings and how to interpret them](docs/MIDI-INPUTS.md#check-live-pitch-without-a-song)
+Open **Settings → Diagnostics**. Pick one string, slowly bend it partway toward the next fret’s pitch and release. Repeat a few times. Look for **Fine pitch detected** beside **Diagnostics**. If you see **Semitone steps only**, check the range and try continuous pitch output, such as **Smooth** on TriplePlay. **Reset** clears the test without affecting your practice. [See the readings and how to interpret them](docs/MIDI-INPUTS.md#check-live-pitch-without-a-song)
 
 ## Practice modes and feedback
 
@@ -78,8 +78,8 @@ Choose **Bend and slide gauges ↓** near the top of MIDI tolerance to jump to t
 
 - **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts at **Off · Standard (fretted)**. Choose **Balanced (±25 cents)** to turn it on for bottleneck playing. Precise and Forgiving also turn it on. Slide into a single note and hold briefly inside the green band.
 - **[Bend accuracy](docs/PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato)** starts at **Forgiving**, which accepts the full written range. Choose **Moderate** for halfway or **Accurate** to reach the target.
-- Both live gauges start on. Pick a written bend or an eligible single note in slide guitar mode. **Gauge position** defaults to **Near active measure** in notation and PDF. **Gauge background** starts at 75%. The browser saves both choices independently of MIDI presets and grading.
-- To [preview the gauges](docs/PLAYER-REFERENCE.md#when-the-gauges-appear) without a guitar, turn on **Settings → Diagnostics → Show MIDI debug → Force pitch gauges without MIDI** and play a song in **Realtime → Listen only**.
+- Both [gauges](docs/PLAYER-REFERENCE.md#when-the-gauges-appear) start on. Click a written bend or an eligible single note in slide guitar mode to see the target, even with MIDI offline. It follows the cursor during playback. The dot shows your pitch when you play with pitch tracking enabled.
+- **Gauge position** defaults to **Near active measure** in notation and PDF. **Gauge background** starts at 75%. The browser saves both choices independently of MIDI presets and grading.
 
 **Pitch steps** on the Settings button means recent MIDI shifts landed only on semitones while slide guitar or Accurate bends were enabled. [Test your input](#test-pitch-without-a-song) before tightening the tolerance.
 

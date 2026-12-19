@@ -55,7 +55,7 @@ export class BendPractice {
   }
   show(g,status) {
     const {path,step,mode,pitch,base}=g;
-    this.feedback={path,step,mode,pitch,base,status,...g.origin};
+    this.feedback={path,step,mode,pitch,base,status,held:this.active.get(g.input.channel)===g,...g.origin};
   }
   start(record,slot,source,input,credit,at,isolated,correcting,event=record.event) {
     const mode=this.mode,range=this.range,raw=input.rawMidi??input.midi;

@@ -465,7 +465,7 @@ export class WaitSession {
       const brief=this.ignoreBriefErrors && note.at-tracked.at<this.minErrorMs;
       if(brief || !this.slides.awaitReplacement(note.at)){
         slideChanged=Boolean(this.resolveSlide(note.at,true));
-        if(this.slides.active)this.slides.show(tracked.done?'reached':'released');
+        if(this.slides.active)this.slides.show(tracked.done?'reached':'released',false);
         this.slides.active=null;
       }
       this.slides.credit=null;
@@ -572,7 +572,7 @@ export class WaitSession {
       this.slides.clear();return null;
     }
     if(decision==='incomplete'){
-      this.slides.show('incomplete');
+      this.slides.show('incomplete',false);
       this.slides.active=null;
       if(g.filtered){
         this.slides.feedback=null;

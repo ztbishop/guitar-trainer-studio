@@ -462,7 +462,7 @@
               <p id="range-filter-help" class="field-help">Written shape ±5 frets, plus open strings. Can hide real mistakes.</p>
             </div>
             <h3 id="pitch-gauges-heading" tabindex="-1">Bend and slide gauges</h3>
-            <p class="field-help">Pick a written bend or a single note in slide guitar mode to see the gauge. To preview without a guitar, open Settings → Diagnostics → Show MIDI debug.</p>
+            <p class="field-help">Select a written bend or an eligible single note in slide guitar mode to see the target, even with MIDI offline. It follows the cursor during playback. The dot shows your pitch when you play with pitch tracking enabled.</p>
             <div class="practice-filter-select">
               <label for="bend-accuracy">Bend accuracy</label>
               <select id="bend-accuracy" aria-describedby="written-bend-help">
@@ -482,7 +482,7 @@
                 <option value="balanced">Balanced · ±25 cents</option>
                 <option value="forgiving">Forgiving · ±40 cents</option>
               </select>
-              <p id="slide-guitar-help" class="field-help">Choose Balanced to turn on slide guitar with the recommended tolerance. Precise and Forgiving also turn it on. Reach a single note within 200 ms and hold briefly. Marked slides can take longer. The checkbox below only controls the gauge.</p>
+              <p id="slide-guitar-help" class="field-help">Balanced, Precise and Forgiving check every eligible single note, even without a slide marking. Try Balanced for bottleneck playing. Reach the note within 200 ms and hold briefly. Marked slides can take longer. The checkbox below only controls the gauge.</p>
             </div>
             <label class="toggle-row"><input type="checkbox" id="show-slide-feedback" checked /><span>Show live slide feedback</span></label>
             <div class="practice-filter-select">
@@ -963,16 +963,8 @@
           <div class="settings-midi-diagnostics"><span id="midi-support-status">Checking MIDI support...</span><span id="midi-status-pill" class="help-text">Waiting for MIDI…</span></div>
 
           <div class="pitch-test-controls">
-            <label class="toggle-row"><input type="checkbox" id="live-pitch" checked /><span>Live pitch</span></label>
-            <button type="button" id="pitch-test-reset" title="Clear pitch readings only">Reset</button>
-          </div>
-          <div id="live-pitch-panel">
-            <div class="pitch-test-reading"><strong id="pitch-note">—</strong><span id="pitch-offset"></span><span id="pitch-channel"></span></div>
-            <div class="pitch-test-scale" aria-hidden="true"><i id="pitch-dot" hidden></i></div>
-            <div class="pitch-test-ticks" aria-hidden="true"><span>−50¢</span><span>0</span><span>+50¢</span></div>
-            <div id="pitch-movement"></div>
-            <div id="pitch-sample"></div>
             <p id="pitch-guidance" role="status"></p>
+            <button type="button" id="pitch-test-reset" title="Reset the pitch resolution test">Reset</button>
           </div>
           <label class="toggle-row"><input type="checkbox" id="warn-pitch-steps" checked /><span>Warn about semitone steps</span></label>
           <p class="field-help">Show “Pitch steps” on the Settings button for slide guitar or Accurate bends. This never changes grading. <a href="./README.html?guide=midi#choose-a-setup-for-your-playing" target="_blank" rel="noopener">Converter settings and pitch test</a></p>
@@ -981,16 +973,9 @@
             <input id="midi-debug-toggle" type="checkbox" />
             <span class="toggle-row-text">
               <span class="toggle-row-title">Show MIDI debug</span>
-              <span class="toggle-row-help">View the latest MIDI event or preview score gauges without a guitar.</span>
+              <span class="toggle-row-help">View the latest MIDI event details for troubleshooting.</span>
             </span>
           </label>
-          <div id="pitch-preview-controls" hidden>
-            <label class="toggle-row" for="force-pitch-gauges">
-              <input id="force-pitch-gauges" type="checkbox" aria-describedby="pitch-preview-help" />
-              <span>Force pitch gauges without MIDI</span>
-            </label>
-            <p id="pitch-preview-help" class="field-help">Try Realtime → Listen only. Preview shows the target during written bends and eligible slide guitar notes. Enable the gauges in Practice → MIDI tolerance. Preview never plays a note, earns credit or advances Wait.</p>
-          </div>
 
         <div class="popup-card">
           <div class="midi-panel-header">

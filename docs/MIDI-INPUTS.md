@@ -38,15 +38,13 @@ Try these starting settings on your converter. The [playing tests](#playing-test
 
 ## Check live pitch without a song
 
-This test needs a real MIDI signal. To see where bend and slide targets appear during a song without connecting a guitar, [preview the practice gauges](PLAYER-REFERENCE.md#when-the-gauges-appear).
+This test needs a real MIDI signal. To [preview the practice gauges](PLAYER-REFERENCE.md#when-the-gauges-appear) without connecting a guitar, select a written bend or an eligible single note in slide guitar mode. Targets appear even when **Ignore bends** is selected.
 
-1. Select your input and match its range. Open **Settings → Diagnostics → Live pitch** (on by default). Mute all strings and press **Reset** if you have earlier readings.
-2. Pick fret 5 on the B string once. Bend slowly toward the sound of fret 7 and release. In standard tuning, look for **E → F♯ → E**. The dot shows cents from the nearest note. Each time the note name changes, the scale follows it.
+1. Select your input and match its range. Open **Settings → Diagnostics**. Mute all strings and press **Reset** if you have earlier readings.
+2. Pick fret 5 on the B string once. Bend slowly toward the sound of fret 7 and release. Pause partway through the bend to check for pitches between frets.
 3. Repeat a few times, then slide between those frets in both directions. Keep one note ringing on that channel. Check the pitch resolution beside **Diagnostics**. Press **Reset** between converter settings.
 
-![Live pitch showing an E4 bent 33 cents sharp and fine pitch detected](images/live-pitch.png)
-
-In this simulated example the note has risen **33 cents**. **Wheel** is the raw MIDI pitch-bend value, with zero at the center. The reading stays visible after release. A slow bend is a better test of fine pitch than sliding a finger along actual frets, which can naturally produce steps.
+A slow bend is a better test of fine pitch than sliding a finger along actual frets, which can naturally produce steps.
 
 | What you see | What to try |
 | --- | --- |
@@ -54,7 +52,7 @@ In this simulated example the note has risen **33 cents**. **Wheel** is the raw 
 | **Notes only** | If you bent a string, check the converter’s pitch output and whether the DAW passes bends through. |
 | **Keep testing** | Try another slow bend and release. The sample is still inconclusive. |
 | **Semitone steps only** | The sample moved in whole frets. Try a slow, shallow bend. Check the settings above if you want finer intonation. |
-| **Fine pitch detected** | The trainer received pitches between frets. Check that a whole-tone bend travels about two semitones. |
+| **Fine pitch detected** | The trainer received pitches between frets. Keep the pitch-bend range matched to your converter. |
 
 The indicator describes this sample at the selected range. A range mismatch can mislead it. It cannot identify a converter mode or confirm your tuning.
 

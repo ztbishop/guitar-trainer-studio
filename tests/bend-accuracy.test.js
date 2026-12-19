@@ -47,6 +47,9 @@ for(const mode of ['collect','together','realtime'])for(const hex of [false,true
       assert.equal(h.gauge().status,'reached');
       assert.equal(h.gauge().measureNumber,3);
       assert.equal(h.gauge().originalVisit,8);
+      assert.equal(h.gauge().held,true);
+      h.off(230,midi);
+      assert.equal(h.gauge().held,false);
       assert.equal(h.session.stats().correct,1);
     }
     assert.equal(practice('written').pick(66).type,'wrong');
