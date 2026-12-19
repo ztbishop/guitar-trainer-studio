@@ -12,6 +12,12 @@ In an isolated Chrome profile, replaying the supplied TriplePlay report before l
 
 `node tests/run-pitch-diagnostics-browser.cjs` covers scoreless routing, status transitions, warnings, control persistence, reset and narrow layouts. The written bend and tolerance browser checks cover both practice modes, independent feedback and presets. Node regressions exercise ±48 in Poly and Hex for both Wait chord settings and Realtime. The local guide checks cover both viewers, links and screenshots. Physical MIDI, DAW routing and readability over a player’s own score remain open.
 
+## Pitch gauge placement and preview
+
+2026-12-19. The player wanted to see the gauge near the music and check its location without playing. [Near active measure](PLAYER-REFERENCE.md#when-the-gauges-appear) is the default in both readers. Position and debug preview save locally. Debug preview needs Show MIDI debug and starts off. A direct MIDI setup guide link now appears at the top of the README. [Implementation](ARCHITECTURE.md#pitch-gauge-placement-and-preview)
+
+Node checks cover same-line neighbors, clipped targets, repeated visits, placement caching, live feedback precedence and anchoring after early bend credit. In isolated Chrome with Web MIDI unavailable, `node tests/run-pitch-gauges-browser.cjs` checks a generated bend in Listen only, a slide target in Wait, stored controls, PDF zoom and untouched Wait results. The player's technique exercise also showed both kinds of preview in Listen only. The written bend and diagnostic browser checks use simulated input. Physical input and readability on the player's setup remain to be confirmed.
+
 ## Slide guitar and live feedback
 
 2026-12-18. Standard keeps existing fretted behavior. The three optional tolerances are 15, 25 and 40 cents on either side of an eligible single pitch. Slide guitar and its visible-by-default gauge save separately from presets and both bend choices. No per-song or multi-string slide grading in this stage. [Implementation](ARCHITECTURE.md#slide-guitar)

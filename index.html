@@ -462,7 +462,7 @@
               <p id="range-filter-help" class="field-help">Written shape ±5 frets, plus open strings. Can hide real mistakes.</p>
             </div>
             <h3 id="pitch-gauges-heading" tabindex="-1">Bend and slide gauges</h3>
-            <p class="field-help">During practice, the gauge appears above the score when you pick a written bend or a single note in slide guitar mode.</p>
+            <p class="field-help">Pick a written bend or a single note in slide guitar mode to see the gauge. To preview without a guitar, open Settings → Diagnostics → Show MIDI debug.</p>
             <div class="practice-filter-select">
               <label for="bend-accuracy">Bend accuracy</label>
               <select id="bend-accuracy" aria-describedby="written-bend-help">
@@ -485,6 +485,15 @@
               <p id="slide-guitar-help" class="field-help">Choose Balanced to turn on slide guitar with the recommended tolerance. Precise and Forgiving also turn it on. Reach a single note within 200 ms and hold briefly. Marked slides can take longer. The checkbox below only controls the gauge.</p>
             </div>
             <label class="toggle-row"><input type="checkbox" id="show-slide-feedback" checked /><span>Show live slide feedback</span></label>
+            <div class="practice-filter-select">
+              <label for="pitch-gauge-position">Gauge position</label>
+              <select id="pitch-gauge-position" aria-describedby="pitch-position-help">
+                <option value="near" selected>Near active measure</option>
+                <option value="upper-left">Upper left</option>
+                <option value="bottom-center">Bottom center</option>
+              </select>
+              <p id="pitch-position-help" class="field-help">Both gauges look below or above the measure, then over a neighboring measure on the same line. If space is tight, they use the upper left.</p>
+            </div>
             <div class="practice-filter-select">
               <label for="pitch-gauge-opacity">Gauge background</label>
               <select id="pitch-gauge-opacity" aria-describedby="pitch-gauge-help">
@@ -972,9 +981,16 @@
             <input id="midi-debug-toggle" type="checkbox" />
             <span class="toggle-row-text">
               <span class="toggle-row-title">Show MIDI debug</span>
-              <span class="toggle-row-help">Display the latest MIDI event details for troubleshooting.</span>
+              <span class="toggle-row-help">View the latest MIDI event or preview score gauges without a guitar.</span>
             </span>
           </label>
+          <div id="pitch-preview-controls" hidden>
+            <label class="toggle-row" for="force-pitch-gauges">
+              <input id="force-pitch-gauges" type="checkbox" aria-describedby="pitch-preview-help" />
+              <span>Force pitch gauges without MIDI</span>
+            </label>
+            <p id="pitch-preview-help" class="field-help">Try Realtime → Listen only. Preview shows the target during written bends and eligible slide guitar notes. Enable the gauges in Practice → MIDI tolerance. Preview never plays a note, earns credit or advances Wait.</p>
+          </div>
 
         <div class="popup-card">
           <div class="midi-panel-header">

@@ -5,7 +5,7 @@
 .score-overlay-controls { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
 #bend-feedback {
   position:absolute; z-index:4; top:14px; left:12px; pointer-events:none;
-  width:min(224px, calc(100% - 130px)); padding:10px 13px;
+  width:min(224px, calc(100% - 130px)); padding:8px 13px;
   background:var(--panel-strong); color:var(--text); border:1px solid var(--border-strong);
   background:rgb(from var(--panel-strong) r g b / var(--gauge-opacity,75%));
   border-radius:12px; box-shadow:var(--control-shadow); font-size:.84rem;
@@ -19,6 +19,8 @@
 .bend-pointer { left:var(--bend-current); width:13px; height:13px; border-radius:50%; background:#1677ba; border:2px solid white; box-shadow:0 0 0 1px #235981; }
 #bend-instruction { font-size:.8rem; font-weight:600; margin-top:4px; }
 #bend-feedback[data-status="reached"] .bend-pointer { background:#16814d; box-shadow:0 0 0 1px #0f6539; }
+#bend-feedback[data-status="preview"] .bend-pointer { display:none; }
+#bend-feedback[data-status="preview"] #bend-current { font-weight:600; color:var(--muted-strong); }
 #bend-feedback[data-kind="slide"] #bend-meter::before {
   content:""; position:absolute; inset:-3px calc(50% - var(--slide-limit));
   background:rgba(22,129,77,.25); border-inline:1px solid #16814d; border-radius:3px;

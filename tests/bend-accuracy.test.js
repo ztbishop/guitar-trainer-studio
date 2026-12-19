@@ -38,11 +38,15 @@ for(const mode of ['collect','together','realtime'])for(const hex of [false,true
   const practice=(level,path,options)=>harness(mode,hex,level,path?[target(0,bend(path))]:undefined,options);
   test(name+' keeps immediate range credit and tracks a held note after the gate',()=>{
     for(const midi of [64,65,66]){
-      const h=practice();
+      const h=harness(mode,hex,'forgiving',[
+        {...target(0,bend()),measureNumber:3,playbackMeasureIndex:7},
+        {...target(1,{midi:66}),measureNumber:4,playbackMeasureIndex:8}]);
       assert.equal(h.pick(midi).type,'correct');
       if(h.wait)assert.equal(h.wait.index,1);
       assert.equal(h.move(66-midi,210),null);
       assert.equal(h.gauge().status,'reached');
+      assert.equal(h.gauge().measureNumber,3);
+      assert.equal(h.gauge().originalVisit,8);
       assert.equal(h.session.stats().correct,1);
     }
     assert.equal(practice('written').pick(66).type,'wrong');

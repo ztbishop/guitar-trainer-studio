@@ -6,6 +6,7 @@ const CENTS=Object.freeze({standard:0,precise:15,balanced:25,forgiving:40});
 export const APPROACH_MS=200;
 const REKEY_GAP_MS=60;
 export const slideMode=value=>typeof value==='string' && Object.hasOwn(CENTS,value)?value:'standard';
+export const slideCents=value=>CENTS[slideMode(value)];
 
 export function slideTarget(events,index) {
   const note=singleNote(events[index],false);
@@ -17,7 +18,7 @@ export function slideTarget(events,index) {
 export class SlidePractice {
   constructor(mode,range){
     this.mode=slideMode(mode);
-    this.cents=CENTS[this.mode];
+    this.cents=slideCents(this.mode);
     this.range=range;
     this.enabled=Boolean(this.cents && range);
     this.clear();
@@ -28,11 +29,14 @@ export class SlidePractice {
     const span=((event.targetEndTimeMs??event.endTimeMs)-event.startTimeMs)/speed;
     const holdMs=span>0?Math.min(40,Math.max(8,span/4)):40;
     this.active={record,index,input,channel:input.channel,rawMidi:input.rawMidi??input.midi,
+      eventId:event.id,measureNumber:event.measureNumber,
+      originalVisit:Number.isInteger(event.playbackMeasureIndex)?event.playbackMeasureIndex+1:null,
       target:record.slots[0].midi,linked,at,holdMs,deadline:linked?Infinity:at+APPROACH_MS};
   }
   show(status){
     const g=this.active;
-    this.feedback={status,slide:true,goal:g.target,pitch:g.pitch,cents:this.cents,inside:g.inside};
+    this.feedback={status,slide:true,goal:g.target,pitch:g.pitch,cents:this.cents,inside:g.inside,
+      eventId:g.eventId,measureNumber:g.measureNumber,originalVisit:g.originalVisit};
   }
   sample(value,at,clock,canArrive,sourceAt=at){
     const g=this.active;

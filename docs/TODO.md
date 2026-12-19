@@ -15,6 +15,9 @@
 
 ## Connected guitar notes · 2026-12-18
 
+- [x] Default bend and slide feedback to **Near active measure** in notation and PDF. Save position and add [target previews without MIDI](PLAYER-REFERENCE.md#when-the-gauges-appear). [Checks](DEV-NOTES.md#pitch-gauge-placement-and-preview)
+- [ ] Check preview and live feedback on the player's screen with a crowded line, an end bar and a marked PDF. Try the Fishman in Hex and Poly, Wait and Realtime.
+
 - [x] Support ±48 semitones, [Live pitch without a song](MIDI-INPUTS.md#check-live-pitch-without-a-song), a semitone warning and adjustable background for both practice gauges. [Checks](DEV-NOTES.md#pitch-check-without-a-score)
 - [ ] Compare a slow partial bend in TriplePlay Smooth and Step in Hex and Poly. Confirm actual output ranges and channel routing in Guitarcatcher MPE and MIDI Guitar 3. Check the gauge over dense notation on the player's display.
 

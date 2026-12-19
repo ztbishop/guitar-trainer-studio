@@ -78,5 +78,6 @@ export function initPdfViewLayout(native, view, closeMenus, chooseView) {
     view.hidden = mode !== 'pdf' && mode !== 'split';
     divider.hidden = mode !== 'split';
     stage.classList.toggle('pdf-split', !divider.hidden);
+    return true;
   };
 }

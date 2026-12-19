@@ -55,10 +55,13 @@ export class BendPractice {
   }
   show(g,status) {
     const {path,step,mode,pitch,base}=g;
-    this.feedback={path,step,mode,pitch,base,status,eventId:g.record.eventId};
+    this.feedback={path,step,mode,pitch,base,status,...g.origin};
   }
-  start(record,slot,source,input,credit,at,isolated,correcting) {
+  start(record,slot,source,input,credit,at,isolated,correcting,event=record.event) {
     const mode=this.mode,range=this.range,raw=input.rawMidi??input.midi;
+    // Forgiving can move the cursor before the player finishes the bend.
+    const origin={eventId:record.eventId,measureNumber:event?.measureNumber,
+      originalVisit:Number.isInteger(event?.playbackMeasureIndex)?event.playbackMeasureIndex+1:null};
     const path=source?.bendPath;
     const strict=mode==='moderate' || mode==='accurate';
     const end=[source?.endTimeMs,record.event?.targetEndTimeMs,record.event?.endTimeMs]
@@ -67,12 +70,12 @@ export class BendPractice {
     if(!isolated || !range || !path?.length || !Number.isInteger(input.channel) || (record.event && end==null) ||
         path.some(p=>!Number.isFinite(p) || Math.abs(p-raw)>range)){
       if(strict){
-        this.feedback={status:'range',mode,eventId:record.eventId};
+        this.feedback={status:'range',mode,...origin};
         record.bendResult='range';
       }
       return false;
     }
-    const g={mode,strict,range,raw,path,base:slot.midi,step:0,at,record,slot,input,credit,end};
+    const g={mode,strict,range,raw,path,base:slot.midi,step:0,at,record,slot,input,credit,end,origin};
     // A saved Hex offset on a repeated raw pitch is not fresh movement.
     observe(g,correcting?input.soundingMidi??raw:raw,at);
     g.pending=strict && g.step<path.length;

@@ -16,6 +16,7 @@ export function bendReading({path,step,mode,pitch,base,status}) {
   const distance=Math.round((goal-pitch)*100);
   const route=path.length===1?'Pre-bend to '+name(goal):
     name(step?start:path[0])+' → '+name(step?goal:path[1]);
+  if(status==='preview')return {route,instruction:'Target '+name(goal),goal:position(goal)};
   let instruction;
   if(status==='restart')instruction='Pick again on '+name(path[0]);
   else if(status==='incomplete')instruction='Incomplete · pick again';
@@ -32,7 +33,8 @@ export function bendReading({path,step,mode,pitch,base,status}) {
 
 // The slide gauge is centered on the destination and spans one semitone
 // on each side. Clamp only the dot, never the measured pitch or grade.
-export function slideReading({goal,pitch,status,inside}) {
+export function slideReading({goal,pitch,status,inside,cents:limit}) {
+  if(status==='preview')return {route:'Slide to '+name(goal),instruction:'Target band ±'+limit+'¢',goal:50};
   const cents=Math.round((pitch-goal)*100);
   const offset=cents===0?'Centered':Math.abs(cents)+(cents>0?'¢ sharp':'¢ flat');
   let instruction;
@@ -45,10 +47,12 @@ export function slideReading({goal,pitch,status,inside}) {
     position:Math.min(100,Math.max(0,50+cents/2)),goal:50};
 }
 
-let last=null,hideTimer;
-export function renderBendFeedback(state,doc=globalThis.document) {
+let last=null,expired=null,hideTimer;
+export function renderBendFeedback(live,doc=globalThis.document,preview=null,onExpire=null) {
   const panel=doc.getElementById('bend-feedback');
-  if(!panel || last===state)return;
+  // A real reading owns the panel until its normal release timer expires.
+  const state=live && live!==expired?live:preview;
+  if(!panel || last===state)return state;
   last=state;
   clearTimeout(hideTimer);
   panel.hidden=!state;
@@ -57,17 +61,23 @@ export function renderBendFeedback(state,doc=globalThis.document) {
   panel.dataset.kind=state.slide?'slide':'bend';
   panel.dataset.status=state.slide && state.status==='reached' && !state.inside?'drift':state.status;
   doc.getElementById('bend-route').textContent=reading.route;
-  doc.getElementById('bend-current').textContent=reading.current??'';
+  doc.getElementById('bend-current').textContent=state.preview?'Preview':reading.current??'';
   doc.getElementById('bend-instruction').textContent=reading.instruction;
   const meter=doc.getElementById('bend-meter');
   meter.setAttribute('aria-label',state.slide?'Slide pitch':'Bend pitch');
   if(state.slide)meter.style.setProperty('--slide-limit',state.cents/2+'%');
-  meter.hidden=reading.position==null;
-  if(!meter.hidden){
+  meter.hidden=reading.goal==null;
+  meter.setAttribute('aria-hidden',String(Boolean(state.preview)));
+  if(!meter.hidden)meter.style.setProperty('--bend-goal',reading.goal+'%');
+  if(!meter.hidden && !state.preview){
     meter.style.setProperty('--bend-current',reading.position+'%');
-    meter.style.setProperty('--bend-goal',reading.goal+'%');
     meter.setAttribute('aria-valuenow',String(Math.round(reading.position)));
     meter.setAttribute('aria-valuetext',reading.current+' · '+reading.instruction);
   }
-  if(!['tracking','holding'].includes(state.status))hideTimer=setTimeout(()=>{panel.hidden=true;},1400);
+  if(!state.preview && !['tracking','holding'].includes(state.status))hideTimer=setTimeout(()=>{
+    expired=state;
+    panel.hidden=true;
+    onExpire?.();
+  },1400);
+  return state;
 }

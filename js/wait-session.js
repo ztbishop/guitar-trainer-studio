@@ -231,7 +231,7 @@ export class WaitSession {
       const event=this.events[this.records.indexOf(record)],source=event.notes.find(n=>slot.noteIds.includes(n.id));
       const isolated=record.slots.length===1 && event.notes.length===1 && !event.mixedTracks && !event.mutedStrings?.length &&
         this.bendGestures.isOnlyVoice(note);
-      if(this.bends.start(record,slot,source,note,credit,at,isolated,correcting)){
+      if(this.bends.start(record,slot,source,note,credit,at,isolated,correcting,event)){
         return {type:'bend-start',eventId:record.eventId,midi:note.midi,channel:note.channel,
           writtenBendRange:true,bendResult:'pending',noteIds:slot.noteIds,complete:false};
       }

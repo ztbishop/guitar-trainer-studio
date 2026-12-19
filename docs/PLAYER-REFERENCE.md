@@ -325,9 +325,17 @@ Chords, written bends, hammer-ons and pull-offs keep their own grading. Return t
 
 ### When the gauges appear
 
-Both **Show live bend feedback** and **Show live slide feedback** start checked. During Wait or Realtime practice, look in the upper left of the score after picking a note. A written bend can bring up the gauge before you start bending, even with slide guitar off. With slide guitar on, the gauge can follow a single note without a written slide. For linked slides, it switches to the next goal as the pitch moves away from the first one.
+Both **Show live bend feedback** and **Show live slide feedback** start checked. During Wait or Realtime practice, pick a written bend to see its target, even with slide guitar off. With slide guitar on, the gauge can follow a single note without a written slide. For linked slides, it switches to the next goal as the pitch moves away from the first one.
+
+Under **Practice → MIDI tolerance → Bend and slide gauges ↓**, **Gauge position** starts at **Near active measure** for both gauges. In notation and marked PDFs, look below the measure, under the TAB if shown. If space is tight, the trainer tries above the measure, then over the next measure on the same line, then the previous one. It falls back to the upper left if none fit or the measure is unavailable. In split view it tries notation first. Choose **Upper left** or **Bottom center** for a fixed position if the gauge covers printed directions or other music.
 
 Keep one note sounding on the moving channel. **Gauge background** changes the background of both gauges. Try **50%** for more visible music, **75%** (default) for a balance or **100%** for a solid background. These choices save in this browser. Hiding a gauge or changing its background preserves the grade.
+
+**To preview without a guitar**, turn on **Settings → Diagnostics → Show MIDI debug → Force pitch gauges without MIDI**. Play a song in **Realtime → Listen only** to see targets without recording misses. For a quick test, select **Slide guitar → Balanced** and play the *First notes* demo. With slide guitar off, use music with a written bend. Keep the corresponding live feedback checkbox on and choose a pitch-bend range that covers the target.
+
+**Preview** shows the written target without a pitch dot. It never plays a note, awards credit or moves Wait forward. Live input takes over when you play. Clear the preview checkbox or turn off MIDI debug when you finish.
+
+![Slide preview centered below the TAB for the first measure of the First notes PDF](images/pitch-gauge-preview.png)
 
 To see a meter without a score, open **Settings → Diagnostics → [Live pitch](MIDI-INPUTS.md#check-live-pitch-without-a-song)**. The diagnostic meter measures distance from the nearest semitone. The practice gauges follow the written target.
 

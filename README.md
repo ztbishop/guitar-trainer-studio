@@ -2,7 +2,7 @@
 
 [Open Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/) to read guitar tab and sheet music, slow down a song or loop a difficult passage. It’s free and runs in your browser. You can listen and play along with any guitar. Connect a MIDI input for note feedback, scoring and practice that waits for you.
 
-[Set up a MIDI guitar](#getting-clean-midi-from-a-standard-guitar) · [Built-in PDF tools](#built-in-pdf-tools) · [Media Sync](#media-sync) · [Run a local copy](#download-for-local-and-offline-practice)
+[Set up a MIDI guitar](#getting-clean-midi-from-a-standard-guitar) · [MIDI setup guide](docs/MIDI-INPUTS.md) · [Built-in PDF tools](#built-in-pdf-tools) · [Media Sync](#media-sync) · [Run a local copy](#download-for-local-and-offline-practice)
 
 Open **?** on the toolbar for these Quick start steps and links to the full guides.
 
@@ -78,7 +78,8 @@ Choose **Bend and slide gauges ↓** near the top of MIDI tolerance to jump to t
 
 - **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts at **Off · Standard (fretted)**. Choose **Balanced (±25 cents)** to turn it on for bottleneck playing. Precise and Forgiving also turn it on. Slide into a single note and hold briefly inside the green band.
 - **[Bend accuracy](docs/PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato)** starts at **Forgiving**, which accepts the full written range. Choose **Moderate** for halfway or **Accurate** to reach the target.
-- Both live feedback checkboxes start on. During practice, the gauge appears when you pick a written bend or an eligible single note in slide guitar mode. **Gauge background** starts at 75%. These display controls leave grading alone. MIDI presets keep your bend and slide choices.
+- Both live gauges start on. Pick a written bend or an eligible single note in slide guitar mode. **Gauge position** defaults to **Near active measure** in notation and PDF. **Gauge background** starts at 75%. The browser saves both choices independently of MIDI presets and grading.
+- To [preview the gauges](docs/PLAYER-REFERENCE.md#when-the-gauges-appear) without a guitar, turn on **Settings → Diagnostics → Show MIDI debug → Force pitch gauges without MIDI** and play a song in **Realtime → Listen only**.
 
 **Pitch steps** on the Settings button means recent MIDI shifts landed only on semitones while slide guitar or Accurate bends were enabled. [Test your input](#test-pitch-without-a-song) before tightening the tolerance.
 

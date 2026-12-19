@@ -5,15 +5,17 @@ import {createPitchDiagnostics} from '../js/pitch-diagnostics.js';
 import {readPitchDisplay} from '../js/pitch-monitor.js';
 
 test('pitch display keeps explicit opt-outs and ignores invalid preferences',()=>{
-  const defaults={livePitch:true,warnSteps:true,gaugeOpacity:75};
+  const defaults={livePitch:true,warnSteps:true,gaugeOpacity:75,gaugePosition:'near',forceGauges:false};
   for(const getItem of [()=>null,()=>'{',()=>{throw Error('blocked');},
-    ()=>JSON.stringify({livePitch:'false',warnSteps:0,gaugeOpacity:0})]){
+    ()=>JSON.stringify({livePitch:'false',warnSteps:0,gaugeOpacity:0,gaugePosition:'middle',forceGauges:'yes'})]){
     assert.deepEqual(readPitchDisplay({getItem}),defaults);
   }
-  for(const gaugeOpacity of [50,75,100]){
-    const saved={livePitch:false,warnSteps:false,gaugeOpacity};
+  for(const gaugeOpacity of [50,75,100])for(const gaugePosition of ['near','upper-left','bottom-center']){
+    const saved={livePitch:false,warnSteps:false,gaugeOpacity,gaugePosition,forceGauges:true};
     assert.deepEqual(readPitchDisplay({getItem:()=>JSON.stringify(saved)}),saved);
   }
+  assert.deepEqual(readPitchDisplay({getItem:()=>JSON.stringify({gaugeOpacity:50,livePitch:false})}),
+    {...defaults,gaugeOpacity:50,livePitch:false});
 });
 
 function monitor(inputMode='single-channel',range=12){

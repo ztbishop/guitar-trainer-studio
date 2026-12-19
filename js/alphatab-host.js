@@ -273,6 +273,42 @@ export function revealMediaScoreTarget(point) {
   cursorRevealTick=null;cursorRevealGeneration++;
   return revealScoreTarget(point);
 }
+// Use printed bar numbers even on later repeat visits. The native lookup is
+// already zoomed and spans all rendered staves, including TAB and effect bands.
+export function pitchGaugeNotationBounds(measureNumber) {
+  const lookup=alphaTabApi?.boundsLookup;
+  if(!Number.isInteger(measureNumber) || measureNumber<1 || !lookup?.isFinished || !notationContainer)return null;
+  const index=measureNumber-1,bar=lookup.findMasterBarByIndex?.(index);
+  const system=bar?.staffSystemBounds,systems=lookup.staffSystems;
+  if(!system || systems?.[system.index]!==system)return null;
+  const wrapper=document.getElementById('alphatab-wrapper');
+  if(!wrapper?.clientWidth || !wrapper.clientHeight)return null;
+  const area=wrapper.getBoundingClientRect(),origin=notationContainer.getBoundingClientRect();
+  if(!origin.width || !origin.height)return null;
+  const viewport={x:area.left+wrapper.clientLeft,y:area.top+wrapper.clientTop,
+    width:wrapper.clientWidth,height:wrapper.clientHeight};
+  function rect(item){
+    const b=item?.realBounds;
+    if(!b || ![b.x,b.y,b.w,b.h].every(Number.isFinite) || b.w<=0 || b.h<=0)return null;
+    return {x:origin.left+b.x,y:origin.top+b.y,width:b.w,height:b.h};
+  }
+  function neighbor(i){
+    const other=lookup.findMasterBarByIndex(i);
+    return other?.staffSystemBounds===system?rect(other):null;
+  }
+  const active=rect(bar);
+  if(!active)return null;
+  let above=rect(systems[system.index-1]);
+  if(system.index===0){
+    // Page padding is already in pixels. Additional space before the first
+    // system belongs to native title, tuning or chord diagram blocks.
+    const {padding,firstSystemPaddingTop,scale}=alphaTabApi.settings.display;
+    const top=origin.top+(padding[1]??padding[0])+firstSystemPaddingTop*scale;
+    if(active.y>top+0.5)above={x:origin.left,y:top,width:origin.width,height:active.y-top};
+  }
+  return {viewport,active,previous:neighbor(index-1),next:neighbor(index+1),
+    above,below:rect(systems[system.index+1])};
+}
 export function revealScoreTarget(point,{wholeBar=false}={}) {
   const bounds=alphaTabApi?.boundsLookup?.findMasterBarByIndex(point.barIndex)?.visualBounds;
   const wrapper=document.getElementById('alphatab-wrapper');
@@ -1308,6 +1344,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     onScoreLoadError: callbacks.onScoreLoadError || null,
     onScoreLoaded: callbacks.onScoreLoaded || null,
     onScoreDisplayChanged: callbacks.onScoreDisplayChanged || null,
+    onNotationLayoutChanged: callbacks.onNotationLayoutChanged || null,
     onPlaybackTimelineChanged: callbacks.onPlaybackTimelineChanged || null,
     onPlayerFinished: callbacks.onPlayerFinished || null,
     onMediaScoreFinished: callbacks.onMediaScoreFinished || null,
@@ -1736,7 +1773,10 @@ function bindPlayer(wrapperEl,prepared=null) {
     }
   });
   listen(api.renderStarted,()=>{clearNotationDrawing();loopOverlay?.replaceChildren();});
-  listen(api.postRenderFinished,()=>{clearNotationDrawing();drawNotationFeedback();drawLoopShading();});
+  listen(api.postRenderFinished,()=>{
+    clearNotationDrawing();drawNotationFeedback();drawLoopShading();
+    hostCallbacks.onNotationLayoutChanged?.();
+  });
   function scoreLoaded(score) {
     cancelRealtimePulses();
     const loadedScore = score || alphaTabApi.score || null;

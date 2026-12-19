@@ -4,11 +4,13 @@ import {midiToNoteName} from './note-utils.js';
 
 const KEY='gts.pitchDisplay';
 const opacity=value=>[50,75,100].includes(value)?value:75;
+const position=value=>['upper-left','bottom-center'].includes(value)?value:'near';
 export function readPitchDisplay(storage){
   let saved;
   try{saved=JSON.parse((storage??globalThis.localStorage)?.getItem(KEY)??'null');}catch{}
   return {livePitch:saved?.livePitch!==false,warnSteps:saved?.warnSteps!==false,
-    gaugeOpacity:opacity(saved?.gaugeOpacity)};
+    gaugeOpacity:opacity(saved?.gaugeOpacity),gaugePosition:position(saved?.gaugePosition),
+    forceGauges:saved?.forceGauges===true};
 }
 
 const messages={
@@ -32,6 +34,7 @@ export function initPitchMonitor(state,refresh){
   }
   const test=createPitchDiagnostics(),prefs=readPitchDisplay();
   const live=get('live-pitch'),warn=get('warn-pitch-steps'),background=get('pitch-gauge-opacity');
+  const placement=get('pitch-gauge-position'),force=get('force-pitch-gauges');
   const panel=get('live-pitch-panel'),dot=get('pitch-dot'),reset=get('pitch-test-reset');
   const section=get('midi-diagnostics');
   section.addEventListener('toggle',()=>{
@@ -41,14 +44,18 @@ export function initPitchMonitor(state,refresh){
     live.checked=prefs.livePitch;
     warn.checked=prefs.warnSteps;
     background.value=String(prefs.gaugeOpacity);
+    placement.value=prefs.gaugePosition;
+    force.checked=prefs.forceGauges;
     get('bend-feedback').style.setProperty('--gauge-opacity',prefs.gaugeOpacity+'%');
     panel.hidden=!prefs.livePitch;
   }
   apply();
-  for(const control of [live,warn,background])control.addEventListener('change',()=>{
+  for(const control of [live,warn,background,placement,force])control.addEventListener('change',()=>{
     prefs.livePitch=live.checked;
     prefs.warnSteps=warn.checked;
     prefs.gaugeOpacity=opacity(Number(background.value));
+    prefs.gaugePosition=position(placement.value);
+    prefs.forceGauges=force.checked;
     apply();
     try{globalThis.localStorage.setItem(KEY,JSON.stringify(prefs));}catch{}
     refresh();
@@ -87,5 +94,7 @@ export function initPitchMonitor(state,refresh){
       range?'Range ±'+range:'Bends ignored'].join(' · '));
     label('pitch-guidance',ambiguous?'Mute the other strings and pick again to isolate one pitch.':hint);
   }
-  return {observe:note=>test.observe(note,state.midi.pitchBendRange),reset:test.reset,render};
+  return {observe:note=>test.observe(note,state.midi.pitchBendRange),reset:test.reset,render,
+    get gaugePosition(){return prefs.gaugePosition;},
+    get previewGauges(){return state.ui.showMidiDebug && prefs.forceGauges;}};
 }

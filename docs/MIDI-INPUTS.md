@@ -38,6 +38,8 @@ Try these starting settings on your converter. The [playing tests](#playing-test
 
 ## Check live pitch without a song
 
+This test needs a real MIDI signal. To see where bend and slide targets appear during a song without connecting a guitar, [preview the practice gauges](PLAYER-REFERENCE.md#when-the-gauges-appear).
+
 1. Select your input and match its range. Open **Settings → Diagnostics → Live pitch** (on by default). Mute all strings and press **Reset** if you have earlier readings.
 2. Pick fret 5 on the B string once. Bend slowly toward the sound of fret 7 and release. In standard tuning, look for **E → F♯ → E**. The dot shows cents from the nearest note. Each time the note name changes, the scale follows it.
 3. Repeat a few times, then slide between those frets in both directions. Keep one note ringing on that channel. Check the pitch resolution beside **Diagnostics**. Press **Reset** between converter settings.

@@ -3,6 +3,7 @@ import {detectStaves, readPdfRaster} from './pdf-measure-detection.js';
 import {printedBeatPositions} from './pdf-beat-mapping.js';
 import {printedTiePositions} from './pdf-xml-beats.js';
 import {adjustedBeatStrip, approximateBeatStrip, noteheadWidth, restPosition} from './pdf-beat-placement.js';
+import {createPdfGaugeBounds} from './pdf-pitch-gauge.js';
 
 // Page geometry and hit targets stay mounted. Only nearby pages need raster images.
 export function readingPages(scroll, root, onJump, onPage, onError, companion=false) {
@@ -37,6 +38,12 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
   }
 
   const placements=new WeakMap();
+  let gaugeBounds;
+  function pitchGaugeBounds(number) {
+    if (!companion || !targets.has(number) || root.hidden || root.classList.contains('marking')) return null;
+    gaugeBounds??=createPdfGaugeBounds(scroll,pages,targets,placements);
+    return gaugeBounds(number);
+  }
   const tieAt=(placement,start)=>placement?.ties?.find(t=>Math.abs(t.start-start)<.001);
   function hasEnsembleTie(number,start) {
     const placement=placements.get(targets.get(number));
@@ -145,6 +152,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     pages.forEach(release);
     pages = [];
     targets.clear();
+    gaugeBounds=null;
     paintedMarks.clear();
     activeMark = activeSegment = null;
     width = 0;
@@ -206,6 +214,7 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
     paintedMarks.clear();
     activeMark = activeSegment = null;
     targets.clear();
+    gaugeBounds=null;
     active = cue = range = undefined;
     function jumpButton(box,number) {
       const el = makeBox(box, false, true);
@@ -368,5 +377,5 @@ export function readingPages(scroll, root, onJump, onPage, onError, companion=fa
         width > scroll.clientWidth && box.offsetWidth > scroll.clientWidth)
       revealHorizontal(box.getBoundingClientRect(), scroll.getBoundingClientRect(), segment.number);
   }
-  return {clear, load, resize, populate, updateCursor, clearNoteCursor, hasEnsembleTie, updateMatchedCursor, updateRestCursor, update, revealMeasure, jump, placeEditor, updateBeatGuide};
+  return {clear, load, resize, populate, pitchGaugeBounds, updateCursor, clearNoteCursor, hasEnsembleTie, updateMatchedCursor, updateRestCursor, update, revealMeasure, jump, placeEditor, updateBeatGuide};
 }

@@ -5,6 +5,8 @@ import {applyVisibleTracks} from './alphatab-host.js';
 import {applyAppearance} from './appearance.js';
 import {initBriefErrorControls} from './brief-error-controls.js';
 import {renderBendFeedback} from './bend-feedback.js';
+import {initPitchGaugeLayout} from './pitch-gauge-layout.js';
+import {pitchGaugePreview} from './pitch-gauge-preview.js';
 import {initPitchMonitor} from './pitch-monitor.js';
 import {bendAccuracy} from './bend-practice.js';
 import {slideMode} from './slide-practice.js';
@@ -58,7 +60,7 @@ import { initTransportControls } from './transport-controls.js';
 import { initChordControls } from './chord-controls.js';
 import { initAttemptControls } from './attempt-controls.js';
 import { initDisplayControls } from './display-controls.js';
-import { applyScoreDisplay,printScore } from './alphatab-host.js';
+import { applyScoreDisplay,printScore,pitchGaugeNotationBounds } from './alphatab-host.js';
 import {initScorePrintControls} from './score-print-controls.js';
 import {applyMasterVolume,applyTrackMixer,applyPlaybackPitchOffset,setTrackSound,setSynthSoundFont} from './alphatab-host.js';
 import {initAudioControls} from './audio-controls.js';
@@ -82,14 +84,16 @@ let audioControls=null,scoreLibrary=null,mediaControls=null,pitchControls=null;
 let briefErrorControls=null;
 let waitUiRevision=0,suppressWaitPaint=false;
 const scheduleMidiUi=frameTask(()=>renderMidiUi());
-let pitchMonitor;
+let pitchMonitor,gaugeLayout;
 const currentSlides=()=>AppState.mode==='wait'?waitController.session?.slides:realtimeSlides();
 const schedulePitchUi=frameTask(()=>{
   const visible=!AppState.listenOnly && !AppState.countInActive &&
     AppState.playerReady && !AppState.media.editing && !AppState.media.returning;
   const slide=AppState.showSlideFeedback && currentSlides()?.feedback;
   const bend=AppState.showBendFeedback && (AppState.mode==='wait'?waitController.session?.bends.feedback:realtimeBendFeedback());
-  renderBendFeedback(visible?slide || bend || null:null);
+  const preview=pitchMonitor?.previewGauges?pitchGaugePreview(AppState):null;
+  const gauge=renderBendFeedback(visible?slide || bend || null:null,document,preview,schedulePitchUi);
+  gaugeLayout?.update(gauge,pitchMonitor.gaugePosition);
 });
 
 const waitController = new WaitController({
@@ -731,7 +735,7 @@ function renderMidiUi() {
   }
   if (debugToggleEl) {
     debugToggleEl.checked = Boolean(AppState.ui.showMidiDebug);
-    debugToggleEl.disabled = !AppState.midi.supported;
+    document.getElementById('pitch-preview-controls').hidden=!AppState.ui.showMidiDebug;
   }
   if (debugDetailsEl) {
     debugDetailsEl.classList.toggle('is-hidden', !AppState.ui.showMidiDebug);
@@ -1112,6 +1116,7 @@ function wireMidiControls() {
   document.getElementById('midi-debug-toggle')?.addEventListener('change', (event) => {
     AppState.ui.showMidiDebug = Boolean(event.target.checked);
     persistMidiDebugPreference();
+    schedulePitchUi();
     renderMidiUi();
   });
 }
@@ -1226,7 +1231,8 @@ export async function bootstrap() {
   wirePracticeControls(toolbar.closeAllPopups);
   wireTempoAndLoopControls();
   wireMidiControls();
-  pitchMonitor=initPitchMonitor(AppState,scheduleMidiUi);
+  pitchMonitor=initPitchMonitor(AppState,()=>{scheduleMidiUi();schedulePitchUi();});
+  gaugeLayout=initPitchGaugeLayout(pitchGaugeNotationBounds,pdfCompanion);
   initMidiCaptureControls(()=>renderTrainerUi());
 
   const practiceReference=initPracticeReference();
@@ -1237,7 +1243,9 @@ export async function bootstrap() {
   let restoreLoopOnReady=false;
   try {
     await initAlphaTab(document.getElementById('alphatab-container'), {
+      onNotationLayoutChanged:gaugeLayout.invalidate,
       onScoreLoaded: () => {
+        gaugeLayout.invalidate();
         restoreLoopOnReady=true;
         AppState.listenOnly=false;
         pendingLibraryRow=pendingOpen?.libraryRow ?? null;

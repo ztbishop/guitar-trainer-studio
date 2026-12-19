@@ -50,6 +50,15 @@ export function writtenMeasureAt(measures, tick, mapping=null) {
   return visit ? printedBoxForVisit(visit, mapping) : null;
 }
 
+// A gauge can stay on a ringing note after Wait has moved on. Use that note's
+// one-based playback visit when available, including an explicitly skipped box.
+export function pitchGaugeMeasure(measureNumber,originalVisit,measures,mapping,tick) {
+  if (!Number.isInteger(measureNumber) || measureNumber<1) return null;
+  if (!mapping) return measureNumber;
+  const visit=originalVisit==null ? playbackVisitAt(measures,tick) : measures?.[originalVisit-1];
+  return visit?.measureNumber===measureNumber ? printedBoxForVisit(visit,mapping) ?? null : null;
+}
+
 export function measureBox(page, a, b) {
   const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
   const w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
@@ -164,6 +173,21 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   });
   const beatGuide = recording ? null : createPdfBeatGuide(state,reader,liveBeatColor,positions.savedHead);
   let beatSource, printLayout;
+  let layoutQueued=false;
+  function layoutChanged() {
+    if (recording || layoutQueued) return;
+    layoutQueued=true;
+    queueMicrotask(()=>{
+      layoutQueued=false;
+      view.dispatchEvent(new Event('pdf-layout-change'));
+    });
+  }
+  function pitchGaugeBounds(measureNumber,originalVisit) {
+    if (recording || !pdf || view.hidden || editing) return null;
+    const tick=state.mode==='wait' ? trainerState?.currentEvent?.startTick ?? state.tickPosition : state.tickPosition;
+    const number=pitchGaugeMeasure(measureNumber,originalVisit,state.playbackTimeline?.measures,visitMapping,tick);
+    return reader.pitchGaugeBounds(number);
+  }
   function populate() {
     const timeline=state.playbackTimeline, track=practiceTrackKey(state), layout=selectedLayout();
     if (!recording && pdf && (beatSource?.timeline!==timeline || beatSource?.track!==track ||
@@ -176,6 +200,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     }
     reader.populate(boxes,boxElement,n=>printedMeasure(state.score,n),positions?.anchors(),beatSource?.rows,
       layout?.beats);
+    if (pdf) layoutChanged();
   }
   function extendNumbers(last) {
     while(measure.length<last) {
@@ -588,6 +613,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     const zoom = recording ? state.ui.zoomPercent : state.ui.pdfZoomPercent;
     const resized = reader.resize(Math.max(1, Math.round(scroll.clientWidth * zoom / 100)));
     if (resized && !recording && !editing && state.ui.autoScroll) reader.revealMeasure(current,scrollSpace.value);
+    if (resized) layoutChanged();
   }
   function goPage(number, scrollToPage=true) {
     if(scoreReview){
@@ -630,6 +656,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     pagesRoot.classList.toggle('marking',editing);
     if(editing) {
       reader.placeEditor(page,sheet);
+      layoutChanged();
     } else {
       overlay.replaceChildren();
       populate();
@@ -654,7 +681,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     const canAttach = Boolean(state.currentScoreFile && state.playbackTimeline?.measures.length);
     if (attach.disabled === canAttach) attach.disabled = !canAttach;
     if (cleanup.disabled !== state.media.editing) cleanup.disabled = state.media.editing;
-    display(pdf && !state.media.editing ? mode : null);
+    if (display(pdf && !state.media.editing ? mode : null)) layoutChanged();
     const shown = !view.hidden;
     const showTools=Boolean(pdf && !state.media.editing);
     if(readingControls.hidden===showTools)readingControls.hidden=displayControls.hidden=clearControls.hidden=!showTools;
@@ -973,5 +1000,6 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       if (!editing) setEditing(true);
       await positions.reuse(tabResult);
     },clearBeatResults:()=>beatGuide?.clear(),get revision(){return generation;},
+    pitchGaugeBounds,get pitchGaugeView(){return recording || !pdf || view.hidden ? null : mode;},
     attachment:()=>attachedHash?{file:attachedFile,hash:attachedHash,boxes:structuredClone(boxes),mapping:visitMapping?.slice(),markers:positions?.data()}:null};
 }
