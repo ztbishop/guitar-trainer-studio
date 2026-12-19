@@ -7,7 +7,8 @@ const note=(midi,channel=5,stringHint=2)=>({midi,channel,stringHint,at:1000});
 test('Realtime retains assigned wrong-pitch string metadata after finalization and releases live errors independently',()=>{
   const s=new RealtimeSession(events,{hex:true});s.started=true;
   s.noteOn(note(61),1000);s.noteOn(note(62,4,3),1000);
-  assert.equal(s.liveWrong.size,2);assert.equal(s.feedbackHistory()[0].completed,false);
+  assert.equal(s.liveWrong.size,1);assert.equal(s.feedbackHistory()[0].completed,false);
+  s.advance(1070);assert.equal(s.liveWrong.size,2);
   s.advance(2000);assert.equal(s.feedbackHistory()[0].completed,true);
   assert.equal(s.feedbackHistory()[0].wrongNotes[1].stringHint,3);
   s.noteOff(note(61));assert.equal(s.liveWrong.size,1);
@@ -35,7 +36,8 @@ test('engine publishes Realtime feedback/history and processes releases while pa
     events:[{id:'a',trackId:'0',startTick:0,endTick:960,startTimeMs:0,endTimeMs:500,notes:[{id:'n',midi:60,string:2,attack:true}],measureNumber:1}]};
   buildExpectedEventsFromPracticeTrack();AppState.isPlaying=true;handlePlaybackState();handlePlaybackPosition({currentTick:0,at:1000});
   handleMidiEvent({type:'note-on',...note(61)});
-  assert.equal(AppState.trainer.liveWrongNotes.length,1);
+  assert.equal(AppState.trainer.liveWrongNotes.length,0);
+  handlePlaybackPosition({currentTick:150,at:1078});assert.equal(AppState.trainer.liveWrongNotes.length,1);
   handlePlaybackPosition({currentTick:960,at:1500});assert.equal(AppState.trainer.history[0].completed,true);
   const stats=structuredClone(AppState.trainer.results);AppState.isPlaying=false;handlePlaybackState();
   handleMidiEvent({type:'note-off',...note(61)});

@@ -50,7 +50,10 @@ async function checkPresetSwitching(browser,base){
   await open.click();
   const labels=await page.locator('.practice-filter-option:not([hidden]) > label').allTextContents();
   const rows=await guide.getByRole('rowheader').allTextContents();
-  assert.equal(rows.length,9);
+  assert.equal(rows.length,10);
+  const settling=page.locator('#pitch-settling-ms');
+  assert.equal(await settling.inputValue(),'80');
+  assert.deepEqual(await guide.locator('[data-setting="pitchSettlingMs"] td').allTextContents(),['65 ms','80 ms','65 ms']);
   labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
   assert.match(await guide.locator('[data-setting="ignoreBriefErrors"]').textContent(),/30 ms minimum error duration/);
   assert.deepEqual(await active(),['Chords']);
@@ -108,7 +111,7 @@ async function checkPresetSwitching(browser,base){
   assert(await page.locator('#ringing-before-rake').isHidden());
   assert(await page.locator('#extra-string-tolerance').isVisible());
   await open.click();
-  assert.equal(await guide.getByRole('rowheader').count(),7);
+  assert.equal(await guide.getByRole('rowheader').count(),8);
   assert.deepEqual(await active(),['General']);
   await button('Chords').click();
   assert.deepEqual(await active(),['Chords']);
@@ -126,15 +129,26 @@ async function checkPresetSwitching(browser,base){
   assert(!(await page.locator('#show-tab-circles').isChecked()));
   assert(await page.locator('#extra-string-tolerance').isHidden());
   await open.click();
-  assert.equal(await guide.getByRole('rowheader').count(),4);
+  assert.equal(await guide.getByRole('rowheader').count(),5);
+  assert.equal(await settling.inputValue(),'80');
   assert.deepEqual(await active(),[]); // Fret filtering from the Hex Chords choice is still on.
   await button('Soloing').click();
   assert.deepEqual(await active(),['Soloing']);
   assert.equal((await practice()).extraStringTolerance,'all');
   assert.equal((await practice()).filterScoreRange,false);
   await button('General').click();
-  assert.deepEqual(await active(),['General','Chords']);
+  assert.deepEqual(await active(),['General']);
   assert.equal((await practice()).extraStringTolerance,'all');
+  await page.keyboard.press('Escape');
+  assert.equal(await settling.inputValue(),'65');
+  await settling.selectOption('0');
+  assert.equal((await practice()).pitchSettlingMs,0);
+  assert.equal((await practice()).fishmanHexWait.pitchSettlingMs,65);
+  await page.reload();await firstLoad();
+  await page.locator('.practice-input-filters > summary').click();
+  assert.equal(await settling.inputValue(),'0');
+  await settling.selectOption('100');
+  assert.equal((await practice()).pitchSettlingMs,100);
   assert.deepEqual(errors,[]);
   await context.close();
 }
@@ -174,7 +188,7 @@ async function checkPresetSwitching(browser,base){
           await page.locator('#btn-practice').click();
           const filters=page.locator('.practice-input-filters');
           assert(!await filters.evaluate(el=>el.open));
-          assert.equal(await page.locator('#practice-tolerance-summary').textContent(),'General / Chords');
+          assert.equal(await page.locator('#practice-tolerance-summary').textContent(),'General');
           assert.equal(await page.locator('#practice-popup #midi-latency-ms, #practice-popup #count-in-on-play, #new-attempt-here').count(),0);
           assert(await page.locator('#practice-wait-controls').isHidden());
           const guide=page.locator('#midi-guide'), opener=page.getByRole('button',{name:'MIDI tolerance presets'});
@@ -201,13 +215,13 @@ async function checkPresetSwitching(browser,base){
           const rows=await guide.getByRole('rowheader').allTextContents();
           assert.equal(rows.length,labels.length);
           labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
-          assert.equal(rows.length,3,'Poly Realtime without an input shows held notes, written range and bends');
+          assert.equal(rows.length,4,'Poly Realtime includes pitch settling without a device');
           assert.deepEqual(await guide.locator('[data-setting="heldNoteTolerance"] td').allTextContents(),['Two notes','Two notes','Off']);
           assert.deepEqual(await guide.locator('[data-setting="filterScoreRange"] td').allTextContents(),['Off','Off','Off']);
-          assert.deepEqual(await guide.locator('thead th[aria-current="true"]').allTextContents(),['General','Chords']);
+          assert.deepEqual(await guide.locator('thead th[aria-current="true"]').allTextContents(),['General']);
           for(const name of ['General','Chords','Soloing']){
             const button=guide.getByRole('button',{name:'Apply '+name});
-            assert.equal(await button.isDisabled(),name!=='Soloing');
+            assert.equal(await button.isDisabled(),name==='General');
             assert(await button.evaluate(el=>{
               const bounds=el.getBoundingClientRect();
               return bounds.left>=0 && bounds.right<=innerWidth && bounds.bottom<=innerHeight && bounds.height>=44;

@@ -4,6 +4,24 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 The question mark links directly to [Practice and MIDI input tolerance](../README.md#practice-and-midi-input-tolerance). Isolated Chrome tested keyboard and pointer access at 1440, 390 and 320 pixels. The guide opened at the heading, the settings stayed collapsed, the presets dialog stayed closed and preferences were unchanged. No grading or MIDI handling changed.
 
+## Pitch settling and chord replays
+
+December 18, 2026. The player reported low E fret 5 briefly registering as fret 4 during comping. In the November 30 Hex Wait recording, MIDI changed G♯2 to A2 on the held note after 62 ms. The earlier trainer could already remove this error when it was the final chord tone. The new control delays the error display and covers earlier chord tones as well. [Player instructions](PLAYER-REFERENCE.md#midi-tracking)
+
+Replayed the [49 archived Wait reports](#midi-investigation-and-replay-results) at their recorded timestamps and a 5 ms clock, varying the settling window within each of the three presets. The original reports contain 51,739 messages and 4,282 accepted attacks. The table shows penalties and cursor advances with Chords. Applying both Wait X options to Poly here differs from the October comparison below.
+
+| Window | November Hex, 29 takes | October Hex, 13 takes | October Poly, 7 takes |
+| --- | --- | --- | --- |
+| Off | 42 / 188 | 485 / 440 | 196 / 115 |
+| 40 ms | 21 / 209 | 296 / 531 | 196 / 115 |
+| 65 ms | 18 / 213 | 296 / 531 | 196 / 115 |
+| 80 ms | 18 / 213 | 295 / 531 | 196 / 115 |
+| 100 ms | 18 / 213 | 295 / 531 | 196 / 115 |
+
+Chords uses 80 ms. Against the previous trainer with the same other Hex settings, one take advanced a chord 1.372 seconds sooner after a 68 ms B2 to C3 correction. The other Hex takes kept their advance times and penalties. At 100 ms a separate 95 ms correction moved a single note earlier, then the recorded re-pick counted against the next target. No further net improvement. General and Soloing use 65 ms to preserve the 62 ms correction. At 40 ms each lost one November advance compared with 65 ms. Recordings followed the old cursor, so later penalties alone cannot establish intent.
+
+In 18 simulated Realtime chord transitions, 65 and 80 ms each yielded 70/72 chord tones, 17 complete chords and seven penalties, both on time and 40 ms early. The saved Poly reports contained no full one-fret wheel correction. Isolated Chrome with a simulated MIDI input verified Am7 in both modes and both input formats using the 62 ms correction, with the Poly bass isolated before the other strings. All four checks credited 4/4 with no interim wrong mark or final penalty. [Automated tests](../tests/pitch-settling.test.js) include overlap, boundaries, retries and releases. Physical acceptance remains open.
+
 ## Connected guitar notes
 
 December 18, 2026. The owner reported needing a second pick in both Hex and Poly. The Hex Wait capture shows two-step slides and single-step hammer-on and pull-off changes. At ±12, all four destinations arrived within 0.002 semitone of the target. The old trainer accepted the channel and waited for a fresh attack in each case.

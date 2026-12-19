@@ -1,5 +1,6 @@
 // Small browser preferences only; no session results, transport or native API calls.
 import {tolerancePresets} from './tolerance-presets.js';
+import {validPitchSettling} from './midi-pitch.js';
 export const PRACTICE_PREFERENCES_KEY = 'gts.practicePreferences';
 const feedbackDefaults = {
   highlightCurrentMeasure: false,
@@ -23,6 +24,10 @@ export function createToleranceProfiles(generalPreferences, storage) {
     const profile=saved?.fishmanHexWait??saved;
     for(const key of Object.keys(fishman)){
       const value=profile?.[key];
+      if(key==='pitchSettlingMs'){
+        if(validPitchSettling(value))fishman[key]=value;
+        continue;
+      }
       if(typeof fishman[key]==='boolean' ? typeof value==='boolean' :
           (key==='heldNoteTolerance'?['off','one','two','three']:['off','internal','all']).includes(value))fishman[key]=value;
     }
@@ -65,6 +70,7 @@ export function readPracticePreferences(storage) {
     else if(saved?.heldNoteTolerance==='multiple')defaults.heldNoteTolerance='two';
     if(typeof saved?.filterScoreRange==='boolean')defaults.filterScoreRange=saved.filterScoreRange;
     if(typeof saved?.filterHexSpikes==='boolean')defaults.filterHexSpikes=saved.filterHexSpikes;
+    if(validPitchSettling(saved?.pitchSettlingMs))defaults.pitchSettlingMs=saved.pitchSettlingMs;
     if(typeof saved?.allowWrittenBendRanges==='boolean')defaults.allowWrittenBendRanges=saved.allowWrittenBendRanges;
     for (const key of FEEDBACK_PREFERENCE_KEYS) {
       if (typeof saved?.feedback?.[key] === 'boolean') defaults.feedback[key] = saved.feedback[key];
@@ -93,6 +99,7 @@ export function savePracticePreferences(state, storage, fishmanHexWait) {
       extraStringTolerance: ['off','internal','all'].includes(state.extraStringTolerance)?state.extraStringTolerance:'internal',
       heldNoteTolerance:['off','one','two','three'].includes(state.heldNoteTolerance)?state.heldNoteTolerance:'two',
       filterHexSpikes: state.filterHexSpikes!==false,
+      pitchSettlingMs:validPitchSettling(state.pitchSettlingMs)?state.pitchSettlingMs:tolerancePresets.General.pitchSettlingMs,
       filterHexSemitones: state.filterHexSemitones===true,
       filterScoreRange: state.filterScoreRange===true,
       allowWrittenBendRanges: state.allowWrittenBendRanges!==false,

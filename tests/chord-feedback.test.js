@@ -58,7 +58,7 @@ test('Realtime completed Hex summaries follow error strings while Poly accepted 
 
 test('Hex unknown-string errors stay target-level and errors on absent strings do not accuse clean tones',()=>{
   const s=new WaitSession([dyad],{hex:true});s.noteOn(0,midi(5,69));
-  s.noteOn(0,midi(4,58));s.noteOn(0,midi(6,70));
+  s.noteOn(0,midi(4,58));s.noteOn(0,midi(6,70));s.flushPendingErrors(1000);
   assert.deepEqual(noteStatesFromRecords(s.records,true,{hex:true}),{low:'correct',high:'correct'});
   assert.deepEqual(buildTabErrorTargets([dyad],null,s.feedbackHistory(),{inputMode:'hex-6ch'}),[]);
   s.records[0].wrongNotes[0].stringHint=null;

@@ -342,15 +342,15 @@ Wait and Realtime grade the selected parts together. Play shared pitches once wh
 
 The **MIDI tolerance** row shows the current preset or **Custom**. Choose **Presets…** to compare settings without expanding the individual controls. Click **Apply** under a preset to switch. **Changing presets pauses practice and clears the current results.** Opening the comparison or choosing a preset that already matches leaves your attempt alone.
 
-| Preset | Good for | Held notes | Extra chord strings in Hex | Both X options in Wait | Written fret range |
-| --- | --- | --- | --- | --- | --- |
-| **General** | Mixed playing and fingerstyle | Two | Skipped strings only | Off | Off |
-| **Chords** | Rhythm guitar, jazz comping and muted strums | Two | All unwritten strings | On | On in Hex |
-| **Soloing** | Melodies, scales and strict chord drills | Off | Off | Off | Off |
+| Preset | Good for | Pitch settling | Held notes | Extra chord strings in Hex | Both X options in Wait | Written fret range |
+| --- | --- | --- | --- | --- | --- | --- |
+| **General** | Mixed playing and fingerstyle | 65 ms | Two | Skipped strings only | Off | Off |
+| **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Two | All unwritten strings | On | On in Hex |
+| **Soloing** | Melodies, scales and strict chord drills | 65 ms | Off | Off | Off | Off |
 
 All three allow written bend ranges and filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
 
-The highlighted column matches your current settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, General and Chords give the same settings, so both can be highlighted. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
+The highlighted column matches your current settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
 
 On first use, Fishman and TriplePlay inputs in Hex Wait start with **Chords**. Other setups start with **General**. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Existing settings take priority. Brief filtering starts off with a saved duration of 30 ms. The pitch bend range starts at ±12 semitones.
 
@@ -365,6 +365,14 @@ For repeated chords, start with **Two held notes**. In Realtime, a fresh attack 
 - **Allow one missing note after X** applies to the first chord after a written muted strum in Wait. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait and save independently in this browser.
 
 ### MIDI tracking
+
+**Allow pitch to settle** helps when a held note briefly registers one fret low or high. For example, you play fret 5 on low E and MIDI reports G♯, then A after 62 ms. With **65 ms** or **80 ms**, the trainer credits the original pick without flashing a wrong fret. A correct first pitch counts immediately. Wait for Me advances when the note resolves. Realtime uses the timing of your pick.
+
+- Choose **40 ms** for a shorter wait, **65 ms** for general playing, **80 ms** for chords or **100 ms** for a slow tracker. Longer waits can hide quick playing mistakes. **Off** disables early pitch correction. Written bend ranges and marked slides have separate rules.
+- Match **Settings → Pitch-bend range** to the converter. **Ignore bends** prevents pitch settling. In Poly, the moving pitch must be alone on its MIDI channel from the pick through the correction. If two strings ring on that channel, a shared pitch change can't identify which one moved.
+- A released wrong note still counts unless another filter forgives it. A separate pick is graded normally. A MIDI report shows a provisional pitch as `pending-off-target` and a successful correction as `pitch-corrected`.
+
+Other MIDI tracking options handle different messages.
 
 - **Filter confirmed tracking spikes (Hex)** filters specific MIDI sequences that indicate tracking artifacts.
 - **Forgive quick one-fret corrections (Hex)** starts off. Try it for strummed chords if a wrong fret flashes just before the correct one. The first note must release quickly and the stronger correct note must arrive on the same string within 25 ms. Leave it off to catch real slips that follow this pattern.

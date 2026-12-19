@@ -16,6 +16,7 @@ export class WaitController {
     this.loop=loop;this.loopCountIn=loopCountIn;this.pass=1;this.lastPassResults=null;this.passHistory=[];
     this.chordSettings={ringingBeforeRake:chordSettings.ringingBeforeRake===true,partialAfterRake:chordSettings.partialAfterRake===true,chordMode:chordSettings.mode,chordWindowMs:chordSettings.windowMs,extraStringTolerance:chordSettings.extraStringTolerance,heldNoteTolerance:chordSettings.heldNoteTolerance,filterHexSpikes:chordSettings.filterHexSpikes,filterHexSemitones:chordSettings.filterHexSemitones,filterScoreRange:chordSettings.filterScoreRange,allowWrittenBendRanges:chordSettings.allowWrittenBendRanges,rangeStaves:chordSettings.rangeStaves,ignoreBriefErrors:chordSettings.ignoreBriefErrors,minErrorMs:chordSettings.minErrorMs};
     this.pitchState=new MidiPitchState(chordSettings.pitchBendRange);
+    this.chordSettings.pitchSettlingMs=chordSettings.pitchSettlingMs;
     this.chordSettings.pitchState=this.pitchState;
     this.session=new WaitSession(events,{hex,...this.chordSettings});this.index=-1;this.publish();
   }
@@ -32,7 +33,7 @@ export class WaitController {
       if(this.session.lastFeedback?.type==='retry' && this.session.lastFeedback.eventId===currentEvent?.id)status+=' • chord window expired; play the whole chord again';
       if(this.session.chordMode==='together' && record?.slots.length>1)status+=` • chord window ${this.session.chordWindowMs} ms`;
     }
-    if(this.phase==='settling')status='Correct notes complete • checking pending MIDI releases';
+    if(this.phase==='settling')status='Correct notes complete • checking pending MIDI input';
     if(this.phase==='paused') status='Paused • press Play to resume Wait Mode';
     if(this.phase==='count-in') status='Count-in • get ready';
     if(this.phase==='complete') {matchState='match';status='Wait practice complete';}

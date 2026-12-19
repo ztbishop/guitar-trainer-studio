@@ -68,7 +68,9 @@ A ringing string, a squeak or a missed chord tone can make MIDI disagree with wh
 
 Open **Practice** and find **MIDI tolerance**. Click **?** to return to this guide or **Presets…** to compare settings. Try **General** for mixed playing, **Chords** for strumming and muted beats, or **Soloing** for scales and cleaner individual attacks. Fishman Hex in Wait starts with Chords on first use. Saved choices take priority.
 
-If a squeak keeps counting as a note, expand **MIDI tolerance** and try **Ignore brief off-target notes** at **30 ms**. It can also hide a genuine quick mistake. Compare the same two measures before and after changing one setting. Changing tolerance starts a fresh attempt.
+If a held note briefly reads one fret high or low, try **MIDI tolerance → Allow pitch to settle** at **80 ms** for chords. Match **Settings → Pitch-bend range** to your converter. Poly needs just one note sounding on the correcting channel.
+
+If a squeak keeps counting as a note, try **Ignore brief off-target notes** at **30 ms**. Both settings can hide a genuine quick mistake. Compare the same two measures before and after changing one setting. Changing tolerance starts a fresh attempt.
 
 [See what each tolerance control forgives](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 

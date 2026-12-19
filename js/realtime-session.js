@@ -80,6 +80,9 @@ export class RealtimeSession extends WaitSession {
     }
     while(this.finalizeIndex<this.records.length){
       const r=this.records[this.finalizeIndex];if(!realtimeWindowExpired(this.window(this.finalizeIndex,speed),scoreMs))break;
+      // The attack was in time. Keep the window closed to fresh attacks
+      // while its pitch settles, without flashing a missed note.
+      if(r.wrongNotes.some(n=>n.settling))break;
       if(!r.skipped){const missing=r.slots.filter(s=>!s.hit&&!s.missed);missing.forEach(s=>s.missed=true);
         if(missing.length)this.lastFeedback={type:'missed',eventId:r.eventId,pitches:missing.map(s=>s.midi),isPercussive:r.event.isPercussive};}
       r.finalized=true;this.finalizeIndex++;
@@ -188,9 +191,7 @@ export class RealtimeSession extends WaitSession {
     }
     const wrong={type:'wrong',eventId:r.eventId,midi:note.midi,rawMidi:note.rawMidi,channel:note.channel,stringHint:note.stringHint??null,at,scoreMs,wrongPitch:!matchesRecord(r,note,this.allowWrittenBendRanges)};
     if(!this.hex&&wrong.wrongPitch)wrong.inferredNoteIds=inferPolyExpectedNoteIds(r.slots);
-    if(this.ignoreBriefErrors){wrong.pending=true;this.pendingErrors.set(wrong,r);this.activeBriefErrors.set(wrong,r);}else r.wrong++;
-    r.wrongNotes.push(wrong);r.burst.wrong=true;
-    if(wrong.wrongPitch&&!wrong.pending)this.liveWrong.set(note.channel+':'+note.midi,{...wrong});
+    this.recordWrong(r,wrong,note);r.burst.wrong=true;
     return this.lastFeedback=wrong;
   }
   noteOff(note,index){

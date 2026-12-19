@@ -44,6 +44,11 @@ test('late same-string correction can finish a chord and its tail cannot spend t
     if(kind==='released')session.noteOff(on(44,channel,100),0);
     const at=kind==='late'?111:107;
     const result=session.pitchBend(bend(channel,kind==='inexact bend'?490:683,at),at,0);
+    if(kind==='another missing' || kind==='other string'){
+      assert.equal(result.type,'pitch-corrected',kind);
+      assert.equal(result.complete,kind!=='another missing');
+      continue;
+    }
     if(kind!=='match'){assert.equal(result,null,kind);continue;}
     assert.equal(result.complete,true);
     assert.equal(session.stats().wrong,0);
@@ -83,7 +88,8 @@ test('range recovery requires the original live onset, target, matching string a
 
 test('same-timestamp correction belongs to the original onset and removes its false wrong fret',()=>{
   const h=harness();h.c.noteOn(on(52,5,0));h.c.noteOn(on(56,4,20));h.c.noteOn(on(63,3,40));
-  assert.equal(h.state.results.wrong,1);
+  assert.equal(h.state.results.wrong,0);assert.equal(h.state.liveWrongNotes.length,0);
+  assert.equal(h.state.history[0].pendingErrorCount,1);
   const fixed=h.c.noteOn(bend(3,-682,40));assert.equal(fixed.type,'pitch-corrected');assert.equal(fixed.complete,false);
   assert.equal(h.state.results.wrong,0);assert.equal(h.state.liveWrongNotes.length,0);
   h.c.noteOn(on(64,2,60));assert.equal(h.state.currentEvent.id,'next');
@@ -109,7 +115,7 @@ test('persistent bend affects the next raw onset and raw Note-Off releases the c
 for(const mode of ['unbent','late','released','disabled'])test(`${mode} wrong fret is retained`,()=>{
   const h=harness(undefined,{pitchBendRange:mode==='disabled'?0:12});h.c.noteOn(on(63,3,0));
   if(mode==='released')h.c.noteOn({type:'note-off',channel:3,midi:63,at:10});
-  h.c.noteOn(bend(3,mode==='unbent'?0:-682,mode==='late'?61:20));
+  h.c.noteOn(bend(3,mode==='unbent'?0:-682,mode==='late'?66:20));
   h.c.advance(200);assert.equal(h.state.results.wrong,1);assert.equal(h.state.results.correct,0);
   assert.equal(h.state.history[0].wrongNotes[0].midi,63);
 });
@@ -126,12 +132,12 @@ test('pause clears onset correction eligibility and stale bend offsets before re
   assert.equal(h.state.results.wrong,1);h.time=1000;h.c.toggle();h.c.noteOn(bend(3,-682,1010));
   assert.equal(h.state.results.wrong,1);h.c.noteOn({type:'note-off',channel:3,midi:63,at:1011});
   h.c.noteOn(on(63,3,1020));assert.equal(h.state.results.correct,0);
-  assert.equal(h.state.results.wrong,2);
+  assert.equal(h.state.results.wrong,1);
   h.c.noteOn(bend(3,-682,1030));assert.equal(h.state.results.correct,1);assert.equal(h.state.results.wrong,1);
 });
 
-test('Poly and ordinary short attacks keep their attack rules; the fret-26 spike is not silently filtered',()=>{
-  const poly=new WaitSession([chord()]);poly.noteOn(0,on(63,3,0));poly.pitchBend(bend(3,-682,0),0,0);
+test('Settling Off and ordinary short attacks keep their attack rules; the fret-26 spike is not silently filtered',()=>{
+  const poly=new WaitSession([chord()],{pitchSettlingMs:0});poly.noteOn(0,on(63,3,0));poly.pitchBend(bend(3,-682,0),0,0);
   assert.equal(poly.stats().wrong,1);
   const s=new WaitSession([chord('cmaj',[48,55,59,64])],{hex:true});
   s.noteOn(0,{...on(76,4,0),velocity:10});s.pitchBend(bend(4,-682,3),3,0);s.noteOff({channel:4,midi:76});
@@ -145,7 +151,8 @@ test('Poly and ordinary short attacks keep their attack rules; the fret-26 spike
 test('early bends also update a still-wrong pitch without adding attacks or forgiving it',()=>{
   const s=new WaitSession([chord()],{hex:true});s.noteOn(0,on(65,3,0));
   assert.equal(s.pitchBend(bend(3,683,20),20,0).type,'pitch-updated');
-  assert.equal(s.stats().wrong,1);assert.equal(s.records[0].wrongNotes[0].midi,66);
+  assert.equal(s.stats().wrong,0);assert.equal(s.records[0].wrongNotes[0].midi,66);
+  assert.equal(s.lastFeedback.type,'pending-off-target');
   assert.equal(s.records[0].pitchCorrections[0].matched,false);
   s.pitchBend(bend(3,0,40),40,0);assert.equal(s.records[0].wrongNotes[0].midi,65);
   s.pitchBend(bend(3,-682,50),50,0);assert.equal(s.stats().wrong,0);assert.equal(s.stats().correct,1);
@@ -168,7 +175,7 @@ test('capture retains the raw wrong onset and records its later correction witho
   const second=captureMidiEvent(correction,{accepted:true});captureMidiOutcome(second,h.c.noteOn(correction));
   captureFeedbackView([],{...h.state,history:h.c.session.feedbackHistory()});stopMidiCapture();
   const report=midiCaptureReport();assert.deepEqual(report.events[0].raw,[146,63,127]);
-  assert.equal(report.events[0].grading.midi,63);assert.equal(report.events[0].grading.type,'wrong');
+  assert.equal(report.events[0].grading.midi,63);assert.equal(report.events[0].grading.type,'pending-off-target');
   assert.equal(report.events[1].grading.type,'pitch-corrected');assert.equal(report.events[1].grading.correction.toMidi,62);
   assert.equal(report.snapshots[0].view.pitchCorrections[0].corrections[0].rawMidi,63);
   assert.equal(h.state.results.wrong,0);assert.equal(h.state.results.correct,1);
@@ -206,7 +213,7 @@ test('new attempts and restarted sessions clear a learned bend anchor while reta
   const h=harness(undefined,{pitchBendRange:12});h.c.noteOn(on(63,3,0));h.c.noteOn(bend(3,-682,20));
   assert.equal(h.c.pitchState.interpret(on(63,3,0)).midi,62);
   h.c.newAttemptHere();assert.equal(h.c.pitchState.interpret(on(63,3,100)).midi,63);
-  h.c.noteOn(on(63,3,100));assert.equal(h.state.results.wrong,1);
+  h.c.noteOn(on(63,3,100));assert.equal(h.state.history[0].pendingErrorCount,1);
   h.c.noteOn(bend(3,-682,120));h.c.start();
   assert.equal(h.c.pitchState.range,12);assert.equal(h.c.pitchState.interpret(on(63,3,200)).midi,63);
 });

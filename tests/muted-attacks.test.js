@@ -42,7 +42,7 @@ test('Hex tolerance ignores omitted-string notes without crediting their pitches
   const chord=event('a');
   for(const create of [opts=>new WaitSession([chord],opts),opts=>realtime([chord],opts)]){
     const hit=(s,n)=>s instanceof RealtimeSession?s.noteOn(n,0):s.noteOn(0,n);
-    const tolerant=create({hex:true,extraStringTolerance:'all'});
+    const tolerant=create({hex:true,extraStringTolerance:'all',pitchSettlingMs:0});
     assert.equal(hit(tolerant,note(45,0,5)).type,'ignored-muted-string');assert.equal(tolerant.stats().correct,0);assert.equal(tolerant.stats().wrong,0);
     assert.equal(hit(tolerant,note(44,1,6)).type,'wrong');
     assert.equal(hit(create({hex:true}),note(48,0,5)).type,'wrong');
@@ -73,7 +73,7 @@ test('Wait repeated single notes and fresh repeated chords remain immediate; arb
   const s=new WaitSession([event('a'),event('b')],{hex:true});
   for(const [i,p] of [45,55,60,64].entries())s.noteOn(0,note(p,i*20,[6,4,3,2][i]));
   assert.equal(s.noteOn(1,note(45,80,6)).type,'correct');
-  assert.equal(s.noteOn(1,note(61,90,3)).type,'wrong');
+  assert.equal(s.noteOn(1,note(61,90,3)).type,'pending-off-target');
 });
 
 test('one muted strum advances a controller once, not once per string, then accepts a new pitched gesture',()=>{
@@ -288,7 +288,7 @@ for(const hex of [false,true])test(`Wait chord correction ignores collected tone
   const s=new WaitSession([event('bm',[47,57,62,65])],{hex});
   for(const [i,p] of [47,57,62].entries())s.noteOn(0,note(p,i*30,[6,4,3][i]));
   const wrong=s.noteOn(0,note(66,100,2)); // fret 7 instead of fret 6 on string 2
-  assert.equal(wrong.type,'wrong');assert.equal(wrong.wrongPitch,true);
+  assert.equal(wrong.type,'pending-off-target');assert.equal(wrong.wrongPitch,true);
   for(const [i,p] of [47,57,62].entries())assert.equal(s.noteOn(0,note(p,1000+i*30,[6,4,3][i])).type,'ignored-collected-tone');
   assert.equal(s.noteOn(0,note(65,1100,2)).complete,true);
   assert.equal(s.stats().wrong,1);assert.equal(s.stats().correct,4);
@@ -305,7 +305,7 @@ test('Together still expires incomplete chords before accepting replayed tones',
 
 for(const mode of ['Wait','Realtime'])test(mode+' separates written X forgiveness from extra-string scope',()=>{
   const chord={...event('mixed',[48,55],[6,3]),mutedStrings:[5]};
-  const create=(e,scope,hex=true)=>mode==='Wait'?new WaitSession([e],{hex,extraStringTolerance:scope}):realtime([e],{hex,extraStringTolerance:scope});
+  const create=(e,scope,hex=true)=>mode==='Wait'?new WaitSession([e],{hex,extraStringTolerance:scope,pitchSettlingMs:0}):realtime([e],{hex,extraStringTolerance:scope,pitchSettlingMs:0});
   const hit=(s,n)=>mode==='Wait'?s.noteOn(0,n):s.noteOn(n,0);
   for(const scope of ['off','internal','all']) {
     const s=create(chord,scope);

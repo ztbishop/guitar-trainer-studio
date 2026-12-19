@@ -32,6 +32,7 @@ export function resetRealtimeSession(reason = 'reset', tick = AppState.tickPosit
     allowWrittenBendRanges:AppState.allowWrittenBendRanges,
     ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,
     pitchBendRange:AppState.midi.pitchBendRange,
+    pitchSettlingMs:AppState.pitchSettlingMs,
     // One part's fret range cannot constrain a different instrument.
     rangeStaves:practiceTrackIds(AppState).length>1 ? [] :
       AppState.tracks.find((track,index)=>getTrackId(track,index)===String(AppState.practiceTrackId))?.staves??[],
@@ -176,14 +177,17 @@ export function finishRealtimeSession({expectRewind=true,onSettled}={}) {
   if(AppState.media.editing || AppState.listenOnly || !AppState.isPlaying)return;
   realtime?.finish();
   if(realtime?.pendingErrors.size){
-    const session=realtime,at=session.clockAt;
+    const session=realtime;
+    // Settling includes the endpoint. A final held note must get a decision
+    // even when playback ends before the next UI clock update.
+    const deadline=Math.max(...Array.from(session.pendingErrors.keys(),entry=>entry.at+session.errorDelay(entry)+1));
     finishTimer=setTimeout(()=>{
       if(realtime!==session)return;
-      session.flushPendingErrors(at+session.minErrorMs);
+      session.flushPendingErrors(deadline);
       session.advance(Infinity);
       publishRealtimeMatch();
       onSettled?.();
-    },session.minErrorMs);
+    },Math.max(0,deadline-session.clockAt));
   }
   finishedAwaitingRewind=expectRewind && Boolean(realtime?.finishRequested) && !AppState.practiceLoop.enabled;
   publishRealtimeMatch();

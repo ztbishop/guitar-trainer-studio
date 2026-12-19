@@ -15,6 +15,7 @@ function captureSettings(){
     extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,
     filterHexSpikes:AppState.filterHexSpikes!==false,filterScoreRange:AppState.filterScoreRange===true,
     filterHexSemitones:AppState.filterHexSemitones===true,
+    pitchSettlingMs:AppState.pitchSettlingMs,
     allowWrittenBendRanges:AppState.allowWrittenBendRanges!==false,
     ignoreBriefErrors:AppState.midi.ignoreBriefErrors===true,minErrorMs:AppState.midi.minErrorMs,
     pitchBendRange:AppState.midi.pitchBendRange

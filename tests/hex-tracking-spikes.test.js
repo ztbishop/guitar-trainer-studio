@@ -14,7 +14,7 @@ const session=(options={})=>new WaitSession([chord()],{hex:true,...options});
 test('captured E7 fret 15 and Cmaj7 fret 25 patterns lose only their confirmed spike penalties',()=>{
   for(const [expected,wrong,duration,delay] of [[56,65,45.1,192.1],[55,76,58.9,62.9]]) {
     const s=new WaitSession([chord('a',expected)],{hex:true});
-    s.noteOn(0,on(wrong));assert.equal(s.stats().wrong,1,'no unconditional early rejection');
+    s.noteOn(0,on(wrong));s.flushPendingErrors(70);assert.equal(s.stats().wrong,1,'no unconditional early rejection');
     s.noteOff(off(wrong,duration));const result=s.noteOn(0,on(expected,delay,100));
     assert.equal(s.stats().wrong,0);assert.equal(s.stats().correct,1);
     assert.equal(result.trackingSpike.durationMs,duration);assert.equal(result.trackingSpike.followMs,delay);
@@ -33,7 +33,7 @@ for(const [name,changes] of Object.entries({
   const c={wrong:76,velocity:10,duration:60,delay:80,release:true,channel:4,correct:55,followVelocity:100,stringHint:4,...changes};
   const s=session(c);s.noteOn(0,{...on(c.wrong),velocity:c.velocity,stringHint:c.stringHint});
   if(c.release)s.noteOff(off(c.wrong,c.duration));
-  s.noteOn(0,on(c.correct,c.delay,c.followVelocity,c.channel));assert.equal(s.stats().wrong,c.correct===54?2:1);
+  s.noteOn(0,on(c.correct,c.delay,c.followVelocity,c.channel));s.flushPendingErrors(c.delay+70);assert.equal(s.stats().wrong,c.correct===54?2:1);
 });
 
 test('short soft correct notes and high written pitches remain valid; ordinary errors are never octave-folded',()=>{
@@ -46,7 +46,7 @@ test('an intervening same-channel attack consumes the candidate, while other cha
   const s=session();s.noteOn(0,on(76));s.noteOff(off(76,20));s.noteOn(0,on(75,30,100));s.noteOff(off(75,40));
   s.noteOn(0,on(55,50,100));assert.equal(s.stats().wrong,2);
   const independent=session();independent.noteOn(0,on(76));independent.noteOn(0,on(65,10,127,2));
-  independent.noteOff(off(76,40));independent.noteOn(0,on(55,60,100));
+  independent.noteOff(off(76,40));independent.noteOn(0,on(55,60,100));independent.flushPendingErrors(80);
   assert.equal(independent.stats().wrong,1,'only the confirmed channel-4 penalty is removed');
 });
 

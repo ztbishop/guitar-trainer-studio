@@ -365,6 +365,10 @@
                     <th scope="row">Allow one missing note after X <small>Wait only</small>
                       <span>After a mute, three correct notes in a four-note chord can earn partial credit. A wrong note blocks it.</span></th>
                   </tr>
+                  <tr data-setting="pitchSettlingMs">
+                    <th scope="row">Allow pitch to settle
+                      <span>Gives a held note time to correct by one fret. Longer waits can hide quick slips.</span></th>
+                  </tr>
                   <tr data-setting="filterHexSpikes">
                     <th scope="row">Filter confirmed tracking spikes <small>Hex only</small>
                       <span>Filters false starts and repeat signals from one string.</span></th>
@@ -425,6 +429,17 @@
               <p id="partial-after-rake-help" class="field-help">After a muted strum (X), Wait can move on if MIDI hears all but one note in your next chord. Requires at least three different correct notes in that strum. A wrong note blocks partial credit.</p>
             </div>
             <h3>MIDI tracking</h3>
+            <div class="practice-filter-option practice-filter-select" data-filter="pitchSettlingMs">
+              <label for="pitch-settling-ms">Allow pitch to settle</label>
+              <select id="pitch-settling-ms" aria-describedby="pitch-settling-help">
+                <option value="0">Off</option>
+                <option value="40">40 ms</option>
+                <option value="65" selected>65 ms</option>
+                <option value="80">80 ms</option>
+                <option value="100">100 ms</option>
+              </select>
+              <p id="pitch-settling-help" class="field-help">If MIDI starts one fret off, wait this long for the held note to reach the right pitch. Correct notes count immediately. Poly needs one note on the channel. Match Pitch-bend range in Settings.</p>
+            </div>
             <div class="practice-filter-option" data-filter="filterHexSpikes">
               <label class="toggle-row" for="filter-hex-spikes"><input id="filter-hex-spikes" type="checkbox" checked aria-describedby="spike-filter-help" /><span>Filter confirmed tracking spikes <small>Hex only</small></span></label>
               <p id="spike-filter-help" class="field-help">Filters confirmed false starts and soft-note retriggers on the same string.</p>
@@ -884,7 +899,7 @@
             <p class="field-help">Poly/Hex mode, MIDI channel, Hex base channel and order, pitch-bend range and latency save separately for each selected input in this browser. Select a device before changing its settings.</p>
             <p class="field-help">The last selected input reconnects automatically, including if it appears before the first score loads. While it is unavailable, the app waits without selecting another input. Choosing another device or None replaces that preference; None cancels automatic selection. Use the same browser address and port to retain saved choices.</p>
             <p class="field-help">If a device ID changes, automatic recovery requires a unique matching name and manufacturer. Identically named inputs may require manual selection.</p>
-            <p class="field-help">Hex channels run consecutively from the lowest string. Reverse counts downward. Hex can correct the pitch just after a note starts.</p>
+            <p class="field-help">Hex channels run consecutively from the lowest string. Reverse counts downward. To adjust early pitch corrections in either input mode, open Practice → MIDI tolerance → Allow pitch to settle.</p>
             <p class="field-help">In Poly and Hex, one held note on a channel can reach the next pitch of a marked slide, hammer-on or pull-off. Ignore bends turns off pitch changes from MIDI. Allow written bend ranges in Practice works independently.</p>
           </details>
         </div>

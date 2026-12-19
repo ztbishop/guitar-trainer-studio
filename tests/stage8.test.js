@@ -72,7 +72,7 @@ test('clean completion stays green and duplicate collected tones add no penalty 
  assert.deepEqual(noteStatesFromRecords(s.records),{'a:0':'correct','a:1':'correct'});
 });
 test('multiple channels and pitches release independently, including while paused',()=>{
- const h=harness([target('a')]);h.c.noteOn(on(61,1));h.c.noteOn(on(61,2));h.c.noteOn(on(63,1));
+ const h=harness([target('a')],false,{pitchSettlingMs:0});h.c.noteOn(on(61,1));h.c.noteOn(on(61,2));h.c.noteOn(on(63,1));
  assert.equal(h.state.liveWrongNotes.length,3);h.c.toggle();h.c.noteOn(off(61,1));
  assert.deepEqual(h.state.liveWrongNotes.map(n=>[n.channel,n.midi]),[[2,61],[1,63]]);
  h.c.noteOn(on(62));assert.equal(h.state.results.wrong,3);
@@ -114,7 +114,7 @@ test('repeat occurrences have independent histories and current occurrence hides
  assert.equal(marks.length,1);assert.deepEqual(marks[0].pitches,[63]);assert.equal(marks[0].retained,true);
 });
 test('feedback visibility only filters live/history display, never history or scoring',()=>{
- const a=target('a'),s=new WaitSession([a]);s.noteOn(0,on(61));
+ const a=target('a'),s=new WaitSession([a]);s.noteOn(0,on(61));s.flushPendingErrors(1000);
  assert.match(buildWrongPitchMarks([a],a,s.feedbackHistory(),[...s.liveWrong.values()])[0].label,/C#4 \(61\)/);
  assert.deepEqual(buildWrongPitchMarks([a],a,s.feedbackHistory(),[...s.liveWrong.values()],{showLive:false}),[]);
  s.noteOn(0,on(60));assert.deepEqual(buildWrongPitchMarks([a],null,s.feedbackHistory(),[],{showHistory:false}),[]);

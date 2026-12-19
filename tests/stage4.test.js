@@ -22,7 +22,7 @@ test('wait starts paused; note-offs never advance',()=>{
 });
 test('wrong notes stay put; complete chords immediately seek next target without playback',()=>{
  const h=harness();h.controller.toggle(0);h.acknowledge();
- h.controller.noteOn(note(61));assert.equal(h.state.results.wrong,1);assert.equal(h.state.matchState,'mismatch');
+ h.controller.noteOn({...note(61),at:10});h.controller.advance(80);assert.equal(h.state.results.wrong,1);assert.equal(h.state.matchState,'mismatch');
  h.controller.noteOn(note(60));assert.equal(h.state.matchState,'partial');
  h.controller.noteOn(note(64));assert.equal(h.state.currentEvent.id,'b');
  assert.deepEqual(h.calls.at(-1),['hold',960]);assert.equal(h.state.results.correct,2);

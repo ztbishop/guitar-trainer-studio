@@ -38,7 +38,7 @@ for(const mode of modes)for(const hex of [false,true]) {
   test(`${name} toggle Off and ordinary notes retain their existing pitch requirements`,()=>{
     for(const [notes,options] of [[[bend()],{allowWrittenBendRanges:false}],[[{midi:60}],{}]]) {
       for(const midi of [61,62]) {
-        const h=harness(mode,hex,[target(0,notes)],options);
+        const h=harness(mode,hex,[target(0,notes)],{...options,pitchSettlingMs:0});
         assert.equal(h.hit(0,midi).type,'wrong');assert.equal(h.session.stats().correct,0);
       }
       assert.equal(harness(mode,hex,[target(0,notes)],options).hit(0,60).type,'correct');

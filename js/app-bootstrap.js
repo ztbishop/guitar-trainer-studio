@@ -65,7 +65,7 @@ import {practiceEvents,planPracticeRange,practiceTimingPlan} from './media-pract
 import {initLessonImport} from './lesson-import.js';
 import {initPracticeReference} from './practice-reference.js';
 import {initWorkspacePanels} from './workspace-panels.js';
-import {readPitchRange,savePitchRange,validPitchRange} from './midi-pitch.js';
+import {readPitchRange,savePitchRange,validPitchRange,validPitchSettling} from './midi-pitch.js';
 import {frameTask} from './frame-task.js';
 import {beginMediaPlayback,endMediaPlayback,toggleMediaPlayback,pauseMediaPlayback,updateMediaPosition,seekMediaTime,seekMediaTick,embeddedMedia,applyMediaSyncPoints,setMediaEditing,revealMediaScoreTarget,showDraftPosition} from './alphatab-host.js';
 
@@ -126,7 +126,7 @@ function savePracticePreferences(state){toleranceProfiles.save(state);}
 function configureWaitSession({preserveReview=false}={}) {
   if(!preserveReview)clearPracticeReview();
   toleranceProfiles?.sync(AppState);
-  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
+  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,pitchSettlingMs:AppState.pitchSettlingMs,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
 }
 
 function projectedPracticeLoop(loop) {
@@ -520,6 +520,14 @@ function wirePracticeControls(closeMenus) {
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
     AppState.allowWrittenBendRanges=enabled;savePracticePreferences(AppState);resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
   });
+  const settling=document.getElementById('pitch-settling-ms');
+  settling?.addEventListener('change',()=>{
+    const value=Number(settling.value);
+    if(!validPitchSettling(value) || AppState.pitchSettlingMs===value)return;
+    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
+    AppState.pitchSettlingMs=value;savePracticePreferences(AppState);
+    resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
+  });
   const spikeFilter=document.getElementById('filter-hex-spikes');
   spikeFilter.addEventListener('change',()=>{
     const enabled=spikeFilter.checked;
@@ -897,6 +905,8 @@ function renderTrainerUi() {
   }
   if(semitoneFilter){semitoneFilter.checked=AppState.filterHexSemitones;semitoneFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
   if(spikeFilter){spikeFilter.checked=AppState.filterHexSpikes;spikeFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
+  const settling=document.getElementById('pitch-settling-ms');
+  if(settling){settling.value=String(AppState.pitchSettlingMs);settling.disabled=AppState.media.editing || AppState.media.returning;}
   syncPracticeMenuSummary(AppState);
   const latencyInput = document.getElementById('midi-latency-ms');
   if (latencyInput) {
@@ -1074,6 +1084,7 @@ export async function bootstrap() {
   AppState.extraStringTolerance=preferences.extraStringTolerance;
   AppState.heldNoteTolerance=preferences.heldNoteTolerance;
   AppState.filterHexSpikes=preferences.filterHexSpikes;
+  AppState.pitchSettlingMs=preferences.pitchSettlingMs;
   AppState.filterHexSemitones=preferences.filterHexSemitones;
   AppState.filterScoreRange=preferences.filterScoreRange;
   AppState.allowWrittenBendRanges=preferences.allowWrittenBendRanges;
