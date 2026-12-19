@@ -7,7 +7,7 @@ function name(midi){
 
 // Keep the scale fixed throughout a rise and release. The notch follows
 // the current written destination, while the dot follows the MIDI pitch.
-export function bendReading({path,step,mode,pitch,base,status}) {
+export function bendReading({path,step,mode,pitch,base,status,rangeCredit,notesOnly}) {
   if(status==='range')return {route:'Range credit',instruction:'Bend movement unverified'};
   const goal=path[Math.min(step,path.length-1)];
   const start=path[Math.max(0,Math.min(step,path.length-1)-1)];
@@ -26,14 +26,16 @@ export function bendReading({path,step,mode,pitch,base,status}) {
     else if(mode==='moderate')instruction='✓ Halfway reached';
     else instruction='✓ Reached · now '+Math.abs(distance)+(distance>0?'¢ flat':'¢ sharp');
   }
-  else if(!step)instruction='Start on '+name(path[0]);
+  else if(!distance)instruction=notesOnly?'Target note received':'At target';
+  else if(!step && !notesOnly)instruction='Start on '+name(path[0]);
   else instruction=(distance<0?'Lower':'Raise')+' by '+Math.abs(distance)+'¢';
+  if(rangeCredit)instruction='Range credit · '+instruction;
   return {route,instruction,current:name(pitch),position:position(pitch),goal:position(goal)};
 }
 
 // Fit both written pitches on a fixed scale. Unlinked notes still have
 // a semitone on either side. Clamp only the dot, never the measured pitch.
-export function slideReading({from,goal,pitch,status,inside,cents:limit}) {
+export function slideReading({from,goal,pitch,status,inside,cents:limit,notesOnly}) {
   const linked=Number.isFinite(from);
   const low=linked?Math.min(from,goal)-0.5:goal-1;
   const span=linked?Math.abs(goal-from)+1:2;
@@ -48,6 +50,7 @@ export function slideReading({from,goal,pitch,status,inside,cents:limit}) {
   if(status==='incomplete')instruction='Try again · '+offset;
   else if(status==='released')instruction='Released';
   else if(status==='holding')instruction='Hold · '+offset;
+  else if(inside && notesOnly)instruction='Target note received';
   else if(inside)instruction=(status==='reached'?'✓ In tune':!limit || linked?'At target':'Wait for note')+' · '+offset;
   else instruction=(cents>0?'Move lower':'Move higher')+' · '+offset;
   return {...scale,current:name(pitch),instruction,position:position(pitch)};

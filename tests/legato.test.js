@@ -9,7 +9,7 @@ import {AppState} from '../js/app-state.js';
 import {initMidiRouter,setActiveMidiInput} from '../js/midi-router.js';
 import {startMidiCapture,stopMidiCapture,midiCaptureReport} from '../js/midi-capture.js';
 import {pitchGaugePreview} from '../js/pitch-gauge-preview.js';
-import {createSlideGauge} from '../js/slide-gauge.js';
+import {createLivePitchGauge} from '../js/pitch-gauge-live.js';
 import {slideReading} from '../js/bend-feedback.js';
 
 const lib=nativeAlphaTab();
@@ -99,16 +99,16 @@ test('written slides span both attacks, with no route across an omitted note or 
 });
 
 test('unmarked notes require All, and a shared Poly channel cannot supply the pitch dot',()=>{
-  const state=display(targets('5.2.4 7.2.4')),gauge=createSlideGauge();
+  const state=display(targets('5.2.4 7.2.4')),gauge=createLivePitchGauge();
   assert.equal(pitchGaugePreview(state),null);
   state.slideGaugeFretted='all';
   const target=pitchGaugePreview(state);
   assert.equal(target.goal,64);
   const input={type:'note-on',midi:64,channel:1,channelNoteCount:1};
   state.midi.activeNotes.set('1:64',input);
-  gauge.observe(state,input);
+  gauge.observe(state,input,target);
   assert.equal(gauge.read(state,target).pitch,64);
-  gauge.observe(state,{type:'note-on',midi:60,channel:1,channelNoteCount:2});
+  gauge.observe(state,{type:'note-on',midi:60,channel:1,channelNoteCount:2},target);
   gauge.observe(state,{type:'pitch-bend',channel:1,bendValue:690});
   assert.equal(gauge.read(state,target),null);
   state.slideGaugeFretted='off';
@@ -116,7 +116,7 @@ test('unmarked notes require All, and a shared Poly channel cannot supply the pi
   state.slideGuitar='precise';
   assert.equal(pitchGaugePreview(state).cents,15);
   state.slideGaugeBottleneck='written';
-  assert.equal(gauge.read(state,pitchGaugePreview(state),{pitch:64,goal:64}),null);
+  assert.equal(gauge.read(state,pitchGaugePreview(state),{feedback:{pitch:64,goal:64}}),null);
 });
 
 for(const mode of ['collect','together','realtime'])for(const hex of [true,false]){
@@ -124,7 +124,7 @@ for(const mode of ['collect','together','realtime'])for(const hex of [true,false
   test(label+' fretted gauge follows the raw key through both slide directions without changing credit',()=>{
     for(const [events,kind,mid,end] of cases){
       if(kind!=='slide')continue;
-      const h=harness(mode,hex,events),state=display(events),gauge=createSlideGauge();
+      const h=harness(mode,hex,events),state=display(events),gauge=createLivePitchGauge();
       const [a,b]=events,channel=hex?2:1,from=a.notes[0].midi,goal=b.notes[0].midi;
       if(h.wait){
         state.mode='wait';
@@ -132,7 +132,7 @@ for(const mode of ['collect','together','realtime'])for(const hex of [true,false
       }
       const pick={type:'note-on',channel,midi:from};
       state.midi.activeNotes.set(channel+':'+from,pick);
-      gauge.observe(state,pick);
+      gauge.observe(state,pick,pitchGaugePreview(state));
       assert.equal(h.hit(from).type,'correct');
       if(h.wait)state.waitTrainer.currentEvent=b;
       else state.tickPosition=b.startTick;

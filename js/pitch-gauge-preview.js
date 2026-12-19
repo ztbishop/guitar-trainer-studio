@@ -49,8 +49,8 @@ function preview(event,mode,cents,pair){
 }
 
 export function pitchGaugePreview(state,waitEvents){
-  // A written target needs no input device. Ignore bends and a converter's
-  // range constrain live measurements only, including while reconnecting.
+  // A written target needs no input device. Pitch-bend range only scales
+  // the wheel component of a live measurement.
   if(!state.playerReady || state.countInActive ||
       state.media?.editing || state.media?.returning)return null;
   const wait=state.mode==='wait',trainer=wait?state.waitTrainer:state.trainer;

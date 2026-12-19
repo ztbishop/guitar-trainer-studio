@@ -462,7 +462,7 @@
               <p id="range-filter-help" class="field-help">Written shape ±5 frets, plus open strings. Can hide real mistakes.</p>
             </div>
             <h3 id="pitch-gauges-heading" tabindex="-1">Bend and slide gauges</h3>
-            <p class="field-help">Select a written bend or slide to see its target, even with MIDI offline. The dot follows your pitch when you play with pitch tracking enabled. Gauge choices only affect the display.</p>
+            <p class="field-help">Select a written bend or slide to see its target, even with MIDI offline. The dot follows individual MIDI notes even with Ignore bends selected. Gauge choices only affect the display.</p>
             <div class="practice-filter-select">
               <label for="bend-accuracy">Bend accuracy</label>
               <select id="bend-accuracy" aria-describedby="written-bend-help">
@@ -945,7 +945,7 @@
             <p class="field-help">The last selected input reconnects automatically, including if it appears before the first score loads. While it is unavailable, the app waits without selecting another input. Choosing another device or None replaces that preference; None cancels automatic selection. Use the same browser address and port to retain saved choices.</p>
             <p class="field-help">If a device ID changes, automatic recovery requires a unique matching name and manufacturer. Identically named inputs may require manual selection.</p>
             <p class="field-help">Hex channels run consecutively from the lowest string. Reverse counts downward. To adjust early pitch corrections in either input mode, open Practice → MIDI tolerance → Allow pitch to settle.</p>
-            <p class="field-help">In Poly and Hex, one held note on a channel can reach the next pitch of a marked slide, hammer-on or pull-off. Ignore bends disables pitch tracking. Choose Bend accuracy in Practice → MIDI tolerance.</p>
+            <p class="field-help">In Poly and Hex, one held note on a channel can reach the next pitch of a marked slide, hammer-on or pull-off. Ignore bends skips pitch-bend messages. Both gauges still show individual notes. Choose Bend accuracy in Practice → MIDI tolerance.</p>
           </details>
         </div>
 

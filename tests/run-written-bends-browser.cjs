@@ -42,11 +42,11 @@ const {createAppServer}=require('../local-web-server.cjs');
       assert.equal(await page.evaluate(()=>bendState.allowWrittenBendRanges),enabled);
     };
     const result=()=>page.evaluate(()=>{const t=bendState.mode==='wait'?bendState.waitTrainer:bendState.trainer;return {correct:t.results.correct,wrong:t.results.wrong,index:t.currentEventIndex,feedback:t.lastFeedback?.type};});
-    const play=async mode=>{
+    const play=async (mode,startTick=960)=>{
       await page.waitForFunction(()=>bendState.playerReady);
       await page.locator('#play-pause-button').click();
       await page.waitForFunction(mode=>!bendState.countInActive && (mode==='wait'?bendState.waitTrainer.active && bendState.waitTrainer.phase==='waiting':bendState.isPlaying),mode);
-      if(mode==='realtime')await page.waitForFunction(()=>bendState.tickPosition>=960);
+      if(mode==='realtime')await page.waitForFunction(tick=>bendState.tickPosition>=tick,startTick);
     };
     const note=async(hex,index,pitch,release=false)=>page.evaluate(({hex,index,pitch,release})=>{
       const n=bendState.expectedEvents[0].notes[index],channel=hex?6-n.string:0;
@@ -64,7 +64,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     await allow(true);await page.reload();await load();
     assert.equal(await page.locator('#bend-accuracy').inputValue(),'forgiving','on persists through reload and score load');
 
-    for(const mode of ['collect','together','realtime'])for(const hex of [false,true]) {
+    const configure=async(mode,hex)=>{
       const practice=mode==='realtime'?'realtime':'wait';
       await page.locator('#stop-button').click();
       await page.evaluate(({practice,mode,hex})=>{
@@ -73,6 +73,10 @@ const {createAppServer}=require('../local-web-server.cjs');
         }
         if(mode==='together'){const c=document.querySelector('#wait-chord-window');c.value='1000';c.dispatchEvent(new Event('change'));}
       },{practice,mode,hex});
+      return practice;
+    };
+    for(const mode of ['collect','together','realtime'])for(const hex of [false,true]) {
+      const practice=await configure(mode,hex);
       await allow(true);await play(practice);
       await note(hex,0,62);
       let state=await result();assert.equal(state.correct,1);assert.equal(state.wrong,0);
@@ -138,13 +142,62 @@ const {createAppServer}=require('../local-web-server.cjs');
     await page.locator('#stop-button').click();
     await gauge.locator('.bend-pointer').waitFor({state:'hidden'});
     console.log('PASS Accurate waits for the endpoint, displays pitch and cents and scores with feedback hidden.');
+    const select=(id,value)=>page.locator('#'+id).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'));},value);
+    // The solo bend and the first slide both run E4 → F♯4. With Ignore bends,
+    // re-keyed MIDI notes move the dot and a wheel message must leave it still.
+    const stepped=async kind=>{
+      await select('wait-hex-bend-range','0');
+      for(const mode of ['realtime','collect'])for(const hex of [false,true]){
+        const practice=await configure(mode,hex);
+        const label=kind+' '+practice+' '+(hex?'Hex':'Poly');
+        assert.equal(await page.evaluate(()=>bendState.midi.pitchBendRange),0);
+        await play(practice,120);
+        const samples=await page.evaluate(async hex=>{
+          const channel=hex?4:0,readings=[];
+          const sample=async(...messages)=>{
+            for(const [status,key,value] of messages)sendBendMidi([status+channel,key,value]);
+            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+            const panel=document.querySelector('#bend-feedback');
+            const dot=panel.querySelector('.bend-pointer').getBoundingClientRect();
+            const meter=panel.querySelector('#bend-meter').getBoundingClientRect();
+            readings.push({kind:panel.dataset.kind,pitch:panel.querySelector('#bend-current').textContent,
+              x:dot.width>0?Math.round(dot.left-meter.left):null});
+          };
+          await sample([0x90,64,100]);
+          await sample([0xe0,0,80]);
+          // Hex can replace the key without Note Off. Poly releases first.
+          for(const key of [65,66])await sample(...(hex?[]:[[0x80,key-1,0]]),[0x90,key,100]);
+          return readings;
+        },hex);
+        assert.deepEqual(samples.map(s=>s.pitch),['E4','E4','F4','F♯4'],label);
+        assert.ok(samples.every(s=>s.kind===kind && s.x!==null),label+' visible pointer');
+        const [start,wheel,mid,end]=samples.map(s=>s.x);
+        assert.equal(wheel,start,label+' ignores wheel');
+        assert.ok(start<mid && mid<end,label+' pointer travels in two steps');
+        if(kind==='bend' && practice==='wait'){
+          const state=await result();
+          assert.equal(state.index,1,'Forgiving advances while the bend still sounds');
+          assert.equal(state.correct,1,'bend tail cannot fill the next F♯4');
+          assert.equal(state.wrong,0);
+        }
+        await note(hex,0,66,true);
+        await page.locator('#stop-button').click();
+        await gauge.locator('.bend-pointer').waitFor({state:'hidden'});
+      }
+      await select('wait-hex-bend-range','12');
+      console.log('PASS '+kind+' follows individual notes with Ignore bends in Hex and Poly, Wait and Realtime.');
+    };
+    await page.locator('#count-in-on-play').evaluate(el=>{if(el.checked)el.click();});
+    await select('bend-accuracy','forgiving');
+    await stepped('bend');
+    await select('bend-accuracy','accurate');
     const slide=new at.importer.AlphaTexImporter();
     slide.initFromString(String.raw`\title "Slide guitar" \tempo 100 . 5.2{sl}.4 7.2{sl}.4 5.2.2`,settings);
     await page.locator('#score-file-input').setInputFiles({name:'slide.gp',mimeType:'application/octet-stream',
       buffer:Buffer.from(new at.exporter.Gp7Exporter().export(slide.readScore(),settings))});
     await page.waitForFunction(()=>bendState.playerReady && bendState.expectedEvents.length===3);
     const slideSetting=page.locator('#slide-gauge');
-    const setGauge=value=>slideSetting.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'));},value);
+    const setGauge=value=>select('slide-gauge',value);
     assert.equal(await slideSetting.inputValue(),'written');
     await play('wait');
     await page.locator('#bend-route').filter({hasText:'E4 → F♯4'}).waitFor();
@@ -173,6 +226,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     await note(true,0,64,true);
     await page.locator('#stop-button').click();
     console.log('PASS Standard follows both written slides from one attack and keeps grading with the gauge off.');
+    await stepped('slide');
     await page.locator('#btn-practice').click();
     await page.locator('.practice-input-filters').evaluate(el=>{el.open=true;});
     assert.equal(await page.locator('#slide-guitar').inputValue(),'standard');
@@ -210,6 +264,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     await page.locator('#stop-button').click();
     await gauge.locator('.bend-pointer').waitFor({state:'hidden'});
     console.log('PASS Slide guitar grades a single pick through an approach and two marked slides with independent live feedback.');
+    await stepped('slide');
     assert.deepEqual(errors,[]);
     console.log('PASS written bend metadata and real UI on/off persistence across reloads and score loads.');
   } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}

@@ -319,7 +319,7 @@ A semitone is 100 cents. For example, an F♯ that reads 20 cents flat is inside
 - **Hold briefly** — Stay inside the band for 40 ms, less on fast notes. This helps distinguish a landing from a passing pitch. Once you earn the note, vibrato won't take the credit away.
 - **Live feedback** — The line is the target, the green band is your slide guitar tolerance and the dot follows your MIDI pitch. Follow **Move higher** or **Move lower** toward the line. [Slide gauge](#when-the-gauges-appear) changes which notes show feedback without affecting the score.
 
-Match **Settings → Pitch-bend range** to your converter. **Ignore bends** disables slide tracking. In Poly, mute other strings on the same channel. If the device sends a separate note per fret, the trainer can group a quick run toward the destination. Two separate picks alone do not establish an unmarked slide. A device that reports only whole semitones cannot show fine intonation.
+Match **Settings → Pitch-bend range** to your converter to grade slide movement. With a range selected, the trainer can also group a quick run of separate notes toward the destination. Two separate picks alone do not establish an unmarked slide. **Ignore bends** disables slide movement grading. The gauge still shows separate MIDI notes. In Poly, mute other strings on the same channel.
 
 Chords, written bends, hammer-ons and pull-offs keep their own grading. Return to **Off · Standard (fretted)** for ordinary fretted playing.
 
@@ -343,7 +343,9 @@ Keep one note sounding on the moving channel. **Gauge background** changes the b
 
 **To try it without a guitar**, choose **Slide guitar → Balanced** and **Slide gauge → All eligible notes**. Open the *First notes* demo and look under the first measure before pressing Play. Use **Realtime → Listen only** to watch the targets during playback without recording misses.
 
-The target stays available with **MIDI offline** or **Ignore bends** selected. For a moving pitch dot, connect your guitar and match **Settings → Pitch-bend range** to your converter.
+The target stays available with **MIDI offline**. During practice, both gauges follow individual MIDI notes even with **Settings → Pitch-bend range → Ignore bends** selected. For example, if a B-string slide from fret 5 to 7 sends three notes, the dot steps from E4 through F4 to F♯4. **Target note received** means the MIDI note matches the destination. Separate notes alone cannot show how sharp or flat you are between frets.
+
+If the dot stays on the first note, the converter may be reporting the rest of the movement through pitch-bend messages. Match the range to the converter to see those changes too. A new MIDI note resets the dot to that note. Gauge movement alone never earns credit or suppresses a wrong note.
 
 ![Slide target below the first measure of the First notes PDF before playing a note](images/pitch-gauge-preview.png)
 

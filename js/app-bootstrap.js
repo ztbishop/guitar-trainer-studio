@@ -8,7 +8,7 @@ import {renderBendFeedback} from './bend-feedback.js';
 import {initPitchGaugeLayout} from './pitch-gauge-layout.js';
 import {pitchGaugePreview} from './pitch-gauge-preview.js';
 import {slideGaugeKey,slideGaugeMode,slideGaugeSettings} from './slide-gauge-settings.js';
-import {createSlideGauge} from './slide-gauge.js';
+import {createLivePitchGauge} from './pitch-gauge-live.js';
 import {initPitchMonitor} from './pitch-monitor.js';
 import {bendAccuracy} from './bend-practice.js';
 import {slideMode} from './slide-practice.js';
@@ -88,14 +88,14 @@ let waitUiRevision=0,suppressWaitPaint=false;
 const scheduleMidiUi=frameTask(()=>renderMidiUi());
 let pitchMonitor,gaugeLayout;
 const currentSlides=()=>AppState.mode==='wait'?waitController.session?.slides:realtimeSlides();
-const slideGauge=createSlideGauge();
+const liveGauge=createLivePitchGauge();
 const schedulePitchUi=frameTask(()=>{
   const visible=!AppState.listenOnly && !AppState.countInActive &&
     AppState.playerReady && !AppState.media.editing && !AppState.media.returning;
   const preview=pitchGaugePreview(AppState,waitController.session?.events);
-  const slide=slideGauge.read(AppState,preview,currentSlides()?.feedback);
-  const bend=AppState.showBendFeedback && (AppState.mode==='wait'?waitController.session?.bends.feedback:realtimeBendFeedback());
-  const gauge=renderBendFeedback(visible?slide || bend || null:null,document,preview,schedulePitchUi);
+  const bend=AppState.mode==='wait'?waitController.session?.bends.feedback:realtimeBendFeedback();
+  const live=liveGauge.read(AppState,preview,currentSlides(),bend);
+  const gauge=renderBendFeedback(visible?live:null,document,preview,schedulePitchUi);
   gaugeLayout?.update(gauge,pitchMonitor.gaugePosition);
 });
 
@@ -1344,13 +1344,17 @@ export async function bootstrap() {
     onMidiEvent: (event) => {
       pitchMonitor.observe(event);
       if(AppState.media.returning || AppState.media.editing){scheduleMidiUi();return null;}
-      slideGauge.observe(AppState,event,waitController.session?.events);
+      // Wait can advance on this very attack. Remember the written target
+      // before grading, then use the result to follow any linked key change.
+      const target=event.type==='note-on'?pitchGaugePreview(AppState,waitController.session?.events):null;
+      const slides=currentSlides();
       const revision=waitUiRevision;
       let outcome;
       if(AppState.mode==='wait')outcome=waitController.noteOn(event);
       else {
         outcome=handleMidiEvent(event);
       }
+      liveGauge.observe(AppState,event,target,outcome,slides);
       const heldDisplayChanged=fretboardHeldNotes.remember(event,outcome,AppState.midi.activeNotes,{
         events:AppState.expectedEvents,noteStates:(AppState.mode==='wait'?AppState.waitTrainer:AppState.trainer)?.noteStates,
       });

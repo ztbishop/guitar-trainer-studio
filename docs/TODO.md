@@ -15,6 +15,9 @@
 
 ## Connected guitar notes · 2026-12-18
 
+- [x] Follow individual MIDI notes on slide and bend gauges with Ignore bends selected. Preserve scoring in Hex and Poly, Wait and Realtime. [Checks](DEV-NOTES.md#pitch-gauge-placement-and-preview)
+- [ ] With the Fishman sending individual notes, try a B-string slide up and down and a bend and release with Ignore bends. Check for one dot position per reported note. Repeat with the matching pitch-bend range for finer movement.
+
 - [x] Remember [Slide gauge](PLAYER-REFERENCE.md#when-the-gauges-appear) separately for Standard and slide guitar, preserve the independent bend switch and follow both written pitches without changing grading. [Checks](DEV-NOTES.md#slide-guitar-and-live-feedback)
 - [ ] With the Fishman connected and its range matched, play the B-string slides both ways in Standard. Check the dot through the two slides and try hiding the gauge while holding a note.
 
