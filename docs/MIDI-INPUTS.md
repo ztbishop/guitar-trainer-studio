@@ -16,13 +16,21 @@ Choose **Hexaphonic (6 channels)** and **Reverse channel order**. Confirm the ba
 
 ## Choose a setup for your playing
 
-Try these starting settings on your converter. The [playing tests](#playing-tests) below cover rhythm guitar.
+Find your playing style, then use the **Guitar Trainer** column and the column for your converter. Under **Practice → MIDI tolerance → Presets…**, choose the **bold preset**. Set **Bend accuracy** and **Slide guitar** separately. Changing presets leaves both choices alone.
 
-| Input | Fretted notes and chords | Expressive slides and bends |
-| --- | --- | --- |
-| [Fishman TriplePlay Utility](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=16) | Try **Bend Mode → Auto**. It allows deliberate bends and moves through slides in semitone steps. | Try **Smooth** for continuous pitch. Start with [**±12** on both ends](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=15). **Step** rounds to semitones. **Trigger** sends new notes as you cross them. |
-| [Guitarcatcher](https://www.nudistaudio.com/guitarcatcher/mpe-guide) | Choose **Output → MIDI** for single-channel notes. This output omits bends. | Choose **MPE** for independent pitch changes. Check the outgoing range. **±48** is common in MPE setups, so use it in the trainer if your output matches. |
-| [Jam Origin MIDI Guitar 3](https://jam.live/modules/modules/) | With a regular pickup, [set the tuning and gate](https://www.jamorigin.com/guide/quick-start/). Add **MIDI Output**, select a port and try **MIDI 1.0 Legacy** for one channel. | Try **MIDI 1.0 Multichannel** or **MIDI MPE** with **Glide (pitch)** and **±12** on both ends. Bypass **Chromatic**, which can limit bends or send new notes. |
+| Playing style | Guitar Trainer | Fishman TriplePlay | Guitarcatcher | MIDI Guitar 3 |
+| --- | --- | --- | --- | --- |
+| General playing | **General** · Forgiving bends · Standard slide | Auto, ±12 | MIDI | MIDI 1.0 Legacy |
+| Chord comping | **Chords** · Forgiving bends · Standard slide | Multi-Channel (Mono Mode), Auto, ±12 | MIDI | MIDI 1.0 Legacy |
+| Lead guitar | **Soloing** · Forgiving bends · Standard slide | Smooth, ±12 | MPE | MPE + Glide, ±12 |
+| Bend practice | **Soloing** · Accurate bends · Standard slide | Smooth, ±12 | MPE | MPE + Glide, ±12 |
+| Bottleneck slide | **Soloing** · Forgiving bends · Balanced slide (±25 cents) | Smooth, ±12 | MPE | MPE + Glide, ±12 |
+
+**Standard** means **Off · Standard (fretted)**. Keep it for written slides played with your fingers. For mixed songs with expressive passages, use the lead guitar converter settings with the General preset. These are starting points. The [playing tests](#playing-tests) cover rhythm guitar.
+
+- **[Fishman TriplePlay Utility](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=16)** → **Bend Mode**. Auto allows deliberate bends and moves through slides in semitone steps. Smooth sends continuous pitch. Start with [±12 on both ends](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=15). Step rounds to semitones. Trigger sends new notes as you cross them.
+- **[Guitarcatcher](https://www.nudistaudio.com/guitarcatcher/mpe-guide)** → **Output**. MIDI sends single-channel notes without pitch bends. MPE sends independent pitch changes. Check its output range before setting the trainer. Use **±48** only if the output matches.
+- **[Jam Origin MIDI Guitar 3](https://jam.live/modules/modules/)**. [Set the tuning and gate](https://www.jamorigin.com/guide/quick-start/), add **MIDI Output** and select a port. For one channel, try **MIDI 1.0 Legacy**. For expressive playing, use **MIDI MPE** or **MIDI 1.0 Multichannel** with **Glide (pitch)** and **±12** on both ends. Bypass **Chromatic**, which can limit bends or send new notes.
 
 **Route the MIDI.** If you use a recording app (DAW), preserve each note’s channel and its pitch bends all the way to the browser. Both trainer modes grade pitch.
 
@@ -33,7 +41,7 @@ In Poly, some converters start the new MIDI note just before ending the old one.
 
 **Match the range.** Set **Settings → Pitch-bend range** and your converter to the same value (**±2, ±12, ±24 or ±48 semitones**). The trainer starts at **±12** and saves the range per input. Too small a setting understates movement. Too large a setting exaggerates it. **Ignore bends** skips pitch-bend messages. If your converter sends a new MIDI note at each fret, the [slide and bend gauges](PLAYER-REFERENCE.md#when-the-gauges-appear) still move in steps. On a [written slide](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs) from fret 5 to 7, a connected step through fret 6 adds no penalty.
 
-**Choose how to practice.** Under **Practice → MIDI tolerance → [Presets…](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)**, try **General** for mixed playing, **Chords** for strumming or **Soloing** for lead lines. Fishman Hex in Wait starts with Chords. Other setups start with General. Saved settings take priority. In Poly, Chords allows 80 ms for pitch settling compared with 65 ms in General. If a converter misses attacks entirely, check its sensitivity before relaxing grading.
+**First-use [presets](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)** depend on your setup. Fishman Hex in Wait starts with Chords. Other setups start with General. Saved settings take priority. In Poly, Chords allows 80 ms for pitch settling compared with 65 ms in General. If a converter misses attacks entirely, check its sensitivity before relaxing grading.
 
 - Keep **[Slide guitar](PLAYER-REFERENCE.md#slide-guitar) → Off · Standard (fretted)** (default) for fretted playing, including marked [slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs). For bottleneck, choose **Balanced**. MIDI presets leave your slide and bend settings alone.
 - **[Bend accuracy](PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato) → Forgiving** (default) accepts any pitch from the lowest to highest written bend pitch. Try **Accurate** to practice reaching each destination in order.
