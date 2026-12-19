@@ -6,6 +6,7 @@ import {decodeScoreXml} from './musicxml-encoding.js';
 import {followScore} from './pdf-generated-scan.js';
 import {importPositions} from './pdf-audiveris.js';
 import {buildPdfIndex, visibleAnchor, pointAt, reviewPoints} from './pdf-attack-index.js';
+import {lessonPdfPart} from './lesson-pdf-positions.js';
 import {validPdfMarkers} from './pdf-markers.js';
 import {highlightReview} from './pdf-highlight-review.js';
 import {guitarBeatRows} from './pdf-beat-mapping.js';
@@ -87,7 +88,7 @@ export function initPdfPositions(state, reader, context) {
     }
     controls();
   }
-  function reset(markers,hash) {
+  function reset(markers,hash,layout) {
     scan=matchingScan(state.currentScoreFile,hash);
     tabResult='';
     desktop.cancel();
@@ -99,6 +100,16 @@ export function initPdfPositions(state, reader, context) {
     saved.groups??={};
     index=null;
     refresh();
+    if (!layout || !timeline || track==null || !Object.keys(layout.highlights).length) return 0;
+    // An unavailable part must not prevent the PDF and boxes from opening.
+    let source;
+    try {source=getIndex();} catch {return 0;}
+    const {anchors,placed}=lessonPdfPart(layout,source);
+    if (placed) {
+      parts()[track]={enabled:true,anchors};
+      refresh();
+    }
+    return placed;
   }
   function sync() {
     const current=context.current();

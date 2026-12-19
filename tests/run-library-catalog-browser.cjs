@@ -49,7 +49,7 @@ async function checkUpgrade(browser,base){
       request.onsuccess=()=>{resolve(request.result.version);request.result.close();};
       request.onerror=()=>reject(request.error);
     }));
-    assert.equal(version,6);
+    assert.equal(version,7);
     await page.locator('#btn-scores').press('Enter');
     await page.waitForFunction(()=>document.querySelectorAll('.library-score-open').length===2);
     assert.equal(await page.locator('#library-status').textContent(),'');

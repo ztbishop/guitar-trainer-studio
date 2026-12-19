@@ -93,7 +93,7 @@ function displayPreview(lines){
   dialog.append(title,summary,list,close);document.body.append(dialog);dialog.showModal();
 }
 
-export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttachments=()=>({}),readEditor=()=>({})) {
+export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttachments=()=>({}),readEditor=()=>({}),editTab) {
   const get=id=>document.getElementById(id);
   const status=get('library-status'),folderList=get('library-folder-list'),list=get('library-list');
   let snapshot={folders:[],scores:[]},activeFolderId='__all__',busy=false;
@@ -394,7 +394,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       const menu=document.createElement('button');menu.type='button';menu.className='library-row-menu';
       menu.textContent='⋯';menu.setAttribute('aria-label',`Actions for ${score.title}`);
       menu.addEventListener('click',async()=>{
-        const action=await showActionMenu(score.title,[['rename','Rename'],['move','Move'],['copy','Make a copy'],['download','Download original file'],['trainer','Download Trainer File'],['delete','Delete','danger']]);
+        const action=await showActionMenu(score.title,[...(score.hasTextTab&&editTab?[['edit-tab','Edit text TAB…']]:[]),['rename','Rename'],['move','Move'],['copy','Make a copy'],['download','Download original file'],['trainer','Download Trainer File'],['delete','Delete','danger']]);
         if(!action)return;
         await run(async()=>{
           if(action==='rename') {
@@ -406,6 +406,9 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
             if(folderId===undefined)return;
             await store.updateScore(score.id,{title:score.title,folderId:folderId||null});
             activeFolderId=folderId||'';message(`Moved ${score.title} to ${folderName(folderId||'')}.`);
+          } else if(action==='edit-tab') {
+            const sheet=await store.editableTab(score.id);
+            return editTab(sheet);
           } else if(action==='copy') {
             const {copy,practice}=await store.duplicateScore(score.id);
             message('Created “'+copy.title+'”. Open it to edit independently.'+(practice.incomplete?' The saved loop could not be copied.':''));
@@ -480,13 +483,14 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     const isCurrent=()=>file===AppState.currentScoreFile;
     const attachments=await captureAttachments();
     if(!isCurrent())throw new Error('The score changed. Save again.');
-    const result=await store.save({...file,title:libraryTitle(AppState.score?.title,file.fileName),folderId:folderId||null},attachments,isCurrent);
+    const result=await store.save({...file,title:attachments.tab?.title||libraryTitle(AppState.score?.title,file.fileName),folderId:folderId||null},attachments,isCurrent);
     if(isCurrent())await attachments.saved?.();
     await refresh();
     if(!isCurrent())return;
     remember(result.score.id);
     if(attachments.unreviewed)message('Score and recording saved. Review the draft timing or export it to keep your draft.');
     else if(attachments.profileId)message('Score, recording and sync timing saved to the library.');
+    else if(attachments.tab)message('Saved with editable text TAB'+(attachments.tab.textTab.midi?' and MIDI':'')+'. Choose ⋯ → Edit text TAB to change passages.');
     else if(file.scorePulse)message('Score saved with its checked metronome and count-in.');
     else if(Object.hasOwn(attachments,'fingering'))message(attachments.fingering?'Score and attachments saved to the library.':'Score saved without a fingering attachment.');
     else message(attachments.pdf || attachments.recording?'Score and attachments saved to the library.':result.duplicate?'This score is already saved in the library.':'Saved to the library.');

@@ -20,7 +20,7 @@ const {createAppServer} = require('../local-web-server.cjs');
     const xml = path.join(dir, 'exercise.musicxml');
     const pdf = path.join(dir, 'handout.pdf');
     const audio = path.join(dir, 'take.mp3');
-    const unknown = path.join(dir, 'notes.txt');
+    const unknown = path.join(dir, 'notes.unknown');
     const invalidMidi = path.join(dir, 'invalid.mid');
     await fs.writeFile(midi, Buffer.from('4d546864000000060000000100604d54726b0000000c00903c6060803c0000ff2f00','hex'));
     await fs.writeFile(xml, '<score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note></measure></part></score-partwise>');
@@ -46,7 +46,7 @@ const {createAppServer} = require('../local-web-server.cjs');
       await page.goto(home);
       await page.evaluate(async () => { window.testState = (await import('./js/app-state.js')).AppState; });
       await page.waitForFunction(() => testState.ui.playerStatus.includes('Choose'));
-      assert.match(await page.locator('#score-empty-state').innerText(), /Drop a Guitar Pro/);
+      assert.match(await page.locator('#score-empty-state').innerText(), /Drop Guitar Pro, MusicXML, MIDI, PDF, Trainer JSON or a \.txt TAB with optional MIDI/);
     }
     async function drop(files, selector = '#alphatab-wrapper') {
       const box = await page.locator(selector).boundingBox();
@@ -65,6 +65,16 @@ const {createAppServer} = require('../local-web-server.cjs');
       assert.equal(await page.locator('#score-empty-state').isVisible(), false);
     }
     await openEmpty();
+    const tab = path.join(dir, 'study.txt');
+    await fs.writeFile(tab, 'e|-0-|\nB|---|\nG|---|\nD|---|\nA|---|\nE|---|');
+    for (const files of [[tab], [tab, midi]]) {
+      await drop(files);
+      await page.waitForFunction(() => document.querySelector('#tab-text').value.startsWith('e|-0-|'));
+      assert.equal(await page.isVisible('#tab-midi-info'), files.length===2);
+      assert.equal(await page.evaluate(() => !!testState.currentScoreFile), false);
+      await page.click('#tab-clear');
+      await page.click('#tab-close');
+    }
     await drop([pdf]);
     await page.locator('#pdf-open-choice').waitFor();
     assert.equal(await page.locator('#pdf-open-choice button').first().getAttribute('value'),'score');

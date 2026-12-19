@@ -81,10 +81,36 @@ function companionPdf(pdf) {
   return new File([bytes],pdf.fileName,{type:'application/pdf'});
 }
 
+// The converter owns note decoding. Reject malformed headers and truncated
+// track chunks before accepting a new performance into the import queue.
+function validateMidiScore(bytes) {
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const tag=offset=>String.fromCharCode(...bytes.subarray(offset,offset+4));
+  if(bytes.length<14 || tag(0)!=='MThd' || view.getUint32(4)!==6 ||
+     view.getUint16(8)>2 || !view.getUint16(10) || !view.getUint16(12))
+    throw Error('Choose a Standard MIDI File with a valid header.');
+  let offset=14;
+  for(let i=0;i<view.getUint16(10);i++){
+    if(offset+8>bytes.length || tag(offset)!=='MTrk')throw Error('Missing MIDI track.');
+    offset+=8+view.getUint32(offset+4);
+    if(offset>bytes.length)throw Error('Truncated MIDI track.');
+  }
+  if(offset!==bytes.length)throw Error('Unexpected MIDI trailing bytes.');
+}
+
 export function validateLesson(data) {
+  // Check the outer version before timing-specific validators reuse v2/v3.
+  if(typeof data?.score?.fileName==='string' && /\.midi?$/i.test(data.score.fileName) && ![2,3].includes(data.version))
+    throw Error('MIDI scores require an ordinary version 2 or 3 lesson.');
   if(data && Object.hasOwn(data,'pdf')) {
     const {pdf,...base}=data;
-    return {...validateResources(base,true),pdf:companionPdf(pdf)};
+    // Keep the strict shapes of the reviewed timing and pulse protocols.
+    let positions;
+    if (data.score && [2,3].includes(data.version)) {
+      positions=base.pdfPositions;
+      delete base.pdfPositions;
+    }
+    return {...validateResources(base,true),pdf:companionPdf(pdf),...(positions && {pdfPositions:positions})};
   }
   return validateResources(data,false);
 }
@@ -127,12 +153,13 @@ function validateResources(data,hasPdf) {
   if(data.score) {
     const fileName=data.score?.fileName,encoded=data.score?.base64;
     if(explanationTiming && Object.keys(data.score).some(key=>!['fileName','base64'].includes(key)))throw new Error('Invalid original score fields.');
-    if(typeof fileName!=='string' || fileName.length>240 || /[\\/\x00-\x1f]/.test(fileName) || !/\.(gp[3-5]?|gpx|xml|musicxml|mxl)$/i.test(fileName) ||
+    if(typeof fileName!=='string' || fileName.length>240 || /[\\/\x00-\x1f]/.test(fileName) || !/\.(gp[3-5]?|gpx|xml|musicxml|mxl|midi?)$/i.test(fileName) ||
         typeof encoded!=='string' || !encoded.length || encoded.length>16*1024*1024 || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded) || encoded.length%4)
       throw new Error('Choose a supported score of at most 12 MB.');
     let binary;try{binary=atob(encoded);}catch{throw new Error('The score data is invalid.');}
     const bytes=Uint8Array.from(binary,char=>char.charCodeAt(0));
     if(!bytes.length || bytes.length>12*1024*1024)throw new Error('The score is empty or too large.');
+    if(/\.midi?$/i.test(fileName))validateMidiScore(bytes);
     score={fileName,bytes};
   } else if(data.version===1)throw new Error('A version-1 lesson needs a score.');
   const lessonUrl=mediaUrl(data.lessonUrl);

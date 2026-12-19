@@ -76,7 +76,7 @@ For manual acceptance in the normal Live Server/browser/Fishman setup:
 Browser-origin storage and library backup exclusions remain unchanged. A score with different bytes gets a new identity. Cross-track chord overlays remain deferred. Record physical MIDI/audible/user acceptance separately from automated native/browser results.
 
 
-The root README is the player guide shared by GitHub and README.html. Use [Current status and to-do](TODO.md) for shipped work and open checks, [Development notes](DEV-NOTES.md) for implementation history, and [Architecture](ARCHITECTURE.md) for module contracts. The stable baseline is [v1.12](releases/v1.12.md).
+The root README is the player guide shared by GitHub and README.html. Use [Current status and to-do](TODO.md) for shipped work and open checks, [Development notes](DEV-NOTES.md) for implementation history, and [Architecture](ARCHITECTURE.md) for module contracts. The stable baseline is [v1.13](releases/v1.13.md).
 
 ## Licensing maintenance
 

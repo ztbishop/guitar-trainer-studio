@@ -23,6 +23,8 @@ export async function previewGuitarImport(files,store,current,direct=false) {
         // Keep only the verified portable data while the user changes selections.
         data.scores=data.scores.map(({bytes,...row},index)=>({...row,data:payload.scores[index].data}));
         data.assets=new Map((payload.pdfs || []).map(p=>[p.hash,p.data]));
+        data.tabAssets=new Map((payload.tabMidis || []).map(item=>[item.hash,item.data]));
+        delete data.tabMidis;
         delete data.pdfs;
         return data;
     };
@@ -33,7 +35,7 @@ export async function previewGuitarImport(files,store,current,direct=false) {
         counts.set(key,(counts.get(key)||0)+1);
     }
     function plan(groups,batches,options) {
-        const folders=new Map(), scores=[], mediaProfiles=[], pdfs=new Map();
+        const folders=new Map(), scores=[], mediaProfiles=[], pdfs=new Map(), tabMidis=new Map();
         const practice={version:1,loops:[]}, loops=new Map(), history=new Map();
         const seen=new Map(), profiles=new Map(), replace=new Set(), replaceLoops=new Set(), replaceProfiles=new Set();
         const titles=[...snapshot.scores,...groups.flatMap(g=>g.rows)].map(s=>s.title);
@@ -79,6 +81,8 @@ export async function previewGuitarImport(files,store,current,direct=false) {
                 const {byScore,savedLoops}=sources.get(batch);
                 const sync=byScore.get(original) || [], loop=savedLoops.get(original);
                 const details=[];
+                if(target && JSON.stringify(row.textTab)!==JSON.stringify(target.textTab))
+                    details.push(!target.textTab?'Incoming editable TAB':!row.textTab?'Existing editable TAB':'Different editable TAB');
                 if(sync.length)details.push('Sync profiles · '+sync.length+' incoming, '+(counts.get(original)||0)+' local');
                 if(loop){
                     const saved=local.has(original) && exportPractice([target],false).loops[0];
@@ -103,6 +107,8 @@ export async function previewGuitarImport(files,store,current,direct=false) {
                     delete score.pdf;
                     if(score.fingering?.kind==='pdf')delete score.fingering;
                 }
+                const tabHash=score.textTab?.midi?.hash;
+                if(tabHash)tabMidis.set(tabHash,batch.data.tabAssets.get(tabHash));
                 if(score.pdf)pdfs.set(score.pdf.hash,batch.data.assets.get(score.pdf.hash));
                 if(!options.recordings)delete score.recording;
                 delete score.recordingProfileId;
@@ -126,12 +132,14 @@ export async function previewGuitarImport(files,store,current,direct=false) {
         }
         practice.loops=[...loops.values()];
         for(const list of profiles.values())mediaProfiles.push(...list);
-        const payload={format:LIBRARY_FORMAT,version:scores.some(s=>s.copyId)||mediaProfiles.some(p=>p.copyId)?7:scores.some(s=>s.scorePulse)?6:5,
+        const tabCount=scores.filter(s=>s.textTab).length;
+        const payload={format:LIBRARY_FORMAT,...(tabCount?{tabMidis:[...tabMidis].map(([hash,data])=>({hash,data}))}:{}),
+            version:tabCount?8:scores.some(s=>s.copyId)||mediaProfiles.some(p=>p.copyId)?7:scores.some(s=>s.scorePulse)?6:5,
             folders:[...folders.values()],scores,mediaProfiles,practice,
             pdfs:[...pdfs].map(([hash,data])=>({hash,data}))};
         const summary='New scores: '+added+' · Destination folders: '+folders.size+' · '+
             'Incoming profiles: '+mediaProfiles.length+' · Attached PDFs: '+pdfs.size+' · Saved loops: '+practice.loops.length+
-            (paired?' · Standalone PDF pairs keep their timing.':'');
+            (tabCount?' · Editable TAB sources: '+tabCount:'')+(paired?' · Standalone PDF pairs keep their timing.':'');
         const warning=replaceProfiles.size?'Incoming sync profiles replace the full profile set for each affected song.':'';
         return {payload,summary,warning,decisions:{replace,replaceLoops,replaceProfiles,local,localProfiles}};
     }

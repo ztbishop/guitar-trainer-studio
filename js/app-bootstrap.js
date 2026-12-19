@@ -72,6 +72,7 @@ import {readDisplayPreferences,saveDisplayPreferences} from './display-preferenc
 import {initMediaControls} from './media-controls.js';
 import {practiceEvents,planPracticeRange,practiceTimingPlan} from './media-practice.js';
 import {initLessonImport} from './lesson-import.js';
+import {initTextTab} from './text-tab-dialog.js';
 import {initPracticeReference} from './practice-reference.js';
 import {initWorkspacePanels} from './workspace-panels.js';
 import {readPitchRange,savePitchRange,validPitchRange,validPitchSettling} from './midi-pitch.js';
@@ -323,9 +324,10 @@ function wireScoreStageUi() {
 // alphaTab accepts the bytes before its scoreLoaded event finishes opening them.
 let pendingOpen = null,lessonImport=null;
 let pendingCompanion=null;
-async function loadScoreFile(file, {companion=null,creation=null,libraryRow,lesson=false,scorePulse=libraryRow?.scorePulse,isCurrent}={}) {
+let openedTab=null;
+async function loadScoreFile(file, {companion=null,creation=null,positions=null,tab=null,libraryRow,lesson=false,scorePulse=libraryRow?.scorePulse,isCurrent}={}) {
   if(!lesson)lessonImport?.scoreRequested();
-  const request = {companion,creation,libraryRow,isCurrent};
+  const request = {companion,creation,positions,tab,libraryRow,isCurrent};
   pendingOpen = request;
   const fileAction=document.querySelector('label[for="score-file-input"] .button-like');
   fileAction.textContent='Checking…';
@@ -344,7 +346,7 @@ async function loadScoreFile(file, {companion=null,creation=null,libraryRow,less
   }
 }
 
-function wireFilePicker(closeMenu) {
+function wireFilePicker(closeMenu,textTab) {
   const fileInput = document.getElementById('score-file-input');
   if (!fileInput) return;
   const room=document.getElementById('pdf-recording-room');
@@ -434,6 +436,10 @@ function wireFilePicker(closeMenu) {
   async function openFiles(files,{companion=null,recognize=false,cleanPdf=false}={}) {
     const score=AppState.currentScoreFile;
     try {
+      if (!recognize && !cleanPdf && !companion && files.some(f=>/\.txt$/i.test(f.name))) {
+        closeMenu();
+        return textTab.show(files);
+      }
       if (!recognize && !cleanPdf && !companion && files.some(isTrainerJson)) {
         if (!files.every(isTrainerJson)) throw Error('Choose Trainer JSON files separately from music, PDFs and images.');
         if (pendingOpen) throw Error('Wait for the current score to finish opening.');
@@ -1176,19 +1182,20 @@ export async function bootstrap() {
         project:event=>fingeringControls.projection(event,[])?.currentEvent ?? event
       },(...args)=>libraryStore.detachPdf(...args));
   let pendingLibraryRow=null;
-  const openRecordingRoom=wireFilePicker(toolbar.closeAllPopups);
+  const textTab=initTextTab({closeMenu:toolbar.closeAllPopups,openScore:loadScoreFile,busy:()=>Boolean(pendingOpen)});
+  const openRecordingRoom=wireFilePicker(toolbar.closeAllPopups,textTab);
   scoreLibrary=initScoreLibrary((file,row)=>{
     if(row?.pdfRecording)return openRecordingRoom(file,row);
     return loadScoreFile(file,{libraryRow:row});
-  },libraryStore,async()=>({pdf:pdfCompanion.attachment(),...fingeringControls.attachment(),...await mediaControls?.libraryAttachment()}),
-  ()=>({pdf:pdfCompanion.attachment(),timing:mediaControls?.hasUnsavedTiming}));
+  },libraryStore,async()=>({tab:openedTab?.file===AppState.currentScoreFile?openedTab.tab:null,pdf:pdfCompanion.attachment(),...fingeringControls.attachment(),...await mediaControls?.libraryAttachment()}),
+  ()=>({pdf:pdfCompanion.attachment(),timing:mediaControls?.hasUnsavedTiming}),textTab.show);
   async function restoreLibraryAttachments(){
     const row=pendingLibraryRow,score=AppState.currentScoreFile;
     if (pendingCompanion && AppState.playerReady && AppState.playbackTimeline && score) {
       const pending=pendingCompanion;
       pendingCompanion=null;
       if (pending.revision!==pdfCompanion.revision) return;
-      const opened=await pdfCompanion.open(pending.pdf);
+      const opened=pending.positions ? await pdfCompanion.openLesson(pending.pdf,pending.positions) : await pdfCompanion.open(pending.pdf);
       if (!opened || !pending.creation || score!==AppState.currentScoreFile) return;
       const revision=pdfCompanion.revision;
       const tabResult=await fingeringControls.matchPrintedTab(pending.creation.tuning);
@@ -1239,7 +1246,7 @@ export async function bootstrap() {
   initMidiCaptureControls(()=>renderTrainerUi());
 
   const practiceReference=initPracticeReference();
-  lessonImport=initLessonImport({pdfCompanion,hasPendingLoad:()=>Boolean(pendingOpen),
+  lessonImport=initLessonImport({pdfCompanion,textTab,hasPendingLoad:()=>Boolean(pendingOpen),
     loadFile:(file,transfer)=>loadScoreFile(file,{lesson:true,...transfer}),mediaControls,state:AppState,practiceReference});
   // A switch between synth and recording also raises playerReady. Only a
   // new score should restore its loop and move the paused cursor.
@@ -1252,11 +1259,17 @@ export async function bootstrap() {
         restoreLoopOnReady=true;
         AppState.listenOnly=false;
         pendingLibraryRow=pendingOpen?.libraryRow ?? null;
+        const tab=pendingOpen?.tab;
+        openedTab=tab?{file:AppState.currentScoreFile,tab}:null;
+        if(tab){
+          AppState.currentScoreFile.copyId=tab.copyId;
+          AppState.currentScoreFile.copyTitle=tab.title;
+        }
         if(pendingLibraryRow?.copyId){
           AppState.currentScoreFile.copyId=pendingLibraryRow.copyId;
           AppState.currentScoreFile.copyTitle=pendingLibraryRow.title;
         }
-        if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,revision:pdfCompanion.revision};
+        if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,positions:pendingOpen.positions,revision:pdfCompanion.revision};
         pendingOpen = null;
         printControls.loading(false);
         displayControls.sync();

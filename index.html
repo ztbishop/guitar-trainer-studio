@@ -19,8 +19,91 @@
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
     <link rel="stylesheet" href="./assets/toolbar.css" />
     <link rel="preload" as="fetch" href="./assets/vendor/alphatab/vendor-manifest.json" crossorigin />
+    <link rel="stylesheet" href="./assets/styles/text-tab.css" />
   </head>
   <body inert>
+    <dialog id="text-tab-dialog" aria-labelledby="text-tab-heading">
+      <div class="tab-heading">
+        <h2 id="text-tab-heading">Import text TAB</h2>
+        <button type="button" id="tab-close">Close</button>
+      </div>
+      <div id="tab-incoming" hidden>
+        <p>Replace your current TAB draft with <strong id="tab-incoming-name"></strong>?</p>
+        <div class="tab-tools">
+          <button id="tab-replace" type="button">Use new TAB</button>
+          <button id="tab-keep" type="button">Keep current draft</button>
+        </div>
+      </div>
+      <div id="tab-import" hidden>
+        <section id="tab-source">
+          <p class="hint">Paste TAB or drop a .txt file with an optional MIDI. Start with the highest string. Save to Library keeps an editable copy.</p>
+          <div class="tab-tools">
+            <button type="button" id="tab-open">Open .txt…</button>
+            <input hidden type="file" id="tab-file" accept=".txt,text/plain">
+            <button type="button" id="tab-midi-open">Add MIDI…</button>
+            <input hidden type="file" id="tab-midi" accept=".mid,.midi,audio/midi">
+            <button type="button" id="tab-copy" title="Copy the entire TAB, including other sections">Copy text</button>
+            <button type="button" class="icon-button" id="tab-clear">Clear</button>
+          </div>
+          <div class="tab-tools" id="tab-midi-info" hidden><span id="tab-midi-name"></span><button type="button" id="tab-midi-remove" class="icon-button">Remove MIDI</button></div>
+          <div class="tab-source-head">
+            <label>Title<input type="text" maxlength="100" id="tab-title" placeholder="Guitar TAB" autocomplete="off"></label>
+            <label>Instrument<select id="tab-instrument"><option value="guitar">Guitar · 6 strings</option><option value="bass4">Bass · 4 strings</option><option value="bass5">Bass · 5 strings</option></select></label>
+          </div>
+          <label for="tab-text">TAB text <small>High string first</small></label>
+          <textarea id="tab-text" rows="13" spellcheck="false" wrap="off" autocomplete="off" placeholder="e|-----0---2---|&#10;B|---1---------|&#10;G|-0-----------|&#10;D|-------------|&#10;A|-------------|&#10;E|-------------|"></textarea>
+          <div class="tab-tools tab-selection">
+            <button type="button" id="tab-lines">Use selected lines</button>
+            <button type="button" id="tab-ignore">Mark as non-music</button>
+          </div>
+          <small>Highlight whole lines to practice them or mark them as non-music. Both stay in the PDF.</small>
+          <details id="tab-exclusions" hidden>
+            <summary id="tab-ignored-count"></summary>
+            <div class="tab-ranges" id="tab-ignored-list"></div>
+            <button type="button" id="tab-restore-all">Restore all lines</button>
+          </details>
+          <label for="tab-section">Practice passage</label>
+          <select id="tab-section"><option value="">Whole text</option></select>
+          <small>Choose a section or keep the whole sheet in printed order.</small>
+          <div class="tab-settings">
+            <label>Tuning <small>Low to high</small><select id="tab-tuning"><option value="auto">Detect automatically</option></select></label>
+            <label>Capo <small>Fret</small><select id="tab-capo"><option value="auto">Auto</option></select></label>
+          </div>
+          <small>Frets are relative to the capo.</small>
+        </section>
+        <aside id="tab-output">
+          <div class="tab-tools"><h3>Practice preview</h3><button id="tab-preview" type="button">Preview TAB</button></div>
+          <p id="tab-message" role="status"></p>
+          <p id="tab-counts" role="status">Preview TAB creates a playable score. No MIDI file needed.</p>
+          <div id="tab-review" hidden>
+            <details id="tab-problems">
+              <summary id="tab-problem-count">Review problems</summary>
+              <div class="tab-ranges" id="tab-problem-list"></div>
+            </details>
+            <small id="tab-skip-note"></small>
+            <button id="tab-playable" type="button">Use playable rows</button>
+          </div>
+          <div id="tab-sample" hidden>
+            <div class="tab-tools">
+              <button type="button" id="tab-prev" aria-label="Previous measure">←</button>
+              <strong id="tab-measure"></strong>
+              <button type="button" id="tab-next" aria-label="Next measure">→</button>
+            </div>
+            <pre id="tab-strings" aria-live="polite"></pre>
+          </div>
+          <fieldset id="tab-options">
+            <legend>Score</legend>
+            <label><input type="radio" name="tab-option" id="tab-written" value="written" disabled> Written TAB<small id="tab-written-note">Generate a practice score from the frets. No MIDI file needed.</small></label>
+            <label><input type="radio" name="tab-option" id="tab-timed" value="timed" disabled> TAB with MIDI rhythm<small id="tab-timed-note">Add a matching MIDI for timing and automatic positions.</small></label>
+            <label><input type="radio" name="tab-option" id="tab-original" value="original" disabled> Original MIDI<small id="tab-original-note">Add a MIDI for original playback. Reference PDF only.</small></label>
+          </fieldset>
+          <p class="hint" id="tab-limit">TAB scores follow each printed passage once. Holds and techniques are simplified. No recording sync.</p>
+          <button type="button" id="tab-apply" disabled>Open practice score</button>
+          <small>Save to Library keeps the score, full PDF, editable text and any MIDI you added. A different passage or an edit saves separately.</small>
+          <div class="tab-tools" id="tab-exports" hidden><a id="tab-save-score">Download MusicXML</a><a id="tab-save-midi">Download practice MIDI</a><a id="tab-save-pdf">Download PDF</a></div>
+        </aside>
+      </div>
+    </dialog>
     <dialog id="pdf-open-choice" aria-labelledby="pdf-open-title">
       <h2 id="pdf-open-title">Open PDF</h2>
       <p id="pdf-open-name"></p>
@@ -126,9 +209,9 @@
         <div class="scores-library-actions" aria-label="Score library actions">
           <label class="file-picker scores-action-button" for="score-file-input">
             <span class="button-like">Open File</span>
-            <input id="score-file-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi,audio/midi,audio/x-midi,.pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp,.json,application/json" multiple />
+            <input id="score-file-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi,audio/midi,audio/x-midi,.txt,text/plain,.pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp,.json,application/json" multiple />
           </label>
-          <button id="library-save" type="button" disabled>Save to Library</button>
+          <button id="text-tab-open" type="button" title="Paste or open guitar or bass TAB with optional MIDI">Import text TAB</button>
           <button id="fingering-tools-button" type="button" popovertarget="fingering-tools" hidden>Fingering score ▾</button>
           <div id="fingering-tools" class="score-action-list" popover>
             <button id="fingering-attach" type="button">Attach Guitar Pro file…</button>
@@ -187,7 +270,8 @@
               <button id="score-print" type="button" disabled>Print / Save PDF…</button>
             </div>
           </div>
-          <button type="button" popovertarget="score-library-tools">Library backup &amp; restore <span aria-hidden="true">▾</span></button>
+          <button id="library-save" type="button" disabled>Save to Library</button>
+          <button type="button" popovertarget="score-library-tools"><span>Library backup &amp; restore</span> <span aria-hidden="true">▾</span></button>
           <div id="score-library-tools" class="score-action-list" popover>
             <button id="library-backup" type="button">Backup Library</button>
             <button id="library-restore" type="button">Import Library (Merge)</button>
@@ -197,7 +281,7 @@
           </div>
           <input id="pdf-file" type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden />
         </div>
-        <p class="field-help library-backup-warning">Back up this browser’s scores, sync points and loops. Full backups include personal practice history. Folder exports omit it.</p>
+        <p class="field-help library-backup-warning">Backups and exports include saved scores, sync points, loops and any full TAB text and MIDI. Only full backups include personal practice history.</p>
         <input id="library-import-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi" multiple hidden />
         <p id="pdf-attach-status" class="field-help" role="status" hidden></p>
         <input id="library-backup-input" multiple type="file" accept=".json,application/json" hidden />
@@ -767,6 +851,7 @@
       <p>For grading, select a MIDI pickup or audio-to-MIDI converter in <strong>Settings</strong>. You can listen without one.</p>
       <details class="menu-section"><summary>PDFs and score layout</summary>
       <ul class="menu-help-list">
+        <li>Under Scores, choose Import text TAB for six-string guitar or four- or five-string bass. Whole text is the default. Use Review problems or Mark as non-music to exclude lines from practice and keep them on the PDF. Open or drop a .txt file with an optional matching MIDI. Choose a passage, preview the tuning and frets, then open the practice score. Choose Save to Library to keep the source. Use the saved song’s ⋯ → Edit text TAB to revise it or choose another section.</li>
         <li>Open, drop or paste PNG, JPEG or WebP pages. Check the order, crop and rotation in the preview, then choose <strong>Use PDF</strong> to continue.</li>
         <li>For an existing scan, choose <strong>Scores → PDF → Clean up scanned PDF</strong>. Review the attached PDF or choose a file if none is attached. The image copy needs its own measure boxes, note positions and timing. Open digital PDFs directly to keep their embedded text.</li>
         <li>For a PDF and a recording alone, open the PDF from Scores → Open File. Review the detected boxes, open your audio or video, then tap measure starts during playback. Add a tap where the highlight drifts. Select the first and last measures and choose Loop section. Tempo changes playback speed.</li>
@@ -1096,11 +1181,11 @@
             <h1 class="score-empty-title"><span>Guitar Trainer Studio</span>Start practicing</h1>
             <p class="score-empty-intro">Open a score or play along with a demo.</p>
             <div class="score-start-actions">
-              <button id="start-open" type="button" title="Choose a score, PDF or page images">Open File</button>
+              <button id="start-open" type="button" title="Choose a score, text TAB with optional MIDI, PDF or page images">Open File</button>
               <button id="start-demo" type="button">Try a demo</button>
             </div>
             <p id="start-demo-status" role="status"></p>
-            <p class="score-empty-copy">Drop a Guitar Pro, MusicXML, MIDI, PDF or Trainer JSON file here.<br />Drop or paste PNG, JPEG or WebP pages. Find your library in <strong>Scores</strong>.</p>
+            <p class="score-empty-copy">Drop Guitar Pro, MusicXML, MIDI, PDF, Trainer JSON or a .txt TAB with optional MIDI here.<br />Drop or paste PNG, JPEG or WebP pages. Paste TAB in <strong>Scores → Import text TAB</strong>.</p>
             <p class="score-empty-detail">Practicing piano? Try <a href="https://pianotrainerstudio.com/">Piano Trainer Studio</a>.</p>
             <section id="start-recent" hidden aria-labelledby="start-recent-title">
               <h2 id="start-recent-title">Recently opened</h2>

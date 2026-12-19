@@ -1,10 +1,32 @@
 # Private lesson sender: trainer receiver contract
 
+## Text TAB drafts
+
+When the native editor is available, the receiver advertises version 9 and `textTab: "text-tab-v1"`. The ordinary same-window, same-origin request and reply checks still apply. The only envelope fields are `format: "gts-lesson"`, `version: 9` and `textTab`. The latter contains `title`, `text`, `tuning`, `capo` and optional `midi` with `fileName` and `base64`. The receiver checks allowed values, UTF-8 length, MIDI structure and sizes. It accepts no score, URL field, playback command or positions.
+
+A receipt means the editor opened for review. Even with automatic lesson import enabled, the player waits for an explicit Open. An existing draft gets a keep/replace choice. Decline another offer during review or loading. Keep the original MIDI separate from positioned practice scores. Once the user opens a passage, **Save to Library** can retain its [editable source](ARCHITECTURE.md#saved-tab-sources). Current Lesson Bridge scans send the full draft through **Send full text to Guitar Trainer**. Instrument, passage and non-music choices are local to the trainer.
+
+For compatibility with older prepared sends, a supported receiver advertises `tabSource: "text-tab-source-v1"`. On a version 2 lesson with a score and no recording or timing, the optional `tabSource` contains the same bounded draft fields plus `scoreSha256`, `passage` and `mode`. A timed score includes the MIDI used for matching. An original MIDI uses its own score bytes. The trainer checks the score digest, source and passage before accepting the offer. The PDF and its automatic positions are optional and checked separately.
+
+## Standard MIDI files
+
+Before offering a MIDI score, require `midiScore: "midi-v1"` and the intended version in `lessonVersions`. Version 2 carries an ordinary score. Version 3 lets the user choose a local recording in the trainer. Both use the existing `score` fields with the original .mid or .midi filename and base64 bytes. A companion PDF requires its own capability.
+
+The receiver checks the 12 MiB size limit, Standard MIDI header and declared track boundaries. It opens the original file through the regular score loader, which converts a copy to MusicXML for notation. The original MIDI bytes and fingerprint remain available for an explicit library save. The normal import preference applies. Playback stays stopped.
+
 ## Companion PDF
 
 When the reader is available the receiver advertises `companionPdf: "pdf-v1"`. Require this response before offering an optional top-level `pdf` with exactly `fileName` and `base64`. The filename must end in .pdf and contain no path. The receiver checks the encoded size, PDF header and end marker before accepting up to 12 MiB. Each existing lesson version retains its score, recording and timing checks. A version 2 PDF-only update requires a ready digital score.
 
 Manual review shows the filename. After loading the score and applying any media and timing, the receiver opens the pages through the regular PDF companion reader. If the PDF cannot open, the dialog reports the failure and an opened score remains available. Saving to the library is explicit.
+
+### Direct PDF positions
+
+With the score reader and SHA-256 available, the response includes `pdfPositions: "pdf-positions-v1"` alongside `companionPdf: "pdf-v1"`. Ordinary versions 2 and 3 can include a top-level `pdfPositions` when sending both files. Older PDF receivers can still open the files alone.
+
+The v1 map has `version: 1`, `scoreSha256`, `pdfSha256`, `measureCount`, `pageCount` and `boxes`. Hashes are lowercase hex SHA-256 over the original bytes. Supply one box per written measure, numbered from 1, with a one-based page and top-left fractions `x,y,w,h`. Optional `highlights` has the same measure number in `source`, `enabled: true` and ordered `points`. Each point carries the written attack fraction rounded after multiplication by 100,000,000 in `t` and a horizontal box fraction in `x`. A null x leaves that step unmarked.
+
+The receiver checks the files and counts after opening. Invalid layouts leave ordinary attachment available. Existing local edits, including deliberate clears, take priority. For the selected practice part, each supplied bar must match the receiver’s attack count and times. The trainer builds its own pitch signatures and skips incompatible note rows while retaining valid boxes. The notice reports what was applied. The normal PDF controls, explicit library save and backup format apply. Recording, grading and repeat mapping stay independent.
 
 ## Proportional timing review, lesson version 8
 
@@ -93,7 +115,7 @@ Payload:
 
 `{format:'gts-lesson', version:2, title, lessonUrl, score:{fileName,base64}|null, recording:{url,label}|null, syncPoints:SoundsliceArray|null, keepRecording:boolean}`
 
-Version 1 remains accepted and requires a score; its timing requires a recording. Version 2 supports score, recording or timing updates and rejects empty updates. Recording/timing-only imports need a ready score. Timing-only keeps the current recording. keepRecording explicitly retains a recording across a score replacement; embedded backing audio cannot be carried to another score. File extensions are Guitar Pro or MusicXML; validation does not replace native score parsing. The app accepts the URL policy in media-sync.mediaUrl, never executable URL schemes or embedded credentials.
+Version 1 remains accepted and requires a score; its timing requires a recording. Version 2 supports score, recording or timing updates and rejects empty updates. Recording/timing-only imports need a ready score. Timing-only keeps the current recording. keepRecording explicitly retains a recording across a score replacement; embedded backing audio cannot be carried to another score. Guitar Pro and MusicXML remain supported. Ordinary versions 2 and 3 also accept [MIDI scores](#standard-midi-files). The score loader performs the final parsing. The app accepts the URL policy in media-sync.mediaUrl, never executable URL schemes or embedded credentials.
 
 Soundslice points are [playbackBar, recordingSeconds, withinBarPosition=0, hidePlayhead=0]. Positions range 0–480 and map against the native expanded playback measure list, including repeats. The first point starts at bar 0/position 0 but may have nonzero recording time. Positions/times must increase; a complete terminal anchor must match the score’s expanded length. A final bar equal to measure count maps to the last measure end. Hidden-playhead semantics and out-of-duration/mismatched timing are rejected for alignment. Matching length alone does not prove matching music. Since 2026-11-15, rejecting timing alone does not reject otherwise valid score/recording resources; they load with a warning and manual-alignment editor. No protocol version or sender change is required.
 

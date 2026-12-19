@@ -146,6 +146,26 @@ async function checkRowRepair(page,readBoxes) {
   assert.equal(joined[1].x,moved[1].x);
   assert(Math.abs(joined[1].x+joined[1].w-trimmed[2].x-trimmed[2].w)<1e-8);
   for (const n of [2,3,7]) assert.deepEqual(joined[n],before[n]);
+  // Direct edits work on any drawn row, persist immediately and keep the
+  // current tool when moving between pages. No scan or row picker required.
+  await el('tool').selectOption('split');
+  await split();
+  assert.match(await el('progress').textContent(),/Saved in this browser · 5 boxes/);
+  assert.deepEqual((await readBoxes())[3],before[2]);
+  await el('page').selectOption('2');
+  assert.equal(await el('tool').inputValue(),'split');
+  await split();
+  const multiple=await readBoxes();
+  assert.equal(Object.keys(multiple).length,6);
+  assert.deepEqual(multiple[5],before[3]);
+  assert.deepEqual(multiple[7],before[7]);
+  assert.equal(await el('review').isVisible(),false);
+  await el('tool').selectOption('join');
+  await split();
+  await el('page').selectOption('1');
+  await split();
+  assert.deepEqual(Object.keys(await readBoxes()),Object.keys(before));
+  await el('tool').selectOption('draw');
   await el('map').click();
 }
 

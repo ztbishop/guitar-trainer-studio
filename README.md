@@ -16,6 +16,8 @@ Open **?** on the toolbar for **Quick start**. Choose **Full Guide** there to re
 
 **Scores → Open File** accepts Guitar Pro, MusicXML (including MXL) and MIDI. Pair a PDF with a score. Use **Media Sync** to follow audio or video.
 
+In **Scores**, [Import text TAB](#practice-from-text-tab) turns pasted tab or a `.txt` file into a playable guitar or bass score.
+
 ## Getting clean MIDI from a standard guitar
 
 Open [MIDI inputs](docs/MIDI-INPUTS.md) for setup steps, [software trials](docs/MIDI-INPUTS.md#try-before-you-buy) and [playing tests](docs/MIDI-INPUTS.md#playing-tests). For feedback and **Wait for Me**, use a MIDI pickup or software that converts guitar audio to MIDI. An audio interface alone supplies sound.
@@ -88,11 +90,42 @@ Use **Audio** to turn the practice part down and leave the backing tracks on. In
 
 ## Scores and your library
 
-Choose **Scores → Open File** for Guitar Pro, MusicXML, compressed MusicXML (MXL) or a MIDI file. Guitar Pro with written tab is a good starting point for fingerings. Check the tuning, capo and main track before practicing.
+Choose **Scores → Open File** for Guitar Pro, MusicXML, compressed MusicXML (MXL), MIDI or guitar or bass text TAB (`.txt`). You can also drop a file on the empty score. For a text TAB, select or drop the matching `.mid` or `.midi` alongside it if you have one. Guitar Pro with written tab is a good starting point for fingerings. Check the tuning, capo and main track before practicing.
 
-- **Save to Library** keeps the score in this browser. Use folders and search to find it later. Opening a file alone doesn’t save it.
+- In **Scores**, the **PDF** menu follows **Import text TAB**. **Save to Library** sits next to **Library backup & restore**. Use it to keep a score in this browser. Opening a file alone doesn’t save it.
 - **Scores → Library backup & restore → Backup Library** downloads your saved scores, profiles, loops and practice history. Keep original recordings separately. The backup holds recording references, so you may need to reconnect files.
 - To move computers or change website addresses, use **Import Library (Merge)**. Check the browser profile, address and port if your library looks empty. The hosted site, `localhost` and `127.0.0.1` have separate storage.
+
+### Practice from text TAB
+
+**Whole text** is the default for a new song. Under **Instrument**, select **Guitar · 6 strings**, **Bass · 4 strings** or **Bass · 5 strings**. Use the highest string first in the text. Standard bass tuning runs E A D G or B E A D G from low to high. Check the detected tuning and capo. Bass practice uses the lower sounding pitches.
+
+Keep the tuning and symbol legend when pasting. The editor can restore complete groups of named strings if line breaks were lost. Lyrics, chords and comments can stay on the sheet. Only written fret rows become notes.
+
+**Review problems** lists suspect lines when a preview fails. Click **Show** to highlight them in the original text. Fix the rows or choose **Ignore** for a block you want to leave out. **Use playable rows** marks all flagged blocks as non-music when readable music remains. Review the list first, since a flagged block may contain music you want to play.
+
+To exclude other text, highlight it and click **Mark as non-music**. This applies to entire lines. Expand the non-music list to **Restore** one range or **Restore all lines**. Excluded lines stay in the editable text and full PDF, including lines outside the chosen passage. Only included music gets practice targets. Changing an excluded line can return it to practice, so preview after editing.
+
+With a bend and release legend, play the starting fret once. The practice score skips the bend destination and return. Repeat counts and fade instructions stay on the page.
+
+1. Choose **Scores → Import text TAB** and paste the song. The preview runs automatically. **Written TAB** creates a playable score without a MIDI file. You can also use **Open File** or drop one UTF-8 `.txt` file onto the score or PDF. Add an optional `.mid` or `.midi` with the text or use **Add MIDI…**. A MIDI file opened alone goes straight to the regular MIDI player.
+2. Choose **Whole text** or a heading such as **Chorus** under **Practice passage**. For an unlabelled passage, highlight one or more complete groups of strings and click **Use selected lines**. Keep the high string first and line up the vertical barlines.
+3. Check tuning and capo, then click **Preview TAB**. Use the arrows to inspect each measure. Frets are relative to the capo. Choose a score and click **Open practice score**.
+4. In **Practice → Wait for Me**, play the highlighted note or chord to advance. Reopen **Scores → Import text TAB** to switch passages during this session. Reloading or closing the trainer clears unsaved drafts.
+5. To come back another day, choose **Scores → Save to Library** after opening the passage. This keeps the score, the full text PDF, the editable song, any MIDI you added, instrument, excluded lines, tuning, capo, selected lines and timing choice.
+6. Find the song in **Scores**, open its **⋯** menu and choose **Edit text TAB…**. Pick another section, type corrections directly or click **Copy text** for the entire sheet. Preview and open the revised score, then save it. A change to the source, passage or score choice creates a separate entry and leaves earlier practice intact.
+
+Opening the saved song normally goes straight to the playable score. Library backups, folder exports and **Download Trainer File** include the full editable text and any source MIDI, even for a short passage. Check those contents before sharing. Older scores saved without a source need one new import to enable editing.
+
+| Score choice | What you practice |
+| --- | --- |
+| Written TAB | Each selected measure once, with automatic measure and note positions. Supported 3/8 beat marks set the rhythm. Otherwise notes are evenly spaced. |
+| TAB with MIDI rhythm | The selected frets and positions with timing from a matching passage or a verified whole-song MIDI. Repeated sections use their first pass. |
+| Original MIDI | Click **Open original MIDI** to open the entire performance with repeats. The PDF is for reference only, even if you chose a short passage. |
+
+**Download practice MIDI** saves the selected passage with the same note starts as the generated score. Timing is estimated when no printed beat grid or matched MIDI is available. The two MIDI choices in the preview require a supplied file.
+
+The importer reads frets 0–24. With an unclear tuning header, consistent alternate string labels such as Eb Ab Db Gb Bb Eb can identify the tuning. Confirm it before playing. Play both printed ends of a slide and the starting fret of a bend. Holds and vibrato are simplified. Ghost and dead notes identified in the sheet’s legend are skipped. Chord names alone don’t specify fingering or rhythm. Limits are 120 KB of text, 150 columns per TAB line (longer prose wraps on the PDF), 3,600 lines, 128 measures per passage and 12 MB of MIDI.
 
 ### Where to find music
 
@@ -109,7 +142,7 @@ For your own music, you can start with **Scores → Open File** and select the P
 ### Mark measures and follow the beat
 
 1. Choose **Find boxes in score**. For First notes, expect four boxes, each covering the notation and tab. If a barline is missing, choose **Correct this page**, make the correction and return to **Review whole score**.
-2. Choose **Use score boxes** to accept the results. For manual marking, drag around each measure and choose **Done marking**. Reopen **Scores → PDF → Mark measures** to trim either end of a line. For a gap between measures, tap their shared **↔** and drag the arrows apart. Choose **Done marking**.
+2. Choose **Use score boxes** to accept the results. For manual marking, draw each measure or draw several full rows. Choose **Tool → Split at click** and click the barlines. Check the saved count and choose **Done marking**. Reopen **Scores → PDF → Mark measures** to trim either end of a line. For a gap between measures, tap their shared **↔** and drag the arrows apart. Choose **Done marking**.
 3. Choose **View → PDF** to read the page alone or **View → Side by side** to compare it with the digital score. Click a marked measure and press **Play**.
 4. Under **Scores → PDF → Practice markers**, keep **Measure box** and **Beat markers & feedback** on. Turn on **Precise note cursor** to follow matched notes and chords. Dashed marks show estimated positions.
 
@@ -158,7 +191,7 @@ The app, sounds, demos and player guides work offline with local files. Online v
 
 ### Updating your local copy
 
-Back up your library first. Download and extract a fresh copy from [Releases](https://github.com/ztbishop/guitar-trainer-studio/releases), close the old launcher and start the new one. Use the same browser profile and address to keep your library and settings.
+Back up your library first and keep your original recordings. Close other Trainer tabs before the library updates. Download and extract a fresh copy from [Releases](https://github.com/ztbishop/guitar-trainer-studio/releases), close the old launcher and start the new one. Use the same browser profile and address to keep your library and settings. Older versions may be unable to open the updated library or backups with editable text TAB.
 
 ## Troubleshooting
 

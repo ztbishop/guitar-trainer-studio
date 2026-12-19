@@ -1,10 +1,58 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Stable v1.13 preparation · 2026-12-19
+
+The owner approved all pending dev changes for main and requested the next stable release as Latest. The [release notes](releases/v1.13.md) cover printed music, automatic markers, editable text TAB, Media Sync, library transfers, practice feedback and layout. Close older tabs and keep a full backup before opening library schema 7.
+
+The PDF row tool's display rule overrode its hidden state during multi-area selection. In PDF + recording this wrapped the toolbar after the first area and shifted the page by 34 pixels in the 1280 × 900 check. Restricting the rule to visible controls restored both selections. The recording test now checks the hidden tool as well as both detected measures.
+
+Node 24 with Playwright on the module path passed 1,549 tests with five optional external lesson cases skipped. Syntax checks passed for the 82 changed application and launcher scripts. Chrome exercised text TAB editing and restore, library copies, PDF beat markers, recording areas, timing controls, demos and guide links in isolated profiles. The PDF position editor used the self-contained suggestions case. Physical MIDI and listening checks remain open.
+
 ## Full Guide and MIDI inputs
 
 December 19, 2026. Help links to the [Full Guide](../README.md), [MIDI inputs](MIDI-INPUTS.md) and [Media Sync](MEDIA-SYNC.md). Quick start covers First notes, practice modes, formats and playing with a recording. The MIDI summary keeps existing section links. Device setup, software trials and the owner’s playing comparisons are together in MIDI inputs.
 
 The Node suite and isolated Chrome checks covered guide links, Help retry, First notes, its PDF, Media Sync and the MIDI tolerance shortcut. Checked Help at 320 and 1366 pixels. No physical MIDI, converter trial or live site verification.
+
+## Guitar and bass text TAB review · 2026-12-19
+
+The native editor owns all conversion for paste, file drop, Open File and Lesson Bridge drafts. New drafts use Whole text. Review problems locates possible music that failed parsing. Users can exclude or restore individual ranges and retain the full sheet. Library saves preserve instrument and exclusions with the editable source.
+
+The converter tests now live here. Local Chrome checks opened four- and five-string bass through the player, including low E (MIDI 28) and low B (23). Review, restore, editing above an excluded block and reopening saved exclusions passed. A synthetic handoff from the supplied Enter Sandman text produced 57 measures, 554 targets and all 15 sections. No live provider or hardware test.
+
+## Recover pasted TAB lines · 2026-12-19
+
+The shared reader recovered the supplied two-line Enter Sandman paste. In temporary Chrome, practice MIDI and the loaded score agreed on 700 notes. The cursor followed all 554 Wait targets with simulated input. A reconstructed site handoff offered 15 sections. The 22-measure solo reopened with 201 targets after saving and reloading. The live site, physical input and audible playback were not verified.
+
+## Editable source with prepared TAB · 2026-12-18
+
+The [lesson receiver](LESSON-BRIDGE.md#text-tab-drafts) now accepts an optional source with a version 2 TAB score. The player keeps the current import preference and explicit library save. In temporary Chrome profiles, a full song and its selected chorus reopened with the same source. Changing the passage saved a separate entry. Written practice with a linked MIDI, timed practice and original MIDI restored the selected mode and file after reload. These checks used saved public examples and simulated delivery in a local browser, without live site or physical MIDI testing.
+
+## Play pasted TAB without MIDI · 2026-12-18
+
+A paste previews automatically. The shared reader recognizes consistent alternate string labels when the header is unclear and preserves fret columns while simplifying techniques. Written and matched scores offer practice MIDI. In disposable Chrome, a 295-line example based on the saved half-step-down sheet opened 49 printed measures. The downloaded MIDI and trainer agreed on 520 notes, and simulated Wait followed all 513 targets. Timing was estimated. The exact user clipboard and physical input were unavailable. The Scores backup arrow stayed beside its label across seven viewport widths.
+
+## Editable TAB in the library · 2026-12-18
+
+**Save to Library** stores the text and settings used to open the passage. The row menu restores them through **Edit text TAB…**. A different section or source gets a separate edition. Original MIDI uses its playable bytes. Written and timed passages can share a single attached MIDI. [Storage and backup changes](ARCHITECTURE.md#saved-tab-sources)
+
+Disposable Chrome checks covered reopening after reload, copying via a simulated clipboard, editing, restoring all three modes in a fresh profile, shared MIDI cleanup, invalid attachments and the existing library migration and backup flows. The PDF menu precedes Save to Library and stayed on screen from 360 to 1,360 pixels. No installed library, physical MIDI device or live site was used.
+
+## Native text TAB · 2026-12-18
+
+Open File and drops accept one text TAB and optional MIDI. Scores also opens the retained draft for paste and passage selection. The sender can offer full text for review. Conversion uses the shared modules in `js/text-tab/`. The in-app help, [guide](../README.md#practice-from-text-tab) and [receiver notes](LESSON-BRIDGE.md#text-tab-drafts) cover this path.
+
+Disposable Chrome checks passed for selection, editing, drops, changing passages, matching and mismatched MIDI, original MIDI and review without autoplay. A saved Aguado text/MIDI pair produced 27 measures and 117 simulated Wait targets at 66 BPM. The saved half-step-down chorus opened with eight measures and 51 targets. Hardware and audible checks remain open.
+
+## Direct PDF row edits · 2026-12-18
+
+In a companion PDF, **Tool** switches between drawing, splitting and joining. Three manually drawn rows became six saved boxes and then five after a join in disposable Chrome. The [scroll and repair check](../tests/run-wait-scroll-browser.cjs) covers direct edits across page boundaries, gaps, note review and the older row preview. Each edit updates the browser copy. Library persistence uses the existing attachment rules. Recording-only mapping is unchanged.
+
+## Direct PDF positions · 2026-12-18
+
+The [lesson receiver](LESSON-BRIDGE.md#direct-pdf-positions) accepts optional measure boxes and precise attack positions for the exact score and PDF. Earlier receivers can still take the files alone. Markings are editable and remain in memory until the user saves or edits them.
+
+A disposable Chrome profile replayed the saved 8notes Beethoven example. All 69 measures and 821 note or chord positions matched the stored practice index after explicit Save to Library. Reload and reopen retained the cursor. Checks covered each of six pages and the last measure. A separate timed Send retained all 70 offsets. Playback stayed stopped. Focused receiver and PDF tests and the lesson import browser checks passed. Installed-profile testing, audible alignment and hardware remain open.
 
 ## MIDI tolerance help in Practice · 2026-12-18
 
@@ -131,6 +179,12 @@ Local Chrome passed the point and group edits, canceling replacement, draft revi
 The Media Sync toolbar now says Review matches. Move/Stretch immediately precedes the two nudge buttons and stays there when expanded in Chrome. The settings open underneath. On short laptop screens the waveform becomes slightly shorter while the menu is open. Match selection, draft timing, playback and profile handling are unchanged.
 
 Chrome verified the order and waveform with Move/Stretch open and closed at seven viewport sizes including 1280 × 600. The group editing and saved timing checks passed. A separate tutorial run confirmed the per-measure choices, the prompt before replacing unsaved points, and the identical pause-in-place behavior of Stop and Pause. The working folder's Node suite passed 1,210 tests with five optional skips. The owner's saved laptop layout remains to be checked.
+
+## Original MIDI through the private lesson receiver · 2026-12-17
+
+Added [MIDI support](LESSON-BRIDGE.md#standard-midi-files) for ordinary version 2 and local recording choice version 3. Both filename extensions use the existing MIDI converter. The original file remains the active score source. The 99 receiver tests passed. The full Node run had 1,210 passes, five skipped saved-lesson cases and no failures.
+
+Disposable Chrome with the local trainer and Lesson Bridge loaded a local MIDI file and both community and official playback MIDI from simulated MuseScore pages. The trainer reported ready, retained the original bytes, showed six playable measures for the site fixture and attached the selected PDF. Playback stayed stopped. Live provider access and audible playback were outside this check.
 
 ## Sync Range label before editing times · 2026-12-17
 

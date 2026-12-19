@@ -15,9 +15,10 @@ import {initRepeatControls,visitLabel} from './pdf-repeat-controls.js';
 import {boxHandles} from './pdf-barline-controls.js';
 import {mountPdfEditor} from './pdf-editor-layout.js';
 import {readingPages} from './pdf-reading-pages.js';
-import {chooseRepairRow,planRowRepair,savedRows} from './pdf-row-repair.js';
+import {chooseRepairRow,planRowRepair,planBoxClick,savedRows} from './pdf-row-repair.js';
 import {initPdfViewLayout} from './pdf-view-layout.js';
 import {saveDisplayPreferences} from './display-preferences.js';
+import {lessonPdfLayout} from './lesson-pdf-positions.js';
 import {initPdfPositions} from './pdf-positions.js';
 import {createPdfBeatGuide} from './pdf-beat-guide.js';
 import {guitarBeatRows} from './pdf-beat-mapping.js';
@@ -108,6 +109,34 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   let repairRow=null;
   const heightScope=byId('height-scope');
   heightScope.onchange=()=>paintBoxes();
+  const tool=byId('tool'),progress=byId('progress');
+  function showProgress(stored) {
+    const count=Object.keys(boxes).length;
+    progress.textContent=(stored?'Saved in this browser':'In memory')+' · '+count+(count===1?' box':' boxes');
+  }
+  function applyRowPlan(plan) {
+    boxes=plan.boxes;
+    positions.markForReview(plan.affected);
+  }
+  tool.onchange=()=>{
+    cancelDrag();
+    message(tool.value==='split'?'Click a barline in any drawn box. Each split is saved.':
+      tool.value==='join'?'Click the box to the left of the divider to remove it.':
+      'Draw one box per measure or draw whole rows and choose Split at click.');
+    paintBoxes();
+  };
+  function editDivider(start,end) {
+    // Ignore drags and scrolling. Only a deliberate tap changes the numbering.
+    if(Math.hypot((end.x-start.x)*sheet.clientWidth,(end.y-start.y)*sheet.clientHeight)>7)return;
+    const plan=planBoxClick(boxes,page,start,tool.value,measure.length,n=>measure.options[n-1]?.text ?? String(n));
+    if(plan.error){message(plan.error);return;}
+    applyRowPlan(plan);
+    let next=plan.first;
+    while(next<measure.length && boxes[next])next++;
+    measure.value=String(next);
+    message(plan.summary);
+    saveBoxes();paintBoxes();sync();
+  }
   const repairButton=byId('repair-row');
   repairButton.onclick=()=>{
     if (find.disabled || !editing || proposals) return;
@@ -235,7 +264,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       recording.boxesChanged(boxes);
     }
     try { if (!key) throw Error(); localStorage.setItem(key, JSON.stringify(visitMapping || markers ? {boxes,mapping:visitMapping,markers}:boxes)); }
-    catch { message('Boxes are available for this session. This browser could not save them.'); }
+    catch { showProgress(false);message('Boxes are available for this session. This browser could not save them.');return; }
+    showProgress(true);
   }
   function boxElement(box, active, interactive=false) {
     const el = document.createElement(interactive?'button':'div');
@@ -271,7 +301,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     const first=proposalStart();
     const entries = proposals ? proposals.map((box,i)=>[Number(measure.options[first+i]?.value),suggestedBox(box,first+i)]) : Object.entries(boxes);
     const visible=[];
-    const adjustable=!selectingArea && !selectedAreas && (!proposals || action.value==='draw');
+    const adjustable=!selectingArea && !selectedAreas && (proposals ? action.value==='draw' : tool.value==='draw');
     for (const [i,[number, box]] of entries.entries()) {
       if (box?.page !== page) continue;
       const active = Number(number) === selected;
@@ -363,6 +393,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     byId('remove').hidden=!!proposals || selectingArea || !!selectedAreas;
     byId('number-label').textContent=selectedAreas || scoreReview?.batch?'Selection starts at':proposals?'First measure':'Measure';
     repairButton.hidden=!!recording || find.hidden;
+    tool.closest('label').hidden=progress.hidden=repairButton.hidden;
+    if(repairButton.hidden)tool.value='draw';
     repairButton.disabled=find.disabled || !Object.values(boxes).some(box=>box.page===page);
     if (repairRow) {
       byId('use').textContent='Save row repair';
@@ -580,8 +612,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if (repairRow) {
       const plan=repairPlan();
       if (plan.error) return;
-      boxes=plan.boxes;
-      positions.markForReview(plan.affected);
+      applyRowPlan(plan);
       const summary=plan.summary;
       endReview();
       message(summary);saveBoxes();paintBoxes();sync();
@@ -645,6 +676,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   function setEditing(value) {
     if (value) startedWithoutBoxes=!Object.keys(boxes).length;
     if (value && !editing) heightScope.value='measure';
+    tool.value='draw';
+    progress.textContent='';
     editing = value;
     if(readingControls)toolbar.hidden=!editing;
     endReview();clearVisitSelection();byId('order').open=false;
@@ -662,7 +695,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       populate();
     }
     sheet.classList.toggle('mapping', editing);
-    message(editing ? 'Drag ↔ to move an edge or ↕ for height. Tap a shared ↔, then drag the arrows apart for a gap or together to close it.' : '');
+    message(editing ? !recording ? 'Draw measures or whole rows. Choose Split at click to add barlines. Drag ↔ or ↕ to resize.' : 'Drag ↔ to move an edge or ↕ for height. Tap a shared ↔, then drag the arrows apart for a gap or together to close it.' : '');
     paintBoxes();
   }
   function sync(trainer = trainerState) {
@@ -728,7 +761,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     file.value = '';
     setEditing(false); updateAttachStatus(''); sync(null);
   }
-  async function open(selected,savedBoxes=null,savedMapping=null,savedMarkers=null) {
+  async function open(selected,savedBoxes=null,savedMapping=null,savedMarkers=null,lessonMap=null) {
     const score = state.currentScoreFile, version = ++generation;
     if(pdf){endReview();paintBoxes();}
     let task;
@@ -753,6 +786,11 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       mapping||={};
       if(savedBoxes)mapping=savedBoxes;
       else if(!recording && mapping.boxes){savedMapping=mapping.mapping;savedMarkers=mapping.markers;mapping=mapping.boxes;}
+      // Respect local edits, including a deliberately cleared pair. Incoming
+      // positions stay in memory until the player explicitly saves or edits.
+      const incoming=lessonMap && !knownPair && !recording
+        ? lessonPdfLayout(lessonMap,score?.hash,hash,state.score.masterBars.length,loaded.numPages) : null;
+      if (incoming) mapping=incoming.boxes;
       const missedPages=[];
       if(recording?.autoFind() && !Object.keys(mapping).length) {
         const {detectPdfPage}=await import('./pdf-measure-detection.js');
@@ -802,12 +840,15 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
         if(Array.isArray(savedMapping) && savedMapping.length===visits.length &&
           savedMapping.every(n=>n===null || Number.isSafeInteger(n) && n>=1 && n<=limit))visitMapping=savedMapping;
       }
-      positions?.reset(savedMarkers,hash);
+      const placed=positions?.reset(savedMarkers,hash,incoming);
       mode = 'pdf'; updateAttachStatus(''); closeMenu();
       setEditing((recording || !knownPair) && !Object.keys(boxes).length && !positions?.hasAny()); sync();
       onDocumentChange?.({document:loaded,hash,fileName:selected.name});
       if(recording && Object.keys(boxes).length)message(Object.keys(boxes).length+' measure boxes across '+loaded.numPages+' pages. Choose Mark measures to review them.');
       if(missedPages.length)message('Check pages '+missedPages.join(', ')+'. No boxes found there. Use Mark measures to check numbering and draw any missing boxes.');
+      if (lessonMap) return {summary:knownPair ? 'Kept existing PDF markings.' :
+        incoming ? Object.keys(boxes).length+' measure boxes and '+placed+' note positions.' :
+        'PDF positions did not match these files.'};
       return true;
     } catch (error) {
       await task?.destroy();
@@ -840,7 +881,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     startBox(event);
   });
   sheet.onpointermove = event => {
-    if (drag?.id !== event.pointerId || (proposals && action.value!=='draw')) return;
+    if (drag?.id !== event.pointerId || (proposals ? action.value : tool.value)!=='draw') return;
     overlay.querySelector('.drawing')?.remove();
     const box = measureBox(page, drag.start, point(event));
     if (box) {
@@ -852,7 +893,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   sheet.onpointerup = event => {
     if (drag?.id !== event.pointerId) return;
     const end=point(event), box = measureBox(page, drag.start, end);
-    const hit=drag.hit;
+    const {hit,start}=drag;
     cancelDrag();
     if(selectedAreas){
       if(box)addSelectedArea(box);
@@ -871,6 +912,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       });
       describeReview();return;
     }
+    if(tool.value!=='draw'){editDivider(start,end);return;}
     if (!box) return;
     boxes[measure.value] = box;
     saveBoxes();
@@ -995,6 +1037,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping),scrollSpace?.value);
   }
   return {sync,reset,open,revealAtTick,create:positions?.create,clearNoteCursor:reader.clearNoteCursor,
+    openLesson:positions ? (file,map)=>open(file,null,null,null,map) : undefined,
     async reviewScan(tabResult){
       if (!pdf || !positions) return;
       if (!editing) setEditing(true);

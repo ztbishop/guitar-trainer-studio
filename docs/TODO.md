@@ -1,5 +1,43 @@
 # Guitar Trainer Studio status and to-do
 
+## Stable v1.13, December 19, 2026
+
+[Release notes](releases/v1.13.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.13)
+
+- [x] Prepare the text TAB, PDF and image, Media Sync, library, layout and MIDI updates for release. Check automatic beat placement and selecting two separate areas in PDF + recording.
+- [ ] Check a personal TAB passage with a Fishman, follow the beat on a marked PDF and listen through a recording break on the usual setup.
+
+## Native text TAB import
+
+- [x] Keep conversion in Guitar Trainer. Default to Whole text, review suspicious lines, retain ignored lines on the PDF and save exclusions and the guitar or bass choice.
+- [ ] Check four- and five-string bass with physical MIDI and verify the pitches and cursor by ear and eye.
+
+- [x] Check the Enter Sandman paste, automatic line recovery, all 15 sections and the saved solo with the shared reader.
+
+- [x] Preserve the full editable source of a prepared lesson through Save to Library. Verify changing sections after a reload with and without MIDI.
+
+- [x] Preview pasted text without MIDI, handle alternate tuning labels and annotated solos, offer practice MIDI, and keep the Library backup & restore arrow beside its label.
+
+- [x] Keep editable TAB with the saved passage, restore optional MIDI and score choices, and include the source in scoped exports and library backups. [Player guide](../README.md#practice-from-text-tab)
+- [x] Place PDF before Save to Library in Scores and keep library actions together.
+
+- [x] Support the [native text TAB importer](../README.md#practice-from-text-tab), optional MIDI, passage selection, automatic Wait positions, Open File and drops. Share the JavaScript with the sender and require review of incoming text.
+- [ ] Try a selected passage with physical MIDI and listen to the difference between estimated spacing and matched rhythm.
+
+## Direct PDF row splits · 2026-12-18
+
+- [x] Draw multiple rows in **Mark measures**, then split or join boxes directly across pages with immediate progress feedback. Browser checks covered renumbering, earlier saved marks and row repair.
+- [ ] Check touch placement on a physical narrow screen and confirm the edited PDF reopens on the owner's device.
+
+## Private lesson import · 2026-12-18
+
+- [x] Accept [file-bound PDF positions](LESSON-BRIDGE.md#direct-pdf-positions) with ordinary paired sends. Disposable Chrome verified all 69 boxes and 821 positions on the six-page Beethoven example.
+- [ ] Confirm the installed Chrome profile shows the precise cursor after Send and check recording alignment by ear.
+
+## Private lesson import · 2026-12-17
+
+- [x] Receive [MIDI from Lesson Bridge](LESSON-BRIDGE.md#standard-midi-files), keep the original file and convert it for practice. Local Chrome checks included a companion PDF and replacement of an open score.
+
 ## Media Sync editor · 2026-12-18
 
 - [x] Put Sync Range before Mode, then Auto-sync and Review matches. Distinguish the two recording modes from the choice to review matches before applying them.
@@ -444,7 +482,7 @@ The owner previously confirmed basic Hex and Poly input, Wait progression, Realt
 
 - [ ] Try **Suggest sync points from audio** on a familiar guitar lesson with spoken breaks and a repeated demonstration. Compare the preferred take and its measure boundaries with independently supplied Soundslice timing. Listen through one break and confirm practice resumes at the chosen pass.
 
-Use v1.12 in your usual browser with your usual guitar. A few representative passages are enough to make this useful.
+Use v1.13 in your usual browser with your usual guitar. A few representative passages are enough to make this useful.
 
 - [ ] **Fishman in Wait and Realtime.** Try a short passage with a repeated note, a chord, and a written bend or pre-bend. Check releases, Pause/Resume and a short loop. Compare Hex and Poly if you use both. For a reproducible mismatch, record the measure, input mode, and expected and actual feedback. [MIDI and practice guide](../README.md#getting-clean-midi-from-a-standard-guitar)
 - [ ] **A real synced recording.** Listen through a musical passage and a spoken break, seek back to the music, and check that the TAB follows what you hear. If a read error occurs, check **Reload recording** with that source. If you encounter incomplete timing, review one draft and verify or place its missing endpoints by ear. An arrangement that differs from the recording may need a matching score or separate reference video. [Media Sync guide](MEDIA-SYNC.md)

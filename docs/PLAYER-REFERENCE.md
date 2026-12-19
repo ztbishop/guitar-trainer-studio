@@ -15,7 +15,29 @@ Use this reference when you need the details of a particular control.
 
 When you switch scores, the current score stays open until the replacement has rendered and its player is ready. If the new file fails, you can keep practicing or continue editing your recording timing.
 
-**Scores → Open File** accepts Guitar Pro (`.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`), MusicXML (`.xml`, `.musicxml`, `.mxl`) and Standard MIDI Files (`.mid`, `.midi`). MIDI opens through a bundled MIDI-to-MusicXML converter. Select the part to grade in **Practice**. MIDI supplies pitches and rhythm. For written string and fret positions, use a companion with tablature.
+**Scores → Open File** accepts Guitar Pro (`.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`), MusicXML (`.xml`, `.musicxml`, `.mxl`), Standard MIDI Files (`.mid`, `.midi`) and guitar or bass text TAB (`.txt`, optionally paired with one `.mid` or `.midi`). MIDI opens through a bundled MIDI-to-MusicXML converter. Select the part to grade in **Practice**. MIDI supplies pitches and rhythm. For written string and fret positions, use a companion with tablature.
+
+### Text TAB and optional MIDI
+
+**Whole text** is selected for new songs. Choose the instrument for six-string guitar or four- or five-string bass. Enter strings from highest to lowest. If a paste loses its line breaks, the editor can restore complete groups of named strings. Include the legend to identify numbered bends and releases. Check **Practice preview** for the reason a score is unavailable. **Written TAB** works without MIDI. Each printed passage plays once, including repeated sections written out again.
+
+If you receive a text TAB draft, review the passage and any attached MIDI before choosing **Open practice score**.
+
+**Review problems** lists suspect lines when a preview fails. Click **Show** to highlight them in the original text. Fix the rows or choose **Ignore** for a block you want to leave out. **Use playable rows** marks all flagged blocks as non-music when readable music remains. Review the list first, since a flagged block may contain music you want to play.
+
+To exclude other text, highlight it and click **Mark as non-music**. This applies to entire lines. Expand the non-music list to **Restore** one range or **Restore all lines**. Excluded lines stay in the editable text and full PDF, including lines outside the chosen passage. Only included music gets practice targets. Changing an excluded line can return it to practice, so preview after editing.
+
+Drop a `.txt` file on the empty score, an open score or a PDF, or choose **Scores → Open File**. Select the MIDI with it in either order. To paste instead, open **Scores → Import text TAB**. You can add or remove MIDI in the editor.
+
+Pasting starts a preview. **Written TAB** works without a MIDI file. The other two options need a supplied MIDI. Use **Download practice MIDI** to save the notes generated for this passage. Play the starting pitch of bends and both endpoints of slides. The reader skips ghost and dead notes when the legend identifies them. Check the tuning shown in the preview, especially when the importer used string labels.
+
+Pick a heading or highlight complete groups of strings and click **Use selected lines**. Check tuning and capo, then click **Preview TAB**. Choose **Written TAB** for printed 3/8 beats or estimated spacing, or **TAB with MIDI rhythm** for a verified match to the passage or full song. **Open practice score** loads MusicXML with automatic measure and note positions on the full text PDF. **Original MIDI** opens the full MIDI with a reference PDF. It keeps the original timing and repeats.
+
+To keep the song for later, open a passage and choose **Scores → Save to Library**. The saved score includes the editable sheet, optional MIDI and your passage, tuning, capo and timing settings. A draft you haven't saved lasts until reload or close. The saved source includes your instrument and lines marked as non-music.
+
+Choose **⋯ → Edit text TAB…** on a saved song to restore its source. If the editor already has a draft, choose **Use new TAB** to load the saved song or **Keep current draft** to keep working. Edit directly or use **Copy text** for the entire song. After an edit, preview and open the passage before saving again. A different passage or changed source saves as a separate entry. Opening the original entry still plays the original passage.
+
+A Trainer File or backup includes the full text and any source MIDI, including material outside the selected passage. **Download original file** downloads just the playable score. [Text format and limits](../README.md#practice-from-text-tab)
 
 ## If you only have a PDF
 
@@ -114,7 +136,11 @@ You can do this after scanning the whole score or in **Correct this page → Dra
 
 In **Mark measures**, leave **Height** on **Measure** to resize one box, or choose **Whole row** to align an entire row. Drag the blue **↕** handle on the top or bottom edge. For example, pull the bottom down to include TAB. The opposite edge, barlines and measure numbers stay in place. For fine adjustments, focus the handle and press **↑** or **↓**. Saved boxes update on release. During a preview, use **Draw or redraw** to adjust the draft before accepting it.
 
-In **Mark measures**, choose **Repair a row**, then select a saved row on the current page. Choose **Split at click** and click each missing divider inside its box. To remove a divider, choose **Join with next** and click the box to its left. Check **First measure** and the preview before **Save row repair**. Later consecutive boxes shift across page breaks. A gap can absorb the change and keep later numbers in place. **Cancel** discards the draft.
+**To mark several rows by hand**, open **Mark measures** and leave **Tool** on **Draw boxes**. Drag one rectangle around each whole line, top to bottom. Include every staff and TAB line that belongs together. Switch **Tool** to **Split at click** and click each printed barline inside a rectangle. You can keep splitting on another row or page. To remove a divider, choose **Join with next** and click the box on its left.
+
+The count beside **Tool** confirms each saved change in this browser. **In memory** means browser storage could not be confirmed. Check the numbers before choosing **Done marking**. Consecutive boxes shift as you split or join, even across pages. Use **Save to Library** to keep the score and attachment together.
+
+For a preview before changing saved boxes, choose **Repair a row**, then select a saved row on the current page. Choose **Split at click** and click each missing divider inside its box. To remove a divider, choose **Join with next** and click the box to its left. Check **First measure** and the preview before **Save row repair**. Later consecutive boxes shift across page breaks. A gap can absorb the change and keep later numbers in place. **Cancel** discards the draft.
 
 Automatic beat strips use the corrected boxes when you return to practice. Saved note positions keep their original score measure and page coordinates. Affected saved positions are marked for review. Custom repeat assignments keep their existing score-to-print links.
 
@@ -185,7 +211,7 @@ Use this when you have a PDF with **standard notation** and no matching digital 
 1. Open the PDF and choose **Create practice score (experimental)**, or use **Scores → PDF → Create practice score (experimental)…**. On clearly paired pages the trainer hides six-line TAB in a temporary copy for recognition. The original PDF stays intact. To scan the whole page, clear **Ignore paired TAB during recognition**.
 2. Choose the movement and its starting PDF page if prompted. Pick the notation part you play. Check the first sounding notes. Guitar normally sounds one octave below written treble notation. Choose **As recognized** if the scan already has the correct octave.
 3. Check written measures, playback visits including repeats, and warnings about timing or unfinished octave markings. Use **Save Audiveris MXL** to keep the original export for corrections. Cancel leaves your current score in place.
-4. For digital six-line TAB with readable fret numbers, optionally choose **Standard tuning** or **Drop D** under **Match printed TAB**. This adds matching string and fret positions to the fretboard. TAB alone cannot supply the practice score or repair missed notes, rhythms or repeats.
+4. For digital six-line TAB with readable fret numbers, optionally choose **Standard tuning** or **Drop D** under **Match printed TAB**. This adds matching string and fret positions to the fretboard. This PDF matching tool alone cannot supply the practice score or repair missed notes, rhythms or repeats.
 5. Choose **Open practice score** to load the selected part and attach the original print. Review and save the cursor positions. If needed, mark the measures around your part and choose **Use existing scan** in the note cursor setup dialog. **Save to Library** keeps the generated score with its PDF for later use without another scan.
 
 If an octave marking has no end, the trainer can ignore it in the practice copy and flag the affected measures. Check the pitches there. If the scan layout fails, the trainer can use boxes detected on the original page when measure numbers, widths and page breaks agree. Skipped numbers can indicate missing music. The trainer keeps those gaps and asks you to mark boxes manually if the alignment is uncertain.
@@ -226,7 +252,7 @@ Open **Media Sync → Load / options → Saved profiles → Manage all profiles*
 
 For a separate transfer of sync settings, open **Media Sync → Load / options → Saved profiles → Transfer sync profiles only**. Export profiles includes all saved profiles, without scores or recordings. Import profiles accepts multiple profile JSON files together and skips identical settings. You do not need a separate profile export when using Backup Library.
 
-**Keep backups outside your browser.** The library belongs to this browser profile and website address. The hosted site, local launcher, and Live Server can have separate libraries. Even `localhost` and `127.0.0.1`, or different ports, are separate. Clearing browser data can remove saved scores and sync profiles. Browsers can also remove site storage automatically when space is low or under inactivity/cleanup policies; private browsing is temporary. Use **Backup Library** regularly, especially after saving scores or editing sync profiles, and keep the downloaded JSON outside the browser. Restore it with **Import Library (Merge)**. Backups include saved sync profiles but exclude recordings, MIDI settings, display preferences and practice results.
+**Keep backups outside your browser.** The library belongs to this browser profile and website address. The hosted site, local launcher, and Live Server can have separate libraries. Even `localhost` and `127.0.0.1`, or different ports, are separate. Clearing browser data can remove saved scores and sync profiles. Browsers can also remove site storage automatically when space is low or under inactivity/cleanup policies; private browsing is temporary. Use **Backup Library** regularly, especially after saving scores or editing sync profiles, and keep the downloaded JSON outside the browser. Restore it with **Import Library (Merge)**. Full backups include saved sync profiles and practice history. Recordings, MIDI settings and display preferences stay on the device.
 
 Some uncompressed MusicXML files contain separate, closely matching notation and tab guitar parts. When offered **Combine notation and tab**, you can combine them for practice or keep them separate. The original file is not changed. The app asks each time; compressed `.mxl` uses its normal import path.
 
@@ -592,7 +618,7 @@ Open **Help & Guide → Downloads & releases** to visit the [GitHub Releases pag
 
 Local updates are manual. The app does not check for new versions or replace your files automatically.
 
-**Updating to v1.12** brings the official alphaTab 1.9.0 reader. Some older Guitar Pro scores and recording alignments may need review before practice. Keep your pre-update backup and local recordings. Earlier Trainer versions may be unable to open new backups that include metronome corrections. See the [backup and recovery guide](STOCK-READER.md).
+**Updating to v1.13** adds editable text TAB to the browser library. Close other Trainer tabs before opening the new version. Earlier versions may be unable to open the updated library or import backups containing editable TAB or independent song copies. Keep your pre-update backup and local recordings. If you’re coming from before v1.12, check older Guitar Pro scores and recording alignments with the official alphaTab 1.9.0 reader. See the [backup and recovery guide](STOCK-READER.md).
 
 1. In **Scores → Library backup & restore**, choose **Backup Library** and keep the downloaded backup somewhere safe. It includes saved scores, sync profiles, saved loops and practice history. Keep your original scores and recordings too. App preferences stay in the browser.
 2. Stop your local launcher or Live Server, then download and extract the whole updated project into a separate folder. Keep your previous copy until the update works.

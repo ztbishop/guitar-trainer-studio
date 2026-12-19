@@ -1,5 +1,29 @@
 # Guitar Trainer Studio architecture
 
+## v1.13 distribution
+
+`version.json` identifies the release. The browser and both local launchers serve the same static modules. [Text TAB sources](#saved-tab-sources) use the existing library with an updated schema. The companion PDF editor and PDF + recording share controls, but direct row splitting and joining belong to the companion editor. Its layout rules must respect the controls’ hidden state during recording setup and area selection.
+
+## Native text TAB
+
+The native importer restores complete named string groups before section selection, PDF layout and score generation. Saved passages use those same line numbers. Legend-backed bend destinations and matching releases take no additional attack. Aligned repeat gaps between adjacent blocks take horizontal space only.
+
+`js/app-bootstrap.js` routes a text file with optional MIDI from Open File or `js/score-drop.js` into `js/text-tab-dialog.js`. The same editor handles pasted text and [reviewed draft offers](LESSON-BRIDGE.md#text-tab-drafts). Raw text is an editor input. The library, PDF matching picker and player still receive a supported score file.
+
+`js/text-tab/` owns the editor, draft validation, TAB parser, MIDI matching and MusicXML, MIDI and PDF writers. Conversion runs locally in Guitar Trainer. Lesson Bridge sends the full source and optional MIDI only. The selected instrument determines the string count, open pitches, score staff and MIDI program.
+
+Practice ranges and review problems use zero-based source line numbers with an exclusive end. Before parsing, ignored lines become empty strings in a separate copy, including for tuning, beat and MIDI checks. The original supplies the PDF. The PDF writer tracks wrapped lines and keeps each playable group on one page. An unreadable group blocks Written TAB until the user corrects it, changes the passage or chooses an exclusion. The editor tracks exclusions on unchanged prefixes and suffixes when lines move.
+
+An explicit Open sends the chosen score and PDF through the existing score loader. The editor fingerprints both files for positioned practice scores. The ready handler passes positions to the PDF companion only for the same load. An original MIDI has no automatic highlights. Unsaved drafts stay in memory. Run `node tests/run-text-tab-browser.cjs` and `node tests/run-score-drop-browser.cjs` for the editor and file entry points.
+
+### Saved TAB sources
+
+For an older prepared [TAB lesson](LESSON-BRIDGE.md#text-tab-drafts), `lesson-import.js` checks that the score has no recording or timing and calls `readLessonTab` before accepting. The source is bound to the score bytes, then passed to the existing load as a library attachment. It stays separate from any open editor draft and is saved only on request.
+
+`js/text-tab-library.js` validates the editor snapshot captured when the player opens a passage. `app-bootstrap.js` holds it for that specific loaded file. Only Save to Library persists it. The music hash and a source-derived copy ID scope the edition, so two passages with identical score bytes can have independent practice data. The row menu opens a new editable draft. Ordinary playback loads the saved bytes directly. Optional instrument and sorted, unique ignored line numbers distinguish saved variants. Default guitar and empty exclusions are omitted to preserve existing library identities.
+
+IndexedDB schema 7 adds a sparse TAB mode index for the catalog, a MIDI reference index and `tabMidis` keyed by file fingerprint. An original MIDI score supplies its own bytes. Deleting or replacing the last reference releases a separate MIDI. Portable library version 8 includes the source settings and only MIDI attachments used by the exported scores. The validator checks the text, line range, mode and MIDI files before merge. Older libraries remain readable and exports without TAB sources retain their existing formats. Run `node tests/run-text-tab-library-browser.cjs` for the save, edit and restore workflow.
+
 ## Player guides and screenshots
 
 [README.md](../README.md) is the player’s starting point. [Media Sync](MEDIA-SYNC.md) follows the two-bar example in `docs/examples`. The [MIDI comparison](MIDI-INPUTS.md), [player reference](PLAYER-REFERENCE.md) and [recording reference](MEDIA-SYNC-REFERENCE.md) hold the longer setup, PDF, practice and timing material. All player-facing Markdown uses relative source links for GitHub.
@@ -46,6 +70,8 @@ LibraryStore.backup filters scores before gathering related profiles by score fi
 For side-by-side navigation, the alphaTab host reports the transport tick after a single score click and loop clamping. The PDF reader resolves the tick through the visit mapping. A PDF click resolves an eligible visit before the host reveals its written bar. Explicit clicks can reveal an already-active measure with playback Auto-scroll disabled. Saved note frames supply the reading target when a measure has no box.
 
 ## PDF row repairs
+
+For direct PDF marking, `js/pdf-row-repair.js` locates the one saved box containing a click and applies the existing page edit and row numbering rules. It rejects overlapping hits, numbering gaps inside a row and changes past the last measure. `js/pdf-companion.js` commits each valid split or join through the existing storage path and flags affected note positions for review. Scan suggestions and the single-row preview still wait for explicit acceptance.
 
 Line edges and height controls use the same vertical overlap test as the repair picker in `pdf-row-repair.js`. The outside handles move one edge each. Tapping a shared divider temporarily separates the handles. A gap persists as space between the two saved rectangles. Bringing the edges back within the barline tolerance restores a shared handle. Beat estimates use the new widths. The editor passes only the current page's visible boxes to `pdf-barline-controls.js`. The handle previews geometry in the overlay and submits one change for all affected boxes on release. Direct edits use normal box persistence. Scan and repair drafts keep edits pending until acceptance.
 
@@ -133,6 +159,8 @@ The two trainers use the same toolbar design. Guitar opens Media Sync where Pian
 The PDF controller switches the Scores menu action when a companion file opens, including images converted to PDF. Detaching resets the reader, invalidates pending PDF work and clears PDF-derived TAB fingering. For a matching saved pair, the library asks for confirmation, checks the score and PDF fingerprints again in a transaction and releases the PDF after its last reference. The digital score, recording and timing stay available. Standalone PDF recording practice uses its own picker.
 
 ## PDF marker placement and feedback
+
+[Direct lesson positions](LESSON-BRIDGE.md#direct-pdf-positions) enter through the ordinary PDF attachment after score and media checks. `lesson-pdf-positions.js` checks both original file hashes, counts and boxes. `pdf-positions.js` matches written times against the current practice index and builds native anchors. Existing local markings take precedence. No automatic library write or separate persistence format is involved.
 
 December 14, 2026. The reader and editor can use playable score events across supported formats. Measure mapping connects the score to the print. When written layout is missing, `js/pdf-beat-mapping.js` provides a pitch and timing sequence for the staff match. The staff comparison excludes muted-only attacks. `js/pdf-tab-beats.js` can fill gaps from a complete, ordered TAB match in standard or Drop D tuning. Verified muted columns may anchor the display without consuming a pitched editor slot or changing playback or grading.
 
@@ -350,6 +378,8 @@ The reader compares ordered phrases of 8–32 attacks with at least three distin
 The host reads the secondary Guitar Pro score with a separate MIDI generator and playback lookup. Fingering controls match full, repeat-expanded practice events by ordered chords, then match sufficiently distinctive runs across displaced barlines. The cached projection uses primary note IDs and the guitar part’s tuning and capo for fretboard display. Loops and browsing reuse the same full-score match. The MIDI player, grading and keyboard use the primary events. Library rows retain the companion filename, part and available file handle. Backup carries the filename and part for reconnection.
 
 ## PDF practice and MIDI file import
+
+The private [lesson receiver](LESSON-BRIDGE.md#standard-midi-files) advertises `midiScore: "midi-v1"`. It checks the outer version (2 or 3) and MIDI header and track boundaries before queuing a score. The same file loader handles Bridge and local MIDI. The playback timeline must be ready and the active file must match the incoming name and bytes before the receiver attaches any PDF or reports success.
 
 The companion PDF reader calculates vertical scroll space from the rendered page width. It limits that space to the printed area above the measure and the room left in the viewport after fitting the box. Playback and Reset share this calculation. The Scores menu stores the reading preference in local storage by PDF fingerprint, independently of measure geometry and library backups.
 

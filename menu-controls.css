@@ -395,6 +395,11 @@
 #pdf-reading-controls select { min-width: 0; max-width: min(17rem, 60vw); }
 .score-action-list button { min-height: 42px; text-align: left; box-shadow: none; }
 .scores-library-actions > button, .scores-library-actions .button-like { width: 100%; min-height: 48px; padding: 8px 10px; border-radius: 9px; box-shadow: none; text-align: center; box-sizing: border-box; }
+.scores-library-actions > button[popovertarget="score-library-tools"] {
+  display: flex; align-items: center; justify-content: center; gap: .4em;
+  flex-wrap: nowrap; padding-inline: 5px; font-size: .9rem; line-height: 1.25; text-wrap: balance;
+}
+.scores-library-actions > button[popovertarget="score-library-tools"] > span[aria-hidden] { flex: none; }
 .scores-pdf-actions { display: grid; grid-template-columns: minmax(0,1fr) 44px; }
 .scores-pdf-actions > button {
   min-height: 48px; padding: 8px 2px; white-space: nowrap;

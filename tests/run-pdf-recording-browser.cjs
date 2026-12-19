@@ -47,6 +47,7 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
       await excerpt.locator('#auto-find').uncheck();
       await excerpt.locator('#pdf-file').setInputFiles(pdf);
       await excerpt.getByRole('button',{name:'Select multiple areas'}).click();
+      assert(await excerpt.locator('#pdf-tool').isHidden(), 'Row editing is unavailable while selecting recording areas');
       const sheet=await excerpt.locator('#pdf-sheet').boundingBox();
       // First printed bar of the letter-size fixture, between x=18 and x=128 CSS pixels.
       await excerpt.mouse.move(sheet.x+sheet.width*10/816,sheet.y+sheet.height*14/1056);

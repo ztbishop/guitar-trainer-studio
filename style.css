@@ -1486,6 +1486,14 @@ body.has-score .pdf-practice-hint { display:none; }
 #pdf-analysis a { color:inherit; display:inline-block; margin:.5rem; text-decoration:underline; }
 #pdf-highlight-review [hidden], #pdf-analysis [hidden], #pdf-view [hidden] { display:none; }
 #pdf-toolbar { max-height:45%; overflow:auto; }
+#pdf-progress:not(:empty) { display:inline-block; font-size:.85rem; font-weight:600; margin:.15rem .35rem; }
+#pdf-tool { min-width:0; }
+#pdf-edit label:has(#pdf-tool):not([hidden]) { display:inline-flex; align-items:center; gap:.25rem; flex-wrap:wrap; }
+@media (max-width:560px) {
+  #pdf-tool { font-size:.82rem; padding-inline:.3rem 1.25rem; }
+  #pdf-progress:not(:empty) { margin-inline:0; }
+}
+#pdf-edit, #pdf-edit label { max-width:100%; }
 
 #pdf-open-choice { width:min(30rem,92vw); box-sizing:border-box; }
 #pdf-open-name { overflow-wrap:anywhere; font-weight:600; }
