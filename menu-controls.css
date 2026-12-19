@@ -496,6 +496,8 @@
 #practice-popup .practice-tolerance-block { position: relative; }
 #practice-popup .practice-input-filters > summary { min-height: 60px; padding-right: 7.75rem; }
 #practice-popup .practice-filter-intro { margin: 4px 0 10px; }
+#practice-popup #jump-pitch-gauges { font-size:.86rem; min-height:40px; }
+#pitch-gauges-heading { scroll-margin-top:12px; }
 #midi-guide-open {
   position: absolute; top: 8px; right: 0; display: inline-flex; gap: 6px; align-items: center;
   min-height: 44px; padding: 6px 10px; font-size: .88rem; font-weight: 600;
@@ -581,6 +583,33 @@
 #options-overlay .settings-device-help { border-top: 1px solid var(--section-rule); }
 #options-overlay .settings-device-help .field-help { margin: 6px 0 12px; }
 #options-overlay .settings-midi-diagnostics { display: grid; gap: 6px; margin-bottom: 16px; font-size: .82rem; overflow-wrap: anywhere; }
+#midi-diagnostics { --pitch-alert:#864409; --pitch-fine:#086748; }
+:root[data-appearance='dark'] #midi-diagnostics { --pitch-alert:#ffc783; --pitch-fine:#89e8c4; }
+#midi-diagnostics .pitch-test-controls, .pitch-test-reading, .pitch-test-ticks {
+  display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; justify-content:space-between;
+}
+#midi-diagnostics .pitch-test-controls .toggle-row { font-weight:650; margin:0; width:auto; }
+#live-pitch-panel {
+  background:var(--panel-soft); border:1px solid var(--border); border-radius:10px;
+  padding:14px 16px; margin:8px 0; font-size:.88rem; font-variant-numeric:tabular-nums;
+}
+.pitch-test-reading { justify-content:flex-start; }
+#pitch-note { font-size:1.5rem; line-height:1.3; }
+#pitch-channel { margin-left:auto; }
+#pitch-channel, #pitch-sample, .pitch-test-ticks { color:var(--muted-strong); font-size:.8rem; }
+.pitch-test-scale {
+  height:6px; position:relative; margin:14px 6px 6px; border-radius:4px;
+  background:linear-gradient(to right,var(--border) 49.7%,var(--text) 49.7% 50.3%,var(--border) 50.3%);
+}
+#pitch-dot {
+  position:absolute; top:50%; transform:translate(-50%,-50%); width:14px; height:14px;
+  background:#1178bc; border:2px solid white; border-radius:50%; box-shadow:0 0 0 1px #235981;
+}
+.pitch-test-ticks { margin-bottom:8px; }
+#pitch-guidance { margin:10px 0 0; padding-top:10px; border-top:1px solid var(--border); }
+#midi-diagnostics[data-pitch='stepped'] :is(#pitch-resolution,#pitch-guidance) { color:var(--pitch-alert); font-weight:600; }
+#midi-diagnostics[data-pitch='continuous'] #pitch-resolution { color:var(--pitch-fine); font-weight:600; }
+#pitch-step-warning { margin:0; padding:6px 10px; border-left:3px solid #e5a134; background:#e5a1341c; font-size:.86rem; }
 #options-overlay summary:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 2px; border-radius: 4px; }
 @media (max-width: 620px) {
   #options-overlay .midi-mode-section > .field-group { grid-template-columns: minmax(0, 1fr); }

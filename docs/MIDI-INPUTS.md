@@ -1,6 +1,6 @@
 # MIDI inputs for Guitar Trainer Studio
 
-[Back to the player guide](../README.md) · [Set up a TriplePlay](../README.md#connect-a-fishman-tripleplay) · [Adjust MIDI tolerance](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
+[Back to the player guide](../README.md) · [Choose a setup](#choose-a-setup-for-your-playing) · [Test live pitch](#check-live-pitch-without-a-song) · [Adjust MIDI tolerance](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 
 ## Two places to start
 
@@ -14,15 +14,49 @@ Choose **Hexaphonic (6 channels)** and **Reverse channel order**. Confirm the ba
 
 **For an ordinary pickup, I recommend [Nudist Audio Guitarcatcher](https://www.nudistaudio.com/guitarcatcher).** Connect the guitar to an audio interface, run the plug-in in a compatible host and send its standard MIDI output to a port your browser can select. Choose that input under **Settings → Input device**, then **Poly / single channel → Any**. A virtual MIDI port may be needed. This is a useful way to try chord practice without fitting a pickup, although I had to repeat some strums.
 
-**Choose the input mode by the signal.** Use Hex when each string has a fixed channel. Use Poly for a common note channel, including a TriplePlay in Single Channel mode. MPE can use several channels without assigning one to each string. Only use Hex if you can verify the string order. Both modes grade pitch.
+## Choose a setup for your playing
 
-For [slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs), match **Settings → Pitch-bend range** to the converter in either mode. Keep just one note ringing on the moving note’s channel.
+Try these starting settings on your converter. The [playing tests](#playing-tests) below cover rhythm guitar.
 
-For [slide guitar](PLAYER-REFERENCE.md#slide-guitar), try a slow glide into one note. If the dot jumps a whole semitone at a time, check whether the converter can send continuous pitch changes. The trainer can only measure the pitch information it receives.
+| Input | Fretted notes and chords | Expressive slides and bends |
+| --- | --- | --- |
+| [Fishman TriplePlay Utility](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=16) | Try **Bend Mode → Auto**. It allows deliberate bends and moves through slides in semitone steps. | Try **Smooth** for continuous pitch. Start with [**±12** on both ends](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=15). **Step** rounds to semitones. **Trigger** sends new notes as you cross them. |
+| [Guitarcatcher](https://www.nudistaudio.com/guitarcatcher/mpe-guide) | Choose **Output → MIDI** for single-channel notes. This output omits bends. | Choose **MPE** for independent pitch changes. Check the outgoing range. **±48** is common in MPE setups, so use it in the trainer if your output matches. |
+| [Jam Origin MIDI Guitar 3](https://jam.live/modules/modules/) | With a regular pickup, [set the tuning and gate](https://www.jamorigin.com/guide/quick-start/). Add **MIDI Output**, select a port and try **MIDI 1.0 Legacy** for one channel. | Try **MIDI 1.0 Multichannel** or **MIDI MPE** with **Glide (pitch)** and **±12** on both ends. Bypass **Chromatic**, which can limit bends or send new notes. |
 
-For [live bend feedback](PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato), check that your converter sends pitch changes while the note rings. If it only sends separate notes, keep **Practice → MIDI tolerance → Bend accuracy** on **Forgiving**.
+**Route the MIDI.** If you use a recording app (DAW), preserve each note’s channel and its pitch bends all the way to the browser. Both trainer modes grade pitch.
 
-If MIDI briefly reports a neighboring fret and corrects while the string rings, try [Allow pitch to settle](PLAYER-REFERENCE.md#midi-tracking) under **Practice → MIDI tolerance**. Start with **80 ms** for comping. Poly needs one sounding note on that channel until the pitch settles.
+- Choose **Hex** for fixed string channels such as TriplePlay **Multi-Channel (Mono Mode)**. [Fishman’s Poly mode](https://fishman.com/wp-content/uploads/2025/07/TriplePlay-Host-User-Guide.pdf#page=34) can bend one sounding string continuously. Additional ringing strings can make bends move in semitone steps.
+- Choose **Poly / single channel → Listen to channel → Any** for TriplePlay **Single-Channel (Poly Mode)**, Guitarcatcher or MIDI Guitar 3 with an ordinary pickup. Keep **Any** for MPE (MIDI Polyphonic Expression), which can assign channels by note.
+
+**Match the range.** Set **Settings → Pitch-bend range** and your converter to the same value (**±2, ±12, ±24 or ±48 semitones**). The trainer starts at **±12** and saves the range per input. Too small a setting understates movement. Too large a setting exaggerates it. **Ignore bends** turns off pitch tracking for held notes.
+
+**Choose how to practice.** Under **Practice → MIDI tolerance → [Presets…](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)**, try **General** for mixed playing, **Chords** for strumming or **Soloing** for lead lines. Fishman Hex in Wait starts with Chords. Other setups start with General. Saved settings take priority. In Poly, Chords allows 80 ms for pitch settling compared with 65 ms in General. If a converter misses attacks entirely, check its sensitivity before relaxing grading.
+
+- Keep **[Slide guitar](PLAYER-REFERENCE.md#slide-guitar) → Off · Standard (fretted)** (default) for fretted playing, including marked [slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs). For bottleneck, choose **Balanced**. MIDI presets leave your slide and bend settings alone.
+- **[Bend accuracy](PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato) → Forgiving** (default) accepts any pitch from the lowest to highest written bend pitch. Try **Accurate** to practice reaching each destination in order.
+
+## Check live pitch without a song
+
+1. Select your input and match its range. Open **Settings → Diagnostics → Live pitch** (on by default). Mute all strings and press **Reset** if you have earlier readings.
+2. Pick fret 5 on the B string once. Bend slowly toward the sound of fret 7 and release. In standard tuning, look for **E → F♯ → E**. The dot shows cents from the nearest note. Each time the note name changes, the scale follows it.
+3. Repeat a few times, then slide between those frets in both directions. Keep one note ringing on that channel. Check the pitch resolution beside **Diagnostics**. Press **Reset** between converter settings.
+
+![Live pitch showing an E4 bent 33 cents sharp and fine pitch detected](images/live-pitch.png)
+
+In this simulated example the note has risen **33 cents**. **Wheel** is the raw MIDI pitch-bend value, with zero at the center. The reading stays visible after release. A slow bend is a better test of fine pitch than sliding a finger along actual frets, which can naturally produce steps.
+
+| What you see | What to try |
+| --- | --- |
+| **Waiting for a note** | Check the input port and channel, then pick again. |
+| **Notes only** | If you bent a string, check the converter’s pitch output and whether the DAW passes bends through. |
+| **Keep testing** | Try another slow bend and release. The sample is still inconclusive. |
+| **Semitone steps only** | The sample moved in whole frets. Try a slow, shallow bend. Check the settings above if you want finer intonation. |
+| **Fine pitch detected** | The trainer received pitches between frets. Check that a whole-tone bend travels about two semitones. |
+
+The indicator describes this sample at the selected range. A range mismatch can mislead it. It cannot identify a converter mode or confirm your tuning.
+
+**Warn about semitone steps** starts on. If the sample shows only semitone steps and you use slide guitar or **Bend accuracy → Accurate**, look for **Pitch steps** on the Settings button. Hiding the warning leaves the diagnostic reading and grading unchanged.
 
 ## Check the signal before changing the grade
 
@@ -30,6 +64,8 @@ If MIDI briefly reports a neighboring fret and corrects while the string rings, 
 2. Watch **Last MIDI event** while you play each open string. Try quiet and firm notes, two attacks on the same fret and a clean release. If soft notes disappear, check sensitivity and the converter’s input gate. If unused strings generate notes, mute them and check the gate again.
 3. Try **Easy chords** in **Wait for Me → One at a time**. Brush across the strings slowly, then strum normally. **Together** requires the notes within a limited time, initially 200 ms.
 4. If the pitches are right but the screen is busy, reduce **Practice → Visual feedback**. If a tracking artifact changes your score, compare [tolerance settings](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance). A filter can forgive an extra note. It can’t recover a note that never arrived.
+
+If MIDI briefly reports a neighboring fret and corrects while the string rings, try [Allow pitch to settle](PLAYER-REFERENCE.md#midi-tracking) under **Practice → MIDI tolerance**. Start with **80 ms** for comping. Poly needs one sounding note on that channel until the pitch settles.
 
 ## Playing tests
 
@@ -39,11 +75,9 @@ I compared five inputs in Wait mode on the same passage from *The Life of a Fool
 | --- | --- | --- |
 | [Fishman TriplePlay](https://fishman.com/tripleplay-support/) | Six-string guitar; dedicated pickup converts separate string signals to MIDI. Compatible pickup fit and device setup. Poly or per-string Hex output must match the app; this is not a bass pickup recommendation. | My TriplePlay Connect let me keep the down-up rhythm most easily. This was a particularly good take. On other runs I’ve seen the trainer show a fret one above or below the one I played in a dense chord. |
 | [Nudist Audio Guitarcatcher](https://www.nudistaudio.com/guitarcatcher) | Polyphonic guitar audio to MIDI from a regular pickup. Audio interface, plug-in host and a MIDI route to the browser. Select regular MIDI output and Poly input. | My software pick for chord practice. Both takes had fewer initially off-target attacks in the opening two measures than MIDI Guitar 3. Some chords still took a second strum, and Wait occasionally moved past a muted rake sooner than I expected. |
-| [Jam Origin MIDI Guitar 3](https://jam.live/products/MG3/) | Guitar audio → polyphonic MIDI; software, no special pickup. Audio interface plus MIDI routing to the browser. Use standard MIDI/Poly for ordinary guitar audio; MPE channels are not physical string channels. | I could get dense chords to register more readily by brushing across the strings. With my usual strum, Wait sometimes advanced past a muted X earlier than I expected. [Demo available](https://jam.live/downloads/). |
+| [Jam Origin MIDI Guitar 3](https://jam.live/products/MG3/) | Polyphonic MIDI from a regular pickup and audio interface. Route MIDI to the browser and choose Poly with Any channel. | I could get dense chords to register more readily by brushing across the strings. With my usual strum, Wait sometimes advanced past a muted X earlier than I expected. [Demo available](https://jam.live/downloads/). |
 | [Direkt DSP Polygraph](https://direktdsp.com/products/polygraph/) | Guitar audio to polyphonic MIDI. I used the standalone app with MIDI Out enabled and routed it to the trainer in Poly mode. | Muted rakes were the sticking point for me. Sometimes Wait stayed on an X until I played a pitched note. Other times it moved through the X sooner than I expected. |
 | [Algoriffix Transkr](https://www.algoriffix.com/guide/transkr) | Guitar audio to polyphonic MIDI. I used the standalone app with live conversion and a MIDI loopback port to the trainer. | I got MIDI into the trainer, but had trouble keeping the strumming pattern going. The opening two measures had more initially off-target attacks than either Guitarcatcher take. |
-
-For MIDI Guitar 3, check the tuning, interface gain and tracker gate before testing chords. [Jam Origin’s tracker documentation](https://jam.live/modules/modules/)
 
 ## Other options
 

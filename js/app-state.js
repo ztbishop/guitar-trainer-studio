@@ -114,5 +114,6 @@ export const AppState = {
     playerStatus: 'Waiting for score',
     midiStatus: 'MIDI idle',
     showMidiDebug: false,
+    pitchStepWarning: false,
   },
 };

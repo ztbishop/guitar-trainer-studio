@@ -4,6 +4,14 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 The question mark links directly to [Practice and MIDI input tolerance](../README.md#practice-and-midi-input-tolerance). Isolated Chrome tested keyboard and pointer access at 1440, 390 and 320 pixels. The guide opened at the heading, the settings stayed collapsed, the presets dialog stayed closed and preferences were unchanged. No grading or MIDI handling changed.
 
+## Pitch check without a score
+
+The player wanted to check fine pitch before opening a song. [Live pitch](MIDI-INPUTS.md#check-live-pitch-without-a-song) works without Play and keeps the last measurement after release. The device range can now reach ±48 semitones. Both score gauges start enabled with a 75% background. The new shortcut in MIDI tolerance explains when they appear. Standard keeps slide guitar off on first use. Balanced is the recommended way to enable it. Bend accuracy stays Forgiving. [Implementation and evidence thresholds](ARCHITECTURE.md#live-pitch-diagnostics)
+
+In an isolated Chrome profile, replaying the supplied TriplePlay report before loading a score produced 14 attacks, 11 nonzero pitch changes and **Semitone steps only** at ±12. Remapping the accepted events to a single Poly channel gave the same result. This observation cannot identify the device setting. The [guide image](images/live-pitch.png) uses simulated fractional wheel messages.
+
+`node tests/run-pitch-diagnostics-browser.cjs` covers scoreless routing, status transitions, warnings, control persistence, reset and narrow layouts. The written bend and tolerance browser checks cover both practice modes, independent feedback and presets. Node regressions exercise ±48 in Poly and Hex for both Wait chord settings and Realtime. The local guide checks cover both viewers, links and screenshots. Physical MIDI, DAW routing and readability over a player’s own score remain open.
+
 ## Slide guitar and live feedback
 
 2026-12-18. Standard keeps existing fretted behavior. The three optional tolerances are 15, 25 and 40 cents on either side of an eligible single pitch. Slide guitar and its visible-by-default gauge save separately from presets and both bend choices. No per-song or multi-string slide grading in this stage. [Implementation](ARCHITECTURE.md#slide-guitar)

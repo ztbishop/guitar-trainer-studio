@@ -303,11 +303,11 @@ If Wait stalls, check that the score includes the link and the device sends pitc
 
 ### Slide guitar
 
-For bottleneck playing, choose **Practice → MIDI tolerance → Written notes → Slide guitar**. Try **Balanced** first. The setting applies across songs in Hex and Poly, Wait and Realtime. Switching it pauses practice and clears the current results. Changing presets or Bend accuracy leaves your slide choices alone.
+Open **Practice → MIDI tolerance → Bend and slide gauges ↓**. Choose **Slide guitar → Balanced** to turn on bottleneck practice. Precise and Forgiving also turn it on. This applies across songs in Hex and Poly, Wait and Realtime. Switching it pauses practice and clears the current results. Changing presets or Bend accuracy leaves your slide choices alone.
 
 | Setting | What counts |
 | --- | --- |
-| **Standard** (default) | Keep the usual fretted-note rules, including marked slides. |
+| **Off · Standard (fretted)** (default) | Keep the usual fretted-note rules, including marked slides. |
 | **Precise** | Within 15 cents above or below the target. |
 | **Balanced** | Within 25 cents above or below the target. |
 | **Forgiving** | Within 40 cents above or below the target. |
@@ -321,11 +321,19 @@ A semitone is 100 cents. For example, an F♯ that reads 20 cents flat is inside
 
 Match **Settings → Pitch-bend range** to your converter. **Ignore bends** disables slide tracking. In Poly, mute other strings on the same channel. If the device sends a separate note per fret, the trainer can group a quick run toward the destination. Two separate picks alone do not establish an unmarked slide. A device that reports only whole semitones cannot show fine intonation.
 
-Chords, written bends, hammer-ons and pull-offs keep their own grading. Return to **Standard** for ordinary fretted playing.
+Chords, written bends, hammer-ons and pull-offs keep their own grading. Return to **Off · Standard (fretted)** for ordinary fretted playing.
+
+### When the gauges appear
+
+Both **Show live bend feedback** and **Show live slide feedback** start checked. During Wait or Realtime practice, look in the upper left of the score after picking a note. A written bend can bring up the gauge before you start bending, even with slide guitar off. With slide guitar on, the gauge can follow a single note without a written slide. For linked slides, it switches to the next goal as the pitch moves away from the first one.
+
+Keep one note sounding on the moving channel. **Gauge background** changes the background of both gauges. Try **50%** for more visible music, **75%** (default) for a balance or **100%** for a solid background. These choices save in this browser. Hiding a gauge or changing its background preserves the grade.
+
+To see a meter without a score, open **Settings → Diagnostics → [Live pitch](MIDI-INPUTS.md#check-live-pitch-without-a-song)**. The diagnostic meter measures distance from the nearest semitone. The practice gauges follow the written target.
 
 ### Bends, pre-bends, whammy and vibrato
 
-Choose **Practice → MIDI tolerance → Written notes → Bend accuracy**. The same choice applies to Hex and Poly in Wait and Realtime. Changing accuracy pauses practice and clears the current results. Switching MIDI presets leaves both bend controls alone.
+Choose **Practice → MIDI tolerance → Bend and slide gauges ↓ → Bend accuracy**. The same choice applies to Hex and Poly in Wait and Realtime. Changing accuracy pauses practice and clears the current results. Switching MIDI presets leaves both bend controls alone.
 
 | Bend accuracy | What counts for a written C to D bend |
 | --- | --- |
@@ -385,7 +393,7 @@ All three leave the bend and slide settings unchanged. They filter confirmed tra
 
 The highlighted column matches your current settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
 
-On first use, Fishman and TriplePlay inputs in Hex Wait start with **Chords**. Other setups start with **General**. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Existing settings take priority. Brief filtering starts off with a saved duration of 30 ms. The pitch bend range starts at ±12 semitones.
+On first use, Fishman and TriplePlay inputs in Hex Wait start with **Chords**. Other setups start with **General**. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Existing settings take priority. Brief filtering starts off with a saved duration of 30 ms. The pitch-bend range starts at ±12 semitones. Match the converter’s actual range, including ±48 for outputs that use it. [Choose a device setup](MIDI-INPUTS.md#choose-a-setup-for-your-playing)
 
 Expand **MIDI tolerance** to adjust individual settings. The controls follow your mode and input. Switching modes hides options that no longer apply and keeps your choices for next time.
 

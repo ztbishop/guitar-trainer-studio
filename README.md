@@ -36,9 +36,15 @@ If the pickup sends every string on one channel, choose **Poly / single channel*
 
 ### Connect Guitarcatcher
 
-Run Guitarcatcher in a compatible plug-in host. Feed it a clean, dry guitar signal from your interface. Send its regular MIDI output to a MIDI port the browser can see, using a virtual loopback port if needed. Select that port in **Settings**, choose **Poly / single channel** and try one note before a chord.
+Run Guitarcatcher in a compatible plug-in host. Feed it a clean, dry guitar signal from your interface. Use regular MIDI for notes and chords or **MPE** to send pitch changes. Route the output to a MIDI port the browser can see, using a virtual loopback port if needed. Select that port in **Settings**, choose **Poly / single channel → Any** and try one note before a chord.
 
-[Compare other MIDI options and read the playing tests](docs/MIDI-INPUTS.md)
+[Recommended settings for Fishman TriplePlay, Guitarcatcher and MIDI Guitar 3](docs/MIDI-INPUTS.md#choose-a-setup-for-your-playing) · [Playing tests](docs/MIDI-INPUTS.md#playing-tests)
+
+### Test pitch without a song
+
+Match **Settings → Pitch-bend range** to your converter. Choose **±2, ±12, ±24 or ±48 semitones**. The default is ±12. The browser remembers the range for each input.
+
+Open **Settings → Diagnostics → Live pitch**. Pick one string, slowly bend it partway toward the next fret’s pitch and release. Repeat a few times. Look for **Fine pitch detected**. If you see **Semitone steps only**, check the range and try continuous pitch output, such as **Smooth** on TriplePlay. **Reset** clears the test without affecting your practice. [See the readings and how to interpret them](docs/MIDI-INPUTS.md#check-live-pitch-without-a-song)
 
 ## Practice modes and feedback
 
@@ -68,9 +74,13 @@ A ringing string, a squeak or a missed chord tone can make MIDI disagree with wh
 
 Open **Practice** and find **MIDI tolerance**. Click **?** to return to this guide or **Presets…** to compare settings. Try **General** for mixed playing, **Chords** for strumming and muted beats, or **Soloing** for scales and cleaner individual attacks. Fishman Hex in Wait starts with Chords on first use. Saved choices take priority.
 
-For bottleneck playing, try **Practice → MIDI tolerance → Written notes → [Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar) → Balanced**. Slide into a single note and hold briefly inside the green band. **Standard** keeps the usual fretted-guitar behavior.
+Choose **Bend and slide gauges ↓** near the top of MIDI tolerance to jump to these controls.
 
-[Bend accuracy](docs/PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato) is under **Practice → MIDI tolerance → Written notes**. **Forgiving** keeps the full written range. Choose **Moderate** for halfway or **Accurate** to reach the target. The live gauge shows your pitch and where to aim. MIDI presets leave both choices alone.
+- **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts at **Off · Standard (fretted)**. Choose **Balanced (±25 cents)** to turn it on for bottleneck playing. Precise and Forgiving also turn it on. Slide into a single note and hold briefly inside the green band.
+- **[Bend accuracy](docs/PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato)** starts at **Forgiving**, which accepts the full written range. Choose **Moderate** for halfway or **Accurate** to reach the target.
+- Both live feedback checkboxes start on. During practice, the gauge appears when you pick a written bend or an eligible single note in slide guitar mode. **Gauge background** starts at 75%. These display controls leave grading alone. MIDI presets keep your bend and slide choices.
+
+**Pitch steps** on the Settings button means recent MIDI shifts landed only on semitones while slide guitar or Accurate bends were enabled. [Test your input](#test-pitch-without-a-song) before tightening the tolerance.
 
 If a held note briefly reads one fret high or low, try **MIDI tolerance → Allow pitch to settle** at **80 ms** for chords. Match **Settings → Pitch-bend range** to your converter. Poly needs just one note sounding on the correcting channel.
 

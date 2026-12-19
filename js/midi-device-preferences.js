@@ -1,4 +1,5 @@
 import {briefErrorMs} from './brief-error-filter.js';
+import {validPitchRange} from './midi-pitch.js';
 // Device identity/validated browser preferences only; no MIDI or grading calls.
 export const MIDI_DEVICES_KEY='gts.midiDevices';
 export const MIDI_DEVICE_DEFAULTS={inputMode:'single-channel',singleChannel:'any',hexChannelBase:1,
@@ -13,7 +14,7 @@ export function validateMidiSettings(value={}) {
   if(typeof value?.hexChannelReverse==='boolean')s.hexChannelReverse=value.hexChannelReverse;
   if(Number.isInteger(value?.hexChannelBase))s.hexChannelBase=value.hexChannelBase;
   s.hexChannelBase=Math.max(s.hexChannelReverse?6:1,Math.min(s.hexChannelReverse?16:11,s.hexChannelBase));
-  if([0,2,12,24].includes(value?.pitchBendRange))s.pitchBendRange=value.pitchBendRange;
+  if(validPitchRange(value?.pitchBendRange))s.pitchBendRange=value.pitchBendRange;
   if(Number.isFinite(value?.latencyMs))s.latencyMs=Math.max(0,Math.min(1000,value.latencyMs));
   if(typeof value?.ignoreBriefErrors==='boolean')s.ignoreBriefErrors=value.ignoreBriefErrors;
   s.minErrorMs=briefErrorMs(value?.minErrorMs);

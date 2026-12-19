@@ -17,11 +17,13 @@ export function showMidiConnection(state) {
   const text=device ? (midi.activeNotes.size?'MIDI active':'MIDI ready') :
     waiting?'Wait needs MIDI':midi.waitingInputName?'MIDI offline':
     midi.availableInputs.length?'Choose MIDI':midi.supported===false?'MIDI unavailable':'No MIDI input';
-  label('toolbar-midi',text);
+  const stepped=device && state.ui.pitchStepWarning;
+  label('toolbar-midi',stepped?'Pitch steps':text);
   const node=document.getElementById('toolbar-midi');
-  const status=device?(midi.activeNotes.size?'active':'ready'):'offline';
+  const status=stepped?'steps':device?(midi.activeNotes.size?'active':'ready'):'offline';
   if(node.dataset.status!==status)node.dataset.status=status;
-  const hint='Settings · '+(device ? device.name+' · '+(state.inputMode==='hex-6ch'?'Hex':'Poly') :
+  const hint=stepped?'Only semitone steps detected. Check Settings → Diagnostics → Live pitch.':
+    'Settings · '+(device ? device.name+' · '+(state.inputMode==='hex-6ch'?'Hex':'Poly') :
     (state.ui.midiStatus || 'Choose a MIDI input'));
   const button=document.getElementById('btn-options');
   if(button.title!==hint)button.title=hint;

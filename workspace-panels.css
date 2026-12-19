@@ -7,6 +7,7 @@
   position:absolute; z-index:4; top:14px; left:12px; pointer-events:none;
   width:min(224px, calc(100% - 130px)); padding:10px 13px;
   background:var(--panel-strong); color:var(--text); border:1px solid var(--border-strong);
+  background:rgb(from var(--panel-strong) r g b / var(--gauge-opacity,75%));
   border-radius:12px; box-shadow:var(--control-shadow); font-size:.84rem;
   font-variant-numeric:tabular-nums; container-type:inline-size;
 }

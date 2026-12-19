@@ -177,6 +177,8 @@
 }
 #static-menu #toolbar-midi[data-status=ready]::before { background:#5adbb7; }
 #static-menu #toolbar-midi[data-status=active]::before { background:#8affbd; box-shadow:0 0 0 3px #54ebb552; }
+#static-menu #toolbar-midi[data-status=steps] { color:#ffda95; }
+#static-menu #toolbar-midi[data-status=steps]::before { background:#ffbd55; box-shadow:0 0 0 3px #ffbd5533; }
 #static-menu button:is([data-tool=media],[data-tool=more]):has(.sync-warning:not([hidden])) {
   flex-direction:column; gap:1px; color:#ffda95; --icon-size:18px;
 }

@@ -5,6 +5,7 @@ import {applyVisibleTracks} from './alphatab-host.js';
 import {applyAppearance} from './appearance.js';
 import {initBriefErrorControls} from './brief-error-controls.js';
 import {renderBendFeedback} from './bend-feedback.js';
+import {initPitchMonitor} from './pitch-monitor.js';
 import {bendAccuracy} from './bend-practice.js';
 import {slideMode} from './slide-practice.js';
 import {practiceTrackKey} from './practice-tracks.js';
@@ -81,6 +82,7 @@ let audioControls=null,scoreLibrary=null,mediaControls=null,pitchControls=null;
 let briefErrorControls=null;
 let waitUiRevision=0,suppressWaitPaint=false;
 const scheduleMidiUi=frameTask(()=>renderMidiUi());
+let pitchMonitor;
 const currentSlides=()=>AppState.mode==='wait'?waitController.session?.slides:realtimeSlides();
 const schedulePitchUi=frameTask(()=>{
   const visible=!AppState.listenOnly && !AppState.countInActive &&
@@ -526,12 +528,18 @@ function wirePracticeControls(closeMenus) {
     }
     resetRealtimeSession('input-tolerance');configureWaitSession();renderMidiUi();renderTrainerUi();
   });
+  document.getElementById('jump-pitch-gauges').addEventListener('click',()=>{
+    const heading=document.getElementById('pitch-gauges-heading');
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:'start'});
+  });
   const bendMode=document.getElementById('bend-accuracy');
   bendMode.addEventListener('change',()=>{
     const mode=bendAccuracy(bendMode.value);
     if(mode===AppState.bendAccuracy)return;
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
     AppState.bendAccuracy=mode;AppState.allowWrittenBendRanges=mode!=='written';
+    scheduleMidiUi();
     savePracticePreferences(AppState);resetRealtimeSession('bend-accuracy');configureWaitSession();renderTrainerUi();
   });
   document.getElementById('show-bend-feedback').addEventListener('change',event=>{
@@ -543,6 +551,7 @@ function wirePracticeControls(closeMenus) {
     if(mode===AppState.slideGuitar)return;
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
     AppState.slideGuitar=mode;
+    scheduleMidiUi();
     savePracticePreferences(AppState);resetRealtimeSession('slide-guitar');configureWaitSession();renderTrainerUi();
   });
   document.getElementById('show-slide-feedback').addEventListener('change',event=>{
@@ -686,6 +695,7 @@ function populateMidiChannelOptions(selectElement, { includeAny = false, min = 1
 }
 
 function renderMidiUi() {
+  pitchMonitor?.render();
   showMidiConnection(AppState);
   const deviceAvailable=AppState.midi.supported && Boolean(AppState.midi.activeInputId);
   const supportEl = document.getElementById('midi-support-status');
@@ -1216,6 +1226,7 @@ export async function bootstrap() {
   wirePracticeControls(toolbar.closeAllPopups);
   wireTempoAndLoopControls();
   wireMidiControls();
+  pitchMonitor=initPitchMonitor(AppState,scheduleMidiUi);
   initMidiCaptureControls(()=>renderTrainerUi());
 
   const practiceReference=initPracticeReference();
@@ -1320,6 +1331,7 @@ export async function bootstrap() {
   let previousMidiInputId = AppState.midi.activeInputId;
   await initMidiRouter({
     onMidiEvent: (event) => {
+      pitchMonitor.observe(event);
       if(AppState.media.returning || AppState.media.editing){scheduleMidiUi();return null;}
       const revision=waitUiRevision;
       let outcome;
@@ -1340,6 +1352,7 @@ export async function bootstrap() {
     },
     onStateChange: (_,reason) => {
       if(reason==='message'){scheduleMidiUi();return;}
+      if(reason==='device')pitchMonitor.reset();
       const profileChanged=toleranceProfiles.sync(AppState);
       if (profileChanged || previousMidiInputId !== AppState.midi.activeInputId) {
         previousMidiInputId = AppState.midi.activeInputId;

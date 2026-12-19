@@ -676,6 +676,16 @@ Only `alphatab-host.js` maps actual recording time to the original native musica
 
 After the 60 ms settling interval, one sample within 0.10 semitone of the linked target can earn one `legato` credit. Wait requires its current target. Realtime uses the arriving message’s playback or recording clock, speed, latency and normal target selection. Ambiguous chords, expressive ranges, vibrato, ties and practice breaks stay excluded. The capture distinguishes wheel credit from an attack. Display feedback follows the written target without claiming a new physical fret. The per-device range control applies to either input mode.
 
+## Live pitch diagnostics
+
+`js/midi-pitch.js` validates the disabled setting and ±2, ±12, ±24 and ±48 semitones for both the original range key and `js/midi-device-preferences.js`. The selected device’s range is authoritative. The default remains ±12. MPE channels from a regular pickup can rotate between notes, so use Poly and listen to Any unless there is a fixed string mapping.
+
+`js/app-bootstrap.js` sends accepted events to `js/pitch-diagnostics.js` through `js/pitch-monitor.js` before the practice and editing checks. No score, clock or transport is required. For one held key per channel, the display derives pitch from the raw key plus signed wheel × range / 8192. Shared Poly voices suspend that channel’s reading. Hex replaces the prior key. The last isolated reading stays after release. Messages without a held key cannot add evidence. Input, channel mapping, mode (Hex or Poly), range changes and Reset discard the sample. No diagnostic action updates the active keys, grading session or capture.
+
+The indicator considers up to 32 recent distinct observations. It ignores offsets under 12 cents from center and collapses near duplicates within the same category and attack. At least four observations, all within 4 cents of the semitone grid and covering at least two different absolute step sizes, suggest steps. Two observations at least 12 cents from that grid and at least 8 cents apart indicate fine pitch. Other movement stays inconclusive. The test describes received wheel data at the configured range. A mismatch or a short performance can mislead it. It cannot measure the acoustic string.
+
+The existing MIDI frame update renders the monitor. `gts.pitchDisplay` stores only visibility, the warning switch and gauge background opacity. Both switches default on. The 75% background is shared by the two score gauges and leaves text and markers opaque. The toolbar warning requires a stepped sample plus slide guitar or Accurate bends. Preferences stay separate from tolerance presets. [Player test](MIDI-INPUTS.md#check-live-pitch-without-a-song) · [Verification](DEV-NOTES.md#pitch-check-without-a-score)
+
 ## Slide guitar
 
 `slide-practice.js` tracks a solo approach and its first in-band sample. `slideGuitar` defaults to Standard, which bypasses this path. Precise, Balanced and Forgiving allow 15, 25 and 40 cents plus half a MIDI wheel step. `showSlideFeedback` controls the display only. Both preferences are shared across practice modes, outside MIDI tolerance profiles and independent of the written bend options.
