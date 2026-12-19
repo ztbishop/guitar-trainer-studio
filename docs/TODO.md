@@ -15,11 +15,10 @@
 
 ## Connected guitar notes · 2026-12-18
 
-- [x] Allow a 15 ms Poly overlap for connected MIDI notes on written slides and bends, independent of presets. Preserve the original attack clock and raw report order. [Checks](DEV-NOTES.md#connected-guitar-notes)
-- [ ] In one Fishman Poly capture, compare a marked slide in each direction, a bend and release, and a deliberately ringing second string. Check the reported overlaps against 15 ms and confirm the ordinary chord stays independent.
+- [x] Allow a 15 ms Poly overlap for written slides, bends and exact hammer-on and pull-off destinations, independent of presets. Preserve the original attack clock and raw report order. Count a wheel landing followed by its replacement key once. [Browser checks and saved replays](DEV-NOTES.md#connected-guitar-notes)
+- [ ] In one physical Fishman Poly capture, play 5h7p5 followed by a fresh 5, a marked slide each way, a bend and release, a ringing chord and a deliberate wrong fret. Check `polyOverlap` against 15 ms and confirm each written attack counts once. With separate notes and Ignore bends, expect two correct on a 5 → 6 → 7 slide and one on a Forgiving bend, both with zero wrong.
 
 - [x] Ignore connected passing frets on written slides, including Standard and Ignore bends. Verify stepped bends and releases keep their original credit. [Checks](DEV-NOTES.md#connected-guitar-notes)
-- [ ] Confirm the Fishman actually sends separate notes in the selected configuration. With Ignore bends, check 5 → 6 → 7 on a marked slide for two correct and zero wrong, then on a Forgiving bend for one correct and zero wrong.
 
 - [x] Follow individual MIDI notes on slide and bend gauges with Ignore bends selected. Preserve scoring in Hex and Poly, Wait and Realtime. [Checks](DEV-NOTES.md#pitch-gauge-placement-and-preview)
 - [ ] With the Fishman sending individual notes, try a B-string slide up and down and a bend and release with Ignore bends. Check for one dot position per reported note. Repeat with the matching pitch-bend range for finer movement.

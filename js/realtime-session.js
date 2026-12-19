@@ -152,10 +152,10 @@ export class RealtimeSession extends WaitSession {
       attackAssignment(r.slots,note,{allow:this.allowWrittenBendRanges,hex:this.hex}));
     return candidates[0]??nearest;
   }
-  canContinueSlide(index){
+  canContinueConnection(index){
     // A new note can arrive before advance() has closed the previous window.
     const {scoreMs,speed}=this.inputClock;
-    return super.canContinueSlide(index) && !realtimeWindowExpired(this.window(index,speed),scoreMs);
+    return super.canContinueConnection(index) && !realtimeWindowExpired(this.window(index,speed),scoreMs);
   }
   noteOn(note,scoreMs,speed=1){
     if(!this.started||this.completed||!Number.isFinite(scoreMs))return null;

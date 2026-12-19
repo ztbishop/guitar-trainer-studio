@@ -11,6 +11,7 @@ import {startMidiCapture,stopMidiCapture,midiCaptureReport,captureMidiEvent,capt
 import {pitchGaugePreview} from '../js/pitch-gauge-preview.js';
 import {createLivePitchGauge} from '../js/pitch-gauge-live.js';
 import {slideReading} from '../js/bend-feedback.js';
+import {presetChanges,presetNames} from '../js/tolerance-presets.js';
 
 const lib=nativeAlphaTab();
 function targets(tex) {
@@ -25,6 +26,7 @@ function targets(tex) {
 }
 const pair=targets('5.2{h}.4 7.2.4 r.2');
 const chain=targets('5.2{h}.4 7.2{h}.4 5.2.4 5.2.4');
+const repeatedSlide=targets('5.2{sl}.4 7.2.4 7.2.4 r.4');
 const longerSlide=targets('5.2{sl}.4 10.2.4 7.2.4 r.4');
 const repeatedMiddle=targets('5.2{sl}.4 7.2.4 6.2.4 r.4');
 const cases=[
@@ -295,7 +297,14 @@ for(const mode of ['collect','together','realtime'])for(const hex of [true,false
       assert.equal(h.wheel(1365,750),null,scenario);
       assert.equal(Boolean(h.session.records[1].slots[0].hit),false);
       if(h.wait && scenario==='wrong pitch')assert.equal(h.hit(64,760).type,'correct');
-      assert.equal(h.hit(66,780).type,'correct');
+      const attack=h.hit(66,780);
+      if(!hex && ['disabled','wrong range'].includes(scenario)){
+        // The first key is still held. After 15 ms this must grade as a fresh attack.
+        assert.equal(attack.type,'pending-poly-overlap');
+        if(h.wait)h.wait.advance(796);else h.session.advance(796,1,796);
+        assert.equal(h.session.lastFeedback.type,'correct');
+        assert.equal(h.session.records[1].slots[0].hitAt,780);
+      }else assert.equal(attack.type,'correct',scenario);
     }
   });
 
@@ -322,6 +331,90 @@ for(const mode of ['collect','together','realtime']){
   const play=(events=cases[0][0],options={})=>harness(mode,false,events,
     {pitchBendRange:0,pitchSettlingMs:0,ignoreBriefErrors:false,...options});
   const tick=(h,at)=>h.wait?h.wait.advance(at):h.session.advance(at,1,at);
+  test(mode+' Poly connects 5h7p5 at the original attack times with Ignore bends or a wheel return',()=>{
+    for(const gap of [0,8,15])for(const pitchBendRange of [0,12]){
+      const h=play(chain,{pitchBendRange});
+      h.hit(64);
+      assert.equal(h.hit(66,750,{channelNoteCount:2}).type,'pending-poly-overlap');
+      tick(h,750+gap);
+      assert.equal(h.session.stats().correct,1);
+      h.off(64,750+gap);
+      assert.equal(h.session.records[1].slots[0].hitAt,750);
+      if(pitchBendRange){
+        assert.equal(h.wheel(-1365,1500).continuation,'pull-off');
+      }else{
+        assert.equal(h.wheel(-1365,1490),null);
+        assert.equal(h.hit(64,1500,{channelNoteCount:2}).type,'pending-poly-overlap');
+        h.off(66,1500+gap);
+      }
+      assert.equal(h.session.records[2].slots[0].hitAt,1500);
+      assert.equal(h.session.stats().correct,3);
+      assert.equal(h.session.stats().wrong,0);
+      assert.ok(!h.session.records[3].slots[0].hit);
+    }
+  });
+  test(mode+' Poly counts a wheel landing and its overlapping replacement key only once',()=>{
+    for(const events of [chain,repeatedSlide]){
+      const h=play(events,{pitchBendRange:12});
+      h.hit(64);
+      for(let i=1;i<events.length-1;i++){
+        const from=events[i-1].notes[0].midi,to=events[i].notes[0].midi,at=i*750;
+        assert.equal(h.wheel(to>from?1365:-1365,at).type,'legato');
+        assert.equal(h.hit(to,at+10,{channelNoteCount:2}).type,'pending-poly-overlap');
+        h.off(from,at+25);
+        assert.equal(h.session.lastFeedback.type,'ignored-legato-retrigger');
+        assert.equal(h.session.stats().correct,i+1);
+        assert.equal(h.session.stats().wrong,0);
+      }
+      const repeat=events.at(-1).notes[0].midi,at=(events.length-1)*750;
+      h.off(repeat,at-100);
+      assert.equal(h.hit(repeat,at).type,'correct');
+      assert.equal(h.session.stats().correct,events.length);
+    }
+  });
+  test(mode+' Poly keeps the 60 ms retrigger and 15 ms overlap limits independent of presets',()=>{
+    const state={mode:mode==='realtime'?mode:'wait',inputMode:'single-channel',midi:{}};
+    for(const name of presetNames)for(const [delay,overlap] of [[60,15],[61,10],[10,16]]){
+      const h=play(chain,{...presetChanges(state,name).practice,pitchBendRange:12});
+      h.hit(64);
+      assert.equal(h.wheel(1365,750).continuation,'hammer-on');
+      const key=h.hit(66,750+delay,{channelNoteCount:2});
+      assert.equal(key.type,delay<=60?'pending-poly-overlap':'wrong',name);
+      h.off(64,750+delay+overlap);
+      const connected=delay<=60 && overlap<=15;
+      assert.equal(h.session.stats().wrong,connected?0:1,name);
+      assert.equal(h.wheel(-1365,1500)?.continuation,connected?'pull-off':undefined,name);
+    }
+  });
+  test(mode+' Poly keeps wrong frets, chords and ambiguous hammer-on or pull-off overlaps on normal grading',()=>{
+    for(const [events,kind] of cases){
+      if(kind==='slide')continue;
+      const [from,to]=events.map(e=>e.notes[0].midi);
+      const wrong=play(events);
+      wrong.hit(from);
+      assert.equal(wrong.hit(65,750,{channelNoteCount:2}).type,'wrong');
+      wrong.off(from,755);
+      assert.equal(wrong.session.stats().wrong,1);
+      for(const reason of ['unmarked','chord','additional voice','channel','already ringing']){
+        const copy=structuredClone(events);
+        if(reason==='unmarked')delete copy[1].notes[0].legatoFrom;
+        if(reason==='chord')copy[1].notes.push({...copy[1].notes[0],id:'partner',midi:70,string:1});
+        const h=play(copy);
+        h.hit(from,0,{channelNoteCount:reason==='already ringing'?2:1});
+        const attack=h.hit(to,750,{channelNoteCount:reason==='additional voice'?3:2,channel:reason==='channel'?2:1});
+        assert.equal(attack.type,'correct',reason);
+        assert.equal(attack.complete,reason!=='chord',reason);
+        if(reason==='chord')assert.equal(h.hit(70,757,{channelNoteCount:3}).complete,true);
+      }
+    }
+    const h=play(chain,{pitchBendRange:12});
+    h.hit(64);
+    h.hit(66,750,{channelNoteCount:2});
+    h.off(64,765.1);
+    assert.equal(h.session.stats().correct,2);
+    assert.equal(h.wheel(-1365,1500),null,'a long overlap cannot establish a single wheel voice');
+    assert.equal(h.session.stats().correct,2);
+  });
   test(mode+' Poly waits up to 15 ms for the old key on both passing and landing notes',()=>{
     for(const [events,kind] of cases)for(const gap of [0,8,15]){
       if(kind!=='slide')continue;

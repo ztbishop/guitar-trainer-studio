@@ -64,6 +64,12 @@ In 18 simulated Realtime chord transitions, 65 and 80 ms each yielded 70/72 chor
 
 ## Connected guitar notes
 
+2026-12-19. A Poly hammer-on or pull-off can now overlap its source by up to 15 ms at the exact destination. A direct new key could already earn credit, but an overlapping pair could interrupt the next wheel movement. A converter reporting a wheel landing again as an overlapping note could also spend the following written attack. Wait and Realtime now recognize that same landing once on written slides, hammer-ons and pull-offs.
+
+Chrome with synthetic MIDI passed 5h7p5 in Wait and Realtime with 15 ms overlaps, Ignore bends, a wheel return at ±12 and a deliberate wrong fret. [Session tests](../tests/legato.test.js) cover both Wait choices, Realtime, all three presets, ringing strings, chords, the 15 ms and 60 ms limits and a repeated destination.
+
+Against `21a9f6f`, all 49 saved Wait takes (42 Hex and seven Poly loopback) kept the same results and advance times across General, Chords and Soloing. The deliberate wrong fret still registered. All four full muted controls still waited under Chords. The B-string Hex report with four extra picks removed scored 14/14 with zero wrong. So did the single-channel simulation with 15 ms overlaps, both as separate notes with Ignore bends and as notes following wheel arrivals. Realtime used score timing. With Accurate at ±12 and only separate notes, both bends still required pitch movement. Physical Fishman Poly timing remains unmeasured.
+
 2026-12-19. Poly now accepts the new MIDI note up to 15 ms before the old note ends on a written slide or bend. This supplements the existing 60 ms gap in the opposite order. It applies in Wait and Realtime, including Ignore bends, with no preset or new preference. The 15 ms value is a design choice. The earlier B-string report was Hex with wheel messages and did not measure Poly overlaps.
 
 Chrome with synthetic MIDI verified the score and dot across 8 ms and 15 ms overlaps, release-first input and Hex replacements. Session tests check the 15 ms boundary, a late release, a missing release, extra pitches, both slide directions, bend releases, strict accuracy, speed and latency at a Realtime boundary, pause and raw report timestamps. The last Wait bend also has a display-only test after completion. A physical Poly capture remains open.

@@ -66,7 +66,7 @@ With MIDI connected, green shows a correct note. Red shows a note the trainer co
 
 **Both Poly and Hex grade pitch.** The right pitch on another string can count. Hex provides string information for the display. Poly can only estimate a possible fret, so a red fret number may differ from where your finger was.
 
-For a marked [slide, hammer-on or pull-off](docs/PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs), pick the first note and play through to the second. Match **Settings → Pitch-bend range** to your device. In Poly, mute other ringing strings so the trainer can follow one pitch. On written slides and bends, Poly allows connected MIDI notes to overlap by up to **15 ms**, even with **Ignore bends** selected.
+For a marked [slide, hammer-on or pull-off](docs/PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs), pick the first note and play through to the second. Match **Settings → Pitch-bend range** to your device. In Poly, mute other ringing strings so the trainer can follow one pitch. For these techniques and written bends, Poly allows connected MIDI notes to overlap by up to **15 ms**, even with **Ignore bends** selected.
 
 A ringing string, a squeak or a missed chord tone can make MIDI disagree with what you heard. Showing every overlay can make the same tracking error appear in several places. Under **Practice → Visual feedback**, try keeping staff feedback and tab highlights on while turning off **Estimate incorrect frets (Poly)** or **Incorrect fret numbers**. Hiding a mark leaves the grade unchanged.
 

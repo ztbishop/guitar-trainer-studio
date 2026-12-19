@@ -1,11 +1,13 @@
 // A converter can start a replacement key just before releasing the old
 // one. Delay only this ambiguous attack, never the ordinary chord path.
+import {isLandingRetrigger} from './legato.js';
+
 export const POLY_OVERLAP_MS=15;
 
 function predecessor(session,note,at){
   if(session.hex || !Number.isInteger(note.channel) || !Number.isFinite(at) ||
       note.channelNoteCount!=null && note.channelNoteCount!==2)return;
-  const {bendGestures,legato}=session;
+  const {bendGestures,legato,landing}=session;
   let previous;
   for(const active of bendGestures.active.values()){
     if(active.channel!==note.channel)continue;
@@ -13,11 +15,16 @@ function predecessor(session,note,at){
     previous=active;
   }
   if(!previous)return;
-  if(legato?.kind==='slide' && legato.channel===note.channel && legato.rawMidi===previous.midi &&
-      session.canContinueSlide(legato.index)){
-    const from=legato.intermediate??legato.from;
-    if((note.midi-from)*(legato.midi-from)>0 &&
-        Math.abs(note.midi-from)<=Math.abs(legato.midi-from))return previous;
+  // Only written wheel landings record their original MIDI key. Protect
+  // the following target if the converter immediately re-keys that pitch.
+  if(landing?.rawMidi===previous.midi && isLandingRetrigger(landing,note,at))return previous;
+  if(legato?.channel===note.channel && legato.rawMidi===previous.midi &&
+      session.canContinueConnection(legato.index)){
+    if(legato.kind==='slide'){
+      const from=legato.intermediate??legato.from;
+      if((note.midi-from)*(legato.midi-from)>0 &&
+          Math.abs(note.midi-from)<=Math.abs(legato.midi-from))return previous;
+    }else if((legato.kind==='hammer-on' || legato.kind==='pull-off') && note.midi===legato.midi)return previous;
   }
   const bend=bendGestures.notes.get(bendGestures.key(previous));
   const range=bend?.slot.bendRange;

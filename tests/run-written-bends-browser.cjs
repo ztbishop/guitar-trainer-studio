@@ -283,6 +283,44 @@ const {createAppServer}=require('../local-web-server.cjs');
     await gauge.locator('.bend-pointer').waitFor({state:'hidden'});
     console.log('PASS Slide guitar grades a single pick through an approach and two marked slides with independent live feedback.');
     await stepped('slide');
+    await select('slide-guitar','standard');
+    const hammerPull=new at.importer.AlphaTexImporter();
+    hammerPull.initFromString(String.raw`\title "Hammer and pull" \tempo 100 . 5.2{h}.4 7.2{h}.4 5.2.4 5.2.4`,settings);
+    await page.locator('#score-file-input').setInputFiles({name:'hammer-pull.gp',mimeType:'application/octet-stream',
+      buffer:Buffer.from(new at.exporter.Gp7Exporter().export(hammerPull.readScore(),settings))});
+    await page.waitForFunction(()=>bendState.playerReady && bendState.expectedEvents.length===4);
+    for(const mode of ['collect','realtime'])for(const input of ['notes','wheel','neighbor']){
+      const practice=await configure(mode,false),label=practice+' Poly 5h7p5 '+input;
+      await select('wait-hex-bend-range',input==='wheel'?'12':'0');
+      await play(practice,120);
+      let held=64;
+      await note(false,0,held);
+      for(const index of [1,2]){
+        if(practice==='realtime')await page.waitForFunction(
+          i=>bendState.tickPosition>=bendState.expectedEvents[i].startTick,index);
+        if(input==='wheel' && index===2){
+          await page.waitForFunction(()=>performance.now()-bendState.midi.activeNotes.get('1:66').at>60);
+          await page.evaluate(()=>sendBendMidi([0xe0,43,53])); // -2 semitones at ±12
+        }else{
+          const to=input==='neighbor'?65:[64,66,64][index];
+          const beforeRelease=await page.evaluate(({from,to})=>{
+            const at=Math.floor(performance.now());
+            sendBendMidi([0x90,to,100],at);
+            const {correct,wrong}=(bendState.mode==='wait'?bendState.waitTrainer:bendState.trainer).results;
+            sendBendMidi([0x80,from,0],at+15);
+            return [correct,wrong];
+          },{from:held,to});
+          held=to;
+          assert.deepEqual(beforeRelease,[index,input==='neighbor'?1:0],label+' only the exact destination waits for release');
+        }
+        const {correct,wrong}=await result();
+        assert.deepEqual([correct,wrong],input==='neighbor'?[1,1]:[index+1,0],label+' step '+index);
+        if(input==='neighbor')break;
+      }
+      await note(false,0,held,true);
+      await page.locator('#stop-button').click();
+    }
+    console.log('PASS Poly 5h7p5 in Wait and Realtime accepts 15 ms overlaps with Ignore bends, follows a wheel pull-off and grades the intervening fret normally.');
     assert.deepEqual(errors,[]);
     console.log('PASS written bend metadata and real UI on/off persistence across reloads and score loads.');
   } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}

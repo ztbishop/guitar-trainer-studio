@@ -34,3 +34,9 @@ export function legatoArrival(link,note,at,range) {
   if(Math.abs(soundingMidi-link.midi)>LANDING_TOLERANCE)return null;
   return {rawMidi:link.rawMidi,bendValue:note.bendValue,range,soundingMidi,midi:link.midi};
 }
+
+// A converter may repeat a pitch-wheel landing as a new MIDI key.
+export function isLandingRetrigger(landing,note,at) {
+  return landing && note.channel===landing.channel && note.midi===landing.midi &&
+    (note.rawMidi??note.midi)===landing.midi && at>=landing.at && at-landing.at<=PITCH_SETTLE_MS;
+}

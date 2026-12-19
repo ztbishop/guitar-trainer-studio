@@ -10,7 +10,7 @@ import {spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousO
 import {acceptsSlot,matchesRecord,attackAssignment} from './bend-matching.js';
 import {BendGestures} from './bend-gestures.js';
 import {BendPractice,bendAccuracy} from './bend-practice.js';
-import {nextConnection,legatoArrival} from './legato.js';
+import {nextConnection,legatoArrival,isLandingRetrigger} from './legato.js';
 import {SlidePractice,slideTarget} from './slide-practice.js';
 import {deferOverlap,resolveOverlap} from './poly-overlap.js';
 import {waitOrnament} from './ornament-rules.js';
@@ -149,12 +149,11 @@ export class WaitSession {
     const rapid=release && this.heldNoteTolerance!=='off' && !this.events[index].practiceBreakBefore &&
       rapidChordRepeat(this.records[index-1],this.records[index],release,played,at,this.hex);
     const feedback=this.grade(index,rapid?{...played,rapidRepeat:true}:played,at,false,release);
-    // A converter can report the whole slide as Note Ons. Keep the written
-    // link even when the player has disabled pitch-wheel interpretation.
+    // Poly can report a whole connection as Note Ons, even with the wheel off.
     if(feedback?.type==='correct' && feedback.complete &&
         (played.rawMidi??played.midi)===played.midi && this.bendGestures.isOnlyVoice(played)){
       const link=nextConnection(this.events,index,played,at);
-      this.legato=(this.pitch.range || link?.kind==='slide')?link:null;
+      this.legato=(!this.hex || this.pitch.range || link?.kind==='slide')?link:null;
     }
     if(this.hex && (this.filterHexSpikes || this.filterHexSemitones) && feedback) {
       const record=this.records[index];
@@ -182,7 +181,7 @@ export class WaitSession {
     }
     return feedback;
   }
-  canContinueSlide(index){
+  canContinueConnection(index){
     const record=this.records[index];
     return record && !record.skipped && !record.finalized && record.slots.every(s=>!s.hit && !s.missed);
   }
@@ -209,7 +208,7 @@ export class WaitSession {
       }
       // A passing fret keeps the link open. Only the optional bottleneck
       // grader needs a pitch hold. The destination uses normal grading.
-      if(route && this.canContinueSlide(route.index)){
+      if(route && this.canContinueConnection(route.index)){
         this.legato=route;
         intermediate=route.index;
         if(this.slides.enabled){
@@ -225,9 +224,7 @@ export class WaitSession {
     }
     // Some converters immediately re-key the pitch they just reported on
     // the wheel. One landing must not also spend a repeated target.
-    if(!continuation && landing && note.channel===landing.channel && note.midi===landing.midi &&
-        (note.rawMidi??note.midi)===landing.midi && at>=landing.at && at-landing.at<=PITCH_SETTLE_MS &&
-        this.bendGestures.isOnlyVoice(note)){
+    if(!continuation && isLandingRetrigger(landing,note,at) && this.bendGestures.isOnlyVoice(note)){
       this.pitchAttacks.delete(note.channel);
       this.legato=nextConnection(this.events,landing.index,note,at);
       return this.lastFeedback={type:'ignored-legato-retrigger',eventId:this.events[landing.index].id,
@@ -659,7 +656,7 @@ export class WaitSession {
         slot.midi!==pitch.midi)return null;
     if(kind!=='slide' && this.slides.active?.channel===channel)this.slides.clear();
     Object.assign(slot,{hit,hitAt:at,channel,evidence:'legato',legatoKind:kind});
-    this.landing={index,at,channel,midi:pitch.midi};
+    this.landing={index,at,channel,midi:pitch.midi,rawMidi:pitch.rawMidi};
     this.legato=nextConnection(this.events,index,{...pitch,channel},at);
     return this.lastFeedback={type:'legato',eventId:record.eventId,channel,midi:pitch.midi,
       pitch,noteIds:slot.noteIds,continuation:kind,freshAttack:false,complete:true};
