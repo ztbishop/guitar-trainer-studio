@@ -47,10 +47,25 @@ async function checkPresetSwitching(browser,base){
   assert(await page.locator('#infer-poly-mistakes').isHidden());
   await page.locator('#show-tab-circles').uncheck();
   assert.equal(await page.locator('#practice-feedback-summary').textContent(),'Staff · Frets');
+  await page.locator('.practice-input-filters').evaluate(el=>{el.open=true;});
+  await page.locator('#bend-accuracy').selectOption('accurate');
+  await page.locator('#show-bend-feedback').uncheck();
+  const slide=page.locator('#slide-guitar'),gauge=page.locator('#slide-gauge');
+  assert.equal(await slide.inputValue(),'standard');
+  assert.equal(await gauge.inputValue(),'written');
+  await gauge.selectOption('all');
+  assert.equal(await slide.inputValue(),'standard');
+  await slide.selectOption('balanced');
+  assert.equal(await gauge.inputValue(),'all');
+  await gauge.selectOption('off');
+  assert(!await page.locator('#show-bend-feedback').isChecked());
   await open.click();
   const labels=await page.locator('.practice-filter-option:not([hidden]) > label').allTextContents();
   const rows=await guide.getByRole('rowheader').allTextContents();
   assert.equal(rows.length,9);
+  const settling=page.locator('#pitch-settling-ms');
+  assert.equal(await settling.inputValue(),'80');
+  assert.deepEqual(await guide.locator('[data-setting="pitchSettlingMs"] td').allTextContents(),['65 ms','80 ms','65 ms']);
   labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
   assert.match(await guide.locator('[data-setting="ignoreBriefErrors"]').textContent(),/30 ms minimum error duration/);
   assert.deepEqual(await active(),['Chords']);
@@ -69,6 +84,16 @@ async function checkPresetSwitching(browser,base){
   assert.equal(await page.locator('#extra-string-tolerance').inputValue(),'off');
   assert(!(await page.locator('#filter-score-range').isChecked()));
   const saved=await practice();
+  assert.equal(saved.bendAccuracy,'accurate');
+  assert.equal(saved.showBendFeedback,false);
+  assert.equal(saved.fishmanHexWait.bendAccuracy,undefined);
+  assert.equal(saved.slideGuitar,'balanced');
+  assert.equal(saved.slideGaugeFretted,'all');
+  assert.equal(saved.slideGaugeBottleneck,'off');
+  assert.equal(saved.showSlideFeedback,undefined);
+  assert.equal(saved.fishmanHexWait.slideGuitar,undefined);
+  assert.equal(saved.fishmanHexWait.slideGaugeFretted,undefined);
+  assert.equal(saved.fishmanHexWait.slideGaugeBottleneck,undefined);
   assert.deepEqual({...saved,fishmanHexWait:null},{...previous,fishmanHexWait:null});
   assert.equal(saved.fishmanHexWait.heldNoteTolerance,'off');
   assert(await button('Soloing').evaluate(el=>el===document.activeElement));
@@ -76,6 +101,10 @@ async function checkPresetSwitching(browser,base){
   assert(await open.evaluate(el=>el===document.activeElement));
   assert(await page.locator('#practice-popup').isVisible());
   await page.reload();await firstLoad();
+  assert.equal(await page.locator('#bend-accuracy').inputValue(),'accurate');
+  assert(!await page.locator('#show-bend-feedback').isChecked());
+  assert.equal(await slide.inputValue(),'balanced');
+  assert.equal(await gauge.inputValue(),'off');
   assert(!await page.locator('#count-in-on-play').isChecked());
   assert(await page.locator('#count-in-on-resume').isChecked());
   await open.click();
@@ -127,14 +156,39 @@ async function checkPresetSwitching(browser,base){
   assert(await page.locator('#extra-string-tolerance').isHidden());
   await open.click();
   assert.equal(await guide.getByRole('rowheader').count(),4);
+  assert.equal(await settling.inputValue(),'80');
   assert.deepEqual(await active(),[]); // Fret filtering from the Hex Chords choice is still on.
   await button('Soloing').click();
   assert.deepEqual(await active(),['Soloing']);
   assert.equal((await practice()).extraStringTolerance,'all');
   assert.equal((await practice()).filterScoreRange,false);
   await button('General').click();
-  assert.deepEqual(await active(),['General','Chords']);
+  assert.deepEqual(await active(),['General']);
   assert.equal((await practice()).extraStringTolerance,'all');
+  await page.keyboard.press('Escape');
+  assert.equal(await settling.inputValue(),'65');
+  await settling.selectOption('0');
+  assert.equal((await practice()).pitchSettlingMs,0);
+  assert.equal((await practice()).fishmanHexWait.pitchSettlingMs,65);
+  await page.reload();await firstLoad();
+  await page.locator('.practice-input-filters > summary').click();
+  assert.equal(await settling.inputValue(),'0');
+  await settling.selectOption('100');
+  assert.equal((await practice()).pitchSettlingMs,100);
+  // Both choices follow the player from Hex Wait to Poly Realtime, even
+  // after applying presets, reloading and changing the slide tolerance.
+  assert.equal(await gauge.inputValue(),'off');
+  await slide.selectOption('standard');
+  assert.equal(await gauge.inputValue(),'all');
+  await slide.selectOption('precise');
+  assert.equal(await gauge.inputValue(),'off');
+  await gauge.selectOption('written');
+  await slide.selectOption('forgiving');
+  assert.equal(await gauge.inputValue(),'written');
+  await slide.selectOption('standard');
+  assert.equal(await gauge.inputValue(),'all');
+  assert(!await page.locator('#show-bend-feedback').isChecked());
+  assert.equal(await page.locator('#bend-accuracy').inputValue(),'accurate');
   assert.deepEqual(errors,[]);
   await context.close();
 }
@@ -160,8 +214,10 @@ async function checkPresetSwitching(browser,base){
         assert(!await page.locator('#filter-hex-semitones').isChecked());
         assert(await page.locator('#filter-hex-semitones').isDisabled());
         assert(!(await page.locator('#filter-score-range').isChecked()));
-        assert(await page.locator('#allow-written-bend-ranges').isChecked());
-        assert(!(await page.locator('#allow-written-bend-ranges').isDisabled()));
+        assert.equal(await page.locator('#bend-accuracy').inputValue(),'forgiving');
+        assert(!(await page.locator('#bend-accuracy').isDisabled()));
+        assert(await page.locator('#show-bend-feedback').isChecked());
+        assert.equal(await page.locator('#slide-gauge').inputValue(),'written');
         assert(!(await page.locator('#ignore-brief-errors').isChecked()));
         assert.equal(await page.locator('#minimum-error-ms').inputValue(),'30');
         assert(await page.locator('#show-notation-feedback').isChecked());assert(await page.locator('#show-tab-circles').isChecked());
@@ -174,12 +230,23 @@ async function checkPresetSwitching(browser,base){
           await page.locator('#btn-practice').click();
           const filters=page.locator('.practice-input-filters');
           assert(!await filters.evaluate(el=>el.open));
-          assert.equal(await page.locator('#practice-tolerance-summary').textContent(),'General / Chords');
+          assert.equal(await page.locator('#practice-tolerance-summary').textContent(),'General');
           assert.equal(await page.locator('#practice-popup #midi-latency-ms, #practice-popup #count-in-on-play, #new-attempt-here').count(),0);
           assert(await page.locator('#practice-wait-controls').isHidden());
           const guide=page.locator('#midi-guide'), opener=page.getByRole('button',{name:'MIDI tolerance presets'});
           const body=guide.locator('.midi-guide-scroll');
           const before=await page.evaluate(()=>localStorage.getItem('gts.practicePreferences'));
+          const help=page.getByRole('link',{name:'Open MIDI tolerance in the Full Guide in a new tab'});
+          const box=await help.boundingBox(), presets=await opener.boundingBox();
+          assert(box.width>=44 && box.height>=44 && box.x+box.width<=presets.x,'separate help target at '+width);
+          const [reader]=await Promise.all([page.waitForEvent('popup'),width===1440?help.press('Enter'):help.click()]);
+          const section=reader.locator('#guide-content[aria-busy=false] #practice-and-midi-input-tolerance');
+          await section.waitFor();
+          assert.equal(reader.url(),base+'/README.html#practice-and-midi-input-tolerance');
+          assert(await section.evaluate(el=>Math.abs(el.getBoundingClientRect().top-20)<10));
+          await reader.close();
+          assert(!await filters.evaluate(el=>el.open));
+          assert(await guide.isHidden());
           assert(await opener.isVisible());
           await opener.focus();await page.keyboard.press('Enter');
           assert(await guide.isVisible());
@@ -190,13 +257,13 @@ async function checkPresetSwitching(browser,base){
           const rows=await guide.getByRole('rowheader').allTextContents();
           assert.equal(rows.length,labels.length);
           labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
-          assert.equal(rows.length,3,'Poly Realtime without an input shows held notes, written range and bends');
+          assert.equal(rows.length,3,'Poly Realtime includes pitch settling without a device');
           assert.deepEqual(await guide.locator('[data-setting="heldNoteTolerance"] td').allTextContents(),['Two notes','Two notes','Off']);
           assert.deepEqual(await guide.locator('[data-setting="filterScoreRange"] td').allTextContents(),['Off','Off','Off']);
-          assert.deepEqual(await guide.locator('thead th[aria-current="true"]').allTextContents(),['General','Chords']);
+          assert.deepEqual(await guide.locator('thead th[aria-current="true"]').allTextContents(),['General']);
           for(const name of ['General','Chords','Soloing']){
             const button=guide.getByRole('button',{name:'Apply '+name});
-            assert.equal(await button.isDisabled(),name!=='Soloing');
+            assert.equal(await button.isDisabled(),name==='General');
             assert(await button.evaluate(el=>{
               const bounds=el.getBoundingClientRect();
               return bounds.left>=0 && bounds.right<=innerWidth && bounds.bottom<=innerHeight && bounds.height>=44;
@@ -253,10 +320,10 @@ async function checkPresetSwitching(browser,base){
       }
       await page.locator('#btn-practice').click();
       await page.locator('.practice-input-filters').evaluate(el=>{el.open=true;});
-      await page.locator('#allow-written-bend-ranges').uncheck();
-      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('gts.practicePreferences')).allowWrittenBendRanges),false);
+      await page.locator('#bend-accuracy').selectOption('written');
+      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('gts.practicePreferences')).bendAccuracy),'written');
       await page.reload();await page.locator('#fretboard-content svg').waitFor();
-      assert(!(await page.locator('#allow-written-bend-ranges').isChecked()));
+      assert.equal(await page.locator('#bend-accuracy').inputValue(),'written');
       assert.equal(await page.locator('#held-note-tolerance').inputValue(),returning?'one':'two');
       assert.deepEqual(errors,[]);await context.close();
     }

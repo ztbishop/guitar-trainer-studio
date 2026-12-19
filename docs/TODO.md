@@ -1,5 +1,147 @@
 # Guitar Trainer Studio status and to-do
 
+## Stable v1.13, December 19, 2026
+
+[Release notes](releases/v1.13.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.13)
+
+- [x] Prepare the text TAB, PDF and image, Media Sync, library, layout and MIDI updates for release. Check automatic beat placement and selecting two separate areas in PDF + recording.
+- [ ] Check a personal TAB passage with a Fishman, follow the beat on a marked PDF and listen through a recording break on the usual setup.
+
+## Native text TAB import
+
+- [x] Keep conversion in Guitar Trainer. Default to Whole text, review suspicious lines, retain ignored lines on the PDF and save exclusions and the guitar or bass choice.
+- [ ] Check four- and five-string bass with physical MIDI and verify the pitches and cursor by ear and eye.
+
+- [x] Check the Enter Sandman paste, automatic line recovery, all 15 sections and the saved solo with the shared reader.
+
+- [x] Preserve the full editable source of a prepared lesson through Save to Library. Verify changing sections after a reload with and without MIDI.
+
+- [x] Preview pasted text without MIDI, handle alternate tuning labels and annotated solos, offer practice MIDI, and keep the Library backup & restore arrow beside its label.
+
+- [x] Keep editable TAB with the saved passage, restore optional MIDI and score choices, and include the source in scoped exports and library backups. [Player guide](../README.md#practice-from-text-tab)
+- [x] Place PDF before Save to Library in Scores and keep library actions together.
+
+- [x] Support the [native text TAB importer](../README.md#practice-from-text-tab), optional MIDI, passage selection, automatic Wait positions, Open File and drops. Share the JavaScript with the sender and require review of incoming text.
+- [ ] Try a selected passage with physical MIDI and listen to the difference between estimated spacing and matched rhythm.
+
+## Direct PDF row splits · 2026-12-18
+
+- [x] Draw multiple rows in **Mark measures**, then split or join boxes directly across pages with immediate progress feedback. Browser checks covered renumbering, earlier saved marks and row repair.
+- [ ] Check touch placement on a physical narrow screen and confirm the edited PDF reopens on the owner's device.
+
+## Private lesson import · 2026-12-18
+
+- [x] Accept [file-bound PDF positions](LESSON-BRIDGE.md#direct-pdf-positions) with ordinary paired sends. Disposable Chrome verified all 69 boxes and 821 positions on the six-page Beethoven example.
+- [ ] Confirm the installed Chrome profile shows the precise cursor after Send and check recording alignment by ear.
+
+## Private lesson import · 2026-12-17
+
+- [x] Receive [MIDI from Lesson Bridge](LESSON-BRIDGE.md#standard-midi-files), keep the original file and convert it for practice. Local Chrome checks included a companion PDF and replacement of an open score.
+
+## Media Sync editor · 2026-12-18
+
+- [x] Put Sync Range before Mode, then Auto-sync and Review matches. Distinguish the two recording modes from the choice to review matches before applying them.
+- [x] Distinguish Full recording from Part of recording, show the times on the Sync Range button as soon as Part of recording is selected and explain where to select score measures after analysis.
+- [x] Keep Reset timing visible beside Load / options. Keep ±50 ms beside Move/Stretch and label which point or group will move immediately. Move/Stretch still controls dragging and nudging.
+- [x] Explain Mark start and Mark end. Label possible recording times as matches, explain the switch to timed measures and keep one Play/Pause control there.
+
+- [x] Group the session, search and horizontal zoom, and active editing controls in three rows. Keep the playhead next to the timeline. Check normal zoom with a short laptop viewport.
+- [x] Fill Continuous timing inside the first and last matched measures, preserve repeat passes and the original matches, and call out possible separate performances. Keep marked breaks intact. See [Media Sync](MEDIA-SYNC.md#continuous-performances-and-lesson-breaks).
+- [x] Review filled gaps, switch between timing versions, save and reopen, and mark unscored breaks between timed measures without adding another toolbar button.
+- [x] Start with Media Sync closed on a fresh launch or reload. Preserve layout preferences and let imported lessons open the editor for timing review. [Chrome checks](DEV-NOTES.md#media-sync-on-startup)
+- [ ] Check readability on the owner's laptop with saved panel sizes and practice the first and last matched bars and a spoken break with the Fishman.
+
+## Connected guitar notes · 2026-12-18
+
+- [x] Allow a 15 ms Poly overlap for written slides, bends and exact hammer-on and pull-off destinations, independent of presets. Preserve the original attack clock and raw report order. Count a wheel landing followed by its replacement key once. [Browser checks and saved replays](DEV-NOTES.md#connected-guitar-notes)
+- [ ] In one physical Fishman Poly capture, play 5h7p5 followed by a fresh 5, a marked slide each way, a bend and release, a ringing chord and a deliberate wrong fret. Check `polyOverlap` against 15 ms and confirm each written attack counts once. With separate notes and Ignore bends, expect two correct on a 5 → 6 → 7 slide and one on a Forgiving bend, both with zero wrong.
+
+- [x] Ignore connected passing frets on written slides, including Standard and Ignore bends. Verify stepped bends and releases keep their original credit. [Checks](DEV-NOTES.md#connected-guitar-notes)
+
+- [x] Follow individual MIDI notes on slide and bend gauges with Ignore bends selected. Preserve scoring in Hex and Poly, Wait and Realtime. [Checks](DEV-NOTES.md#pitch-gauge-placement-and-preview)
+- [ ] With the Fishman sending individual notes, try a B-string slide up and down and a bend and release with Ignore bends. Check for one dot position per reported note. Repeat with the matching pitch-bend range for finer movement.
+
+- [x] Remember [Slide gauge](PLAYER-REFERENCE.md#when-the-gauges-appear) separately for Standard and slide guitar, preserve the independent bend switch and follow both written pitches without changing grading. [Checks](DEV-NOTES.md#slide-guitar-and-live-feedback)
+- [ ] With the Fishman connected and its range matched, play the B-string slides both ways in Standard. Check the dot through the two slides and try hiding the gauge while holding a note.
+
+- [x] Default bend and slide feedback to **Near active measure** in notation and PDF. Save position and [show targets before the first pick](PLAYER-REFERENCE.md#when-the-gauges-appear), including paused notes and offline inputs set to Ignore bends. Retire the force switch and the separate Live pitch meter. [Checks](DEV-NOTES.md#pitch-gauge-placement-and-preview)
+- [x] Owner confirmed automatic gauge visibility in the browser with the TriplePlay offline on 2026-12-19.
+- [ ] Check live feedback on a crowded line, an end bar and a marked PDF. Try the Fishman in Hex and Poly, Wait and Realtime.
+
+- [x] Support ±48 semitones, [pitch resolution without a song](MIDI-INPUTS.md#check-live-pitch-without-a-song), a semitone warning and adjustable background for both practice gauges. [Checks](DEV-NOTES.md#pitch-check-without-a-score)
+- [ ] Compare a slow partial bend in TriplePlay Smooth and Step in Hex and Poly. Confirm actual output ranges and channel routing in Guitarcatcher MPE and MIDI Guitar 3. Check the gauge over dense notation on the player's display.
+
+- [x] Add [Slide guitar](PLAYER-REFERENCE.md#slide-guitar) and optional live feedback to Hex and Poly in Wait and Realtime. Standard preserves the fretted rules. [Replay and test notes](DEV-NOTES.md#slide-guitar-and-live-feedback)
+- [ ] Verify with a physical bottleneck in both Fishman modes. Approach a single note from above and below, drift past it, hold it, and try consecutive written slides. Check whether MIDI reports fractional pitches. Revisit the hold and approach times with real slide recordings.
+
+- [x] Add [bend accuracy and live feedback](PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato) across Hex and Poly in both practice modes. Keep Forgiving as the default and separate both controls from presets. [Replay results](DEV-NOTES.md#bend-accuracy-and-live-feedback)
+- [ ] Check bars 7 and 8 on the Fishman in Hex and Poly, Wait and Realtime. In Accurate, stop halfway, try the whole bend and release, then repeat with the gauge hidden. Check Forgiving still advances immediately and the gauge is readable at the preferred zoom.
+
+- [x] Add [pitch settling](PLAYER-REFERENCE.md#midi-tracking) to Hex and Poly in Wait and Realtime. [Compare the preset timings](DEV-NOTES.md#pitch-settling-and-chord-replays) using the saved comping reports.
+- [ ] On the physical guitar, try Am7 at 80 ms, a deliberately held wrong fret and a released wrong note. Check Poly with the bass alone and with other strings ringing. Repeat in Realtime and confirm the original pick gets the timing credit.
+- [x] Recognize [marked slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs) in Poly and Hex, Wait and Realtime. Preserve written bend ranges. [Replay evidence](DEV-NOTES.md#connected-guitar-notes)
+- [ ] On the physical TriplePlay, pick once for each connected pair in both input modes. Check Realtime at a comfortable tempo, a repeated note, a bend and a pre-bend release. In Poly, also try a second string ringing on the same channel.
+
+## Player guides · 2026-12-18
+
+- [x] Label the main link **Full Guide**, keep the [Quick start](../README.md#quick-start) brief and link the MIDI summary to [setup and software trials](MIDI-INPUTS.md#try-before-you-buy). [Guide checks](DEV-NOTES.md#full-guide-and-midi-inputs)
+- [x] Start the [player guide](../README.md) with a playable exercise. Link the [MIDI comparison](MIDI-INPUTS.md) and [Media Sync walkthrough](MEDIA-SYNC.md) directly from Help. Keep the full practice and recording references available.
+- [x] Use the same Markdown for GitHub and the formatted guides. Include a downloadable score and recording and verify the timing example in Chrome.
+- [x] Show the player guide’s Quick start in Help and on the welcome screen. Open the walkthrough directly from either Media Sync editor.
+- [x] Give Built-in PDF tools and Media Sync their own Player Guide sections. Include a printable First notes example and make the walkthrough available before loading a recording.
+- [x] Link the question mark beside PDF in Scores directly to Built-in PDF tools, even before opening a score.
+- [x] Open the Player Guide from MIDI tolerance in Practice without changing the preset or expanding the settings.
+- [ ] Confirm the TriplePlay channel check on the physical pickup and try the guided exercise at the usual laptop zoom. Check the published links after the next approved site update.
+
+## Library transfers · 2026-12-17
+
+- [x] Open Manage folders even with no custom folders. Check that Cancel stays on the same line after Select All. Verified in Chrome.
+- [x] Align Manage folders, Manage scores, Cancel, Active and the Unfiled move destination with Piano Trainer.
+- [ ] Before going live, check both drawers with personal long titles and a saved copy on the usual device.
+
+- [x] Verify that merging a renamed copy does not duplicate sync profiles. Restore missing timing links only for the matching recording and edition. See the library restore review in DEV-NOTES.
+- [ ] Check a renamed copy and its selected timing after restoring a personal backup in a spare profile.
+- [x] **Phase 1. Flexible exports.** Download Trainer File below the saved music download, Export beside score and folder selection actions, and one compatible JSON per selection. Include saved attachments, markings, loops and recording references and related sync profiles. Keep personal history exclusive to full backups. Verify with the owner's own marked scores on another device.
+- [x] **Phase 2. Import preview.** Accept multiple compatible JSON files together. Validate each, allow adding or removing files, explain invalid files and flag overlaps within and across files and the library before writing. Default to everything with optional searchable folder and song checkboxes. Preview totals, include dependencies and preserve locations of existing matches. Keep original folders by default, prefer the current folder for individual files and offer Unfiled, existing or new destinations. Allow advanced per-folder mapping and optional PDF/markings, loops, recording links and profiles and history. Default history on only for a full personal restore.
+- [ ] Check Phase 2 with personal backups on a second device. Confirm selected PDF markings and recording links and sync profiles after reopening.
+- [x] **Phase 3. Independent song copies.** Give each copy its own title, folder, PDF, markings, loop and recording association and timing profiles. Preserve old libraries and backups. Audit content-based lookups before allowing independent edits. Test editing and deleting one copy without affecting another.
+- [ ] Try an independent copy of a personal song. Change its loop and recording timing, reopen both entries and check the original.
+- [x] **Phase 4. Conflict management.** Explain differences and offer merge missing information by default, add as a copy (Copy 1, Copy 2…), confirmed replacement or skip. Allow a batch default and per-song overrides. Never replace on title alone.
+- [ ] Check Phase 4 using a spare library and a personal backup. Verify numbered copies and reopen a replaced song to check sync timing and PDF markings.
+- [x] **Phase 5. Manage all profiles.** Group by song, filter by library folder or no matching score, search and sort, show active links and allow selection, export and confirmed bulk deletion with linked-score warnings. Import multiple profile files. Keep independent profiles accessible without separate profile folders.
+- [ ] Try Phase 5 on a spare library. Export two profiles, cancel deletion of a linked profile and verify the song reopens with the expected recording and timing.
+- [x] **Phase 6. Direct opening.** Recognize compatible Trainer JSON in Open File and drag and drop. Offer import and opening for one song, or the preview for collections. Preserve normal music and PDF opening.
+- [ ] Check a personal Trainer File on another device with Import and open. Verify the saved markings, loop and linked timing after reconnecting the recording.
+
+
+## Development after v1.12
+
+- [x] Trim either end of a PDF line and open or close a gap between measures. See [score and recording checks](DEV-NOTES.md#pdf-line-edges-and-gaps).
+
+- [x] Resize either edge of a measure or row in Mark measures. See [height checks](DEV-NOTES.md#pdf-box-height).
+
+- [x] Repair a saved row and preview later numbering across page breaks. Detect interrupted TAB strings in the [Tall & Tan page check](DEV-NOTES.md#saved-row-repairs-and-tab-barlines).
+
+- [x] Synchronize side-by-side clicks for measure boxes and note-only PDF markings, including an already-active measure after manual scrolling. See [split navigation checks](DEV-NOTES.md#side-by-side-measure-navigation).
+
+- [x] Hide the automatic import setting and retain saved review choices. Receive optional companion PDFs and switch the menu to **Detach PDF or images** for attached pages. [Browser results](DEV-NOTES.md#companion-pages-in-lesson-imports)
+- [ ] Check a real lesson with a companion PDF, recording and timing from the installed sender.
+
+- [x] Rehearse the [player ZIP exclusions](PUBLISHING.md#release-maintenance). The extracted archive retained both launchers, all three working demos, the player guide and vendor notices. The Mac launcher has executable Git permissions and passed Bash syntax checks.
+- [ ] Verify the first published ZIP that uses the [archive rules](PUBLISHING.md#release-maintenance).
+- [ ] Verify native Mac Terminal minimization and browser handoff from Finder. The [launcher tests](DEV-NOTES.md#reopen-the-local-app-from-its-launcher) cover reopening on the existing server.
+
+- [x] Add [headless collection checks](DEV-NOTES.md#headless-score-collections) for opening, rendering, played measure order and optional MIDI input in both modes.
+- [x] Correct LilyPond 45i and twelve other verified repeat and jump routes without editing alphaTab. [Playback recheck](DEV-NOTES.md#musicxml-playback-recheck)
+- [x] Open five unmarked UTF-16LE exports, prevent unmeasured buzz rolls from hanging MIDI generation and exclude seven impossible GP pitches from practice. [Results](DEV-NOTES.md#musicxml-playback-recheck)
+- [x] Review all 40 remaining cross-app routes. Fix nine Guitar routes with independent evidence, including multi-movement returns, jump placement, printed commands and complete verses. [Evidence and limits](DEV-NOTES.md#playback-order-review)
+- [ ] Check saved recording alignment and physical MIDI on affected repeats. Revisit the 29 unresolved cases with a complete edition or a reference performance. Avoid inferring missing repeat closes or conflicting GP jump priorities.
+
+- [x] Preserve [zero-duration and trailing graces](DEV-NOTES.md#graces-with-zero-duration) in Realtime after a seek. Browser and automated checks covered the MuseScore example and the late cutoff.
+- [x] Allow players to skip or play explicitly hidden pitches and grace notes at the matching position in Wait and Realtime. [Automated and browser checks](DEV-NOTES.md#playing-hidden-notes-and-graces) covered unrelated wrong notes and cross-staff graces. Physical MIDI acceptance remains open.
+
+- [x] Use `dev` for everyday work and GitHub backups. Protect the live `main` branch with a [pull request rule](PUBLISHING.md#development-and-the-live-site). Each merge needs explicit owner approval.
+
 ## Stable v1.12, December 16, 2026
 
 [Release notes](releases/v1.12.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.12) · [Historical to-do entries](TODO-HISTORY.md)
@@ -214,7 +356,7 @@ Guitar grading, PDF companions, MIDI import, Auto-sync and library recovery are 
 - [x] Limit Auto-sync to a recording range set from the playhead while retaining full-video times for the detected music.
 - [x] Put the companion PDF switch beside Scores, retain Realtime results on recording Pause, and add independent Play and recording-break count-in choices.
 - [x] Correct the slow count on the Arirang folder export and keep the recording count audible when the synth is muted. Verified with Chrome audio measurements.
-- [x] Close the November 28 issue list at the owner's request. The owner skipped the proposed Wait-mode explanation playback and automatic filling of interior gaps in Continuous Auto-sync.
+- [x] Close the November 28 issue list at the owner's request. Wait-mode explanation playback was skipped. The December 17 request superseded the earlier deferral of interior Continuous gap filling.
 - [x] Check *The Life of a Fool* across measure 16 with the supplied original timing and downloaded score at desktop and ultrawide widths. See the November 28 development notes.
 
 - [x] Find a first-note PDF guide anchor on image-only system openings with recognizable noteheads.
@@ -340,7 +482,7 @@ The owner previously confirmed basic Hex and Poly input, Wait progression, Realt
 
 - [ ] Try **Suggest sync points from audio** on a familiar guitar lesson with spoken breaks and a repeated demonstration. Compare the preferred take and its measure boundaries with independently supplied Soundslice timing. Listen through one break and confirm practice resumes at the chosen pass.
 
-Use v1.12 in your usual browser with your usual guitar. A few representative passages are enough to make this useful.
+Use v1.13 in your usual browser with your usual guitar. A few representative passages are enough to make this useful.
 
 - [ ] **Fishman in Wait and Realtime.** Try a short passage with a repeated note, a chord, and a written bend or pre-bend. Check releases, Pause/Resume and a short loop. Compare Hex and Poly if you use both. For a reproducible mismatch, record the measure, input mode, and expected and actual feedback. [MIDI and practice guide](../README.md#getting-clean-midi-from-a-standard-guitar)
 - [ ] **A real synced recording.** Listen through a musical passage and a spoken break, seek back to the music, and check that the TAB follows what you hear. If a read error occurs, check **Reload recording** with that source. If you encounter incomplete timing, review one draft and verify or place its missing endpoints by ear. An arrangement that differs from the recording may need a matching score or separate reference video. [Media Sync guide](MEDIA-SYNC.md)

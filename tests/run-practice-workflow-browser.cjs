@@ -21,6 +21,11 @@ async function checkWelcome(page) {
     for(const [trigger,target] of [['start-guide','quick-start'],['start-midi','midi-input-select']]) {
       await page.locator('#'+trigger).press('Enter');
       await page.waitForFunction(id=>document.activeElement.id===id,target);
+      if (trigger==='start-guide') {
+        await page.locator('#quick-start-content li').first().waitFor();
+        assert(await page.locator('#help-popup').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        assert.equal(await page.evaluate(()=>document.activeElement.id),target);
+      }
       await page.keyboard.press('Escape');
       assert.equal(await page.evaluate(()=>document.activeElement.id),trigger);
     }

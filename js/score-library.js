@@ -1,3 +1,5 @@
+import {editionKey} from './library-copy.js';
+import {previewGuitarImport} from './guitar-import.js';
 // Library UI owns storage and file intent; loading remains an injected host action.
 import {AppState} from './app-state.js';
 import {REVIEW_FORMAT,REVIEW_KEY,validateReview,storedReview,classifyScore,readGpif} from './score-compatibility.js';
@@ -32,7 +34,8 @@ function practiceExportMessage({practice}) {
 }
 
 function confirmPdfBackup(backup){
-  const changed=backup.scores.filter(({hash,pdfRecording:pair})=>{
+  const changed=backup.scores.filter(row=>{
+    const hash=editionKey(row),pair=row.pdfRecording;
     if(!pair)return false;
     const key='gts.pdf.recording.taps.v1.'+hash+'.'+pair.mediaHash;
     try {
@@ -90,7 +93,7 @@ function displayPreview(lines){
   dialog.append(title,summary,list,close);document.body.append(dialog);dialog.showModal();
 }
 
-export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttachments=()=>({})) {
+export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttachments=()=>({}),readEditor=()=>({}),editTab) {
   const get=id=>document.getElementById(id);
   const status=get('library-status'),folderList=get('library-folder-list'),list=get('library-list');
   let snapshot={folders:[],scores:[]},activeFolderId='__all__',busy=false;
@@ -144,6 +147,8 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     for(const key of actions)get(key).disabled=busy;
     get('library-save').disabled=busy || !AppState.currentScoreFile;
     get('library-search').disabled=busy;
+    get('library-search').closest('.library-scores-actions').hidden=managing.scores;
+    get('library-new-folder').hidden=managing.folders && snapshot.folders.length>0;
     get('library-import').disabled=busy || activeFolderId==='__demos__';
     for(const button of folderList.querySelectorAll('button'))button.disabled=busy;
     for(const button of list.querySelectorAll('button'))button.disabled=busy;
@@ -151,12 +156,10 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     for(const input of [...folderList.querySelectorAll('input'),...list.querySelectorAll('input')])input.disabled=busy;
     for(const kind of ['folders','scores']) {
       const button=get(`library-manage-${kind}`);
-      button.disabled=busy || (kind==='scores' && activeFolderId==='__demos__') || (!managing[kind] && !snapshot[kind].length);
-      button.textContent=managing[kind]?'Done':'Select';
-      button.setAttribute('aria-label',managing[kind]?'Done selecting '+kind:'Select '+kind);
-      button.setAttribute('aria-pressed',String(managing[kind]));
+      button.disabled=busy || (kind==='scores' && activeFolderId==='__demos__') || !catalogReady;
+      button.hidden=managing[kind];
       for(const action of get(`library-${kind}-bulk`).querySelectorAll('button'))
-        action.disabled=busy || (action.dataset.needsSelection==='true' && !selected[kind].size);
+        action.disabled=busy || (kind==='folders' && !snapshot.folders.length && action.dataset.selectAll==='true') || (action.dataset.needsSelection==='true' && !selected[kind].size);
     }
   }
 
@@ -170,6 +173,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     const row=document.createElement('label');row.className='library-selection-row';
     const check=document.createElement('input');check.type='checkbox';check.checked=selected[kind].has(item.id);
     const text=document.createElement('span');text.textContent=label;
+    if(kind==='scores'){row.dataset.scoreHash=editionKey(item);text.className='library-score-title';}
     check.addEventListener('change',()=>{
       check.checked?selected[kind].add(item.id):selected[kind].delete(item.id);
       renderBulk(kind);sync();
@@ -177,10 +181,29 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     row.append(check,text);return row;
   }
 
+  async function confirmExport(backup) {
+    const current=backup.scores.find(score=>editionKey(score)===editionKey(AppState.currentScoreFile));
+    if(current && !current.pdfRecording) {
+      const {pdf,timing}=readEditor();
+      const markings=item=>JSON.stringify([item?.hash,item?.boxes,item?.mapping,item?.markers]);
+      if((timing || (pdf && markings(pdf)!==markings(current.pdf))) &&
+          !await confirmLibraryAction('“'+current.title+'” has unsaved PDF or timing edits. Cancel to review and save them first. Continuing exports the last saved copy.','Export saved copy'))return false;
+    }
+    return confirmPdfBackup(backup);
+  }
+
+  async function exportSelection(kind,ids,title) {
+    const backup=await store.backup({kind,ids});
+    if(!await confirmExport(backup))return;
+    const name=title ? (title.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,120)||'Score')+' - Guitar Trainer' : 'guitar-trainer-selected-'+kind;
+    download(JSON.stringify(backup),name+'.json');
+    message('Exported '+backup.scores.length+' scores and '+backup.mediaProfiles.length+' sync profiles.'+practiceExportMessage(backup));
+  }
+
   function renderBulk(kind) {
     const bar=get(`library-${kind}-bulk`);bar.replaceChildren();bar.hidden=!managing[kind];
     if(!managing[kind])return;
-    const count=document.createElement('span');count.textContent=`${selected[kind].size} selected`;count.setAttribute('role','status');bar.append(count);
+    const count=document.createElement('span');count.textContent=kind==='folders' && !snapshot.folders.length?'No custom folders yet.':`${selected[kind].size} selected`;count.setAttribute('role','status');bar.append(count);
     const add=(label,handler,needsSelection=false)=>{
       const button=document.createElement('button');button.type='button';button.textContent=label;
       button.dataset.needsSelection=String(needsSelection);button.addEventListener('click',handler);bar.append(button);
@@ -191,11 +214,13 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       for(const item of items)all?selected[kind].delete(item.id):selected[kind].add(item.id);
       renderFolders();renderList();
     });
+    bar.lastElementChild.dataset.selectAll='true';
+    add('Export',()=>run(()=>exportSelection(kind,[...selected[kind]])),true);
     if(kind==='scores')add('Move',()=>run(async()=>{
       const ids=[...selected.scores];if(!ids.length)return;
       const destination=await requestFolder(snapshot.folders,'',`Move ${ids.length} selected scores`);
       if(destination===undefined)return;
-      await store.moveScores(ids,destination||null);selected.scores.clear();activeFolderId=destination;
+      await store.moveScores(ids,destination||null);endManagement();activeFolderId=destination;
       await refresh();message(`Moved ${ids.length} scores to ${folderName(destination)}.`);
     }),true);
     add('Delete',()=>run(async()=>{
@@ -205,9 +230,13 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
         :`Delete ${ids.length} selected scores from this browser's library? The open score and original files will remain available.`;
       if(!await confirmLibraryAction(text,kind==='folders'?'Delete folders':'Delete scores'))return;
       if(kind==='folders')await store.deleteFoldersAndScores(ids);else await store.deleteScores(ids);
-      selected[kind].clear();await refresh();message(kind==='folders'?'Selected folders and their saved scores deleted.':`Deleted ${ids.length} saved scores.`);
+      endManagement();await refresh();message(kind==='folders'?'Selected folders and their saved scores deleted.':`Deleted ${ids.length} saved scores.`);
     }),true);
     bar.lastElementChild.classList.add('is-danger');
+    add('Cancel',()=>{
+      endManagement();renderFolders();renderList();
+      get('library-manage-'+kind).focus();
+    });
   }
 
   function folderDeletionWarning(ids,question) {
@@ -234,7 +263,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
         const rule=storedReview()?.scores.find(entry=>entry.hash===row.hash);
         if(rule?.alternate){
           const files=catalogReady?snapshot:await store.listCatalog();
-          const copy=files.scores.find(score=>score.hash===rule.alternate);
+          const copy=files.scores.find(score=>!score.copyId && score.hash===rule.alternate);
           if(copy){
             const confirmed=await confirmLibraryAction(
               'The original may play or grade differently. Open “'+copy.title+'” as a separate checked copy? Frets, techniques, notation or sound can differ. The original keeps its history, loops and recording.',
@@ -262,11 +291,11 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   }
   function updateLoadedBadge() {
     list.querySelector('.library-loaded-badge')?.remove();
-    const hash=AppState.currentScoreFile?.hash;
+    const hash=editionKey(AppState.currentScoreFile);
     if(!hash)return;
-    for(const button of list.querySelectorAll('.library-score-open')){
+    for(const button of list.querySelectorAll('[data-score-hash]')){
       if(button.dataset.scoreHash!==hash)continue;
-      const badge=document.createElement('span');badge.className='library-loaded-badge';badge.textContent='Loaded';
+      const badge=document.createElement('span');badge.className='library-loaded-badge';badge.textContent='Active';
       button.querySelector('.library-score-title').after(badge);
       break;
     }
@@ -277,8 +306,8 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     const options=[
       {id:'__all__',name:'All Scores',system:true},
       {id:'',name:'Unfiled',system:true},
-      {id:'__demos__',name:'Demo Scores',system:true},
-      ...snapshot.folders.slice().sort((a,b)=>a.name.localeCompare(b.name))
+      ...snapshot.folders.slice().sort((a,b)=>a.name.localeCompare(b.name)),
+      {id:'__demos__',name:'Demo Scores',system:true}
     ];
     for(const folder of options) {
       if(managing.folders && !folder.system) {
@@ -303,7 +332,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
               await store.renameFolder(folder.id,name);message(`Folder renamed to ${name}.`);
             } else if(action==='export') {
               const backup=await store.backup(folder.id);
-              if(!await confirmPdfBackup(backup))return;
+              if(!await confirmExport(backup))return;
               const name=folder.name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,120)||'folder';
               download(JSON.stringify(backup),`guitar-trainer-folder-${name}.json`);
               message(`Folder exported: ${backup.scores.length} scores and ${backup.mediaProfiles.length} sync profiles.`+practiceExportMessage(backup));
@@ -355,7 +384,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       open.title=`Open ${score.fileName}`;
       const title=document.createElement('span');title.className='library-score-title';title.textContent=score.title;
       open.append(title);
-      open.dataset.scoreHash=score.hash;
+      open.dataset.scoreHash=editionKey(score);
       const baseName=score.fileName.replace(/\.[^.]+$/,'');
       if(baseName.toLowerCase()!==score.title.toLowerCase()) {
         const fileName=document.createElement('span');fileName.className='library-score-filename';fileName.textContent=score.fileName;
@@ -365,7 +394,7 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
       const menu=document.createElement('button');menu.type='button';menu.className='library-row-menu';
       menu.textContent='⋯';menu.setAttribute('aria-label',`Actions for ${score.title}`);
       menu.addEventListener('click',async()=>{
-        const action=await showActionMenu(score.title,[['rename','Rename'],['move','Move'],['download','Download original file'],['delete','Delete','danger']]);
+        const action=await showActionMenu(score.title,[...(score.hasTextTab&&editTab?[['edit-tab','Edit text TAB…']]:[]),['rename','Rename'],['move','Move'],['copy','Make a copy'],['download','Download original file'],['trainer','Download Trainer File'],['delete','Delete','danger']]);
         if(!action)return;
         await run(async()=>{
           if(action==='rename') {
@@ -376,7 +405,15 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
             const folderId=await requestFolder(snapshot.folders,score.folderId||'');
             if(folderId===undefined)return;
             await store.updateScore(score.id,{title:score.title,folderId:folderId||null});
-            activeFolderId=folderId||'__all__';message(`Moved ${score.title} to ${folderName(folderId||'')}.`);
+            activeFolderId=folderId||'';message(`Moved ${score.title} to ${folderName(folderId||'')}.`);
+          } else if(action==='edit-tab') {
+            const sheet=await store.editableTab(score.id);
+            return editTab(sheet);
+          } else if(action==='copy') {
+            const {copy,practice}=await store.duplicateScore(score.id);
+            message('Created “'+copy.title+'”. Open it to edit independently.'+(practice.incomplete?' The saved loop could not be copied.':''));
+          } else if(action==='trainer') {
+            return exportSelection('scores',[score.id],score.title);
           } else if(action==='download') {
             const row=await readScore(score.id);
             download(row.bytes,row.fileName,'application/octet-stream');
@@ -426,8 +463,18 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     finally {busy=false;sync();}
   }
 
+  function endManagement() {
+    managing.scores=managing.folders=false;
+    selected.scores.clear();selected.folders.clear();
+  }
+
   for(const kind of ['folders','scores'])get(`library-manage-${kind}`).addEventListener('click',()=>{
-    managing[kind]=!managing[kind];selected[kind].clear();renderFolders();renderList();
+    if(kind==='scores' && !visibleScores().length) {
+      message('No scores in this view. Check the search, choose another folder or import scores.');return;
+    }
+    endManagement();managing[kind]=true;
+    message('');renderFolders();renderList();
+    get('library-'+kind+'-bulk').querySelector('button:enabled').focus();
   });
   get('library-search').addEventListener('input',()=>{selected.scores.clear();renderList();});
   get('library-save').addEventListener('click',()=>run(async()=>{
@@ -436,20 +483,21 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     const isCurrent=()=>file===AppState.currentScoreFile;
     const attachments=await captureAttachments();
     if(!isCurrent())throw new Error('The score changed. Save again.');
-    const result=await store.save({...file,title:libraryTitle(AppState.score?.title,file.fileName),folderId:folderId||null},attachments,isCurrent);
+    const result=await store.save({...file,title:attachments.tab?.title||libraryTitle(AppState.score?.title,file.fileName),folderId:folderId||null},attachments,isCurrent);
     if(isCurrent())await attachments.saved?.();
     await refresh();
     if(!isCurrent())return;
     remember(result.score.id);
     if(attachments.unreviewed)message('Score and recording saved. Review the draft timing or export it to keep your draft.');
     else if(attachments.profileId)message('Score, recording and sync timing saved to the library.');
+    else if(attachments.tab)message('Saved with editable text TAB'+(attachments.tab.textTab.midi?' and MIDI':'')+'. Choose ⋯ → Edit text TAB to change passages.');
     else if(file.scorePulse)message('Score saved with its checked metronome and count-in.');
     else if(Object.hasOwn(attachments,'fingering'))message(attachments.fingering?'Score and attachments saved to the library.':'Score saved without a fingering attachment.');
     else message(attachments.pdf || attachments.recording?'Score and attachments saved to the library.':result.duplicate?'This score is already saved in the library.':'Saved to the library.');
   }));
   get('library-new-folder').addEventListener('click',()=>run(async()=>{
     const name=await requestText('New folder','', 'Folder name');if(name===null)return;
-    const folder=await store.createFolder(name);activeFolderId=folder.id;await refresh();message(`Folder ready: ${folder.name}.`);
+    const folder=await store.createFolder(name);endManagement();activeFolderId=folder.id;await refresh();message(`Folder ready: ${folder.name}.`);
   }));
   get('library-import').addEventListener('click',()=>{const input=get('library-import-input');input.value='';input.click();});
   get('library-import-input').addEventListener('change',event=>{
@@ -491,21 +539,38 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
   }));
   get('library-backup').addEventListener('click',()=>run(async()=>{
     const backup=await store.backup();
-    if(!await confirmPdfBackup(backup))return;
+    if(!await confirmExport(backup))return;
     download(JSON.stringify(backup),'guitar-trainer-library.json');
     message(`Library backup downloaded: ${backup.scores.length} scores and ${backup.mediaProfiles.length} sync profiles.`+practiceExportMessage(backup));
   }));
   get('library-restore').addEventListener('click',()=>{const input=get('library-backup-input');input.value='';input.click();});
   get('library-backup-input').addEventListener('change',event=>{
-    const file=event.target.files?.[0];if(!file)return;
-    run(async()=>{const result=await store.merge(JSON.parse(await file.text()));await refresh();
+    const files=[...event.target.files];
+    event.target.value='';
+    if(files.length)void importFiles(files);
+  });
+  async function importFiles(files,direct=false){
+    if(direct && panel.getAttribute('aria-hidden')!=='false')get('btn-scores').click();
+    let openId;
+    await run(async()=>{
+      const preview=await previewGuitarImport(files,store,activeFolderId,direct);
+      if(!preview){message('Import cancelled. No library changes.');return;}
+      const result=await store.merge(preview.payload,preview.decisions);await refresh();
+      if(preview.openAfterImport){
+        const key=editionKey(preview.payload.scores[0]);
+        openId=snapshot.scores.find(row=>editionKey(row)===key)?.id;
+        if(!openId)throw Error('Imported the song but could not find it to open. Check Scores.');
+      }
       const practice=result.practice;
       if(practice?.historyAdded)window.dispatchEvent(new Event('practice-history-imported'));
       const summary=practice?` Added ${practice.loopsAdded} loops and ${practice.historyAdded} practice attempts.`:'';
       const warning=practice?.incomplete?' Some practice data was unavailable or could not be restored.':'';
       const reopen=practice?.loopsAdded?' Reopen a score to use its restored loop.':'';
-      message(`Library merged: ${result.added} scores added; ${result.skipped} already saved; ${result.profilesAdded} sync profiles added.`+summary+warning+reopen);}).finally(()=>{event.target.value='';});
-  });
+      message(`Library merged: ${result.added} scores added; ${result.skipped} already saved; ${result.profilesAdded} sync profiles added.`+(preview.decisions.replace.size?' Replaced matches: '+preview.decisions.replace.size+'. Reopen the song to see updates.':'')+summary+warning+reopen);
+    });
+    // Opening a saved song takes the library lock itself.
+    if(openId)await openSaved(openId);
+  }
 
   // Open File and the demos work without reading any saved scores. Wait for
   // the first actual menu opening, including keyboard and toolbar shortcuts.
@@ -525,9 +590,13 @@ export function initScoreLibrary(loadFile,store=new LibraryStore(),captureAttach
     }).finally(()=>{catalogLoading=false;});
   }
   renderRecent();renderFolders();renderList();
-  new MutationObserver(loadCatalog).observe(panel,{attributes:true,attributeFilter:['aria-hidden']});
+  new MutationObserver(()=>{
+    if(panel.getAttribute('aria-hidden')==='true' && (managing.scores || managing.folders)) {
+      endManagement();renderFolders();renderList();
+    } else loadCatalog();
+  }).observe(panel,{attributes:true,attributeFilter:['aria-hidden']});
   loadCatalog();
-  return {sync,openFailed(){
+  return {sync,importFiles,openFailed(){
     const output=openingRecent?startStatus:status;
     output.textContent='This score could not be opened. Try another score or file.';
     openingRecent=false;

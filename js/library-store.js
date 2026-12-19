@@ -1,12 +1,14 @@
 // Original score bytes and folder metadata only; no renderer/trainer dependency.
 export const LIBRARY_FORMAT='guitar-trainer-library';
-const DATABASE_VERSION=6; // IndexedDB schema only. Portable backup versions are independent.
+const DATABASE_VERSION=7; // IndexedDB schema only. Portable backup versions are independent.
 // Scores and Media Sync open the same database. Share the outstanding request
 // so both callers receive a blocked-upgrade message instead of queuing forever.
 const opening=new WeakMap();
+import {editionKey,copyFields,libraryId,catalogCopy,nextCopyTitle} from './library-copy.js';
 import {verifyScorePulse,equalScorePulse,parseScorePulse} from './reviewed-pulse.js';
 import {fingerprint} from './file-sha256.js';
 import {readerHash} from './score-compatibility.js';
+import {checkTabSource,checkTabMidi,readTabAttachment,maxMidiBytes} from './text-tab-library.js';
 import {validPdfMarkers} from './pdf-markers.js';
 import {exportPractice,restorePractice} from './practice-backup.js';
 import {tapPassages,validEstimates} from './pdf-recording-timing.js';
@@ -15,6 +17,19 @@ export {fingerprint};
 export const SCORE_EXTENSIONS=/\.(gp|gp3|gp4|gp5|gpx|xml|musicxml|mxl|mid|midi)$/i;
 const id=()=>crypto.randomUUID();
 const name=value=>String(value || '').trim().slice(0,240);
+
+// Autosaving a box must not load all editions of a potentially large file.
+function readEdition(scores,hash,copyId,receive) {
+  const read=key=>{
+    if(!key)return receive(undefined);
+    scores.get(key).onsuccess=event=>{
+      const row=event.target.result;
+      receive(row?.hash===hash && row.copyId===copyId ? row : undefined);
+    };
+  };
+  if(copyId)return read(libraryId({hash,copyId}));
+  scores.index('scoreHash').getAllKeys(hash).onsuccess=event=>read(event.target.result.find(key=>!catalogCopy(key).copyId));
+}
 
 // Hash every byte in fixed-size blocks so a long video never needs to fit in RAM.
 export async function recordingContentId(file,signal) {
@@ -64,13 +79,15 @@ function conflicts(existing,incoming) {
 }
 
 export async function validateBackup(data) {
-  if(data?.format!==LIBRARY_FORMAT || ![1,2,3,4,5,6].includes(data.version) || !Array.isArray(data.folders) || !Array.isArray(data.scores))throw new Error('Choose a supported Guitar Trainer library backup.');
+  if(data?.format!==LIBRARY_FORMAT || ![1,2,3,4,5,6,7,8].includes(data.version) || !Array.isArray(data.folders) || !Array.isArray(data.scores))throw new Error('Choose a supported Guitar Trainer library backup.');
   if(hasPulse(data) || [data.folders,data.mediaProfiles,data.pdfs].some(rows=>Array.isArray(rows) &&
       rows.some(row=>row && hasPulse(row))))throw Error('Metronome settings must belong to a single GP score.');
   if(data.version>=2 && !Array.isArray(data.mediaProfiles))throw new Error('The backup is missing media sync profiles.');
   if(data.version<3 && data.mediaProfiles?.some(p=>Object.hasOwn(p??{},'timingPlan')))throw new Error('Explanation profiles need a version-3 library backup.');
   const mediaProfiles=(data.mediaProfiles || []).map(validateProfile);
   if(new Set(mediaProfiles.map(profile=>profile.id)).size!==mediaProfiles.length)throw new Error('Duplicate sync profile IDs.');
+  if(data.version<7 && (mediaProfiles.some(p=>p.copyId) || data.scores.some(s=>s?.copyId!==undefined)))
+    throw Error('Independent copies require a version-7 library backup.');
   const folderIds=new Set(),scoreIds=new Set();
   const folders=data.folders.map(folder=>{
     if(!folder || typeof folder.id!=='string' || !folder.id || folderIds.has(folder.id) || !name(folder.name))throw new Error('Invalid or duplicate backup folder.');
@@ -85,22 +102,38 @@ export async function validateBackup(data) {
       pdfs.set(item.hash,new Blob([bytes],{type:'application/pdf'}));
     }
   }
+  const tabMidis=new Map(),usedMidis=new Set();
+  if(data.version===8){
+    if(!Array.isArray(data.tabMidis))throw Error('Missing text TAB MIDI attachments.');
+    for(const item of data.tabMidis){
+      if(typeof item?.data!=='string'||item.data.length>maxMidiBytes*4/3||tabMidis.has(item.hash))throw Error('Invalid text TAB MIDI attachment.');
+      const bytes=decodeBytes(item.data);
+      checkTabMidi(bytes);
+      if(await fingerprint(bytes)!==item.hash)throw Error('Invalid text TAB MIDI fingerprint.');
+      tabMidis.set(item.hash,bytes);
+    }
+  }else if(data.tabMidis!==undefined)throw Error('Text TAB sources require a version-8 backup.');
   const scores=[],checked=new Map();
   for(const score of data.scores) {
     if(!score || typeof score.id!=='string' || !score.id || scoreIds.has(score.id) || !name(score.title) || !(SCORE_EXTENSIONS.test(score.fileName || '') || data.version>=5 && score.pdfRecording && /\.pdf$/i.test(score.fileName || '')) ||
       (score.folderId!=null && !folderIds.has(score.folderId)))throw new Error('Invalid score metadata in backup.');
     scoreIds.add(score.id);
-    if(hasPulse(score) && (data.version!==6 || !isGp(score.fileName) || score.pdfRecording || score.data?.length>16*1024*1024))
+    if(hasPulse(score) && (data.version<6 || !isGp(score.fileName) || score.pdfRecording || score.data?.length>16*1024*1024))
       throw Error('Reviewed metronome settings require a GP score in a version-6 backup.');
     const pulse=hasPulse(score)?parseScorePulse(score.scorePulse):null;
     const bytes=decodeBytes(score.data);
-    const saved={id:score.id,title:name(score.title),fileName:String(score.fileName),folderId:score.folderId || null,bytes,hash:await fingerprint(bytes)};
-    if(data.version===6 && score.hash!==saved.hash)throw Error('The score fingerprint does not match its backup.');
+    const saved={...copyFields(score.copyId),id:score.id,title:name(score.title),fileName:String(score.fileName),folderId:score.folderId || null,bytes,hash:await fingerprint(bytes)};
+    if(data.version>=6 && score.hash!==saved.hash)throw Error('The score fingerprint does not match its backup.');
     if(pulse){
       saved.scorePulse=await checkedPulse(saved.fileName,bytes,saved.hash,pulse);
       const earlier=checked.get(saved.hash);
       if(earlier && !equalScorePulse(earlier,saved.scorePulse))throw Error(pulseConflict);
       checked.set(saved.hash,saved.scorePulse);
+    }
+    if(score.textTab!==undefined){
+      if(data.version!==8)throw Error('Text TAB sources require a version-8 backup.');
+      saved.textTab=checkTabSource(score.textTab,saved,tabMidis);
+      if(saved.textTab.midi?.hash)usedMidis.add(saved.textTab.midi.hash);
     }
     if(score.fingering){
       const {fileName,part}=score.fingering;
@@ -133,14 +166,15 @@ export async function validateBackup(data) {
     }
     if(data.version>=4 && score.recording){
       saved.recording=validateSource(score.recording);
-      const selected=mediaProfiles.find(p=>p.id===score.recordingProfileId && p.scoreHash===saved.hash && sourceMatches(p.source,saved.recording));
+      const selected=mediaProfiles.find(p=>p.id===score.recordingProfileId && editionKey(p)===editionKey(saved) && sourceMatches(p.source,saved.recording));
       if(selected)saved.recordingProfileId=selected.id;
     }
     scores.push(saved);
   }
   if(data.version===6 && !checked.size)throw Error('The version-6 backup is missing reviewed metronome settings.');
   if(checked.size && scores.some(s=>checked.has(s.hash) && !isGp(s.fileName)))throw Error(pulseConflict);
-  return {folders,scores,mediaProfiles,pdfs};
+  if(usedMidis.size!==tabMidis.size)throw Error('Unreferenced text TAB MIDI attachment.');
+  return {folders,scores,mediaProfiles,pdfs,...(data.version===8?{tabMidis}:{})};
 }
 
 function validateBoxes(boxes) {
@@ -195,8 +229,10 @@ export class LibraryStore {
     this.dbPromise=new Promise((resolve,reject)=>{
       let blocked=false;
       request.onupgradeneeded=event=>{
-        for(const store of ['folders','scores','mediaProfiles','pdfs','recordingFiles'])if(!request.result.objectStoreNames.contains(store))request.result.createObjectStore(store,{keyPath:'id'});
+        for(const store of ['folders','scores','mediaProfiles','pdfs','recordingFiles','tabMidis'])if(!request.result.objectStoreNames.contains(store))request.result.createObjectStore(store,{keyPath:'id'});
         const scores=request.transaction.objectStore('scores');
+        if(!scores.indexNames.contains('tabMidiHash'))scores.createIndex('tabMidiHash','textTab.midi.hash');
+        if(!scores.indexNames.contains('tabMode'))scores.createIndex('tabMode','textTab.mode');
         if(!scores.indexNames.contains('pdfHash'))scores.createIndex('pdfHash','pdf.hash');
         if(!scores.indexNames.contains('scoreHash'))scores.createIndex('scoreHash','hash');
         // IndexedDB builds these from existing rows once, then updates them in
@@ -255,7 +291,7 @@ export class LibraryStore {
   async listCatalog() {
     // Key cursors never materialize score bytes, file handles or PDF markings.
     // Join only after both cursors finish in the same consistent snapshot.
-    const membership=new Map(),catalog={folders:[],scores:[]};
+    const membership=new Map(),editable=new Set(),catalog={folders:[],scores:[]};
     await this.transaction(['folders','scores'],'readonly',({folders,scores})=>{
       folders.getAll().onsuccess=event=>{catalog.folders=event.target.result;};
       const readKeys=(index,visit)=>{
@@ -266,11 +302,25 @@ export class LibraryStore {
           cursor.continue();
         };
       };
-      readKeys('catalog',(id,[title,fileName,hash])=>catalog.scores.push({id,title,fileName,hash}));
+      readKeys('catalog',(id,[title,fileName,hash])=>catalog.scores.push({id,title,fileName,hash,...catalogCopy(id)}));
       readKeys('folder',(id,folderId)=>membership.set(id,folderId));
+      scores.index('tabMode').getAllKeys().onsuccess=e=>{for(const id of e.target.result)editable.add(id);};
     });
-    for(const score of catalog.scores)score.folderId=membership.get(score.id) ?? null;
+    for(const score of catalog.scores){
+      score.folderId=membership.get(score.id) ?? null;
+      if(editable.has(score.id))score.hasTextTab=true;
+    }
     return catalog;
+  }
+  async editableTab(id){
+    const row=await this.getScore(id);
+    const hash=row?.textTab?.midi?.hash;
+    return readTabAttachment(row,hash?await this.tabMidi(hash):undefined);
+  }
+  tabMidi(hash){
+    return this.transaction(['tabMidis'],'readonly',({tabMidis},done)=>{
+      tabMidis.get(hash).onsuccess=e=>done(e.target.result?.bytes);
+    });
   }
   getScore(id) {
     return this.transaction(['scores'],'readonly',({scores},done)=>{
@@ -279,7 +329,48 @@ export class LibraryStore {
   }
   listProfiles() {return this.transaction(['mediaProfiles'],'readonly',({mediaProfiles},done)=>{mediaProfiles.getAll().onsuccess=event=>done(event.target.result);});}
   saveProfile(profile) {const checked=validateProfile(profile);return this.transaction(['mediaProfiles'],'readwrite',({mediaProfiles})=>mediaProfiles.put(checked));}
-  deleteProfile(profileId) {return this.transaction(['mediaProfiles'],'readwrite',({mediaProfiles})=>mediaProfiles.delete(profileId));}
+  profileLibrary(profiles) {
+    return this.transaction(['folders','scores'],'readonly',({folders,scores},done)=>{
+      const result={scores:new Map(),folders:[]};
+      folders.getAll().onsuccess=e=>{result.folders=e.target.result;done(result);};
+      for(const [key,p] of new Map(profiles.map(p=>[editionKey(p),p]))){
+        readEdition(scores,p.scoreHash,p.copyId,score=>{
+          if(!score)return;
+          const {id,title,folderId,recordingProfileId}=score;
+          result.scores.set(key,{id,title,folderId,recordingProfileId});
+        });
+      }
+    });
+  }
+  // Recheck the exact selection and the links shown in the warning before
+  // committing. A changed profile or newly linked song needs a fresh review.
+  deleteProfiles(profiles,library) {
+    return this.transaction(['scores','mediaProfiles'],'readwrite',({scores,mediaProfiles},done,fail)=>{
+      const ids=new Set(profiles.map(p=>p.id));
+      const changed='Profiles or song links changed. Reopen Manage all profiles and review the selection.';
+      for(const p of profiles){
+        mediaProfiles.get(p.id).onsuccess=e=>{
+          if(JSON.stringify(e.target.result)!==JSON.stringify(p))return fail(changed);
+          mediaProfiles.delete(p.id);
+        };
+      }
+      for(const [key,p] of new Map(profiles.map(p=>[editionKey(p),p]))){
+        readEdition(scores,p.scoreHash,p.copyId,score=>{
+          const before=library.scores.get(key);
+          if(before?.id!==score?.id || before?.title!==score?.title ||
+              before?.recordingProfileId!==score?.recordingProfileId)return fail(changed);
+          if(score && ids.has(score.recordingProfileId)){
+            score.recordingProfileId='';
+            scores.put(score);
+          }
+        });
+      }
+    });
+  }
+  async deleteProfile(profileId) {
+    const profiles=(await this.listProfiles()).filter(p=>p.id===profileId);
+    return this.deleteProfiles(profiles,await this.profileLibrary(profiles));
+  }
   async mergeProfiles(profiles) {
     const checked=profiles.map(validateProfile);
     return this.transaction(['mediaProfiles'],'readwrite',({mediaProfiles},done)=>{
@@ -289,6 +380,41 @@ export class LibraryStore {
         done(added);
       };
     });
+  }
+  async duplicateScore(scoreId) {
+    const {source,copy}=await this.transaction(['scores','mediaProfiles','recordingFiles'],'readwrite',(stores,done,fail)=>{
+      const request=stores.scores.get(scoreId);
+      request.onsuccess=()=>{
+        const source=request.result;
+        if(!source)return fail('This saved score was deleted.');
+        const copy={...source,copyId:id().replaceAll('-',''),createdAt:Date.now()};
+        copy.id=libraryId(copy);
+        // Get titles from the metadata index without loading every score.
+        const titles=[];
+        stores.scores.index('catalog').openKeyCursor().onsuccess=e=>{
+          const cursor=e.target.result;
+          if(cursor){titles.push(cursor.key[0]);cursor.continue();return;}
+          copy.title=nextCopyTitle(source.title,titles);
+          stores.recordingFiles.get(source.id).onsuccess=event=>{
+            if(event.target.result)stores.recordingFiles.add({...event.target.result,id:copy.id});
+          };
+          stores.mediaProfiles.getAll().onsuccess=event=>{
+            if(source.recordingProfileId)copy.recordingProfileId='';
+            for(const profile of event.target.result) {
+              if(editionKey(profile)!==editionKey(source))continue;
+              const cloned={...profile,id:id(),copyId:copy.copyId,scoreName:copy.title};
+              stores.mediaProfiles.add(validateProfile(cloned));
+              if(profile.id===source.recordingProfileId)copy.recordingProfileId=cloned.id;
+            }
+            stores.scores.add(copy);
+            done({source,copy});
+          };
+        };
+      };
+    });
+    const practice=exportPractice([source],false);
+    for(const loop of practice.loops)loop.copyId=copy.copyId;
+    return {copy,practice:restorePractice(practice,[copy])};
   }
   async save(input,attachments={},isCurrent=()=>true) {
     const {title,fileName,folderId=null,hash:expectedHash}=input;
@@ -300,16 +426,24 @@ export class LibraryStore {
     const checked={bytes,hash};
     if(corrected)checked.scorePulse=await checkedPulse(fileName,bytes,hash,pulse);
     if(!isCurrent())throw Error(scoreChanged);
+    const tab=attachments.tab;
+    if(tab && (!tab.copyId || input.copyId!==tab.copyId))throw Error('The text TAB changed. Open it again.');
     const profiles=(attachments.profiles || []).map(validateProfile);
-    if(profiles.some(p=>p.scoreHash!==hash || !sourceMatches(p.source,attachments.recording)))throw new Error('The recording or score changed. Save again.');
-    return this.transaction(['scores','folders','pdfs','mediaProfiles','recordingFiles'],'readwrite',(stores,done,fail)=>{
+    if(profiles.some(p=>p.scoreHash!==hash || p.copyId!==input.copyId || !sourceMatches(p.source,attachments.recording)))throw new Error('The recording or score changed. Save again.');
+    return this.transaction(['scores','folders','pdfs','mediaProfiles','recordingFiles','tabMidis'],'readwrite',(stores,done,fail)=>{
       const write=()=>{
-        stores.scores.index('scoreHash').get(hash).onsuccess=event=>{
+        readEdition(stores.scores,hash,input.copyId,duplicate=>{
           if(!isCurrent())return fail(scoreChanged);
           if(corrected && checked.scorePulse.reader!==readerHash())return fail('The score reader changed. Check the GP again.');
-          const duplicate=event.target.result;
+          if(input.copyId && !duplicate && !tab)return fail('This copy was deleted. Reopen a saved score.');
           if(conflicts(duplicate,checked))return fail(pulseConflict);
-          const score=duplicate || {id:id(),title:name(title)||name(fileName),fileName:String(fileName),bytes,folderId,hash,createdAt:Date.now()};
+          const score=duplicate || {id:libraryId(input),...copyFields(input.copyId),title:name(title)||name(fileName),fileName:String(fileName),bytes,folderId,hash,createdAt:Date.now()};
+          if(tab){
+            if(duplicate?.textTab && JSON.stringify(duplicate.textTab)!==JSON.stringify(tab.textTab))
+              return fail('The saved TAB changed. Reopen it before saving.');
+            score.textTab=tab.textTab;
+            if(tab.bytes)stores.tabMidis.put({id:tab.textTab.midi.hash,bytes:tab.bytes});
+          }
           const addPulse=corrected && !hasPulse(score);
           if(addPulse)score.scorePulse=checked.scorePulse;
           const previous=score.pdf?.hash;
@@ -340,22 +474,23 @@ export class LibraryStore {
               delete score.fingering;delete score.fingeringHandle;
             }
           }
-          if(!duplicate || addPulse || attachments.pdf || attachments.recording || Object.hasOwn(attachments,'fingering'))stores.scores.put(score);
+          if(!duplicate || tab || addPulse || attachments.pdf || attachments.recording || Object.hasOwn(attachments,'fingering'))stores.scores.put(score);
           if(previous && previous!==score.pdf.hash)releasePdf(stores,previous);
           done({score,duplicate:Boolean(duplicate)});
-        };
+        });
       };
       if(folderId)stores.folders.get(folderId).onsuccess=event=>{if(!event.target.result)throwTransactionError(stores.scores,'The destination folder no longer exists.');else write();};
       else write();
     });
   }
-  async savePdfRecording(pdf,handle,pair,confirmReplacement) {
+  async savePdfRecording(pdf,handle,pair,confirmReplacement,copyId) {
     if(!/\.pdf$/i.test(pdf.name) || !pdf.size)throw new Error('Choose a PDF and recording first.');
     const bytes=new Uint8Array(await pdf.arrayBuffer()),hash=await fingerprint(bytes);
     const pdfRecording=validatePdfRecording(pair);
-    const save=replaceHash=>this.transaction(['scores','recordingFiles'],'readwrite',({scores,recordingFiles},done)=>{
-      scores.index('scoreHash').get(hash).onsuccess=event=>{
-        const score=event.target.result || {id:id(),title:pdf.name.replace(/\.pdf$/i,''),fileName:pdf.name,bytes,hash,folderId:null,createdAt:Date.now()};
+    const save=replaceHash=>this.transaction(['scores','recordingFiles'],'readwrite',({scores,recordingFiles},done,fail)=>{
+      readEdition(scores,hash,copyId,previousCopy=>{
+        if(copyId && !previousCopy)return fail('This PDF copy was deleted.');
+        const score=previousCopy || {id:id(),title:pdf.name.replace(/\.pdf$/i,''),fileName:pdf.name,bytes,hash,folderId:null,createdAt:Date.now()};
         const previous=score.pdfRecording;
         if(previous && previous.mediaHash!==pdfRecording.mediaHash && previous.mediaHash!==replaceHash){
           done({conflict:previous});
@@ -364,7 +499,7 @@ export class LibraryStore {
         scores.put({...score,pdfRecording,recordingHandle:handle || null});
         recordingFiles.delete(score.id);
         done({id:score.id});
-      };
+      });
     });
     // Never hold an IndexedDB transaction open during a user decision. Check
     // the previous recording again in case another tab updated this PDF.
@@ -417,17 +552,38 @@ export class LibraryStore {
       };
     });
   }
-  updatePdfBoxes(scoreHash,pdfHash,boxes,mapping,markers){
-    return this.transaction(['scores'],'readwrite',({scores})=>{
-      scores.index('scoreHash').get(scoreHash).onsuccess=event=>{
+  async detachPdf(scoreHash,pdfHash,confirmRemoval,copyId) {
+    const saved=await this.transaction(['scores'],'readonly',({scores},done)=>{
+      readEdition(scores,scoreHash,copyId,done);
+    });
+    if(saved?.pdf?.hash!==pdfHash)return true;
+    if(!confirmRemoval(saved.title))return false;
+    return this.transaction(['scores','pdfs'],'readwrite',(stores,done,fail)=>{
+      stores.scores.get(saved.id).onsuccess=event=>{
         const score=event.target.result;
+        if(score?.hash!==scoreHash || score.pdf?.hash!==pdfHash)
+          return fail('The saved attachment changed. Reopen the score.');
+        delete score.pdf;
+        if(score.fingering?.kind==='pdf'){
+          delete score.fingering;
+          delete score.fingeringHandle;
+        }
+        stores.scores.put(score);
+        releasePdf(stores,pdfHash);
+        done(true);
+      };
+    });
+  }
+  updatePdfBoxes(scoreHash,pdfHash,boxes,mapping,markers,copyId){
+    return this.transaction(['scores'],'readwrite',({scores})=>{
+      readEdition(scores,scoreHash,copyId,score=>{
         if(score?.pdf?.hash===pdfHash){
           score.pdf.boxes=boxes;
           if(markers)score.pdf.markers=markers;else delete score.pdf.markers;
           if(mapping)score.pdf.mapping=mapping;else delete score.pdf.mapping;
           scores.put(score);
         }
-      };
+      });
     });
   }
   updateRecordingLink(scoreId,previous,recording,handle,file,profileId){
@@ -440,17 +596,18 @@ export class LibraryStore {
         else recordingFiles.delete(scoreId);
         mediaProfiles.getAll().onsuccess=event=>{
           for(const profile of event.target.result)
-            if(profile.scoreHash===row.hash && sourceMatches(profile.source,previous))mediaProfiles.put({...profile,source:recording});
+            if(editionKey(profile)===editionKey(row) && sourceMatches(profile.source,previous))mediaProfiles.put({...profile,source:recording});
         };
       };
     });
   }
   deleteScore(scoreId){return this.deleteScores([scoreId]);}
   deleteScores(ids) {
-    return this.transaction(['scores','pdfs','recordingFiles'],'readwrite',stores=>{
+    return this.transaction(['scores','pdfs','recordingFiles','tabMidis'],'readwrite',stores=>{
       for(const scoreId of new Set(ids))stores.scores.get(scoreId).onsuccess=event=>{
         stores.scores.delete(scoreId);
         stores.recordingFiles.delete(scoreId);
+        if(event.target.result?.textTab?.midi?.hash)releaseTabMidi(stores,event.target.result.textTab.midi.hash);
         if(event.target.result?.pdf)releasePdf(stores,event.target.result.pdf.hash);
       };
     });
@@ -477,13 +634,14 @@ export class LibraryStore {
   deleteFolderAndScores(folderId) {return this.deleteFoldersAndScores([folderId]);}
   deleteFoldersAndScores(ids) {
     const selected=new Set(ids.filter(folderId=>typeof folderId==='string' && folderId && folderId!=='__all__'));
-    return this.transaction(['scores','folders','pdfs','recordingFiles'],'readwrite',({scores,folders,pdfs,recordingFiles})=>{
+    return this.transaction(['scores','folders','pdfs','recordingFiles','tabMidis'],'readwrite',({scores,folders,pdfs,recordingFiles,tabMidis})=>{
       folders.getAll().onsuccess=event=>{
         const existing=new Set(event.target.result.filter(folder=>selected.has(folder.id)).map(folder=>folder.id));
         scores.getAll().onsuccess=event=>{
           for(const score of event.target.result)if(existing.has(score.folderId)){
             scores.delete(score.id);
             recordingFiles.delete(score.id);
+            if(score.textTab?.midi?.hash)releaseTabMidi({scores,tabMidis},score.textTab.midi.hash);
             if(score.pdf)releasePdf({scores,pdfs},score.pdf.hash);
           }
           for(const folderId of existing)folders.delete(folderId);
@@ -503,20 +661,32 @@ export class LibraryStore {
       scores.getAll().onsuccess=event=>{for(const score of event.target.result)if(score.folderId===folderId)scores.put({...score,folderId:null});folders.delete(folderId);};
     });
   }
-  async backup(folderId=undefined) {
+  async backup(scope=undefined) {
     let {folders,scores}=await this.list();
     let mediaProfiles=await this.listProfiles();
-    if(folderId!==undefined) {
-      folders=folders.filter(folder=>folder.id===folderId);
-      if(!folders.length)throw new Error('The folder no longer exists.');
-      scores=scores.filter(score=>score.folderId===folderId);
-      const hashes=new Set(scores.map(score=>score.hash));
-      mediaProfiles=mediaProfiles.filter(profile=>hashes.has(profile.scoreHash));
+    if(scope!==undefined) {
+      const {kind,ids}=typeof scope==='string'?{kind:'folders',ids:[scope]}:scope;
+      const selected=new Set(ids);
+      if(!selected.size || !['scores','folders'].includes(kind))throw Error('Select scores or folders to export.');
+      const byFolder=kind==='folders';
+      scores=scores.filter(score=>selected.has(byFolder?score.folderId:score.id));
+      const folderIds=byFolder?selected:new Set(scores.map(score=>score.folderId).filter(Boolean));
+      folders=folders.filter(folder=>folderIds.has(folder.id));
+      if(folders.length!==folderIds.size)throw Error('A selected folder no longer exists.');
+      if(!byFolder && scores.length!==selected.size)throw Error('A selected score no longer exists.');
+      const hashes=new Set(scores.map(editionKey));
+      mediaProfiles=mediaProfiles.filter(profile=>hashes.has(editionKey(profile)));
     }
     const corrected=scores.some(hasPulse);
     if(corrected)for(const score of scores){
       if(await fingerprint(score.bytes)!==score.hash)throw Error('A saved score fingerprint has changed. Check the original file before exporting.');
       if(hasPulse(score))score.scorePulse=await checkedPulse(score.fileName,score.bytes,score.hash,score.scorePulse);
+    }
+    const withTab=scores.some(s=>s.textTab),tabMidis=[];
+    for(const hash of new Set(scores.map(s=>s.textTab?.midi?.hash).filter(Boolean))){
+      const bytes=await this.tabMidi(hash);
+      if(!bytes||await fingerprint(bytes)!==hash)throw Error('A text TAB MIDI attachment changed during backup. Please retry.');
+      tabMidis.push({hash,data:encodeBytes(bytes)});
     }
     const attachments=scores.some(s=>s.pdf || s.recording);
     const pdfs=[];
@@ -525,23 +695,41 @@ export class LibraryStore {
       if(!blob)throw new Error('A PDF attachment changed during backup. Please retry.');
       pdfs.push({hash,data:encodeBytes(new Uint8Array(await blob.arrayBuffer()))});
     }
-    return {format:LIBRARY_FORMAT,version:corrected?6:scores.some(s=>s.pdfRecording)?5:attachments?4:mediaProfiles.some(p=>p.timingPlan)?3:2,exportedAt:new Date().toISOString(),folders,mediaProfiles,...(attachments || scores.some(s=>s.pdfRecording)?{pdfs}:{}),
-      practice:exportPractice(scores,folderId===undefined),
+    return {format:LIBRARY_FORMAT,...(withTab?{tabMidis}:{}),version:withTab?8:scores.some(s=>s.copyId)||mediaProfiles.some(p=>p.copyId)?7:corrected?6:scores.some(s=>s.pdfRecording)?5:attachments?4:mediaProfiles.some(p=>p.timingPlan)?3:2,exportedAt:new Date().toISOString(),folders,mediaProfiles,...(attachments || scores.some(s=>s.pdfRecording)?{pdfs}:{}),
+      practice:exportPractice(scores,scope===undefined),
       scores:scores.map(({bytes,recordingHandle,fingeringHandle,...score})=>({...score,data:encodeBytes(bytes)}))};
   }
-  async merge(data) {
+  async merge(data,decisions) {
     // Validate every entry before starting the single atomic write transaction.
     const incoming=await validateBackup(data);
-    const practiceScores=[];
-    const result=await this.transaction(['scores','folders','mediaProfiles','pdfs'],'readwrite',(stores,done,fail)=>{
+    const practiceScores=[],resetTiming=new Map();
+    const result=await this.transaction(['scores','folders','mediaProfiles','pdfs','recordingFiles','tabMidis'],'readwrite',(stores,done,fail)=>{
       const folderRequest=stores.folders.getAll(),scoreRequest=stores.scores.getAll(),profileRequest=stores.mediaProfiles.getAll();let folders,scores,profiles;
       const merge=()=>{
         if(!folders || !scores || !profiles)return;
-        const folderMap=new Map(),byHash=new Map(scores.map(score=>[score.hash,score]));let added=0,skipped=0;
+        const folderMap=new Map(),byHash=new Map(scores.map(score=>[editionKey(score),score]));let added=0,skipped=0;
         // No writes, including profiles, until duplicate corrections agree.
         for(const score of incoming.scores)if(hasPulse(score)){
           if(score.scorePulse.reader!==readerHash())return fail('The score reader changed. Check the GP again.');
-          if(conflicts(byHash.get(score.hash),score))return fail(pulseConflict);
+          if(conflicts(byHash.get(editionKey(score)),score))return fail(pulseConflict);
+        }
+        // Decisions come from this preview only, never from the backup.
+        if(decisions){
+          const unchanged=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+          for(const index of decisions.replace){
+            const key=editionKey(incoming.scores[index]);
+            const current=byHash.get(key);
+            const {bytes,recordingHandle,fingeringHandle,...details}=current || {};
+            if(!unchanged(current && details,decisions.local.get(key)) ||
+                (current && (bytes.length!==incoming.scores[index].bytes.length ||
+                !incoming.scores[index].bytes.every((value,i)=>value===bytes[i]))))
+              return fail('The library changed. Open the import preview again.');
+          }
+          const affected=p=>decisions.replaceProfiles.has(editionKey(p));
+          if(!unchanged(profiles.filter(affected),decisions.localProfiles.filter(affected)))
+            return fail('Sync profiles changed. Open the import preview again.');
+          for(const profile of profiles.filter(affected))stores.mediaProfiles.delete(profile.id);
+          profiles=profiles.filter(p=>!affected(p));
         }
         for(const folder of incoming.folders) {
           let target=folders.find(item=>item.name.toLowerCase()===folder.name.toLowerCase());
@@ -558,10 +746,55 @@ export class LibraryStore {
           }
           profileIds.set(profile.id,bySignature.get(signature));
         }
-        for(const score of incoming.scores) {
-          const existing=byHash.get(score.hash);
+        const profileKeys=new Set([...profiles.map(p=>p.id),...profileIds.values()]);
+        const retired=new Set(),retiredMidis=new Set(),writtenMidis=new Set();
+        for(const [index,score] of incoming.scores.entries()) {
+          const key=editionKey(score), existing=byHash.get(key);
+          const replace=existing && decisions?.replace.has(index);
+          if(replace){
+            existing.title=score.title;
+            if(score.textTab){
+              if(existing.textTab?.midi?.hash)retiredMidis.add(existing.textTab.midi.hash);
+              delete existing.textTab;
+            }
+            if(score.recording && sourceMatches(score.recording,existing.recording) && !decisions.replaceProfiles.has(key)){
+              existing.recording=score.recording;
+              delete score.recording;
+            }
+            if(score.pdf){
+              if(existing.pdf && existing.pdf.hash!==score.pdf.hash){
+                retired.add(existing.pdf.hash);
+                if(existing.fingering?.kind==='pdf')delete existing.fingering;
+              }
+              delete existing.pdf;
+            }
+            if(score.recording){
+              if(!sourceMatches(score.recording,existing.recording)){
+                stores.recordingFiles.delete(existing.id);
+                delete existing.recordingHandle;
+              }
+              delete existing.recording;
+            }
+            if(decisions.replaceProfiles.has(key)){
+              existing.recordingProfileId=profileIds.get(score.recordingProfileId)||'';
+            }
+            if(score.pdfRecording){
+              if(score.pdfRecording.mediaHash!==existing.pdfRecording?.mediaHash)delete existing.recordingHandle;
+              delete existing.pdfRecording;
+              resetTiming.set(key,score.pdfRecording.mediaHash);
+            }
+            if(score.fingering){
+              if(existing.fingering?.fileName!==score.fingering.fileName)delete existing.fingeringHandle;
+              delete existing.fingering;
+            }
+          }
           const addPulse=hasPulse(score) && existing && !hasPulse(existing);
           const addPdf=score.pdf && !existing?.pdf,addRecording=score.recording && !existing?.recording;
+          // Restore a missing timing choice only for the same edition and recording.
+          // The validator already checked the incoming profile against both.
+          const link=profileIds.get(score.recordingProfileId);
+          const restoreLink=link && existing && !profileKeys.has(existing.recordingProfileId) &&
+            sourceMatches(existing.recording,score.recording);
           const addPdfRecording=score.pdfRecording && !existing?.pdfRecording;
           // A duplicate can keep a newer local recording or edited timing.
           if(data.practice && (!score.pdfRecording || addPdfRecording ||
@@ -569,27 +802,46 @@ export class LibraryStore {
             practiceScores.push(addPdfRecording?score:existing??score);
           const addFingering=score.fingering && !existing?.fingering &&
             (score.fingering.kind!=='pdf' || addPdf || existing?.pdf?.hash===score.fingering.hash);
-          if(existing && !addPulse && !addPdf && !addRecording && !addPdfRecording && !addFingering){skipped++;continue;}
-          const row=existing || {...score,id:id(),folderId:folderMap.get(score.folderId)||null,createdAt:Date.now()};
+          const addTab=score.textTab && !existing?.textTab;
+          if(existing && !addTab && !replace && !restoreLink && !addPulse && !addPdf && !addRecording && !addPdfRecording && !addFingering){skipped++;continue;}
+          const row=existing || {...score,id:libraryId(score),folderId:folderMap.get(score.folderId)||null,createdAt:Date.now()};
           if(addPulse)row.scorePulse=score.scorePulse;
+          if(addTab){
+            row.textTab=score.textTab;
+            const hash=row.textTab.midi?.hash;
+            if(hash&&!writtenMidis.has(hash)){
+              stores.tabMidis.put({id:hash,bytes:incoming.tabMidis.get(hash)});
+              writtenMidis.add(hash);
+            }
+          }
           if(addPdf){
             stores.pdfs.put({id:score.pdf.hash,blob:incoming.pdfs.get(score.pdf.hash)});
             row.pdf=score.pdf;
           }
           if(addPdfRecording)row.pdfRecording=score.pdfRecording;
           if(addFingering)row.fingering=score.fingering;
-          if(addRecording){row.recording=score.recording;row.recordingProfileId=profileIds.get(score.recordingProfileId)||'';}
-          stores.scores.put(row);byHash.set(row.hash,row);
+          if(addRecording)row.recording=score.recording;
+          if(addRecording || restoreLink)row.recordingProfileId=link || '';
+          stores.scores.put(row);byHash.set(editionKey(row),row);
           if(existing)skipped++;else added++;
         }
+        for(const hash of retired)releasePdf(stores,hash);
+        for(const hash of retiredMidis)releaseTabMidi(stores,hash);
         done({added,skipped,profilesAdded});
       };
       folderRequest.onsuccess=event=>{folders=event.target.result;merge();};scoreRequest.onsuccess=event=>{scores=event.target.result;merge();};
       profileRequest.onsuccess=event=>{profiles=event.target.result;merge();};
     });
-    if(data.practice!==undefined)result.practice=restorePractice(data.practice,practiceScores);
+    if(data.practice!==undefined)result.practice=restorePractice(data.practice,practiceScores,undefined,decisions?.replaceLoops);
+    for(const [key,mediaHash] of resetTiming)try{
+      const taps='gts.pdf.recording.taps.v1.'+key+'.'+mediaHash;
+      for(const cache of [taps,taps+'.audio.v1','gts.pdf.recording.boxes.v1.'+key])localStorage.removeItem(cache);
+    }catch{if(result.practice)result.practice.incomplete=true;}
     return result;
   }
+}
+function releaseTabMidi({scores,tabMidis},hash){
+  scores.index('tabMidiHash').count(hash).onsuccess=e=>{if(!e.target.result)tabMidis.delete(hash);};
 }
 function releasePdf({scores,pdfs},hash){
   scores.index('pdfHash').count(hash).onsuccess=e=>{if(!e.target.result)pdfs.delete(hash);};

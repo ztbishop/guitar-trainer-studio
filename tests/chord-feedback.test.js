@@ -12,7 +12,8 @@ const track={staves:[{tuning:[64,59,55,50,45,40]}]};
 const dyad={id:'85',startTick:0,startTimeMs:0,staffIndex:0,notes:[
   {id:'low',sourceNoteId:'low',midi:58,string:3,fret:3},
   {id:'high',sourceNoteId:'high',midi:70,string:1,fret:6}]};
-const midi=(channel,pitch,time=0)=>normalizeMidiMessage({data:[0x90+channel-1,pitch,100],receivedTime:time},
+// Use the same simulated clock as flushPendingErrors, even on a slow test run.
+const midi=(channel,pitch,time=0)=>normalizeMidiMessage({data:[0x90+channel-1,pitch,100],timeStamp:time},
   {inputMode:'hex-6ch',hexChannelBase:1});
 
 test('Wait completed Hex dyad preserves clean lower tone and marks only upper-string mistakes',()=>{
@@ -58,7 +59,7 @@ test('Realtime completed Hex summaries follow error strings while Poly accepted 
 
 test('Hex unknown-string errors stay target-level and errors on absent strings do not accuse clean tones',()=>{
   const s=new WaitSession([dyad],{hex:true});s.noteOn(0,midi(5,69));
-  s.noteOn(0,midi(4,58));s.noteOn(0,midi(6,70));
+  s.noteOn(0,midi(4,58));s.noteOn(0,midi(6,70));s.flushPendingErrors(1000);
   assert.deepEqual(noteStatesFromRecords(s.records,true,{hex:true}),{low:'correct',high:'correct'});
   assert.deepEqual(buildTabErrorTargets([dyad],null,s.feedbackHistory(),{inputMode:'hex-6ch'}),[]);
   s.records[0].wrongNotes[0].stringHint=null;

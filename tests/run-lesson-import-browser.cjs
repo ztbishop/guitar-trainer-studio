@@ -45,6 +45,10 @@ function wav() {
     await page.evaluate(async()=>{window.lessonState=(await import('./js/app-state.js')).AppState;});
     await page.waitForSelector('#fretboard-content svg',{state:'attached'});
     const scorePath=path.join(__dirname,'../assets/demos/first-notes.gp');
+    const printPage=await context.newPage();
+    await printPage.setContent('<h1>Printed lesson</h1>');
+    const pdf={fileName:'printed-lesson.pdf',base64:(await printPage.pdf()).toString('base64')};
+    await printPage.close();
     const payload={format:'gts-lesson',version:1,title:'Synthetic lesson',lessonUrl:'https://truefire.com/lesson/v32684',
       score:{fileName:'imported-lesson.gp',base64:fs.readFileSync(scorePath).toString('base64')},
       recording:{url:'https://recording.test/clip.wav',label:'Synthetic lesson'},syncPoints:[[0,1],[3,8],[4,11]]};
@@ -60,7 +64,10 @@ function wav() {
     assert.equal(mediaRequests,0,'no remote media contacted before review');
     await page.getByRole('button',{name:'Cancel',exact:true}).click();
     assert.equal(await page.evaluate(()=>lessonState.currentScoreFile),null);
-    await offer(payload);await page.getByRole('button',{name:'Import lesson',exact:true}).click();
+    assert.equal((await offer({...payload,pdf:{...pdf,base64:btoa('bad')}})).ok,false);
+    assert.equal((await offer({...payload,pdf})).ok,true);
+    assert.match(await page.locator('#lesson-import-dialog').innerText(),/printed-lesson\.pdf/);
+    await page.getByRole('button',{name:'Import lesson',exact:true}).click();
     await page.locator('#lesson-import-notice').filter({hasText:'Lesson ready.'}).waitFor({timeout:35000});
     assert.equal(await page.locator('#lesson-import-dialog').isVisible(),false,'successful review closes itself');
     const actual=await page.evaluate(async()=>{
@@ -72,11 +79,22 @@ function wav() {
     assert.equal(actual.measures,4);assert.equal(actual.scores,0);assert.equal(actual.profiles,0);
     assert.deepEqual(actual.points.map(p=>p.millisecondOffset),[1000,8000,11000]);
     assert.equal(actual.points.at(-1).barPosition,1);
+    assert.equal(await page.locator('#play-pause-button').evaluate(el=>el===document.activeElement),true);
+    assert(await page.locator('#pdf-view').isVisible());
+    assert.equal(await page.locator('#pdf-attach').textContent(),'Detach PDF or images');
+    await page.locator('#btn-scores').click();
+    await page.locator('button[popovertarget="score-pdf-tools"]').click();
+    await page.locator('#pdf-attach').click();
+    await page.locator('#pdf-view').waitFor({state:'hidden'});
+    assert.equal(await page.locator('#pdf-attach').textContent(),'Attach PDF or images…');
+    assert(await page.locator('#pdf-attach').isEnabled());
+    assert.deepEqual(await page.evaluate(()=>lessonState.media.points),actual.points);
+    await page.keyboard.press('Escape');
+    if(await page.locator('#btn-scores').getAttribute('aria-expanded')==='true')await page.locator('#btn-scores').click();
     if(process.env.GTS_IMPORT_SCREENSHOT)await page.screenshot({path:process.env.GTS_IMPORT_SCREENSHOT,fullPage:true});
     assert.equal(await page.locator('#media-dirty').textContent(),'Unsaved changes');
     assert.equal(await page.locator('#media-editor').isVisible(),false,'import automatically finishes editing');
     assert.equal(await page.locator('#play-pause-button').textContent(),'▶ Play');
-    assert.equal(await page.locator('#play-pause-button').evaluate(el=>el===document.activeElement),true);
     await page.locator('#btn-media-sync').click();
     assert.equal(await page.locator('#media-timeline [data-point]').count(),3,'editor retains all imported anchors');
     assert.equal(await page.locator('#media-point-time').inputValue(),'0.000','independent red time selection is not an imported anchor');

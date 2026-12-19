@@ -4,6 +4,14 @@ import {initTrackVisibilityControls} from './track-visibility-controls.js';
 import {applyVisibleTracks} from './alphatab-host.js';
 import {applyAppearance} from './appearance.js';
 import {initBriefErrorControls} from './brief-error-controls.js';
+import {renderBendFeedback} from './bend-feedback.js';
+import {initPitchGaugeLayout} from './pitch-gauge-layout.js';
+import {pitchGaugePreview} from './pitch-gauge-preview.js';
+import {slideGaugeKey,slideGaugeMode,slideGaugeSettings} from './slide-gauge-settings.js';
+import {createLivePitchGauge} from './pitch-gauge-live.js';
+import {initPitchMonitor} from './pitch-monitor.js';
+import {bendAccuracy} from './bend-practice.js';
+import {slideMode} from './slide-practice.js';
 import {practiceTrackKey} from './practice-tracks.js';
 import {initToleranceGuide,syncPracticeMenuSummary} from './practice-menu.js';
 import {clearPracticeReview,showMidiConnection,showPracticeOverview} from './practice-overview.js';
@@ -14,7 +22,7 @@ import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 
 import { pdfWrittenPart, initAlphaTab, loadStockReader, loadScoreFile as loadNativeScoreFile, play, stop, applyPlaybackTrackState, acquireWaitTransport, holdWaitAtTick, pauseWaitTransport, releaseWaitTransport, finishWaitTransport, setPlaybackSpeed, setMetronomeVolume, applyPracticeLoop, startCountIn } from './alphatab-host.js';
 import {desktopSetup} from './pdf-desktop-analysis.js';
-import { initScoreDrop, readScoreSelection } from './score-drop.js';
+import { initScoreDrop, readScoreSelection, isTrainerJson } from './score-drop.js';
 import {canTrainSpeed,finishSpeedTrainingPass} from './speed-trainer.js';
 import { AppState } from './app-state.js';
 import { WaitController } from './wait-controller.js';
@@ -26,7 +34,7 @@ import {initPracticeKeyboard,keyboardFeedback} from './practice-keyboard.js';
 import {initFingeringControls} from './fingering-controls.js';
 import {FretboardHeldNotes} from './fretboard-held-notes.js';
 import {fretboardBeats,fretboardStepTick,fretboardContext} from './fretboard-context.js';
-import {seekPausedTick} from './alphatab-host.js';
+import {revealScoreTarget,seekPausedTick} from './alphatab-host.js';
 import { buildNotationMarks, buildFretboardModel, buildWrongPitchMarks, fretboardDisplayEvent, needsKeyboardOffer, scoreFeedbackWindow } from './practice-visuals.js';
 import { buildWrongFretMarks, buildTabErrorTargets } from './tab-feedback.js';
 import { buildPolyMistakeMarks, buildPolyWrongFretMarks } from './poly-feedback.js';
@@ -39,6 +47,7 @@ import {
   finishRealtimeSession,
   resetRealtimeSession,
   realtimeHeldFeedback,
+  realtimeBendFeedback,realtimeSlides,
   buildExpectedEventsFromPracticeTrack,
   handleMidiEvent,
   refreshTrainerMatchState,
@@ -53,7 +62,7 @@ import { initTransportControls } from './transport-controls.js';
 import { initChordControls } from './chord-controls.js';
 import { initAttemptControls } from './attempt-controls.js';
 import { initDisplayControls } from './display-controls.js';
-import { applyScoreDisplay,printScore } from './alphatab-host.js';
+import { applyScoreDisplay,printScore,pitchGaugeNotationBounds } from './alphatab-host.js';
 import {initScorePrintControls} from './score-print-controls.js';
 import {applyMasterVolume,applyTrackMixer,applyPlaybackPitchOffset,setTrackSound,setSynthSoundFont} from './alphatab-host.js';
 import {initAudioControls} from './audio-controls.js';
@@ -63,9 +72,10 @@ import {readDisplayPreferences,saveDisplayPreferences} from './display-preferenc
 import {initMediaControls} from './media-controls.js';
 import {practiceEvents,planPracticeRange,practiceTimingPlan} from './media-practice.js';
 import {initLessonImport} from './lesson-import.js';
+import {initTextTab} from './text-tab-dialog.js';
 import {initPracticeReference} from './practice-reference.js';
 import {initWorkspacePanels} from './workspace-panels.js';
-import {readPitchRange,savePitchRange,validPitchRange} from './midi-pitch.js';
+import {readPitchRange,savePitchRange,validPitchRange,validPitchSettling} from './midi-pitch.js';
 import {frameTask} from './frame-task.js';
 import {beginMediaPlayback,endMediaPlayback,toggleMediaPlayback,pauseMediaPlayback,updateMediaPosition,seekMediaTime,seekMediaTick,embeddedMedia,applyMediaSyncPoints,setMediaEditing,revealMediaScoreTarget,showDraftPosition} from './alphatab-host.js';
 
@@ -77,6 +87,18 @@ let audioControls=null,scoreLibrary=null,mediaControls=null,pitchControls=null;
 let briefErrorControls=null;
 let waitUiRevision=0,suppressWaitPaint=false;
 const scheduleMidiUi=frameTask(()=>renderMidiUi());
+let pitchMonitor,gaugeLayout;
+const currentSlides=()=>AppState.mode==='wait'?waitController.session?.slides:realtimeSlides();
+const liveGauge=createLivePitchGauge();
+const schedulePitchUi=frameTask(()=>{
+  const visible=!AppState.listenOnly && !AppState.countInActive &&
+    AppState.playerReady && !AppState.media.editing && !AppState.media.returning;
+  const preview=pitchGaugePreview(AppState,waitController.session?.events);
+  const bend=AppState.mode==='wait'?waitController.session?.bends.feedback:realtimeBendFeedback();
+  const live=liveGauge.read(AppState,preview,currentSlides(),bend);
+  const gauge=renderBendFeedback(visible?live:null,document,preview,schedulePitchUi);
+  gaugeLayout?.update(gauge,pitchMonitor.gaugePosition);
+});
 
 const waitController = new WaitController({
   acquire:acquireWaitTransport,hold:holdWaitAtTick,
@@ -126,7 +148,7 @@ function savePracticePreferences(state){toleranceProfiles.save(state);}
 function configureWaitSession({preserveReview=false}={}) {
   if(!preserveReview)clearPracticeReview();
   toleranceProfiles?.sync(AppState);
-  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
+  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,bendAccuracy:AppState.bendAccuracy,slideGuitar:AppState.slideGuitar,pitchSettlingMs:AppState.pitchSettlingMs,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
 }
 
 function projectedPracticeLoop(loop) {
@@ -302,9 +324,10 @@ function wireScoreStageUi() {
 // alphaTab accepts the bytes before its scoreLoaded event finishes opening them.
 let pendingOpen = null,lessonImport=null;
 let pendingCompanion=null;
-async function loadScoreFile(file, {companion=null,creation=null,libraryRow,lesson=false,scorePulse=libraryRow?.scorePulse,isCurrent}={}) {
+let openedTab=null;
+async function loadScoreFile(file, {companion=null,creation=null,positions=null,tab=null,libraryRow,lesson=false,scorePulse=libraryRow?.scorePulse,isCurrent}={}) {
   if(!lesson)lessonImport?.scoreRequested();
-  const request = {companion,creation,libraryRow,isCurrent};
+  const request = {companion,creation,positions,tab,libraryRow,isCurrent};
   pendingOpen = request;
   const fileAction=document.querySelector('label[for="score-file-input"] .button-like');
   fileAction.textContent='Checking…';
@@ -323,7 +346,7 @@ async function loadScoreFile(file, {companion=null,creation=null,libraryRow,less
   }
 }
 
-function wireFilePicker(closeMenu) {
+function wireFilePicker(closeMenu,textTab) {
   const fileInput = document.getElementById('score-file-input');
   if (!fileInput) return;
   const room=document.getElementById('pdf-recording-room');
@@ -335,7 +358,7 @@ function wireFilePicker(closeMenu) {
     if(AppState.isPlaying || AppState.countInActive || (waitController.active && waitController.phase!=='paused'))
       document.getElementById('play-pause-button').click();
     let frame=room.querySelector('iframe');
-    const openPair=()=>frame.contentDocument.dispatchEvent(new CustomEvent('open-printed-score',{detail:{pdf:file,pair,handle,scoreId:row?.id}}));
+    const openPair=()=>frame.contentDocument.dispatchEvent(new CustomEvent('open-printed-score',{detail:{pdf:file,pair,handle,scoreId:row?.id,copyId:row?.copyId}}));
     if(file)frame?.remove();
     if(!frame || file){
       frame=document.createElement('iframe');
@@ -413,6 +436,15 @@ function wireFilePicker(closeMenu) {
   async function openFiles(files,{companion=null,recognize=false,cleanPdf=false}={}) {
     const score=AppState.currentScoreFile;
     try {
+      if (!recognize && !cleanPdf && !companion && files.some(f=>/\.txt$/i.test(f.name))) {
+        closeMenu();
+        return textTab.show(files);
+      }
+      if (!recognize && !cleanPdf && !companion && files.some(isTrainerJson)) {
+        if (!files.every(isTrainerJson)) throw Error('Choose Trainer JSON files separately from music, PDFs and images.');
+        if (pendingOpen) throw Error('Wait for the current score to finish opening.');
+        return await scoreLibrary.importFiles(files,true);
+      }
       const file=await readScoreSelection(files,cleanPdf);
       if (!file || score!==AppState.currentScoreFile) return;
       if (recognize || /\.pdf$/i.test(file.name) || file.type==='application/pdf') offerPdf(file);
@@ -509,11 +541,43 @@ function wirePracticeControls(closeMenus) {
     }
     resetRealtimeSession('input-tolerance');configureWaitSession();renderMidiUi();renderTrainerUi();
   });
-  const bendRanges=document.getElementById('allow-written-bend-ranges');
-  bendRanges?.addEventListener('change',()=>{
-    const enabled=bendRanges.checked;
+  document.getElementById('jump-pitch-gauges').addEventListener('click',()=>{
+    const heading=document.getElementById('pitch-gauges-heading');
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:'start'});
+  });
+  const bendMode=document.getElementById('bend-accuracy');
+  bendMode.addEventListener('change',()=>{
+    const mode=bendAccuracy(bendMode.value);
+    if(mode===AppState.bendAccuracy)return;
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
-    AppState.allowWrittenBendRanges=enabled;savePracticePreferences(AppState);resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
+    AppState.bendAccuracy=mode;AppState.allowWrittenBendRanges=mode!=='written';
+    scheduleMidiUi();
+    savePracticePreferences(AppState);resetRealtimeSession('bend-accuracy');configureWaitSession();renderTrainerUi();
+  });
+  document.getElementById('show-bend-feedback').addEventListener('change',event=>{
+    AppState.showBendFeedback=event.target.checked;
+    savePracticePreferences(AppState);schedulePitchUi();
+  });
+  document.getElementById('slide-guitar').addEventListener('change',event=>{
+    const mode=slideMode(event.target.value);
+    if(mode===AppState.slideGuitar)return;
+    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
+    AppState.slideGuitar=mode;
+    scheduleMidiUi();
+    savePracticePreferences(AppState);resetRealtimeSession('slide-guitar');configureWaitSession();renderTrainerUi();
+  });
+  document.getElementById('slide-gauge').addEventListener('change',event=>{
+    AppState[slideGaugeKey(AppState.slideGuitar)]=event.target.value;
+    savePracticePreferences(AppState);schedulePitchUi();
+  });
+  const settling=document.getElementById('pitch-settling-ms');
+  settling?.addEventListener('change',()=>{
+    const value=Number(settling.value);
+    if(!validPitchSettling(value) || AppState.pitchSettlingMs===value)return;
+    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
+    AppState.pitchSettlingMs=value;savePracticePreferences(AppState);
+    resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
   });
   const spikeFilter=document.getElementById('filter-hex-spikes');
   spikeFilter.addEventListener('change',()=>{
@@ -644,6 +708,7 @@ function populateMidiChannelOptions(selectElement, { includeAny = false, min = 1
 }
 
 function renderMidiUi() {
+  pitchMonitor?.render();
   showMidiConnection(AppState);
   const deviceAvailable=AppState.midi.supported && Boolean(AppState.midi.activeInputId);
   const supportEl = document.getElementById('midi-support-status');
@@ -708,7 +773,7 @@ function renderMidiUi() {
   const reverseControl=document.getElementById('hex-channel-reverse');
   if(reverseControl){reverseControl.checked=AppState.midi.hexChannelReverse;reverseControl.disabled=!deviceAvailable || AppState.inputMode!=='hex-6ch';}
   const bendRange=document.getElementById('wait-hex-bend-range');
-  if(bendRange){bendRange.value=String(AppState.midi.pitchBendRange);bendRange.disabled=!deviceAvailable || AppState.inputMode!=='hex-6ch';}
+  if(bendRange){bendRange.value=String(AppState.midi.pitchBendRange);bendRange.disabled=!deviceAvailable;}
   const orderHelp=document.getElementById('hex-channel-order-help');
   if(orderHelp){const base=AppState.midi.hexChannelBase;orderHelp.textContent=`Channels, lowest → highest string: ${Array.from({length:6},(_,i)=>base+(AppState.midi.hexChannelReverse?-i:i)).join(', ')}`;}
   if (inputSelect) {
@@ -810,6 +875,9 @@ function renderMidiUi() {
 
 function renderPracticeFretboard(trainer) {
   if(!AppState.ui.showFretboard)return;
+  // A sustained slide can settle on the clock without a new MIDI sample.
+  const slide=currentSlides()?.credit;
+  if(slide)fretboardHeldNotes.remember({type:'pitch-bend',channel:slide.channel},slide,AppState.midi.activeNotes);
   const beats=fretboardBeatList();
   const browsing=fretboardBrowseTick!==null && Math.abs(fretboardBrowseTick-AppState.tickPosition)<=3 && !AppState.isPlaying;
   const browseBeats=browsing?beats.filter(event=>Math.abs(event.startTick-fretboardBrowseTick)<=1):[];
@@ -855,6 +923,7 @@ function requestTrainerPaint() {
 }
 
 function renderTrainerUi() {
+  schedulePitchUi();
   fingeringControls?.sync();
   audioControls?.syncAvailability();
   // Input, seeks and controls still paint immediately. Cancel an older queued
@@ -882,8 +951,15 @@ function renderTrainerUi() {
   const spikeFilter=document.getElementById('filter-hex-spikes');
   const semitoneFilter=document.getElementById('filter-hex-semitones');
   const rangeFilter=document.getElementById('filter-score-range');
-  const bendRanges=document.getElementById('allow-written-bend-ranges');
-  if(bendRanges){bendRanges.checked=AppState.allowWrittenBendRanges;bendRanges.disabled=AppState.media.editing;}
+  const bendMode=document.getElementById('bend-accuracy');
+  if(bendMode){bendMode.value=AppState.bendAccuracy;bendMode.disabled=AppState.media.editing;}
+  const liveBends=document.getElementById('show-bend-feedback');
+  if(liveBends)liveBends.checked=AppState.showBendFeedback;
+  const slideControl=document.getElementById('slide-guitar');
+  slideControl.value=AppState.slideGuitar;slideControl.disabled=AppState.media.editing;
+  const gaugeControl=document.getElementById('slide-gauge');
+  const gaugeMode=slideGaugeMode(AppState);
+  if(gaugeControl.value!==gaugeMode)gaugeControl.value=gaugeMode;
   const multi=AppState.additionalPracticeTrackIds.length>0;
   if(rangeFilter){rangeFilter.checked=AppState.filterScoreRange;rangeFilter.disabled=multi || AppState.media.editing;}
   for (const id of ['show-tab-mistakes','infer-poly-mistakes']) {
@@ -892,6 +968,8 @@ function renderTrainerUi() {
   }
   if(semitoneFilter){semitoneFilter.checked=AppState.filterHexSemitones;semitoneFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
   if(spikeFilter){spikeFilter.checked=AppState.filterHexSpikes;spikeFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
+  const settling=document.getElementById('pitch-settling-ms');
+  if(settling){settling.value=String(AppState.pitchSettlingMs);settling.disabled=AppState.media.editing || AppState.media.returning;}
   syncPracticeMenuSummary(AppState);
   const latencyInput = document.getElementById('midi-latency-ms');
   if (latencyInput) {
@@ -1069,9 +1147,14 @@ export async function bootstrap() {
   AppState.extraStringTolerance=preferences.extraStringTolerance;
   AppState.heldNoteTolerance=preferences.heldNoteTolerance;
   AppState.filterHexSpikes=preferences.filterHexSpikes;
+  AppState.pitchSettlingMs=preferences.pitchSettlingMs;
   AppState.filterHexSemitones=preferences.filterHexSemitones;
   AppState.filterScoreRange=preferences.filterScoreRange;
   AppState.allowWrittenBendRanges=preferences.allowWrittenBendRanges;
+  AppState.bendAccuracy=preferences.bendAccuracy;
+  AppState.showBendFeedback=preferences.showBendFeedback;
+  AppState.slideGuitar=preferences.slideGuitar;
+  Object.assign(AppState,slideGaugeSettings(preferences));
   const displayPreferences=readDisplayPreferences();
   AppState.viewMode=displayPreferences.viewMode;
   Object.assign(AppState.ui,displayPreferences.ui);
@@ -1081,7 +1164,12 @@ export async function bootstrap() {
   syncPlaybackToolbar=initPlaybackToolbar(AppState,toolbar.closeAllPopups,togglePlayback);
   const libraryStore=new LibraryStore();
   fingeringControls=initFingeringControls(AppState,renderTrainerUi);
-  pdfCompanion=initPdfCompanion(AppState,toolbar.closeAllPopups,tick=>browsePracticeTick(tick,'pdf-seek'),null,
+  pdfCompanion=initPdfCompanion(AppState,toolbar.closeAllPopups,(tick,visit)=>{
+    const positioned=browsePracticeTick(tick,'pdf-seek');
+    if(positioned && visit)revealScoreTarget({barIndex:visit.measureNumber-1,
+      barPosition:(tick-visit.startTick)/(visit.endTick-visit.startTick)},{wholeBar:true});
+    return positioned;
+  },null,
     (...args)=>libraryStore.updatePdfBoxes(...args),
     event=>AppState.mode==='wait'
       ? waitController.session.heldFeedbackColor(waitController.session.records[waitController.index])
@@ -1092,20 +1180,22 @@ export async function bootstrap() {
         },
         written:pdfWrittenPart,
         project:event=>fingeringControls.projection(event,[])?.currentEvent ?? event
-      });
+      },(...args)=>libraryStore.detachPdf(...args));
   let pendingLibraryRow=null;
-  const openRecordingRoom=wireFilePicker(toolbar.closeAllPopups);
+  const textTab=initTextTab({closeMenu:toolbar.closeAllPopups,openScore:loadScoreFile,busy:()=>Boolean(pendingOpen)});
+  const openRecordingRoom=wireFilePicker(toolbar.closeAllPopups,textTab);
   scoreLibrary=initScoreLibrary((file,row)=>{
     if(row?.pdfRecording)return openRecordingRoom(file,row);
     return loadScoreFile(file,{libraryRow:row});
-  },libraryStore,async()=>({pdf:pdfCompanion.attachment(),...fingeringControls.attachment(),...await mediaControls?.libraryAttachment()}));
+  },libraryStore,async()=>({tab:openedTab?.file===AppState.currentScoreFile?openedTab.tab:null,pdf:pdfCompanion.attachment(),...fingeringControls.attachment(),...await mediaControls?.libraryAttachment()}),
+  ()=>({pdf:pdfCompanion.attachment(),timing:mediaControls?.hasUnsavedTiming}),textTab.show);
   async function restoreLibraryAttachments(){
     const row=pendingLibraryRow,score=AppState.currentScoreFile;
     if (pendingCompanion && AppState.playerReady && AppState.playbackTimeline && score) {
       const pending=pendingCompanion;
       pendingCompanion=null;
       if (pending.revision!==pdfCompanion.revision) return;
-      const opened=await pdfCompanion.open(pending.pdf);
+      const opened=pending.positions ? await pdfCompanion.openLesson(pending.pdf,pending.positions) : await pdfCompanion.open(pending.pdf);
       if (!opened || !pending.creation || score!==AppState.currentScoreFile) return;
       const revision=pdfCompanion.revision;
       const tabResult=await fingeringControls.matchPrintedTab(pending.creation.tuning);
@@ -1151,21 +1241,35 @@ export async function bootstrap() {
   wirePracticeControls(toolbar.closeAllPopups);
   wireTempoAndLoopControls();
   wireMidiControls();
+  pitchMonitor=initPitchMonitor(AppState,()=>{scheduleMidiUi();schedulePitchUi();});
+  gaugeLayout=initPitchGaugeLayout(pitchGaugeNotationBounds,pdfCompanion);
   initMidiCaptureControls(()=>renderTrainerUi());
 
   const practiceReference=initPracticeReference();
-  lessonImport=initLessonImport({hasPendingLoad:()=>Boolean(pendingOpen),
+  lessonImport=initLessonImport({pdfCompanion,textTab,hasPendingLoad:()=>Boolean(pendingOpen),
     loadFile:(file,transfer)=>loadScoreFile(file,{lesson:true,...transfer}),mediaControls,state:AppState,practiceReference});
   // A switch between synth and recording also raises playerReady. Only a
   // new score should restore its loop and move the paused cursor.
   let restoreLoopOnReady=false;
   try {
     await initAlphaTab(document.getElementById('alphatab-container'), {
+      onNotationLayoutChanged:gaugeLayout.invalidate,
       onScoreLoaded: () => {
+        gaugeLayout.invalidate();
         restoreLoopOnReady=true;
         AppState.listenOnly=false;
         pendingLibraryRow=pendingOpen?.libraryRow ?? null;
-        if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,revision:pdfCompanion.revision};
+        const tab=pendingOpen?.tab;
+        openedTab=tab?{file:AppState.currentScoreFile,tab}:null;
+        if(tab){
+          AppState.currentScoreFile.copyId=tab.copyId;
+          AppState.currentScoreFile.copyTitle=tab.title;
+        }
+        if(pendingLibraryRow?.copyId){
+          AppState.currentScoreFile.copyId=pendingLibraryRow.copyId;
+          AppState.currentScoreFile.copyTitle=pendingLibraryRow.title;
+        }
+        if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,positions:pendingOpen.positions,revision:pdfCompanion.revision};
         pendingOpen = null;
         printControls.loading(false);
         displayControls.sync();
@@ -1195,6 +1299,7 @@ export async function bootstrap() {
         if(AppState.mode==='wait' || position.isSeek)renderTrainerUi();
         else requestTrainerPaint();
       },
+      onScoreClick: tick=>pdfCompanion.revealAtTick(tick,{splitClick:true}),
       onMediaScoreFinished: () => {finishRealtimeSession({expectRewind:false,onSettled:renderTrainerUi});renderTrainerUi();},
       onPlayerFinished: () => {
         transportControls?.clearPulse();
@@ -1250,17 +1355,24 @@ export async function bootstrap() {
   let previousMidiInputId = AppState.midi.activeInputId;
   await initMidiRouter({
     onMidiEvent: (event) => {
+      pitchMonitor.observe(event);
       if(AppState.media.returning || AppState.media.editing){scheduleMidiUi();return null;}
+      // Wait can advance on this very attack. Remember the written target
+      // before grading, then use the result to follow any linked key change.
+      const target=event.type==='note-on'?pitchGaugePreview(AppState,waitController.session?.events):null;
+      const slides=currentSlides();
       const revision=waitUiRevision;
       let outcome;
       if(AppState.mode==='wait')outcome=waitController.noteOn(event);
       else {
         outcome=handleMidiEvent(event);
       }
+      liveGauge.observe(AppState,event,target,outcome,slides);
       const heldDisplayChanged=fretboardHeldNotes.remember(event,outcome,AppState.midi.activeNotes,{
         events:AppState.expectedEvents,noteStates:(AppState.mode==='wait'?AppState.waitTrainer:AppState.trainer)?.noteStates,
       });
       scheduleMidiUi();
+      schedulePitchUi();
       // Continuous bend/controller traffic does not need a full score/UI repaint.
       if((event.type==='note-on' || event.type==='note-off' || outcome) &&
           (AppState.mode!=='wait' || revision===waitUiRevision))renderTrainerUi();
@@ -1269,6 +1381,7 @@ export async function bootstrap() {
     },
     onStateChange: (_,reason) => {
       if(reason==='message'){scheduleMidiUi();return;}
+      if(reason==='device')pitchMonitor.reset();
       const profileChanged=toleranceProfiles.sync(AppState);
       if (profileChanged || previousMidiInputId !== AppState.midi.activeInputId) {
         previousMidiInputId = AppState.midi.activeInputId;

@@ -39,7 +39,7 @@ function fixture(){
     };
     const stores=Object.fromEntries(keys.map(k=>[k,{
       getAll:()=>request([...rows[k].values()]),get:key=>request(rows[k].get(key)),
-      index:()=>({get:hash=>request([...rows[k].values()].find(row=>row.hash===hash))}),
+      index:()=>({getAllKeys:hash=>request([...rows[k].values()].filter(row=>row.hash===hash).map(row=>row.id))}),
       put:row=>rows[k].set(row.id,structuredClone(row)),delete:key=>rows[k].delete(key)
     }]));
     run(stores,result=>{value=result;},message=>{failure=Error(message);});

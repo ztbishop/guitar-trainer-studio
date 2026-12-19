@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createToleranceProfiles,readPracticePreferences,savePracticePreferences,PRACTICE_PREFERENCES_KEY,FEEDBACK_PREFERENCE_KEYS} from '../js/practice-preferences.js';
 import {syncPracticeMenuSummary} from '../js/practice-menu.js';
+import {slideGaugeKey,slideGaugeMode} from '../js/slide-gauge-settings.js';
 
 const storage = initial => {
   const entries = new Map(initial === undefined ? [] : [[PRACTICE_PREFERENCES_KEY, initial]]);
@@ -22,7 +23,7 @@ function practiceMenu(store=storage()){
 }
 
 test('first-use preferences enable grading feedback with measure highlighting off, Realtime and One at a time; unavailable storage remains usable', () => {
-  const expected = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInOnResume:true,countInAfterBreak:true,countInOnLoop:false,mode:'realtime', feedback:{highlightCurrentMeasure:false,showNotationFeedback:true,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true}, waitChord:{mode:'collect',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true};
+  const expected = {ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInOnResume:true,countInAfterBreak:true,countInOnLoop:false,mode:'realtime', feedback:{highlightCurrentMeasure:false,showNotationFeedback:true,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true}, waitChord:{mode:'collect',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,pitchSettlingMs:65,filterScoreRange:false,allowWrittenBendRanges:true,bendAccuracy:'forgiving',showBendFeedback:true,slideGuitar:'standard',slideGaugeFretted:'written',slideGaugeBottleneck:'all'};
   for (const store of [storage(), storage('{invalid'), {getItem(){throw Error('denied');}}]) assert.deepEqual(readPracticePreferences(store),expected);
   assert.doesNotThrow(()=>savePracticePreferences({mode:'wait',ui:expected.feedback,waitChord:expected.waitChord},{setItem(){throw Error('quota');}}));
 });
@@ -31,9 +32,9 @@ test('saved true/false choices, Wait and Together timing survive a fresh read wi
   const store=storage();
   const state={mode:'wait',ui:{highlightCurrentMeasure:true,showNotationFeedback:false,showTabCircles:true,showTabMistakes:false,inferPolyMistakes:true,zoomPercent:150},waitChord:{mode:'together',windowMs:275},trainer:{results:'private session'}};
   savePracticePreferences(state,store);
-  assert.deepEqual(readPracticePreferences(store),{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInOnResume:true,countInAfterBreak:true,countInOnLoop:false,mode:state.mode,feedback:Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key=>[key,state.ui[key]])),waitChord:state.waitChord,extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true});
+  assert.deepEqual(readPracticePreferences(store),{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInOnResume:true,countInAfterBreak:true,countInOnLoop:false,mode:state.mode,feedback:Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key=>[key,state.ui[key]])),waitChord:state.waitChord,extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,pitchSettlingMs:65,filterScoreRange:false,allowWrittenBendRanges:true,bendAccuracy:'forgiving',showBendFeedback:true,slideGuitar:'standard',slideGaugeFretted:'written',slideGaugeBottleneck:'all'});
   const raw=JSON.parse(store.getItem(PRACTICE_PREFERENCES_KEY));
-  assert.deepEqual(Object.keys(raw).sort(),['allowWrittenBendRanges','countInAfterBreak','countInOnLoop','countInOnPlay','countInOnResume','extraStringTolerance','feedback','filterHexSemitones','filterHexSpikes','filterScoreRange','heldNoteTolerance','mode','partialAfterRake','ringingBeforeRake','waitChord']);
+  assert.deepEqual(Object.keys(raw).sort(),['bendAccuracy','countInAfterBreak','countInOnLoop','countInOnPlay','countInOnResume','extraStringTolerance','feedback','filterHexSemitones','filterHexSpikes','filterScoreRange','heldNoteTolerance','mode','partialAfterRake','pitchSettlingMs','ringingBeforeRake','showBendFeedback','slideGaugeBottleneck','slideGaugeFretted','slideGuitar','waitChord']);
   assert.equal(raw.feedback.zoomPercent,undefined);
   state.countInOnPlay=false;state.countInAfterBreak=true;state.ui.inferPolyMistakes=false;state.waitChord.mode='collect';state.mode='realtime';savePracticePreferences(state,store);
   assert.equal(readPracticePreferences(store).countInOnPlay,false);
@@ -98,7 +99,7 @@ test('an existing Fishman Hex Wait profile displays Chords or Custom without rew
 
 test('invalid stored fields fall back individually while valid choices survive', () => {
   const loaded=readPracticePreferences(storage(JSON.stringify({mode:'follow',feedback:{highlightCurrentMeasure:'true',showNotationFeedback:false,showTabCircles:'false',showTabMistakes:0,inferPolyMistakes:null},waitChord:{mode:'together',windowMs:1001}})));
-  assert.deepEqual(loaded,{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInOnResume:true,countInAfterBreak:true,countInOnLoop:false,mode:'realtime',feedback:{highlightCurrentMeasure:false,showNotationFeedback:false,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true},waitChord:{mode:'together',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:false,allowWrittenBendRanges:true});
+  assert.deepEqual(loaded,{ringingBeforeRake:false,partialAfterRake:false,countInOnPlay:true,countInOnResume:true,countInAfterBreak:true,countInOnLoop:false,mode:'realtime',feedback:{highlightCurrentMeasure:false,showNotationFeedback:false,showTabCircles:true,showTabMistakes:true,inferPolyMistakes:true},waitChord:{mode:'together',windowMs:200},extraStringTolerance:'internal',heldNoteTolerance:'two',filterHexSpikes:true,filterHexSemitones:false,pitchSettlingMs:65,filterScoreRange:false,allowWrittenBendRanges:true,bendAccuracy:'forgiving',showBendFeedback:true,slideGuitar:'standard',slideGaugeFretted:'written',slideGaugeBottleneck:'all'});
   for(const windowMs of ['275',null,-1])assert.equal(readPracticePreferences(storage(JSON.stringify({waitChord:{mode:'bad',windowMs}}))).waitChord.windowMs,200);
 });
 
@@ -124,19 +125,101 @@ test('written bend preference defaults on for earlier saves and preserves an exp
   assert.equal(saved.allowWrittenBendRanges,false);
   savePracticePreferences({...saved,ui:saved.feedback},store);
   assert.deepEqual(readPracticePreferences(store),saved);
-  savePracticePreferences({...saved,ui:saved.feedback,allowWrittenBendRanges:true},store);
+  savePracticePreferences({...saved,ui:saved.feedback,bendAccuracy:'forgiving'},store);
   assert.equal(readPracticePreferences(store).allowWrittenBendRanges,true);
   assert.equal(readPracticePreferences(store).heldNoteTolerance,'one');
   assert.equal(readPracticePreferences(store).filterHexSpikes,false);
 });
 
+test('accuracy and live display persist independently of mode and an older Hex Wait override',()=>{
+  const store=storage(JSON.stringify({fishmanHexWait:{allowWrittenBendRanges:false}}));
+  assert.equal(readPracticePreferences(store).bendAccuracy,'written');
+  for(const bendAccuracy of ['accurate','written','moderate','forgiving']){
+    const saved=readPracticePreferences(store);
+    savePracticePreferences({...saved,ui:saved.feedback,bendAccuracy,showBendFeedback:false},store);
+    const restored=readPracticePreferences(store);
+    assert.equal(restored.bendAccuracy,bendAccuracy);
+    assert.equal(restored.allowWrittenBendRanges,bendAccuracy!=='written');
+    assert.equal(restored.showBendFeedback,false);
+  }
+});
+
+test('slide choices are separate from bend accuracy and profile-specific presets',()=>{
+  for(const mode of ['precise','balanced','forgiving','standard']){
+    const store=storage(JSON.stringify({slideGuitar:mode,bendAccuracy:'accurate',showSlideFeedback:false,
+      fishmanHexWait:{slideGuitar:'standard',showSlideFeedback:true}}));
+    const prefs=readPracticePreferences(store);
+    assert.equal(prefs.slideGuitar,mode);
+    assert.equal(prefs.slideGaugeFretted,'written');
+    assert.equal(prefs.slideGaugeBottleneck,'off');
+    assert.equal(prefs.bendAccuracy,'accurate');
+    assert.equal(prefs.showBendFeedback,true);
+    savePracticePreferences({...prefs,ui:prefs.feedback},store);
+    assert.deepEqual(readPracticePreferences(store),prefs);
+  }
+  for(const slideGuitar of [null,'bad','constructor',['precise'],45])
+    assert.equal(readPracticePreferences(storage(JSON.stringify({slideGuitar}))).slideGuitar,'standard');
+});
+
+test('slide gauge defaults and migration preserve valid choices independently',()=>{
+  for(const showSlideFeedback of [undefined,true,false,'false',null]){
+    const store=storage(JSON.stringify({showSlideFeedback}));
+    const prefs=readPracticePreferences(store);
+    assert.equal(slideGaugeMode(prefs),'written');
+    assert.equal(slideGaugeMode({...prefs,slideGuitar:'balanced'}),showSlideFeedback===false?'off':'all');
+    savePracticePreferences({...prefs,ui:prefs.feedback},store);
+    assert.equal('showSlideFeedback' in JSON.parse(store.getItem(PRACTICE_PREFERENCES_KEY)),false);
+    assert.deepEqual(readPracticePreferences(store),prefs);
+  }
+  for(const invalid of [null,false,'constructor','standard',0,['all']]){
+    const load=values=>readPracticePreferences(storage(JSON.stringify(values)));
+    assert.equal(load({slideGaugeFretted:invalid}).slideGaugeFretted,'written');
+    assert.equal(load({slideGaugeBottleneck:invalid}).slideGaugeBottleneck,'all');
+    assert.equal(slideGaugeKey(invalid),'slideGaugeFretted');
+  }
+  const updated=readPracticePreferences(storage(JSON.stringify({
+    showSlideFeedback:false,slideGaugeBottleneck:'written',slideGaugeFretted:'off'
+  })));
+  assert.equal(updated.slideGaugeBottleneck,'written');
+  assert.equal(updated.slideGaugeFretted,'off');
+});
+
+test('fretted, bottleneck and bend gauge settings round-trip independently across practice profiles',()=>{
+  const choices=['off','written','all'];
+  for(const fretted of choices)for(const bottleneck of choices)for(const bends of [true,false]){
+    const store=storage();
+    const {state,summary}=practiceMenu(store);
+    state.midi={activeInputId:'f',availableInputs:[{id:'f',name:'TriplePlay Connect'}]};
+    const profiles=createToleranceProfiles(state,store);
+    state[slideGaugeKey('standard')]=fretted;
+    state[slideGaugeKey('precise')]=bottleneck;
+    state.showBendFeedback=bends;
+    for(const mode of ['wait','realtime'])for(const inputMode of ['hex-6ch','single-channel']){
+      Object.assign(state,{mode,inputMode});
+      profiles.sync(state);
+      assert.equal(summary('tolerance'),mode==='wait' && inputMode==='hex-6ch'?'Chords':'General');
+      profiles.save(state);
+      const restored=readPracticePreferences(store);
+      assert.equal(restored.showBendFeedback,bends);
+      assert.equal(restored.bendAccuracy,'forgiving');
+      assert.equal(restored.slideGuitar,'standard');
+      assert.equal(slideGaugeMode(restored),fretted);
+      for(const slideGuitar of ['precise','balanced','forgiving'])
+        assert.equal(slideGaugeMode({...restored,slideGuitar}),bottleneck);
+      const profile=JSON.parse(store.getItem(PRACTICE_PREFERENCES_KEY)).fishmanHexWait;
+      assert.ok(!['showBendFeedback','slideGaugeFretted','slideGaugeBottleneck'].some(key=>key in profile));
+    }
+  }
+});
+
 test('collapsed MIDI tolerance shows the matching presets or Custom as the input changes',()=>{
   const {state,summary}=practiceMenu();
-  assert.equal(summary('tolerance'),'General / Chords');
+  assert.equal(summary('tolerance'),'General');
   state.inputMode='hex-6ch';
   assert.equal(summary('tolerance'),'General');
   state.allowWrittenBendRanges=false;
-  assert.equal(summary('tolerance'),'Custom');
+  state.bendAccuracy='written';
+  assert.equal(summary('tolerance'),'General');
   state.allowWrittenBendRanges=true;
   state.midi.ignoreBriefErrors=true;
   assert.equal(summary('tolerance'),'General','the per-device filter only applies with an active input');

@@ -4,17 +4,22 @@ import {inferPolyExpectedNoteIds} from './poly-feedback.js';
 import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {TimingDefaults} from './practice-timing.js';
 import {chordSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,chordTailBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
-import {MidiPitchState,PITCH_SETTLE_MS} from './midi-pitch.js';
+import {MidiPitchState,PITCH_SETTLE_MS,DEFAULT_PITCH_SETTLING_MS,validPitchSettling} from './midi-pitch.js';
 import {outsideScoreRange} from './score-range-filter.js';
 import {spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset} from './hex-tracking-spikes.js';
 import {acceptsSlot,matchesRecord,attackAssignment} from './bend-matching.js';
 import {BendGestures} from './bend-gestures.js';
+import {BendPractice,bendAccuracy} from './bend-practice.js';
+import {nextConnection,legatoArrival,isLandingRetrigger} from './legato.js';
+import {SlidePractice,slideTarget} from './slide-practice.js';
+import {deferOverlap,resolveOverlap} from './poly-overlap.js';
 import {waitOrnament} from './ornament-rules.js';
 const HEX_RELEASE_OVERLAP_MS=10;
-const LAST_TONE_BEND_MS=65;
 const SHORT_RAKE_NOTE_MS=80;
+const neighboringPitch=(slot,raw)=>!slot.hit && !slot.missed && !slot.bendRange &&
+  !slot.hasVibrato && Math.abs(slot.midi-raw)===1;
 export class WaitSession {
-  constructor(events, {hex=false,chordMode='collect',chordWindowMs=200,partialAfterRake=false,ringingBeforeRake=false,extraStringTolerance='off',heldNoteTolerance='one',filterHexSpikes=true,filterHexSemitones=false,filterScoreRange=false,allowWrittenBendRanges=true,ignoreBriefErrors=false,minErrorMs=30,rangeStaves=[],pitchBendRange=12,pitchState=null} = {}) {
+  constructor(events, {hex=false,chordMode='collect',chordWindowMs=200,partialAfterRake=false,ringingBeforeRake=false,extraStringTolerance='off',heldNoteTolerance='one',filterHexSpikes=true,filterHexSemitones=false,filterScoreRange=false,allowWrittenBendRanges=true,bendAccuracy:accuracy,slideGuitar,ignoreBriefErrors=false,minErrorMs=30,rangeStaves=[],pitchBendRange=12,pitchSettlingMs,pitchState=null} = {}) {
     this.partialAfterRake=partialAfterRake;
     this.ringingBeforeRake=ringingBeforeRake;
     this.heldNoteTolerance=heldNoteTolerance;this.events=events;this.extraStringTolerance=extraStringTolerance;this.tail=null;
@@ -24,27 +29,47 @@ export class WaitSession {
     this.ignoreBriefErrors=ignoreBriefErrors===true;this.minErrorMs=briefErrorMs(minErrorMs);this.pendingErrors=new Map();this.activeBriefErrors=new Map();
     this.hex=hex;this.lastFeedback=null;this.liveWrong=new Map();this.held=new Map();
     this.releases=new Map();
-    this.allowWrittenBendRanges=allowWrittenBendRanges!==false;this.bendGestures=new BendGestures();
+    this.bendAccuracy=bendAccuracy(accuracy,allowWrittenBendRanges);
+    this.allowWrittenBendRanges=this.bendAccuracy!=='written';this.bendGestures=new BendGestures();
     this.filterScoreRange=filterScoreRange;this.rangeStaves=rangeStaves;
     this.filterHexSpikes=filterHexSpikes;this.filterHexSemitones=filterHexSemitones;
     this.spikeCandidates=new Map();this.singlePrecursors=new Map();
     this.pitch=pitchState??new MidiPitchState(pitchBendRange);this.pitchAttacks=new Map();
+    this.bends=new BendPractice(this.bendAccuracy,this.pitch.range);
+    this.slides=new SlidePractice(slideGuitar,this.pitch.range);
+    this.pitchSettlingMs=validPitchSettling(pitchSettlingMs)?pitchSettlingMs:DEFAULT_PITCH_SETTLING_MS;
+    this.legato=null;this.landing=null;
     this.pitch.reset();
     this.chordMode=chordMode==='together'?'together':'collect';
     this.chordWindowMs=Number.isFinite(chordWindowMs)&&chordWindowMs>=50&&chordWindowMs<=1000?chordWindowMs:200;
   }
   clearInputEvidence(){
-    this.held.clear();this.releases.clear();this.pitch.reset();this.pitchAttacks.clear();
+    this.overlap=null;
+    this.slides.clear();
+    this.bends.clear();
+    this.legato=null;this.landing=null;
+    for(const channel of this.pitchAttacks.keys())this.endPitchAttack(channel);
+    this.held.clear();this.releases.clear();this.pitch.reset();
     if(this.tail){delete this.tail.lastTone;delete this.tail.repeatUntil;}
     this.bendGestures.clear();this.spikeCandidates.clear();this.singlePrecursors.clear();
   }
   releaseKey(note){return this.hex?note.channel:note.channel+':'+note.midi;}
-  skipBefore(index) { this.records.forEach((r,i)=>r.skipped=i<index); }
-  expire(index,at) {
+  skipBefore(index,tick=this.events[index]?.startTick) {
+    this.fromTick=tick;
+    this.records.forEach((r,i)=>r.skipped=i<index);
+  }
+  expire(index,at,newAttack=false) {
     const record=this.records[index];
     if(this.chordMode!=='together' || !record || record.skipped || record.slots.length<=1 ||
         record.attemptStartAt===null || !Number.isFinite(at) || at-record.attemptStartAt<=this.chordWindowMs ||
         record.slots.every(s=>s.hit))return false;
+    // A final in-time pick can settle after the Together window. Never
+    // extend that window for a new pick or carry evidence into a retry.
+    if(!newAttack && record.wrongNotes.some(n=>n.settling && at-n.at<=this.pitchSettlingMs))return false;
+    for(const [channel,attack] of this.pitchAttacks)if(attack.index===index){
+      this.pitch.noteOff(attack.note);
+      this.endPitchAttack(channel,at);
+    }
     this.clearAttemptHits(record);
     record.attemptStartAt=null;record.retries++;
     this.lastFeedback={type:'retry',eventId:record.eventId,complete:false};return true;
@@ -72,6 +97,15 @@ export class WaitSession {
     record.attemptStartAt=null;
   }
   noteOn(index,note,at=note.at??0,recoverRangeOnset=true) {
+    // Realtime checks before target selection using its own playback clock.
+    if(!this.hex && !note._bendChecked){
+      if(this.overlap)resolveOverlap(this,at,null,true);
+      const deferred=deferOverlap(this,note,at,index,input=>this.gradeAttack(index,input,at,recoverRangeOnset));
+      if(deferred)return deferred;
+    }
+    return this.gradeAttack(index,note,at,recoverRangeOnset);
+  }
+  gradeAttack(index,note,at,recoverRangeOnset) {
     const key=this.releaseKey(note),release=this.releases.get(key);
     this.releases.delete(key);
     const burst=this.records[index]?.burst;
@@ -100,6 +134,13 @@ export class WaitSession {
       this.pitchAttacks.delete(note.channel);
       const feedback={type:'ignored-score-range',eventId:this.events[index].id,midi:played.midi,range,complete:false};
       const record=this.records[index];
+      // Preserve fret-range filtering on failure, but let a real slide
+      // approach from outside the written shape.
+      const slide=this.beginSlide(index,played,at);
+      if(slide){
+        this.slides.active.filtered=feedback;
+        return slide;
+      }
       if(recoverRangeOnset && this.hex && this.pitch.range && record.slots.some(s=>!s.hit && s.string===note.stringHint)){
         this.pitchAttacks.set(note.channel,{note:{...note,at},index,at,feedback,retries:record.retries});
       }
@@ -108,6 +149,12 @@ export class WaitSession {
     const rapid=release && this.heldNoteTolerance!=='off' && !this.events[index].practiceBreakBefore &&
       rapidChordRepeat(this.records[index-1],this.records[index],release,played,at,this.hex);
     const feedback=this.grade(index,rapid?{...played,rapidRepeat:true}:played,at,false,release);
+    // Poly can report a whole connection as Note Ons, even with the wheel off.
+    if(feedback?.type==='correct' && feedback.complete &&
+        (played.rawMidi??played.midi)===played.midi && this.bendGestures.isOnlyVoice(played)){
+      const link=nextConnection(this.events,index,played,at);
+      this.legato=(!this.hex || this.pitch.range || link?.kind==='slide')?link:null;
+    }
     if(this.hex && (this.filterHexSpikes || this.filterHexSemitones) && feedback) {
       const record=this.records[index];
       const correction=confirmedSpike(candidate,played,feedback,record,index,at,this.events[index],this);
@@ -124,14 +171,65 @@ export class WaitSession {
     }
     if(feedback && this.hex)feedback.pitch={rawMidi:played.rawMidi,soundingMidi:played.soundingMidi,
       midi:played.midi,bendValue:played.bendValue,channelBendValue:played.channelBendValue,range:this.pitch.range};
-    if(this.hex)this.pitchAttacks.set(note.channel,{note:{...note,at},index,at,feedback,retries:this.records[index].retries});
-    if(feedback?.type==='wrong' && this.records[index].wrongNotes.some(n=>n.pending && n.at===at && n.channel===note.channel)) {
+    if(feedback?.type==='wrong' && feedback.wrongPitch) {
+      const record=this.records[index],entry=record.wrongNotes.at(-1);
+      if(this.hex || entry.settling)this.pitchAttacks.set(note.channel,{note:{...note,at},index,at,
+        feedback,entry,neighbor:entry.settling,retries:record.retries});
+      if(entry.pending)return this.lastFeedback={...feedback,type:'pending-off-target',minimumMs:this.errorDelay(entry)};
+    } else if(feedback?.pending) {
       return this.lastFeedback={...feedback,type:'pending-off-target',minimumMs:this.minErrorMs};
     }
     return feedback;
   }
+  canContinueConnection(index){
+    const record=this.records[index];
+    return record && !record.skipped && !record.finalized && record.slots.every(s=>!s.hit && !s.missed);
+  }
   consumeBendContinuation(note,at) {
+    // Runs for every new attack, including filtered or out-of-window notes.
+    this.endPitchAttack(note.channel,at);
+    this.bends.end(note.channel);
+    const link=this.legato;
+    if(link?.channel===note.channel)this.legato=null;
+    const landing=this.landing;
+    this.landing=null;
     const continuation=this.bendGestures.attack({...note,at},{hex:this.hex});
+    if((this.slides.enabled || link?.kind==='slide' || this.slides.rekey) &&
+        (!this.slides.pending || this.slides.pending.channel===note.channel)){
+      const isolated=!continuation && this.bendGestures.isOnlyVoice(note);
+      const route=this.slides.intermediate(link,note,at,this.hex,isolated);
+      let intermediate;
+      if(this.slides.enabled){
+        intermediate=this.slides.replaceKey(note,at,this.hex,isolated);
+        if(intermediate==null){
+          this.resolveSlide(at,true);
+          this.slides.clear();
+        }
+      }
+      // A passing fret keeps the link open. Only the optional bottleneck
+      // grader needs a pitch hold. The destination uses normal grading.
+      if(route && this.canContinueConnection(route.index)){
+        this.legato=route;
+        intermediate=route.index;
+        if(this.slides.enabled){
+          this.slides.start(this.records[route.index],route.index,this.events[route.index],note,at,true);
+          this.slides.sample(0,at,null,()=>false);
+        }
+      }
+      if(intermediate!=null){
+        if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
+        return this.lastFeedback={type:'ignored-slide-intermediate',eventId:this.events[intermediate].id,
+          channel:note.channel,midi:note.midi,complete:false};
+      }
+    }
+    // Some converters immediately re-key the pitch they just reported on
+    // the wheel. One landing must not also spend a repeated target.
+    if(!continuation && isLandingRetrigger(landing,note,at) && this.bendGestures.isOnlyVoice(note)){
+      this.pitchAttacks.delete(note.channel);
+      this.legato=nextConnection(this.events,landing.index,note,at);
+      return this.lastFeedback={type:'ignored-legato-retrigger',eventId:this.events[landing.index].id,
+        midi:note.midi,noteIds:this.records[landing.index].slots[0].noteIds,complete:false};
+    }
     if(!continuation)return null;
     this.pitchAttacks.delete(note.channel);this.spikeCandidates.delete(note.channel);this.singlePrecursors.delete(note.channel);
     if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
@@ -144,7 +242,7 @@ export class WaitSession {
     if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
     return this.lastFeedback={type:'ignored-ornament',eventId:event.id,midi:note.midi,complete:false};
   }
-  prepareAttack(index,at){return this.expire(index,at);}
+  prepareAttack(index,at){return this.expire(index,at,true);}
   creditAttack(record,slot,input,credit,at){
     Object.assign(slot,credit,{attackInput:{...input,at},missed:false});
     delete slot.originAt;delete slot.heldRefresh;
@@ -153,8 +251,40 @@ export class WaitSession {
   assignAttack(record,note,at,credit,correcting=false) {
     const moves=attackAssignment(record.slots,note,{allow:this.allowWrittenBendRanges,hex:this.hex,correcting});
     if(!moves)return null;
+    const slot=moves.at(-1).slot;
+    if(slot.bendRange){
+      const event=this.events[this.records.indexOf(record)],source=event.notes.find(n=>slot.noteIds.includes(n.id));
+      const isolated=record.slots.length===1 && event.notes.length===1 && !event.mixedTracks && !event.mutedStrings?.length &&
+        this.bendGestures.isOnlyVoice(note);
+      if(this.bends.start(record,slot,source,note,credit,at,isolated,correcting,event)){
+        return {type:'bend-start',eventId:record.eventId,midi:note.midi,channel:note.channel,
+          writtenBendRange:true,bendResult:'pending',noteIds:slot.noteIds,complete:false};
+      }
+    }
     for(const move of moves)this.creditAttack(record,move.slot,move.input,move.credit??credit,move.credit?.hitAt??at);
     return moves.at(-1).slot;
+  }
+  trackBend(note,at,scoreMs) {
+    if(!Number.isInteger(note.bendValue) || note.bendValue < -8192 || note.bendValue>8191)return null;
+    // A deliberate bend is never an onset correction for the next pick.
+    if(this.hex)this.pitch.bend({...note,at},0);
+    if(note.bendValue!==0){
+      if(this.hex){this.releases.delete(note.channel);this.singlePrecursors.delete(note.channel);}
+      if(this.hex || scoreMs!=null)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
+    }
+    const g=this.bends.sample(note,at,scoreMs);
+    if(!g)return null;
+    const {record,slot,input,credit}=g;
+    if(slot.hit || slot.missed || record.finalized || record.skipped)return null;
+    this.creditAttack(record,slot,input,credit,g.at);
+    if(credit.hit.scoreMs!=null)record.firstHitMs??=credit.hit.scoreMs;
+    // A very slow Wait bend can outlast the written duration. Protect the
+    // next target against a converter immediately re-keying the destination.
+    const tail=this.bendGestures.notes.get(this.bendGestures.key(input));
+    if(tail)tail.expiresAt=Math.max(tail.expiresAt,at+PITCH_SETTLE_MS);
+    return this.lastFeedback={type:'bend-complete',eventId:record.eventId,channel:note.channel,
+      midi:slot.midi,noteIds:slot.noteIds,writtenBendRange:true,bendResult:'reached',complete:true,freshAttack:false,
+      deltaMs:credit.hit.deltaMs,pitch:{rawMidi:g.raw,soundingMidi:g.pitch,range:g.range,bendValue:note.bendValue}};
   }
   removeWrong(record,wrong) {
     record.wrongNotes.splice(record.wrongNotes.indexOf(wrong),1);
@@ -162,13 +292,50 @@ export class WaitSession {
     this.pendingErrors.delete(wrong);this.activeBriefErrors.delete(wrong);
     this.liveWrong.delete(wrong.channel+':'+wrong.midi);
   }
+  // A short release and a held pitch correction are independent decisions.
+  // Only the former can erase a note merely because it ended quickly.
+  recordWrong(record,entry,note) {
+    const raw=note.rawMidi??note.midi;
+    if(!entry.slide && entry.wrongPitch && this.pitchSettlingMs && this.pitch.range && Number.isFinite(entry.at) &&
+        Number.isInteger(note.channel) && note.channel>=1 && note.channel<=16 &&
+        this.bendGestures.isOnlyVoice(note) && record.slots.some(s=>neighboringPitch(s,raw)))
+      entry.settling=true;
+    record.wrongNotes.push(entry);
+    if(this.ignoreBriefErrors || entry.settling){
+      entry.pending=true;this.pendingErrors.set(entry,record);
+      if(this.ignoreBriefErrors)this.activeBriefErrors.set(entry,record);
+    }else{
+      record.wrong++;
+      if(entry.wrongPitch)this.liveWrong.set(entry.channel+':'+entry.midi,{...entry});
+    }
+  }
+  errorDelay(entry) {
+    return Math.max(entry.settling?this.pitchSettlingMs:0,this.ignoreBriefErrors?this.minErrorMs:0);
+  }
+  endPitchAttack(channel,at) {
+    const entry=this.pitchAttacks.get(channel)?.entry;
+    this.pitchAttacks.delete(channel);
+    if(!entry?.settling)return false;
+    delete entry.settling;
+    if(!this.pendingErrors.has(entry) || this.ignoreBriefErrors && (!Number.isFinite(at) || at-entry.at<this.minErrorMs))return false;
+    this.confirmWrong(entry,this.pendingErrors.get(entry),at??entry.at);
+    return true;
+  }
+  confirmWrong(entry,record,at) {
+    this.pendingErrors.delete(entry);delete entry.pending;delete entry.settling;record.wrong++;
+    if(entry.wrongPitch && this.held.has(entry.channel+':'+entry.midi))this.liveWrong.set(entry.channel+':'+entry.midi,{...entry});
+    if(this.lastFeedback?.type==='pending-off-target' && this.lastFeedback.eventId===entry.eventId &&
+        this.lastFeedback.channel===entry.channel && this.lastFeedback.at===entry.at)this.lastFeedback={...entry};
+    if(this.ignoreBriefErrors)(record.briefErrorDecisions??=[]).push({type:'counted-off-target',midi:entry.midi,rawMidi:entry.rawMidi,channel:entry.channel,attackAt:entry.at,at,minimumMs:this.minErrorMs});
+  }
   flushPendingErrors(at) {
     let changed=false;
-    for(const [entry,record] of this.pendingErrors)if(Number.isFinite(at) && at-entry.at>=this.minErrorMs) {
-      this.pendingErrors.delete(entry);delete entry.pending;record.wrong++;changed=true;
-      if(entry.wrongPitch && this.held.has(entry.channel+':'+entry.midi))this.liveWrong.set(entry.channel+':'+entry.midi,{...entry});
-      if(this.lastFeedback?.type==='pending-off-target' && this.lastFeedback.eventId===entry.eventId && this.lastFeedback.at===entry.at)this.lastFeedback={...entry};
-      (record.briefErrorDecisions??=[]).push({type:'counted-off-target',midi:entry.midi,rawMidi:entry.rawMidi,channel:entry.channel,attackAt:entry.at,at,minimumMs:this.minErrorMs});
+    if(!Number.isFinite(at))return false;
+    for(const [entry,record] of this.pendingErrors) {
+      if(entry.settling && at-entry.at<=this.pitchSettlingMs)continue;
+      delete entry.settling;
+      if(at-entry.at<this.errorDelay(entry))continue;
+      this.confirmWrong(entry,record,at);changed=true;
     }
     return changed;
   }
@@ -176,7 +343,7 @@ export class WaitSession {
     const record=this.records[index];if(!record || record.skipped) return null;
     const event=this.events[index],key=this.hex?`${note.channel}:${note.midi}`:String(note.midi);
     if (!correcting && !event.isPercussive && !matchesRecord(record,note,this.allowWrittenBendRanges)) {
-      const ornament=waitOrnament(this.events,this.records,index,note.midi,at);
+      const ornament=waitOrnament(this.events,this.records,index,note.midi,at,this.fromTick??0,this.chordWindowMs);
       if (ornament) return this.ignoreOrnament(ornament,note);
     }
     // Hex channels describe monophonic strings. A changed pitch invalidates the
@@ -237,8 +404,11 @@ export class WaitSession {
       record.burst.keys.add(key);record.burst.seen.add(identity);
     }
     const expiredAttempt=this.expire(index,at) || note._expiredAttempt===true;
+    const slide=!correcting && this.beginSlide(index,note,at);
+    if(slide)return slide;
     const slot=event.isPercussive?record.slots.find(s=>!s.hit):this.assignAttack(record,note,at,
       {hit:true,channel:note.channel,hitAt:at,evidence:'attack'},correcting);
+    if(slot?.type==='bend-start')return this.lastFeedback=slot;
     if(!slot) {
       const wrongPitch=!matchesRecord(record,note,this.allowWrittenBendRanges);
       // Replaying a collected tone cannot fill another Hex unison slot and does
@@ -250,15 +420,11 @@ export class WaitSession {
           writtenBendRange:matched.some(s=>Boolean(s.bendRange)),complete:false};
       }
       record.burst.wrong=true;
-      if(!this.ignoreBriefErrors)record.wrong++;
       const feedback={type:'wrong',eventId:record.eventId,midi:note.midi,channel:note.channel,
         rawMidi:note.rawMidi,stringHint:note.stringHint??null,at,wrongPitch,complete:false};
       if(wrongPitch) {
         if(!this.hex)feedback.inferredNoteIds=inferPolyExpectedNoteIds(record.slots);
-        record.wrongNotes.push({...feedback});
-        const entry=record.wrongNotes.at(-1);
-        if(this.ignoreBriefErrors){entry.pending=true;this.pendingErrors.set(entry,record);this.activeBriefErrors.set(entry,record);}
-        else this.liveWrong.set(note.channel+':'+note.midi,{...feedback});
+        this.recordWrong(record,{...feedback},note);
       }
       return this.lastFeedback=feedback;
     }
@@ -269,7 +435,8 @@ export class WaitSession {
       lastAt:record.burst.lastAt,firstIdentity:record.burst.seen.values().next().value,
       seen:new Set(record.burst.seen),pitches:new Set(record.slots.map(s=>s.midi)),percussive:event.isPercussive};
     return this.lastFeedback={type:'correct',eventId:record.eventId,midi:note.midi,noteIds:slot.noteIds,
-      ...(slot.bendRange?{writtenBendRange:true,acceptedPitch:note.soundingMidi??note.midi}:{}),expiredAttempt,complete};
+      ...(slot.bendRange?{writtenBendRange:true,acceptedPitch:note.soundingMidi??note.midi,
+        ...(record.bendResult?{bendResult:record.bendResult}:{})}:{}),expiredAttempt,complete};
   }
   settlePartialAfterRake(index) {
     const event=this.events[index],record=this.records[index],burst=record?.burst;
@@ -285,7 +452,13 @@ export class WaitSession {
     missing.missed=true;record.partial=true;record.partialOutcome=type;this.tail=null;
     return this.lastFeedback={type,eventId:record.eventId,confirmed:record.slots.length-1,unconfirmedMidi:missing.midi,complete:true};
   }
-  settle(index,at,beforeInput=false) {
+  settle(index,at,beforeInput=false,newAttack=false) {
+    if(this.overlap){
+      const resolved=resolveOverlap(this,at,null,newAttack);
+      if(resolved?.result || this.overlap)return resolved?.result??null;
+    }
+    const slide=this.resolveSlide(at);
+    if(slide)return slide;
     const record=this.records[index],burst=record?.burst;
     if(!burst || record.attemptStartAt===null || record.partial || !Number.isFinite(at))return null;
     const together=this.chordMode==='together';
@@ -315,6 +488,22 @@ export class WaitSession {
       channel:slot.channel,noteIds,at,complete:true};
   }
   noteOff(note,index) {
+    const resolved=this.overlap && resolveOverlap(this,note.at,note);
+    if(resolved?.confirmed)return resolved.result??true;
+    const tracked=this.slides.active;
+    let slideChanged=false;
+    if(tracked && tracked.channel===note.channel && tracked.rawMidi===(note.rawMidi??note.midi)){
+      const brief=this.ignoreBriefErrors && note.at-tracked.at<this.minErrorMs;
+      if(brief || !this.slides.awaitReplacement(note.at)){
+        slideChanged=Boolean(this.resolveSlide(note.at,true));
+        if(this.slides.active)this.slides.show(tracked.done?'reached':'released',false);
+        this.slides.active=null;
+      }
+      this.slides.credit=null;
+    }
+    this.slides.release(this.legato,note,note.at);
+    const incomplete=this.bends.end(note.channel,note.rawMidi??note.midi);
+    if(this.legato && this.legato.channel===note.channel && this.legato.rawMidi===(note.rawMidi??note.midi))this.legato=null;
     this.bendGestures.release(note);
     let briefChanged=false;
     for(const [entry,record] of this.activeBriefErrors)if(entry.channel===note.channel && (entry.rawMidi??entry.midi)===note.midi && Number.isFinite(note.at) && note.at>=entry.at && note.at-entry.at<this.minErrorMs) {
@@ -331,7 +520,7 @@ export class WaitSession {
     const candidate=this.spikeCandidates.get(note.channel);
     if(candidate?.rawMidi===note.midi && candidate.releasedAt===undefined)candidate.releasedAt=note.at;
     this.pitch.noteOff(note);
-    if(this.pitchAttacks.get(note.channel)?.note.midi===note.midi)this.pitchAttacks.delete(note.channel);
+    if(this.pitchAttacks.get(note.channel)?.note.midi===note.midi)briefChanged=this.endPitchAttack(note.channel,note.at)||briefChanged;
     for(const [key,value] of this.held)if(value.channel===note.channel && (value.rawMidi??value.midi)===note.midi){
       const record=this.records[index],burst=record?.burst;
       if(note.at>=value.at && note.at-value.at<=RETRIGGER_MS)
@@ -346,32 +535,161 @@ export class WaitSession {
           note.at>=burst.at && note.at-burst.at<=HEX_RELEASE_OVERLAP_MS)burst.releasedTone={...value,releasedAt:note.at};
       this.held.delete(key);
     }
-    let changed=briefChanged;
+    let changed=briefChanged || Boolean(incomplete) || slideChanged || Boolean(resolved);
     for(const [key,value] of this.liveWrong)if(value.channel===note.channel && (value.rawMidi??value.midi)===note.midi){this.liveWrong.delete(key);changed=true;}
     return changed;
   }
   pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true) {
-    if(!this.hex)return null;
-    if(note.bendValue!==0)this.releases.delete(note.channel);
-    if(note.bendValue!==0)this.singlePrecursors.delete(note.channel);
+    if(this.overlap){
+      const resolved=resolveOverlap(this,at);
+      if(resolved?.result?.complete)return resolved.result;
+      if(this.overlap?.note.channel===note.channel)return null;
+    }
+    if(this.slides.enabled && (allowCorrection || this.slides.active?.done) && this.trackSlide(note,at,currentIndex))return null;
+    const bend=this.bends.active.get(note.channel);
+    if(bend && (!bend.pending || allowCorrection && bend.record===this.records[currentIndex]))
+      return this.trackBend(note,at);
+    const correction=this.updatePitch(note,at,currentIndex,allowCorrection);
+    if(correction || !allowCorrection || this.legato?.index!==currentIndex)return correction;
+    const pitch=legatoArrival(this.legato,note,at,this.pitch.range);
+    return pitch?this.creditLegato(pitch,at):null;
+  }
+  beginSlide(index,note,at) {
+    if(!this.slides.enabled)return;
+    const record=this.records[index],slot=record.slots[0],raw=note.rawMidi??note.midi;
+    const pending=this.slides.pending;
+    if(pending && pending.channel!==note.channel){
+      // A stray attack on another string cannot take ownership of a
+      // moving note. A real pick of that destination can replace it.
+      if(pending.record!==record || raw!==pending.target)return;
+      this.resolveSlide(at,true);
+    }
+    if(record.slots.length!==1 || slot.hit || slot.missed || record.finalized ||
+        !Number.isInteger(note.channel) || Math.abs(raw-slot.midi)>this.pitch.range ||
+        !this.bendGestures.isOnlyVoice(note) || !slideTarget(this.events,index))return;
+    this.bends.feedback=null;
+    const clock=note._scoreMs==null?null:{scoreMs:note._scoreMs,speed:note._speed};
+    this.slides.start(record,index,this.events[index],note,at,false,clock?.speed);
+    // Wait briefly even on a centered raw pick. The first wheel message
+    // can reveal that the actual sounding pitch is still sharp or flat.
+    this.slides.sample(0,at,clock,()=>true,note.inputAt??note.at);
+    return this.lastFeedback={type:'slide-start',eventId:record.eventId,midi:raw,channel:note.channel,complete:false};
+  }
+  trackSlide(note,at,index,clock=null) {
+    const link=this.legato?.channel===note.channel?this.legato:null;
+    let g=this.slides.active;
+    const marked=link?.kind==='slide' && (clock || index===link.index);
+    if(!marked && (link || g?.channel!==note.channel))return false;
+    if(g?.releasedAt!=null)return true;
+    if(!Number.isFinite(at) || !Number.isInteger(note.bendValue) || note.bendValue< -8192 || note.bendValue>8191)return true;
+    if(this.hex)this.pitch.bend({...note,at},0);
+    if(note.bendValue!==0)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
+    if(marked && (!g || g.done)){
+      const record=this.records[link.index],event=this.events[link.index];
+      const pitch=link.rawMidi+note.bendValue*this.pitch.range/8192;
+      if(!record.finalized && !record.skipped && !record.slots[0].hit &&
+          at>=link.at && Math.abs(pitch-link.from)*100>this.slides.cents){
+        this.slides.start(record,link.index,event,link,at,true,clock?.speed);
+        g=this.slides.active;
+      }
+    }
+    if(g?.channel===note.channel){
+      this.slides.sample(note.bendValue,at,clock,()=>!clock ||
+        this.selectTarget({...note,midi:g.target,at},clock.scoreMs,clock.speed,clock.receivedMs)===g.record,note.at);
+    }
+    return true;
+  }
+  resolveSlide(at,close=false) {
+    const decision=this.slides.decision(at,close);
+    if(!decision)return null;
+    const g=this.slides.pending;
+    const {record,index,channel,rawMidi,target,arrival,input}=g,slot=record.slots[0];
+    if(record.finalized || record.skipped || slot.hit || slot.missed){
+      this.slides.clear();return null;
+    }
+    if(decision==='incomplete'){
+      this.slides.show('incomplete',false);
+      this.slides.active=null;
+      if(g.filtered){
+        this.slides.feedback=null;
+        return this.lastFeedback=g.filtered;
+      }
+      // No new attack was spent on a marked destination.
+      if(g.linked)return null;
+      const wrong={type:'wrong',eventId:record.eventId,channel,rawMidi,midi:Math.round(g.pitch),soundingMidi:g.pitch,
+        stringHint:input.stringHint??null,wrongPitch:true,slide:true,at:g.at,scoreMs:input._scoreMs,complete:false};
+      if(!this.hex)wrong.inferredNoteIds=inferPolyExpectedNoteIds(record.slots);
+      this.recordWrong(record,wrong,input);
+      record.slide={result:'incomplete',rawMidi,target,cents:this.slides.cents,offsetCents:Math.round((g.pitch-target)*100)};
+      this.flushPendingErrors(at);
+      return this.lastFeedback=wrong.pending?{...wrong,type:'pending-off-target'}:wrong;
+    }
+    const {scoreMs,speed,soundingMidi,bendValue}=arrival;
+    const deltaMs=scoreMs==null?undefined:(scoreMs-record.timeMs)/speed;
+    const hit=scoreMs==null?true:{at:arrival.at,channel,scoreMs,deltaMs,stringHint:input.stringHint??null};
+    const pitch={rawMidi,soundingMidi,midi:target,bendValue,range:this.pitch.range};
+    let result;
+    if(g.linked){
+      if(this.legato?.index!==index || this.legato.channel!==channel){this.slides.clear();return null;}
+      result=this.creditLegato(pitch,arrival.at,hit);
+    }else{
+      const played={...input,...pitch,channel};
+      this.creditAttack(record,slot,played,{hit,channel,hitAt:arrival.at,evidence:'attack'},arrival.at);
+      this.legato=nextConnection(this.events,index,played,arrival.at);
+      if(rawMidi!==target)this.landing={index,at:arrival.at,channel,midi:target};
+      result={type:'slide-in',eventId:record.eventId,channel,midi:target,noteIds:slot.noteIds,
+        complete:true,pitch,freshAttack:false};
+    }
+    if(scoreMs!=null)record.firstHitMs??=scoreMs;
+    record.slide={result:'reached',rawMidi,target,cents:this.slides.cents,linked:g.linked,
+      arrivalAt:arrival.at,sourceAt:arrival.sourceAt,channel,deltaMs,holdMs:g.holdMs,
+      offsetCents:Math.round((soundingMidi-target)*100)};
+    g.done=true;
+    this.slides.show('reached');
+    this.slides.credit={...result,deltaMs,slide:record.slide};
+    return this.lastFeedback=this.slides.credit;
+  }
+  creditLegato(pitch,at,hit=true) {
+    const {index,channel,kind}=this.legato;
+    const record=this.records[index],slot=record.slots[0];
+    if(record.skipped || record.finalized || record.slots.length!==1 || slot.hit || slot.missed ||
+        slot.midi!==pitch.midi)return null;
+    if(kind!=='slide' && this.slides.active?.channel===channel)this.slides.clear();
+    Object.assign(slot,{hit,hitAt:at,channel,evidence:'legato',legatoKind:kind});
+    this.landing={index,at,channel,midi:pitch.midi,rawMidi:pitch.rawMidi};
+    this.legato=nextConnection(this.events,index,{...pitch,channel},at);
+    return this.lastFeedback={type:'legato',eventId:record.eventId,channel,midi:pitch.midi,
+      pitch,noteIds:slot.noteIds,continuation:kind,freshAttack:false,complete:true};
+  }
+  updatePitch(note,at,currentIndex,allowCorrection) {
+    if(!Number.isInteger(note.bendValue) || note.bendValue < -8192 || note.bendValue > 8191)return null;
+    if(this.hex && note.bendValue!==0){
+      this.releases.delete(note.channel);this.singlePrecursors.delete(note.channel);
+    }
     // Continuous bends do not create attacks. Only reconcile a wrong onset
     // during its short initial pitch-settling interval, on its original target.
     const attack=this.pitchAttacks.get(note.channel),old=attack?.feedback;
-    let settleMs=PITCH_SETTLE_MS;
-    if(allowCorrection && currentIndex===attack?.index && old?.type==='wrong' &&
-        at-attack.at>PITCH_SETTLE_MS && at-attack.at<=LAST_TONE_BEND_MS){
-      const record=this.records[currentIndex],missing=record.slots.filter(s=>!s.hit);
-      const raw=attack.note.midi;
-      const sounding=raw+note.bendValue*this.pitch.range/8192;
-      if(record.retries===attack.retries && record.slots.length>=2 && missing.length===1 &&
-          missing[0].string===attack.note.stringHint && Math.abs(missing[0].midi-raw)===1 &&
-          Math.abs(sounding-missing[0].midi)<0.1)settleMs=LAST_TONE_BEND_MS;
-    }
-    this.pitch.bend({...note,at},settleMs);
-    if(allowCorrection && old?.type==='ignored-score-range' && currentIndex===attack.index &&
-        at>=attack.at && at-attack.at<=PITCH_SETTLE_MS){
-      const record=this.records[currentIndex],played=this.pitch.interpret(attack.note);
-      if(record.retries===attack.retries && record.slots.some(s=>!s.hit && s.string===played.stringHint &&
+    const record=attack && this.records[attack.index];
+    const elapsed=attack?at-attack.at:Infinity;
+    const eligible=attack && allowCorrection && this.pitch.range && this.pitchSettlingMs &&
+      elapsed>=0 && elapsed<=this.pitchSettlingMs && record.retries===attack.retries;
+    // Poly wheel messages affect the whole channel. Only an isolated onset
+    // can settle. Never carry a wheel offset onto a subsequent Poly attack.
+    const rawMidi=attack?.note.midi;
+    const soundingMidi=attack && rawMidi+note.bendValue*this.pitch.range/8192;
+    const adjacent=eligible && attack.neighbor && currentIndex===attack.index &&
+      record.slots.some(s=>neighboringPitch(s,rawMidi) && Math.abs(s.midi-soundingMidi)<=0.1);
+    // Preserve the original, short Hex interpretation for wider tracking
+    // corrections. Extra time is only for a measured one-fret correction.
+    const settleMs=adjacent?this.pitchSettlingMs:Math.min(PITCH_SETTLE_MS,this.pitchSettlingMs);
+    const partial=eligible && attack.neighbor && Math.abs(Math.round(soundingMidi)-rawMidi)===1 &&
+      Math.abs(Math.round(soundingMidi)-soundingMidi)>0.1;
+    if(this.hex)this.pitch.bend({...note,at},partial?0:settleMs);
+    else if(!adjacent)return null;
+    if(partial)return null;
+    if(eligible && old?.type==='ignored-score-range' && currentIndex===attack.index && elapsed<=settleMs){
+      const played=this.pitch.interpret(attack.note);
+      if(record.slots.some(s=>!s.hit && s.string===played.stringHint &&
           s.midi===played.midi && acceptsSlot(s,played,this.allowWrittenBendRanges))){
         this.pitchAttacks.delete(note.channel);
         // Use ordinary attack grading so a corrected strum tail stays a tail.
@@ -384,28 +702,33 @@ export class WaitSession {
         return this.lastFeedback={...result,type:'pitch-corrected',correction};
       }
     }
-    if(allowCorrection && old?.type==='wrong' && old.wrongPitch && at>=attack.at && at-attack.at<=settleMs) {
-      const played=this.pitch.interpret(attack.note),record=this.records[attack.index];
-      const wrong=record.wrongNotes.find(n=>n.channel===note.channel && n.at===attack.at && n.rawMidi===played.rawMidi);
-      if(wrong && (played.midi!==wrong.midi || matchesRecord(record,played,this.allowWrittenBendRanges))) {
+    if(eligible && old?.type==='wrong' && old.wrongPitch && elapsed<=settleMs) {
+      const played=this.hex?this.pitch.interpret(attack.note):{...attack.note,rawMidi,soundingMidi,
+        midi:Math.round(soundingMidi),bendValue:note.bendValue,pitchBendRange:this.pitch.range};
+      const wrong=attack.entry;
+      if(record.wrongNotes.includes(wrong) && (played.midi!==wrong.midi || matchesRecord(record,played,this.allowWrittenBendRanges))) {
         const correction={rawMidi:played.rawMidi,fromMidi:wrong.midi,toMidi:played.midi,bendValue:played.bendValue,
           range:this.pitch.range,channel:note.channel,attackAt:attack.at,at,
           matched:matchesRecord(record,played,this.allowWrittenBendRanges)};
+        if(correction.matched && record.finalized!==undefined &&
+            !attackAssignment(record.slots,played,{allow:this.allowWrittenBendRanges,hex:this.hex,correcting:true}))return null;
         (record.pitchCorrections??=[]).push(correction);
         if(!correction.matched) {
           const live=this.liveWrong.delete(`${wrong.channel}:${wrong.midi}`);
           wrong.midi=played.midi;old.midi=played.midi;
           if(live)this.liveWrong.set(`${wrong.channel}:${wrong.midi}`,{...wrong});
-          this.lastFeedback={...old};
+          this.lastFeedback=wrong.pending?{...old,type:'pending-off-target',minimumMs:this.errorDelay(wrong)}:{...old};
           if(note.bendValue!==0)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
           return {...old,type:'pitch-updated',correction,complete:false};
         }
         this.removeWrong(record,wrong);
+        this.pitchAttacks.delete(note.channel);
+        this.held.delete(note.channel+':'+rawMidi);
         if(record.burst)record.burst.wrong=record.wrongNotes.some(n=>n.at>=record.burst.at);
         const tail=this.tail,result=this.grade(attack.index,played,attack.at,true);
+        if(result?.type==='bend-start')return result;
         if(attack.index!==currentIndex)this.tail=tail;
         else if(result?.complete && this.tail)this.tail.lastAt=Math.max(this.tail.lastAt,at);
-        attack.feedback=result;
         return this.lastFeedback={...result,type:'pitch-corrected',correction,
           complete:attack.index===currentIndex && Boolean(result.complete)};
       }
@@ -434,6 +757,9 @@ export class WaitSession {
       ...(record.partial?{confirmed:record.slots.length-1,unconfirmedMidi:record.slots.find(s=>s.missed).midi}:{}),
       supportedHeldNotes:record.slots.filter(s=>s.evidence==='held').map(s=>({midi:s.midi,channel:s.channel,noteIds:[...s.noteIds],evidence:'held',freshAttack:false,
         ...(s.releasedAt===undefined?{}:{releasedAt:s.releasedAt})})),
+      ...(record.slots[0]?.legatoKind?{legato:record.slots[0].legatoKind}:{}),
+      ...(record.bendResult?{bendResult:record.bendResult}:{}),
+      ...(record.slide?{slide:{...record.slide}}:{}),
       pitchCorrections:(record.pitchCorrections??[]).map(c=>({...c})),
       trackingSpikes:(record.trackingSpikes??[]).map(c=>({...c})),
       briefErrorDecisions:(record.briefErrorDecisions??[]).map(d=>({...d})),

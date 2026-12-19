@@ -2,9 +2,11 @@
 // Only explicitly accepted drafts can change the saved overlays.
 import {practiceTrackKey} from './practice-tracks.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
+import {decodeScoreXml} from './musicxml-encoding.js';
 import {followScore} from './pdf-generated-scan.js';
 import {importPositions} from './pdf-audiveris.js';
 import {buildPdfIndex, visibleAnchor, pointAt, reviewPoints} from './pdf-attack-index.js';
+import {lessonPdfPart} from './lesson-pdf-positions.js';
 import {validPdfMarkers} from './pdf-markers.js';
 import {highlightReview} from './pdf-highlight-review.js';
 import {guitarBeatRows} from './pdf-beat-mapping.js';
@@ -86,7 +88,7 @@ export function initPdfPositions(state, reader, context) {
     }
     controls();
   }
-  function reset(markers,hash) {
+  function reset(markers,hash,layout) {
     scan=matchingScan(state.currentScoreFile,hash);
     tabResult='';
     desktop.cancel();
@@ -98,6 +100,16 @@ export function initPdfPositions(state, reader, context) {
     saved.groups??={};
     index=null;
     refresh();
+    if (!layout || !timeline || track==null || !Object.keys(layout.highlights).length) return 0;
+    // An unavailable part must not prevent the PDF and boxes from opening.
+    let source;
+    try {source=getIndex();} catch {return 0;}
+    const {anchors,placed}=lessonPdfPart(layout,source);
+    if (placed) {
+      parts()[track]={enabled:true,anchors};
+      refresh();
+    }
+    return placed;
   }
   function sync() {
     const current=context.current();
@@ -210,7 +222,7 @@ export function initPdfPositions(state, reader, context) {
       };
       check();
       if (file && file.size>32*1024*1024) throw Error('Choose an Audiveris MXL up to 32 MB.');
-      const xml=file ? await extractMusicXmlFromMxl(file) : new TextDecoder().decode(state.currentScoreFile.bytes);
+      const xml=file ? await extractMusicXmlFromMxl(file) : decodeScoreXml(state.currentScoreFile.bytes);
       check();
       const {score,sourceFor}=getIndex();
       const frames={...boxes};
@@ -323,7 +335,12 @@ export function initPdfPositions(state, reader, context) {
     el('start-marking').focus({preventScroll:true});
   };
   reset();
-  return {sync,refresh,reset,cursor,savedHead,hasAny,anchors:()=>usable,reuse,
+  function markForReview(numbers) {
+    for (const part of [...Object.values(saved.tracks),...Object.values(saved.groups)]) {
+      for (const n of numbers) if (part.anchors[n]) part.anchors[n].needsReview=true;
+    }
+  }
+  return {sync,refresh,reset,cursor,savedHead,hasAny,anchors:()=>usable,reuse,markForReview,
     create(pdf,open,isolateTab){
       context.pause();
       desktop.start(pdf,open,null,{replacing:!!state.currentScoreFile,isolateTab});

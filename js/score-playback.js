@@ -1,7 +1,7 @@
 // Normalize alphaTab's generated playback lookup into score-independent data.
 // No transport control or correctness decisions belong here.
 import { midiToNoteName } from './note-utils.js';
-import { writtenBendSegment } from './written-bends.js';
+import { writtenBendSegment,appendBendPitch } from './written-bends.js';
 
 export function tickToTimeMs(timeline, tick, speed = 1) {
   if (!timeline?.tempoMap?.length || !Number.isFinite(tick) || !(speed > 0)) return null;
@@ -538,6 +538,25 @@ function restoreTabDoublings(timeline,nativeNotes,pairs) {
   }
 }
 
+// Native connections can look ahead across rests. Keep only the reciprocal
+// link to the adjacent note that actually played, with its occurrence ID.
+function writtenConnection(event,note,native,latest) {
+  const hammer=native.hammerPullOrigin,slide=native.slideOrigin;
+  const from=hammer??slide;
+  if(!from || !note.string || event.grace || event.donorSourceBeatId || !note.attack ||
+      !from.beat || from.beat.nextBeat!==native.beat || from.string!==native.string)return;
+  const previous=latest.get(`${event.trackId}:${from.id}`);
+  if(previous?.native!==from || previous.endTick!==note.startTick || previous.midi===note.midi ||
+      previous.event.grace || previous.event.staffIndex!==event.staffIndex ||
+      previous.event.voiceIndex!==event.voiceIndex)return;
+  let kind;
+  if(hammer?.isHammerPullOrigin && hammer.hammerPullDestination===native)
+    kind=previous.midi<note.midi?'hammer-on':'pull-off';
+  // Shift and Legato both specify a landing pitch. Slide-outs do not.
+  else if(slide?.slideTarget===native && [1,2].includes(slide.slideOutType))kind='slide';
+  if(kind)return {noteId:previous.id,kind};
+}
+
 export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter = 960, score = null, midiFile = null, midiTypes = null, crossVoiceTies, xmlTrills, tabDoublings } = {}) {
   if (!tickCache?.masterBars?.length) return null;
   const timeline = { source: 'alphatab-playback', ticksPerQuarter, events: [], measures: [], tempoMap: [], endTick: 0 };
@@ -586,15 +605,24 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
         };
         // Before/on-beat graces remain audible and keep their native ties.
         // A bend-grace (3) is part of a guitar bend, not an optional attack.
-        if (beat.graceType===1 || beat.graceType===2) event.grace=true;
+        if (beat.graceType===1 || beat.graceType===2) {
+          event.grace=true;
+          const first=beat.graceGroup?.beats?.[0];
+          if (first && first!==beat) event.graceGroupStartTick=startTick-(beat.playbackStart-first.playbackStart);
+        }
         else if (beat.graceType===0 && beat.graceGroup?.beats?.length) {
           const group=beat.graceGroup.beats.filter(b=>b.graceType===1 || b.graceType===2);
           const pitches=group.flatMap(b=>b.notes.filter(n=>!isPlaybackOnlyNote(n) && !n.isDead &&
             !n.isTieDestination && Number.isFinite(n.realValue)).map(n=>n.realValue));
+          const hidden=group.flatMap(b=>b.notes.filter(n=>isPlaybackOnlyNote(n) && !n.isDead &&
+            !n.isTieDestination && Number.isFinite(n.realValue)).map(n=>n.realValue));
+          const from=startTick-group.reduce((sum,b)=>sum+b.playbackDuration,0);
           if (pitches.length) {
             event.gracePitches=pitches;
-            event.graceStartTick=startTick-group.reduce((sum,b)=>sum+b.playbackDuration,0);
+            event.graceStartTick=from;
           }
+          // Keep the original playback fields used by saved recording fingerprints.
+          if (hidden.length) event.hiddenGrace={pitches:hidden,from};
         }
         event.notes = (beat.notes || []).filter(note => Number.isFinite(note.realValue)).map((note, index) => {
           const id=`${key}:note:${note.id ?? index}`;
@@ -648,6 +676,8 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
       // Ordinary ties stay contiguous. A proved same-group grace sustain may
       // span other-string grace attacks; skipped/repeated occurrences do not.
       const native=nativeNotes.get(note.id);
+      const connection=writtenConnection(event,note,native,latestNotes);
+      if(connection)note.legatoFrom=connection;
       const continues=!note.attack && origin && origin.midi===note.midi &&
         (origin.endTick===note.startTick || playedGraceTie(origin,note,event,native,beatOccurrences));
       const root=continues?origin.root:note;
@@ -655,6 +685,11 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
       const curves=writtenCurves.get(note.id);
       const bendState=writtenBendSegment(note.midi,curves.bend,curves.whammy,continues?origin.bendState:null);
       chain.notes.push(note);chain.valid=chain.valid && bendState.valid;chain.hasVibrato||=note.hasVibrato;
+      if(bendState.path){
+        // A delayed bend starts at the tied base. A pre-bend starts high.
+        chain.path??=continues?[note.midi]:[];
+        for(const pitch of bendState.path)appendBendPitch(chain.path,pitch);
+      }
       if(bendState.bendRange)chain.range=chain.range
         ? {min:Math.min(chain.range.min,bendState.bendRange.min),max:Math.max(chain.range.max,bendState.bendRange.max)}
         : bendState.bendRange;
@@ -669,10 +704,11 @@ export function buildPlaybackTimeline(tickCache, { tempo = 120, ticksPerQuarter 
       latestNotes.set(`${event.trackId}:${note.sourceNoteId}`, {...note, root, chain, bendState, event, native});
     }
   }
-  // A late bend belongs to the original required attack. Share only the range
-  // of that actually played tie chain, including its continuation display data.
+  // A late bend belongs to the original required attack. The range is also
+  // available on its continuations for display, without duplicating the path.
   for(const chain of tieChains)for(const note of chain.notes) {
     if(chain.valid && chain.range)note.bendRange={...chain.range};
+    if(chain.valid && chain.path && note.attack)note.bendPath=chain.path;
     note.hasVibrato=chain.hasVibrato;
   }
   for (const event of timeline.events) for (const note of event.notes) {
@@ -689,24 +725,38 @@ export function practiceRepeatIssue(timeline, trackId) {
   return timeline.similePracticeIssues.find(issue=>ids.includes(issue.trackId));
 }
 
+// The native model can include unassigned percussion (-1), microtones
+// and tuning + fret combinations beyond the last possible MIDI key.
+const playablePitch=midi=>Number.isInteger(midi) && midi>=0 && midi<=127;
+
 export function getPracticeEvents(timeline, trackId) {
   if (!timeline || practiceRepeatIssue(timeline,trackId)) return [];
   const selected = new Set(String(trackId).split(','));
-  const groups = new Map();
+  const groups = new Map(),optional=[];
   for (const event of timeline.events) {
-    if (!selected.has(event.trackId) || event.grace) continue;
+    if (!selected.has(event.trackId)) continue;
+    // A grace can lead into a rest, another staff or a barline, leaving
+    // no principal in this voice. Its own played onset is still optional.
+    for (const note of event.notes) {
+      if ((event.grace || note.playbackOnly) && note.attack && !note.isDead && playablePitch(note.midi)) optional.push({
+        midi:note.midi,startTick:event.startTick,endTick:event.endTick,
+        startTimeMs:event.startTimeMs,endTimeMs:event.endTimeMs,graceGroupStartTick:event.graceGroupStartTick
+      });
+    }
+    if (event.grace) continue;
     // Keep the full sounding timeline for audio, ties and repeat timing.
     // Only visible principal attacks open a grading slot or stop Wait for Me.
-    const attacks = event.notes.filter(note=>note.attack && !note.playbackOnly);
+    const attacks = event.notes.filter(note=>note.attack && !note.playbackOnly &&
+      (note.isDead || playablePitch(note.midi)));
     if (!attacks.length) continue;
     let group = groups.get(event.startTick);
     if (!group) {
       group = { ...event, id:`${trackId}:attack:${event.startTick}`, notes:[], beatIds:[], endTick:event.endTick };
       groups.set(event.startTick,group);
     }
-    if (event.gracePitches) {
-      group.gracePitches=[...new Set([...(group.gracePitches??[]),...event.gracePitches])];
-      group.graceStartTick=Math.min(group.graceStartTick??Infinity,event.graceStartTick);
+    if (event.gracePitches || event.hiddenGrace) {
+      group.gracePitches=[...new Set([...(group.gracePitches??[]),...(event.gracePitches??[]),...(event.hiddenGrace?.pitches??[])])].filter(playablePitch);
+      group.graceStartTick=Math.min(group.graceStartTick??Infinity,event.graceStartTick??event.hiddenGrace.from);
       group.graceStartTimeMs=tickToTimeMs(timeline,group.graceStartTick);
     }
     // Keep every written note for staff feedback. Track and staff belong to
@@ -722,6 +772,14 @@ export function getPracticeEvents(timeline, trackId) {
     group.endTick = Math.max(group.endTick,event.endTick);
   }
   const events = [...groups.values()].sort((a,b)=>a.startTick-b.startTick);
+  // Keep an optional onset between targets on both sides so clipping
+  // either target to a loop still works.
+  let next=0;
+  for (const attack of optional) {
+    while (next<events.length && events[next].startTick<attack.startTick) next++;
+    if (events[next]) (events[next].optionalAttacks??=[]).push(attack);
+    if (next && events[next]?.startTick!==attack.startTick) (events[next-1].optionalAttacks??=[]).push(attack);
+  }
   events.forEach((event,index)=>{
     // X notes carry a stored fret/pitch in GP files, but do not demand that pitch.
     // Keep an all-X beat as one unpitched attack; mixed chords require only tones.

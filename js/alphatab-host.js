@@ -29,8 +29,9 @@ import {planPositionAtTime,planTimeAtTick,validateTimingPlanDuration} from './ex
 import {effectiveChordDiagramPlacement} from './display-preferences.js';
 import {findNotationTabPairs,combineNotationTabPair} from './musicxml-pairing.js';
 import {chooseNotationTabPair,cancelNotationTabChoice} from './musicxml-pairing-controls.js';
-import {rebuildPairedMusicXml,readCrossVoiceTies,readXmlTrills,readTabDoublings} from './musicxml-repair.js';
+import {rebuildPairedMusicXml,readCrossVoiceTies,readXmlTrills,readTabDoublings,readXmlPlayback} from './musicxml-repair.js';
 import {extractMusicXmlFromMxl} from './pdf-mxl.js';
+import {xmlReaderBytes,decodeScoreXml} from './musicxml-encoding.js';
 import {scoreTargetForBeat} from './media-timeline.js';
 import {gpCues} from './gp-cues.js';
 import {bookRows,bookWidth} from './book-layout.js';
@@ -272,7 +273,43 @@ export function revealMediaScoreTarget(point) {
   cursorRevealTick=null;cursorRevealGeneration++;
   return revealScoreTarget(point);
 }
-function revealScoreTarget(point) {
+// Use printed bar numbers even on later repeat visits. The native lookup is
+// already zoomed and spans all rendered staves, including TAB and effect bands.
+export function pitchGaugeNotationBounds(measureNumber) {
+  const lookup=alphaTabApi?.boundsLookup;
+  if(!Number.isInteger(measureNumber) || measureNumber<1 || !lookup?.isFinished || !notationContainer)return null;
+  const index=measureNumber-1,bar=lookup.findMasterBarByIndex?.(index);
+  const system=bar?.staffSystemBounds,systems=lookup.staffSystems;
+  if(!system || systems?.[system.index]!==system)return null;
+  const wrapper=document.getElementById('alphatab-wrapper');
+  if(!wrapper?.clientWidth || !wrapper.clientHeight)return null;
+  const area=wrapper.getBoundingClientRect(),origin=notationContainer.getBoundingClientRect();
+  if(!origin.width || !origin.height)return null;
+  const viewport={x:area.left+wrapper.clientLeft,y:area.top+wrapper.clientTop,
+    width:wrapper.clientWidth,height:wrapper.clientHeight};
+  function rect(item){
+    const b=item?.realBounds;
+    if(!b || ![b.x,b.y,b.w,b.h].every(Number.isFinite) || b.w<=0 || b.h<=0)return null;
+    return {x:origin.left+b.x,y:origin.top+b.y,width:b.w,height:b.h};
+  }
+  function neighbor(i){
+    const other=lookup.findMasterBarByIndex(i);
+    return other?.staffSystemBounds===system?rect(other):null;
+  }
+  const active=rect(bar);
+  if(!active)return null;
+  let above=rect(systems[system.index-1]);
+  if(system.index===0){
+    // Page padding is already in pixels. Additional space before the first
+    // system belongs to native title, tuning or chord diagram blocks.
+    const {padding,firstSystemPaddingTop,scale}=alphaTabApi.settings.display;
+    const top=origin.top+(padding[1]??padding[0])+firstSystemPaddingTop*scale;
+    if(active.y>top+0.5)above={x:origin.left,y:top,width:origin.width,height:active.y-top};
+  }
+  return {viewport,active,previous:neighbor(index-1),next:neighbor(index+1),
+    above,below:rect(systems[system.index+1])};
+}
+export function revealScoreTarget(point,{wholeBar=false}={}) {
   const bounds=alphaTabApi?.boundsLookup?.findMasterBarByIndex(point.barIndex)?.visualBounds;
   const wrapper=document.getElementById('alphatab-wrapper');
   if(!bounds || !wrapper)return false;
@@ -280,7 +317,11 @@ function revealScoreTarget(point) {
   const x=origin.left+bounds.x+bounds.w*Math.min(1,Math.max(0,point.barPosition || 0));
   const y=origin.top+bounds.y;
   const top=y<area.top?y-area.top-12:y+bounds.h>area.bottom?Math.min(y-area.top-12,y+bounds.h-area.bottom+12):0;
-  const left=x<area.left?x-area.left-12:x>area.right?x-area.right+12:0;
+  const barLeft=origin.left+bounds.x;
+  const revealBar=wholeBar && bounds.w<=wrapper.clientWidth &&
+    (barLeft<area.left || barLeft+bounds.w>area.left+wrapper.clientWidth);
+  const left=revealBar ? barLeft-area.left-Math.min(12,wrapper.clientWidth-bounds.w)
+    : x<area.left?x-area.left-12:x>area.right?x-area.right+12:0;
   if(top || left)wrapper.scrollBy({top,left,behavior:'instant'});
   return true;
 }
@@ -1303,6 +1344,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     onScoreLoadError: callbacks.onScoreLoadError || null,
     onScoreLoaded: callbacks.onScoreLoaded || null,
     onScoreDisplayChanged: callbacks.onScoreDisplayChanged || null,
+    onNotationLayoutChanged: callbacks.onNotationLayoutChanged || null,
     onPlaybackTimelineChanged: callbacks.onPlaybackTimelineChanged || null,
     onPlayerFinished: callbacks.onPlayerFinished || null,
     onMediaScoreFinished: callbacks.onMediaScoreFinished || null,
@@ -1314,6 +1356,7 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
     onMetronomeError: callbacks.onMetronomeError || null,
     onLoopSelection: callbacks.onLoopSelection || null,
     onPracticeSeek: callbacks.onPracticeSeek || null,
+    onScoreClick: callbacks.onScoreClick || null,
     onCountInChanged: callbacks.onCountInChanged || null,
     onMediaChanged: callbacks.onMediaChanged || null,
     onMediaScoreTarget: callbacks.onMediaScoreTarget || null,
@@ -1394,9 +1437,243 @@ export async function initAlphaTab(containerEl, callbacks = {}) {
   return alphaTabApi;
 }
 
+// The MusicXML reader can attach an outer ending number to a new inner
+// repeat. Restrict corrections to unambiguous ending runs. GP scores,
+// explicit pass counts and unsupported combinations stay native.
+const xmlPlayback=new WeakMap();
+
+// A plain native D.C. or D.S. drops the matching Fine or To Coda.
+// Require agreement on every sign between the XML and the stock reader.
+function jumpEdits(bars,d,plan) {
+  const ds=plan.segno!==undefined, fine=plan.fine!==undefined;
+  const signs=[[plan.jump,ds ? d.JumpDalSegno : d.JumpDaCapo],
+    [plan.segno,d.TargetSegno],[plan.fine,d.TargetFine],
+    [plan.tocoda,d.JumpDaCoda],[plan.coda,d.TargetCoda]].filter(([i])=>i!==undefined);
+  if (bars.some(b=>b.alternateEndings) ||
+      bars.reduce((n,b)=>n+(b.directions?.size || 0),0)!==signs.length ||
+      !signs.every(([i,sign])=>bars[i]?.directions?.has(sign))) return [];
+  const jump=ds ? (fine ? d.JumpDalSegnoAlFine : d.JumpDalSegnoAlCoda)
+    : (fine ? d.JumpDaCapoAlFine : d.JumpDaCapoAlCoda);
+  return [[bars[plan.jump],{directions:new Set([jump])}]];
+}
+
+// A direction belongs to its movement. A valid return with Fine must
+// finish that movement without ending the entire file. Translate those
+// returns into bounded native passes, leaving the next movement reachable.
+function movementEdits(bars,d,sections) {
+  const changes=[];
+  for (const {from,length,marks} of sections) {
+    const part=bars.slice(from,from+length);
+    if (part.length!==length || part.some(b=>b.repeatCount && b.repeatCount!==2)) return [];
+    const {segno,dalsegno,dacapo,tocoda,coda,fine}=Object.fromEntries(marks.map(m=>[m.key,m]));
+    const jump=dalsegno || dacapo;
+    const opens=part.filter(b=>b.isRepeatStart), closes=part.filter(b=>b.repeatCount);
+    const endings=part.filter(b=>b.alternateEndings);
+    const last=part.at(-1);
+    if (!jump) {
+      if (marks.some(m=>m.key!=='segno')) return [];
+      if (!endings.length) continue;
+      // A completed standalone repeat followed by a separate first ending.
+      if (opens.length===1 && opens[0]===closes[0] && closes.length===2 &&
+          endings.length===1 && endings[0]===closes[1] && endings[0].alternateEndings===1 &&
+          closes[0].index+1<closes[1].index) {
+        changes.push([bars[closes[0].index+1],{isRepeatStart:true}]);
+        continue;
+      }
+      // A partition of all numbered passes, with or without a final close.
+      const runs=endings.filter((b,i)=>b.alternateEndings!==endings[i-1]?.alternateEndings);
+      const mask=runs.reduce((n,b)=>n|b.alternateEndings,0);
+      const passes=Math.log2(mask+1);
+      if (opens.length!==1 || opens[0].index>=endings[0].index ||
+          !Number.isInteger(passes) || passes<3 || passes>8 ||
+          runs.reduce((n,b)=>n+b.alternateEndings,0)!==mask ||
+          endings.at(-1).index-endings[0].index+1!==endings.length ||
+          ![runs.length-1,runs.length].includes(closes.length) ||
+          !closes.every((b,i)=>b===bars[(runs[i+1]?.index ?? endings.at(-1).index+1)-1])) return [];
+      for (const bar of closes) changes.push([bar,{repeatCount:passes}]);
+      continue;
+    }
+
+    if (new Set(marks.map(m=>m.key)).size!==marks.length || (dacapo && (dalsegno || segno)) ||
+        (dalsegno && segno && dalsegno.id!==segno.id) ||
+        (fine ? tocoda || coda : !tocoda || tocoda.id!==coda?.id)) return [];
+    const origin=segno?.index ?? from,stop=(fine || tocoda).index;
+    const back=bars[jump.index];
+    if (origin>stop || stop>=jump.index || (fine ? back!==last : coda.index!==jump.index+1)) return [];
+
+    if (endings.length) {
+      if (!segno || opens.length!==1 || opens[0].index!==origin || closes.length!==1) return [];
+      if (tocoda && closes[0].index<stop && endings.at(-1).index<stop &&
+          endings[0].alternateEndings===1 && endings.at(-1).alternateEndings===2) {
+        changes.push([back,{directions:new Set([d.JumpDalSegnoAlCoda])}]);
+        continue;
+      }
+      // The first ending is also the third pass, reached via D.S. al Fine.
+      if (!fine || endings.length!==2 || closes[0]!==endings[0] || endings[0].index!==stop ||
+          endings[0].alternateEndings!==5 || endings[1].alternateEndings!==2 ||
+          endings[1].index!==stop+1 || back.index<=endings[1].index) return [];
+      changes.push([closes[0],{repeatCount:3}],[back,{repeatCount:3,alternateEndings:2,directions:null}]);
+      continue;
+    }
+
+    // A repeat closing at the jump plays before it. A D.S. without a
+    // local Segno must not jump into a preceding movement.
+    if (opens.some(b=>b.index!==origin) || closes.some(b=>b!==back) ||
+        (dalsegno && !segno && (!fine || opens.length || closes.length))) return [];
+    const passes=back.repeatCount ? 3 : 2;
+    if (!opens.length) changes.push([bars[origin],{isRepeatStart:true}]);
+    changes.push([back,{directions:null,repeatCount:passes}]);
+    if (dacapo || segno) for (let i=stop+1;i<=jump.index;i++)
+      changes.push([bars[i],{alternateEndings:(1<<(passes-1))-1}]);
+  }
+  return changes;
+}
+
+// Verify every native sign before changing its playback interpretation.
+// For printed commands the reader retains just the Segno and Coda glyphs.
+function navigationEdits(bars,d,plan) {
+  const signs={segno:d.TargetSegno,coda:d.TargetCoda,tocoda:d.JumpDaCoda,
+    dalsegno:d.JumpDalSegno,dacapo:d.JumpDaCapo,fine:d.TargetFine};
+  const expected=plan.original || (plan.segno===undefined?[]:
+    [{index:plan.segno,key:'segno'},{index:plan.coda,key:'coda'}]);
+  if (bars.reduce((n,b)=>n+(b.directions?.size || 0),0)!==expected.length ||
+      !expected.every(({index,key})=>bars[index]?.directions?.has(signs[key]))) return [];
+  if (plan.sections) return movementEdits(bars,d,plan.sections);
+  if (!bars[plan.jump]) return [];
+  const updated=new Map(expected.map(({index})=>[index,new Set()]));
+  const put=(i,sign)=>{
+    if (!updated.has(i)) updated.set(i,new Set());
+    updated.get(i).add(sign);
+  };
+  if (plan.segno!==undefined) {
+    put(plan.segno,d.TargetSegno);
+    put(plan.tocoda,d.JumpDaCoda);
+    put(plan.jump,d.JumpDalSegnoAlCoda);
+    put(plan.coda,d.TargetCoda);
+  } else if (plan.fine!==undefined) {
+    put(plan.fine,d.TargetFine);
+    put(plan.jump,d.JumpDaCapoAlFine);
+  } else put(plan.jump,d.JumpDaCapo);
+  if ([...updated.keys()].some(i=>!bars[i])) return [];
+  return Array.from(updated,([i,directions])=>[bars[i],{directions}]);
+}
+
+function repeatEdits(bars,direction,plan) {
+  if (plan.stanzas) {
+    const bar=bars[plan.last];
+    return bar?.repeatCount===2 && bars.every(b=>!b.directions?.size && !b.alternateEndings &&
+      !b.isRepeatStart && (b===bar || !b.repeatCount)) ? [[bar,{repeatCount:plan.stanzas}]] : [];
+  }
+  if (plan.original || plan.written) return navigationEdits(bars,direction,plan);
+  if (plan.jump!==undefined) return jumpEdits(bars,direction,plan);
+  if (bars.some(b=>b.directions?.size || (b.repeatCount && b.repeatCount!==2))) return [];
+  const runs=[];
+  for (const bar of bars) {
+    if (!bar.alternateEndings) continue;
+    const last=runs.at(-1);
+    if (last && last.at(-1).index===bar.index-1 && last[0].alternateEndings===bar.alternateEndings) last.push(bar);
+    else runs.push([bar]);
+  }
+  const [first,second]=runs, changes=[];
+  const opens=bars.filter(b=>b.isRepeatStart), closes=bars.filter(b=>b.repeatCount);
+  const adjacent=(a,b)=>a.at(-1).index+1===b[0].index;
+
+  // Implicit outer repeat with a one-bar repeat inside each ending.
+  // Express the outer return as a native D.C. al Coda for playback only.
+  // This lets both inner repeats use their own pass counter.
+  if (runs.length===2 && first[0].alternateEndings===1 && second[0].alternateEndings===2 &&
+      adjacent(first,second) && first[0].index>0 && opens.length===2 && closes.length===3 &&
+      first.slice(1,-1).includes(opens[0]) && opens[0]===closes[0] &&
+      first.at(-1)===closes[1] && second[0]===opens[1] && opens[1]===closes[2]) {
+    return [
+      [bars[first[0].index-1],{directions:new Set([direction.JumpDaCoda])}],
+      [opens[0],{alternateEndings:0}],
+      [closes[1],{repeatCount:0,directions:new Set([direction.JumpDaCapoAlCoda])}],
+      [opens[1],{alternateEndings:0,directions:new Set([direction.TargetCoda])}]
+    ];
+  }
+
+  // Independent pairs can both omit their opening. Start the second
+  // at the first free bar following the preceding pair's last ending.
+  if (plan.paired && !opens.length && closes.length===2 && runs.length===4 &&
+      runs.every(([bar],i)=>bar.alternateEndings===1+i%2) && adjacent(first,second) &&
+      adjacent(runs[2],runs[3]) && !adjacent(second,runs[2]) &&
+      first.at(-1)===closes[0] && runs[2].at(-1)===closes[1])
+    return [[bars[second.at(-1).index+1],{isRepeatStart:true}]];
+
+  // A complete set of disjoint numbered endings shares one pass count.
+  // The last ending is the only one without a backward repeat.
+  if (runs.length>=2 && !opens.length && closes.length===runs.length-1 &&
+      closes.every((bar,i)=>runs[i].at(-1)===bar && adjacent(runs[i],runs[i+1]))) {
+    let used=0;
+    for (const [bar] of runs) {
+      const mask=bar.alternateEndings;
+      if (mask<=0 || mask>255 || (used & mask)) return [];
+      used|=mask;
+    }
+    const passes=Math.log2(used+1);
+    if (Number.isInteger(passes) && passes>2 && runs.at(-1)[0].alternateEndings===2**(passes-1))
+      return closes.map(bar=>[bar,{repeatCount:passes}]);
+  }
+
+  // The second ending of a completed pair can itself open a new repeat.
+  for (const bar of opens) {
+    const prev=bars[bar.index-1], group=bar.repeatGroup;
+    if (prev?.alternateEndings===1 && prev.repeatCount===2 && bar.alternateEndings===2 &&
+        group.opening===bar && group.closings.length===1 && group.closings[0]!==bar &&
+        group.masterBars.every(b=>b===bar || !b.alternateEndings))
+      changes.push([bar,{alternateEndings:0}]);
+  }
+  return changes;
+}
+
+// Register overrides against the actual score, never the saved bytes.
+// A buzz roll can carry zero or missing strokes. In 1.9.0 this either
+// silences the attack or generates zero-length MIDI events indefinitely.
+// Use one ordinary attack for the written duration. Keep measured rolls.
+function prepareXmlPlayback(score,notation,at) {
+  const edits=notation.playback ? repeatEdits(score.masterBars,at.model.Direction,notation.playback) : [];
+  const rebuild=edits.length>0;
+  if (notation.tremolos) {
+    for (const track of score.tracks) for (const staff of track.staves)
+      for (const bar of staff.bars) for (const voice of bar.voices) for (const beat of voice.beats) {
+        const effect=beat.tremoloPicking;
+        if (effect && (!(effect.getDurationAsTicks(beat.duration)>0) ||
+            (effect.style===at.model.TremoloPickingStyle.BuzzRoll && effect.marks===0)))
+          edits.push([beat,{tremoloPicking:undefined}]);
+      }
+  }
+  if (edits.length) xmlPlayback.set(score,{edits,rebuild});
+}
+
+// Both native methods consume this model synchronously. Restore the
+// actual notation before rendering, including when MIDI generation fails.
+function withXmlPlayback(score,generate) {
+  const plan=xmlPlayback.get(score);
+  if (!plan) return generate();
+  const {edits,rebuild}=plan;
+  const original=edits.map(([item,fields])=>[item,Object.fromEntries(Object.keys(fields).map(k=>[k,item[k]]))]);
+  try {
+    for (const [item,fields] of edits) Object.assign(item,fields);
+    if (rebuild) score.rebuildRepeatGroups();
+    return generate();
+  } finally {
+    for (const [item,fields] of original) Object.assign(item,fields);
+    if (rebuild) score.rebuildRepeatGroups();
+  }
+}
+
 function createPlayer(containerEl,wrapperEl) {
   const alphaTabGlobal=detectAlphaTabGlobal();
-  return new alphaTabGlobal.AlphaTabApi(containerEl, {
+  class TrainerPlayer extends alphaTabGlobal.AlphaTabApi {
+    loadMidiForScore() {
+      return withXmlPlayback(this.score,()=>super.loadMidiForScore());
+    }
+    updateSyncPoints() {
+      return withXmlPlayback(this.score,()=>super.updateSyncPoints());
+    }
+  }
+  return new TrainerPlayer(containerEl, {
     core: {
       engine: 'svg',
       includeNoteBounds: true,
@@ -1448,10 +1725,16 @@ function applyGpCues(score,gpif) {
 // receives the original file, including compressed MusicXML.
 const sourceNotation=new WeakMap();
 function xmlNotation(xml) {
+  // Keep the tremolo safeguard even when other optional metadata cannot be read.
+  const notation={};
   try {
     const root=typeof xml==='string' ? new DOMParser().parseFromString(xml,'application/xml').documentElement : xml;
-    return {crossVoiceTies:readCrossVoiceTies(root),xmlTrills:readXmlTrills(root),tabDoublings:readTabDoublings(root)};
-  } catch { return {}; }
+    notation.tremolos=!!root.querySelector('ornaments > tremolo');
+    notation.playback=readXmlPlayback(root);
+    Object.assign(notation,{crossVoiceTies:readCrossVoiceTies(root),
+      xmlTrills:readXmlTrills(root),tabDoublings:readTabDoublings(root)});
+  } catch { /* Keep native links when reading supplemental metadata fails. */ }
+  return notation;
 }
 
 function playbackTimelineFor(api,score,midiFile,source=AppState.currentScoreFile) {
@@ -1490,7 +1773,10 @@ function bindPlayer(wrapperEl,prepared=null) {
     }
   });
   listen(api.renderStarted,()=>{clearNotationDrawing();loopOverlay?.replaceChildren();});
-  listen(api.postRenderFinished,()=>{clearNotationDrawing();drawNotationFeedback();drawLoopShading();});
+  listen(api.postRenderFinished,()=>{
+    clearNotationDrawing();drawNotationFeedback();drawLoopShading();
+    hostCallbacks.onNotationLayoutChanged?.();
+  });
   function scoreLoaded(score) {
     cancelRealtimePulses();
     const loadedScore = score || alphaTabApi.score || null;
@@ -1744,6 +2030,7 @@ function bindPlayer(wrapperEl,prepared=null) {
       alphaTabApi.playbackRange=savedWaitTransport ? null : AppState.practiceLoop.range;
       const range=AppState.practiceLoop.range,tick=alphaTabApi.tickPosition;
       if(range && (tick<range.startTick || tick>=range.endTick))alphaTabApi.tickPosition=range.startTick;
+      if(clicked && beat)hostCallbacks.onScoreClick?.(alphaTabApi.tickPosition);
     }
   });
 
@@ -1764,13 +2051,16 @@ function bindPlayer(wrapperEl,prepared=null) {
 // replacing the open score. Keep the temporary score out of the live player.
 export function previewPracticeScore(bytes) {
   const at=detectAlphaTabGlobal(), settings=new at.Settings();
-  const score=at.importer.ScoreLoader.loadScoreFromBytes(bytes,settings);
+  const readerBytes=xmlReaderBytes(bytes);
+  const score=at.importer.ScoreLoader.loadScoreFromBytes(readerBytes,settings);
   if (score.tracks.length!==1 || !score.masterBars.length) throw Error('Choose a single playable notation part.');
   const file=new at.midi.MidiFile();
   const generator=new at.midi.MidiFileGenerator(score,settings,new at.midi.AlphaSynthMidiFileHandler(file));
-  generator.generate();
+  const notation=xmlNotation(decodeScoreXml(readerBytes));
+  prepareXmlPlayback(score,notation,at);
+  withXmlPlayback(score,()=>generator.generate());
   const timeline=buildPlaybackTimeline(generator.tickLookup,{score,midiFile:file,midiTypes:at.midi.MidiEventType,
-    tempo:score.tempo || 120,ticksPerQuarter:file.division,...xmlNotation(new TextDecoder().decode(bytes))});
+    tempo:score.tempo || 120,ticksPerQuarter:file.division,...notation});
   const events=getPracticeEvents(timeline,score.tracks[0].index).filter(e=>e.pitches.length);
   if (!events.length) throw Error('No playable pitches were recognized in this part.');
   const visited=new Set(timeline.measures.map(v=>v.measureNumber));
@@ -1989,7 +2279,9 @@ export async function loadScoreFile(file, beforeReplace, scorePulse) {
     compatibility.pulse=scorePulse.pulse;
   }
   if(generation!==scoreLoadGeneration)return false;
-  let input=bytes;
+  const plainXml=/\.(xml|musicxml)$/i.test(file.name);
+  const readerBytes=plainXml ? xmlReaderBytes(bytes) : bytes;
+  let input=readerBytes;
   if (/\.midi?$/i.test(file.name)) {
     try {
       const {midiToMusicXml} = await import('./midi-score-import.js');
@@ -2007,8 +2299,8 @@ export async function loadScoreFile(file, beforeReplace, scorePulse) {
   }
   // Only explicit partwise MusicXML pairs qualify. Other formats retain their
   // native loader path; bulk library storage never parses or repairs scores.
-  if(/\.(xml|musicxml)$/i.test(file.name) && typeof DOMParser!=='undefined') {
-    const xml=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml');
+  if(plainXml && typeof DOMParser!=='undefined') {
+    const xml=new DOMParser().parseFromString(decodeScoreXml(readerBytes),'application/xml');
     const root=xml.documentElement;
     if(root?.localName==='score-partwise' && !xml.querySelector('parsererror')) {
       notation=xmlNotation(root);
@@ -2026,7 +2318,7 @@ export async function loadScoreFile(file, beforeReplace, scorePulse) {
       }
       if(groups.some(group=>group.length===2)) {
         const at=detectAlphaTabGlobal();
-        input=at.importer.ScoreLoader.loadScoreFromBytes(bytes,alphaTabApi.settings);
+        input=at.importer.ScoreLoader.loadScoreFromBytes(readerBytes,alphaTabApi.settings);
         const pairs=findNotationTabPairs(input,groups);
         if(pairs.length) {
           const selected=[];
@@ -2042,10 +2334,10 @@ export async function loadScoreFile(file, beforeReplace, scorePulse) {
               input=at.importer.ScoreLoader.loadScoreFromBytes(repairedBytes,alphaTabApi.settings);
               const repairs=selected.map(pair=>({notation:input.tracks[pair.notation.index],tab:input.tracks[pair.tab.index],transfers:[]}));
               for(const pair of repairs)combineNotationTabPair(input,pair);
-              notation={}; // Combined tracks no longer have the original part indices.
+              notation={tremolos:notation.tremolos}; // Combined tracks no longer have the original part indices.
             } catch(error) {
               // Fail closed: never partially merge or conceal a reconciliation failure.
-              input=bytes;
+              input=readerBytes;
               window.alert(`The parts were kept separate. ${error.message}`);
             }
           }
@@ -2057,11 +2349,12 @@ export async function loadScoreFile(file, beforeReplace, scorePulse) {
   // Parse a replacement once, with the same settings as the native byte loader.
   // Pass the resulting Score to the player, as for combined MusicXML parts.
   const inspectCues=gpif && /\bname\s*=\s*["'](?:Tapped|BendMiddleValue)["']/.test(gpif);
-  if((AppState.currentScoreFile || compatibility.pulse || inspectCues) && input instanceof Uint8Array) {
+  if((AppState.currentScoreFile || compatibility.pulse || inspectCues || notation.playback || notation.tremolos) && input instanceof Uint8Array) {
     input=detectAlphaTabGlobal().importer.ScoreLoader.loadScoreFromBytes(input,alphaTabApi.settings);
   }
   if(AppState.currentScoreFile && (!input?.tracks?.length || !input.masterBars?.length))
     throw new Error('This file has no playable score. Your current score is still open.');
+  if(notation.playback || notation.tremolos)prepareXmlPlayback(input,notation,detectAlphaTabGlobal());
   if(inspectCues && input?.tracks)applyGpCues(input,gpif);
   if(compatibility.pulse)countInView(input,compatibility);
   const source={fileName:file.name,bytes,hash,compatibility,...(scorePulse?{scorePulse}:{})};

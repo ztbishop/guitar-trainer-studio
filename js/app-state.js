@@ -2,6 +2,9 @@
 // Owns: global app state, user settings, current session state
 // Do NOT: put business logic here
 
+import {DEFAULT_PITCH_SETTLING_MS} from './midi-pitch.js';
+import {slideGaugeSettings} from './slide-gauge-settings.js';
+
 export const AppState = {
   score: null,
   scoreHasChordDiagrams: null,
@@ -27,11 +30,16 @@ export const AppState = {
   heldNoteTolerance: 'two',
   filterHexSpikes: true,
   filterHexSemitones: false,
+  pitchSettlingMs: DEFAULT_PITCH_SETTLING_MS,
   countInOnPlay: true,
   countInOnResume: true,
   countInAfterBreak: true,
   filterScoreRange: false,
   allowWrittenBendRanges: true,
+  bendAccuracy: 'forgiving',
+  showBendFeedback: true,
+  slideGuitar: 'standard',
+  ...slideGaugeSettings(),
   inputMode: 'single-channel',
   correctnessMode: 'pitch-only',
   alphaTabReady: false,
@@ -107,5 +115,6 @@ export const AppState = {
     playerStatus: 'Waiting for score',
     midiStatus: 'MIDI idle',
     showMidiDebug: false,
+    pitchStepWarning: false,
   },
 };

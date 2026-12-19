@@ -33,10 +33,14 @@ async function checkLargeRecording(page,score,wav) {
   await page.locator('#media-timeline .media-wave').waitFor();
   const range=page.locator('#media-search-range');
   await range.locator('summary').click();
+  await range.getByRole('radio',{name:'Part of recording'}).check();
   for(const [edge,time] of [['start',11.51],['end',16.55]]){
     await page.locator('#media-seek').evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input'));},time);
     await page.waitForFunction(t=>Math.abs(document.querySelector('#media-audio').currentTime-t)<0.02,time);
-    await range.getByText('Set '+edge+' from playhead').click();
+    const mark=range.getByRole('button',{name:'Mark '+edge});
+    assert.match(await mark.getAttribute('title'),/current recording position/);
+    await mark.click();
+    assert.match(await page.locator('#media-search-hint').innerText(),/set to/);
   }
   await page.locator('#media-auto-sync').click();
   await page.waitForFunction(()=>JSON.parse(document.querySelector('#media-draft-json').value).candidatePlan.musicalVisits[0].startSeconds>=11.51);
@@ -73,10 +77,12 @@ async function checkLargeRecording(page,score,wav) {
   await page.waitForFunction(()=>document.querySelector('#media-audio').duration>45*60 && !document.querySelector('#media-listen').disabled);
   await page.locator('#media-show-editor').evaluate(el=>{el.checked=true;el.dispatchEvent(new Event('change'));});
   if(!await range.evaluate(el=>el.open))await range.locator('summary').click();
+  assert(await range.getByRole('radio',{name:'Full recording'}).isChecked());
+  await range.getByRole('radio',{name:'Part of recording'}).check();
   const lateStart=delay+11.51;
   await page.locator('#media-seek').evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input'));},lateStart);
   await page.waitForFunction(t=>Math.abs(document.querySelector('#media-audio').currentTime-t)<0.02,lateStart);
-  await range.getByText('Set start from playhead').click();
+  await range.getByRole('button',{name:'Mark start'}).click();
   await page.locator('#media-auto-sync').click();
   await page.waitForFunction(t=>{
     const json=document.querySelector('#media-draft-json').value;
@@ -145,13 +151,15 @@ async function run() {
     await page.locator('#media-show-editor').evaluate(box => {box.checked=true;box.dispatchEvent(new Event('change'));});
     const panel = page.locator('#media-audio-suggestions');
     const toggle = panel.locator(':scope > summary');
+    await page.locator('#media-point-time').fill('0.100');
+    await page.locator('#media-add-point').click();
     await toggle.click();
     await panel.evaluate(node => {
       const actions = node.querySelectorAll('button');
       actions[0].click(); actions[1].click();
     });
     assert.match(await panel.innerText(),/canceled/);
-    await panel.getByText('Analyze lesson audio').click();
+    await panel.getByRole('button',{name:'Analyze for review'}).click();
     const selects = panel.locator('label').filter({hasText:/^Measure \d/}).locator('select');
     async function selectTakeNear(row,seconds) {
       const value = await selects.nth(row).locator('option').evaluateAll((options,target) => {
@@ -166,24 +174,38 @@ async function run() {
     }
     await selects.nth(3).waitFor();
     assert.notEqual(await selects.nth(0).inputValue(),'-1');
+    assert.match(await selects.nth(0).locator('option:checked').innerText(),/^Match 1/);
+    assert.match(await panel.innerText(),/one pass through a measure/);
     await selects.nth(0).selectOption('-1');
+    await panel.locator('summary').filter({hasText:'Time a missing measure'}).click();
     const missing=panel.getByRole('group',{name:'Time a missing measure'});
     await missing.getByLabel('Missing measure and pass').selectOption('1');
     await missing.getByLabel('Start (s)').fill('0.81');
     await missing.getByLabel('End (s)').fill('2.65');
     await missing.getByRole('button',{name:'Add timed measure'}).click();
     assert.match(await selects.nth(0).locator('option:checked').innerText(),/Manually timed/);
+    // Inspecting the search options without changing the times preserves
+    // the takes currently under review, including manual assignments.
+    const options=page.locator('#media-search-range');
+    await options.locator('summary').click();
+    await options.getByRole('radio',{name:'Part of recording'}).check();
+    await options.getByRole('radio',{name:'Full recording'}).check();
+    await options.locator('summary').click();
+    assert.match(await selects.nth(0).locator('option:checked').innerText(),/Manually timed/);
     await selectTakeNear(0,0.8);
-    await panel.getByRole('button',{name:'Continue this take'}).nth(0).click();
+    await panel.getByRole('button',{name:'Follow this performance'}).nth(0).click();
     assert.equal(await selects.nth(1).inputValue(),'0',await panel.innerText());
+    assert.match(await panel.locator('.media-match-list [role=status]').innerText(),/Updated|No changes/);
     await selectTakeNear(2,12);
-    await panel.getByRole('button',{name:'Continue this take'}).nth(2).click();
-    await panel.getByText('Play from take').nth(2).click();
+    await panel.getByRole('button',{name:'Follow this performance'}).nth(2).click();
+    await panel.getByText('Preview match').nth(2).click();
     await page.waitForFunction(() => document.querySelector('#media-audio').currentTime > 11.7);
     await page.waitForFunction(()=>document.querySelector('#draft-score-cursor')?.dataset.originalVisit==='3' &&
       document.body.classList.contains('media-take-audition') && getComputedStyle(document.querySelector('.at-cursor-beat')).visibility==='hidden');
     await page.waitForFunction(()=>!document.body.classList.contains('media-take-audition'));
     assert(await page.locator('#media-audio').evaluate(el=>el.paused && Math.abs(el.currentTime-14)<0.3));
+    const refineToggle=panel.locator('summary').filter({hasText:'Refine a continuous passage'});
+    await refineToggle.click();
     const range = panel.getByRole('group',{name:'Refine a continuous passage'});
     await range.getByLabel('Start measure').selectOption('2');
     await range.getByLabel('End measure').selectOption('3');
@@ -196,7 +218,14 @@ async function run() {
     await range.getByLabel('End time (s)').fill('16.006');
     await range.getByText('Refine points between pins').click();
     await panel.getByText(/both pins fixed/).waitFor();
-    await panel.getByText('Review selected takes').click();
+    await panel.getByText('Open timed measures editor').click();
+    const replacement=page.locator('#media-replace');
+    await replacement.waitFor();
+    assert.match(await replacement.innerText(),/selected matches will replace your current timing/);
+    await replacement.locator('[value=cancel]').click();
+    assert.equal(await page.locator('#media-point-time').inputValue(),'0.100');
+    await panel.getByText('Open timed measures editor').click();
+    await replacement.locator('[value=discard]').click();
     await page.locator('#media-draft-timing').waitFor();
     assert(await page.evaluate(() => s.media.editing && !s.media.preview));
     const plan = JSON.parse(await page.locator('#media-draft-json').inputValue()).candidatePlan;
@@ -210,7 +239,7 @@ async function run() {
     // existing Undo history to restore the first selection.
     await toggle.click();
     await selectTakeNear(2,7);
-    await panel.getByRole('button',{name:'Replace draft mapping with selected takes'}).click();
+    await panel.getByRole('button',{name:'Update timed measures'}).click();
     const draftJSON = page.locator('#media-draft-json');
     await page.waitForFunction(() => JSON.parse(document.querySelector('#media-draft-json').value).candidatePlan.musicalVisits[2].startSeconds < 8);
     await page.locator('#media-draft-undo').click();
@@ -235,7 +264,12 @@ async function run() {
     await pin(end-1);
     await page.locator('#media-nudge-right').click();
     const before=await readPoints(), calls=await page.evaluate(()=>window.pointWorkerCalls.length);
-    await page.locator('#media-refine-points').click();
+    async function refinePoints(){
+      const tools=page.locator('#media-more-tools');
+      if(!await tools.evaluate(el=>el.open))await tools.locator('summary').click();
+      await page.locator('#media-refine-points').click();
+    }
+    await refinePoints();
     await pin(end-2);await pin(end-1);
     assert.match(await page.locator('#media-refine-hint').innerText(),/at least one point/);
     await pin(end);
@@ -251,7 +285,7 @@ async function run() {
     const compareBox=page.getByLabel('Compare with Trackswitch (experimental)');
     assert.equal(await compareBox.isVisible(),false);
     comparisonEnabled=true;
-    await page.locator('#media-refine-points').click();
+    await refinePoints();
     await compareBox.waitFor();assert.equal(await compareBox.isChecked(),false);
     await compareBox.check();await pin(end-2);await pin(end);
     const comparison=page.locator('#media-point-comparison');
@@ -271,23 +305,24 @@ async function run() {
     if(compared[end-1].millisecondOffset!==after[end-1].millisecondOffset){
       await page.locator('#media-undo').click();assert.deepEqual(await readPoints(),after);
     }
+    const edited=await readPoints();
     await convert.click();
     await page.waitForFunction(()=>s.media.timingPlan?.visits.length===4);
     await page.locator('#media-edit-timed-measures').click();
     await page.locator('#media-draft-use').waitFor();
     assert.deepEqual(JSON.parse(await draftJSON.inputValue()).candidatePlan,plan);
     await page.locator('#media-draft-use').click();
-    await page.waitForFunction(()=>s.media.preview && s.media.timingPlan?.visits.length===4 && !s.media.editing);
-    // A saved analyzer profile must also be editable after restoring it from storage.
-    await page.locator('#media-show-editor').evaluate(box=>{box.checked=true;box.dispatchEvent(new Event('change'));});
+    await page.waitForFunction(()=>s.media.preview && s.media.timingPlan?.visits.length===4 && s.media.editing);
     await page.locator('#media-save-profile').click();
     await page.waitForFunction(()=>document.querySelector('#media-status').textContent.includes('profile saved'));
     // Reset must also detach an alternate alignment. Neither it nor the
     // active timed measures may replace the profiles linked to the library.
     await convert.click();
     await page.waitForFunction(()=>s.media.points?.length>=5 && !s.media.timingPlan && !document.querySelector('#media-reset-timing').disabled);
+    assert.deepEqual(await readPoints(),edited,'Reopening timed measures preserves the alternate point edits');
     const snapshot=()=>page.evaluate(async()=>new (await import('/js/library-store.js')).LibraryStore().backup());
     const prior=await snapshot();
+    await page.locator('#media-load-options').click();
     await page.locator('#media-reset-timing').click();
     await page.locator('#media-reset-dialog [value=reset]').click();
     await page.waitForFunction(()=>s.media.points?.length===2 && s.media.editing && !s.isPlaying && !document.querySelector('#media-reset-timing').disabled);
@@ -309,7 +344,7 @@ async function run() {
     await convert.click();
     await page.waitForFunction(()=>s.media.points?.length>=5 && !s.media.timingPlan);
     const restoredCalls=await page.evaluate(()=>window.pointWorkerCalls.length);
-    await page.locator('#media-refine-points').click();
+    await refinePoints();
     await pin(end-2);await pin(end);
     await page.waitForFunction(()=>/Undo restores|already match/.test(document.querySelector('#media-refine-hint').textContent));
     assert.deepEqual(await page.evaluate(i=>window.pointWorkerCalls.slice(i),restoredCalls),['features','pins']);
@@ -319,6 +354,8 @@ async function run() {
     await page.locator('#media-draft-use').waitFor();
     assert.deepEqual(JSON.parse(await draftJSON.inputValue()).candidatePlan.musicalVisits,plan.musicalVisits);
     await page.locator('#media-draft-use').click();
+    await page.waitForFunction(()=>s.media.preview && s.media.editing && s.media.timingPlan?.visits.length===4);
+    await page.locator('#media-finish-editing').click();
     await page.waitForFunction(()=>s.media.preview && !s.media.editing);
     const skipMusic=page.locator('#media-player-skip-explanation'), mainPlay=page.locator('#play-pause-button');
     const scrubTo=seconds=>page.locator('#media-seek').evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input'));},seconds);
@@ -342,6 +379,27 @@ async function run() {
     await page.locator('#media-show-editor').evaluate(box=>{box.checked=true;box.dispatchEvent(new Event('change'));});
     const search=page.locator('#media-search-range');
     await search.locator('summary').click();
+    const full=search.getByRole('radio',{name:'Full recording'});
+    const part=search.getByRole('radio',{name:'Part of recording'});
+    const from=search.locator('#media-search-start'),to=search.locator('#media-search-end');
+    assert(await full.isChecked());
+    assert(await from.isHidden());
+    await part.check();
+    assert.equal(await from.inputValue(),'0:00');
+    const originalEnd=await to.inputValue();
+    await to.fill('1:01');
+    await search.getByText(/The recording ends at/).waitFor();
+    assert(await page.locator('#media-auto-sync').isDisabled());
+    await to.fill('1:60');
+    assert.equal(await to.getAttribute('aria-invalid'),'true');
+    assert(await panel.getByText('Analyze for review',{exact:true}).isDisabled());
+    await to.fill('16.55');await to.blur();
+    assert.equal(await to.inputValue(),'0:16.55');
+    assert.match(await search.locator('summary').innerText(),/0:00–0:16.55/);
+    assert(await search.locator('#media-search-preview span').isVisible());
+    await full.check();
+    await part.check();
+    assert.equal(await to.inputValue(),originalEnd);
     const seekForRange=async seconds=>{
       await page.locator('#media-seek').evaluate((slider,value)=>{
         slider.value=String(value);slider.dispatchEvent(new Event('input'));
@@ -349,15 +407,23 @@ async function run() {
       await page.waitForFunction(value=>Math.abs(document.querySelector('#media-audio').currentTime-value)<0.02,seconds);
     };
     await seekForRange(11.51);
-    await search.getByText('Set start from playhead').click();
+    await search.getByRole('button',{name:'Mark start'}).click();
+    await search.getByText(/Start set to 0:11.51/).waitFor();
+    await search.getByRole('button',{name:'Mark end'}).click();
+    await search.getByText(/End must be later than Start/).waitFor();
     await seekForRange(9);
-    await search.getByText('Set end from playhead').click();
+    await search.getByRole('button',{name:'Mark end'}).click();
     assert(await page.locator('#media-auto-sync').isDisabled());
-    await search.getByText('Set the end later than the start within the recording.').waitFor();
-    await seekForRange(16.55);
-    await search.getByText('Set end from playhead').click();
+    assert.equal(await to.inputValue(),'0:09');
+    await to.fill('0:16.55');
+    assert.equal(await to.getAttribute('aria-invalid'),'false');
     assert.match(await search.locator('summary').innerText(),/0:11.51–0:16.55/);
     await page.locator('#media-auto-sync').click();
+    // This rerun would replace the manually refined point copy too.
+    await page.locator('#media-replace [value="cancel"]').click();
+    assert.deepEqual(JSON.parse(await draftJSON.inputValue()).candidatePlan.musicalVisits,plan.musicalVisits);
+    await page.locator('#media-auto-sync').click();
+    await page.locator('#media-replace [value="discard"]').click();
     await page.waitForFunction(()=>{
       const visits=JSON.parse(document.querySelector('#media-draft-json').value).candidatePlan.musicalVisits;
       return visits.length>=2 && visits.every(v=>v.startSeconds>=11.51 && v.endSeconds<=16.55);
@@ -366,10 +432,13 @@ async function run() {
     assert.equal(limited.sourceSha256,plan.sourceSha256);
     assert(Math.abs(limited.musicalVisits[0].startSeconds-12)<0.2);
     assert(Math.abs(limited.musicalVisits.at(-1).endSeconds-16)<0.2);
-    await search.getByText('Clear range').click();
+    await page.waitForFunction(()=>!document.querySelector('#media-search-range').open);
+    await search.locator('summary').click();
+    await full.check();
     assert.match(await search.locator('summary').innerText(),/Full recording/);
+    await part.check();
     await seekForRange(0.55);
-    await search.getByText('Set end from playhead').click();
+    await search.getByRole('button',{name:'Mark end'}).click();
     await page.locator('#media-auto-sync').click();
     await panel.getByText(/Analyze found 0 suggested sync points/).waitFor();
     assert.deepEqual(JSON.parse(await draftJSON.inputValue()).candidatePlan,limited);
@@ -405,14 +474,15 @@ async function run() {
     assert.match(await search.locator('summary').textContent(),/Full recording/);
     await page.locator('#media-show-editor').evaluate(box => {box.checked=true;box.dispatchEvent(new Event('change'));});
     if(!await panel.evaluate(el=>el.open))await toggle.click();
-    await panel.getByText('Analyze lesson audio').click();
+    await panel.getByRole('button',{name:'Analyze for review'}).click();
     await panel.getByText(/did not provide audio access/).waitFor();
     assert.equal(await panel.getByRole('button',{name:'Analyze a local copy…'}).count(),0);
     deny = false;
-    await panel.getByText('Analyze lesson audio').click();
+    await panel.getByRole('button',{name:'Analyze for review'}).click();
     await selects.nth(3).waitFor();
     await selectTakeNear(2,7);
     for (let i=0;i<4;i++) await selects.nth(i).selectOption('-1');
+    await refineToggle.click();
     await range.getByLabel('Start measure').selectOption('0');
     await range.getByLabel('End measure').selectOption('1');
     await range.getByLabel('Start time (s)').fill('17');
@@ -425,7 +495,7 @@ async function run() {
     await selects.nth(1).selectOption('-1');
     assert.equal(await panel.getByText(/Compare alternate measure starts/).isVisible(),false);
     await selects.nth(1).selectOption({label:await selects.nth(1).locator('option').last().textContent()});
-    await panel.getByText('Review selected takes').click();
+    await panel.getByText('Open timed measures editor').click();
     await page.locator('#media-draft-timing').waitFor();
     const placed = JSON.parse(await draftJSON.inputValue()).candidatePlan.musicalVisits;
     assert.equal(placed.length,2);

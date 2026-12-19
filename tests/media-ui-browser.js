@@ -114,7 +114,7 @@ document.getElementById('ui-run').addEventListener('click',async()=>{
     get('media-practice').click();await until(()=>!doc.body.classList.contains('media-preview') && get('media-status').textContent.includes('Practice restored'));
     get('media-edit-sync').click();check(!get('media-editor').hidden && get('media-show-editor').checked,'Edit sync opens the editor directly');
     const mediaLauncher=doc.querySelector('[data-open-media-editor]');mediaLauncher.click();mediaLauncher.click();
-    check(!get('btn-media-sync') && !get('media-panel-listen') && !get('media-speed'),'Media Sync is More-only and recording has no duplicate Play or speed controls');
+    check(get('btn-media-sync')?.hasAttribute('data-open-media-editor') && doc.querySelector('.more-shortcut-button[data-open-media-editor]') && !get('media-panel-listen') && !get('media-speed'),'Media Sync is available from the toolbar and More with no duplicate Play or speed controls');
     check(!get('media-editor').hidden && !doc.body.classList.contains('media-preview'),'Main Media Sync toggles editor visibility without changing playback mode');
     check(get('media-popup').contains(get('media-source-kind')) && get('media-editor').contains(get('media-save-profile')),'Load/options holds setup while Save stays directly in the editor');
     if(view.innerWidth>700) {
@@ -246,8 +246,12 @@ document.getElementById('ui-run').addEventListener('click',async()=>{
     view.location.reload();
     await until(()=>preview.contentDocument!==doc && preview.contentDocument?.readyState==='complete' && preview.contentDocument.querySelector('#media-editor [aria-valuenow]'));
     const restored=preview.contentDocument;
-    check(!restored.getElementById('media-editor').hidden && !restored.getElementById('show-fretboard').checked,'Panel visibility survives a real reload');
-    check(Math.abs(restored.getElementById('media-editor').getBoundingClientRect().height-expectedHeight)<2,'Editor size survives a real reload');
+    const editor=restored.getElementById('media-editor');
+    check(editor.hidden && !restored.getElementById('media-show-editor').checked,'Reload starts with the sync editor closed');
+    check(!restored.getElementById('show-fretboard').checked,'Reload keeps the saved fretboard visibility');
+    restored.getElementById('btn-media-sync').click();
+    await until(()=>Math.abs(editor.getBoundingClientRect().height-expectedHeight)<2,'Restore editor height');
+    check(!editor.hidden,'Reopening the editor restores its saved size');
     output.textContent=lines.join('\n')+`\n${lines.length} UI checks passed.`;
   }catch(error){output.textContent=lines.join('\n')+'\nFAIL '+error.message;}
   finally {if(previous===null)localStorage.removeItem('gts.mediaLayout');else localStorage.setItem('gts.mediaLayout',previous);for(const [key,value] of savedPreferences){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}button.disabled=false;}

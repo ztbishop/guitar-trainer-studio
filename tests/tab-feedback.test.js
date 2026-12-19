@@ -71,7 +71,7 @@ test('Wait MIDI to native tab geometry shows immediate red with green partial to
   for(const profile of [0,1,3,4])for(const scale of [.7,1,1.4]) {
     const h=render(profile,scale,'(1.1 1.2 1.3).4 3.2.4');
     const notes=h.notes.slice(0,3).map(n=>({id:`n${n.id}`,sourceNoteId:String(n.id),string:7-n.string,fret:n.fret,midi:n.realValue}));
-    const target={id:'a',notes},s=new WaitSession([target],{hex:true});
+    const target={id:'a',notes},s=new WaitSession([target],{hex:true,pitchSettlingMs:0});
     s.noteOn(0,{midi:notes[0].midi,channel:1,stringHint:notes[0].string});
     const bad={midi:notes[1].midi+1,channel:2,stringHint:notes[1].string};s.noteOn(0,bad);
     const geometry=()=>{

@@ -198,10 +198,12 @@ async function exercise(corrected=true){
       !document.querySelector('#media-timing-review').hidden);
     await page.evaluate(()=>{window.loaded=s.currentScoreFile;});
     const reset=page.locator('#media-reset-timing');
+    await page.locator('#media-load-options').click();
     await reset.click();
     await page.locator('#media-reset-dialog [value=cancel]').click();
     assert.deepEqual(await page.evaluate(()=>s.media.points.map(p=>p.millisecondOffset)),[250,1500,3000]);
     assert(await page.locator('#media-save-profile').isDisabled());
+    await page.locator('#media-load-options').click();
     await reset.click();
     await page.locator('#media-reset-dialog [value=reset]').click();
     await page.waitForFunction(()=>s.media.editing && s.media.preview && !s.isPlaying && s.media.points.length===2);

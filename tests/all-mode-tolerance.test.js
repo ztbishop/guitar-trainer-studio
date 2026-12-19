@@ -109,10 +109,10 @@ test('Realtime held timing follows real milliseconds at non-unit speed and rejec
 });
 
 
-test('Realtime late-window onset can settle its pitch after miss finalization',()=>{
+test('Realtime late-window onset can settle without a provisional miss',()=>{
  const s=new RealtimeSession([chord(0)],{hex:true});s.started=true;
  s.noteOn(note(54,1,150,true),150);s.advance(180,1,180);
- assert.equal(s.records[0].slots[1].missed,true);
+ assert.equal(s.records[0].slots[1].missed,false);
  s.pitchBend({channel:4,bendValue:683,at:190},190);
  assert.equal(s.records[0].slots[1].missed,false);assert.equal(s.records[0].slots[1].hit.scoreMs,150);
  assert.equal(s.stats().correct,1);assert.equal(s.stats().wrong,0);

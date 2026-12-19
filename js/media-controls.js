@@ -1,3 +1,4 @@
+import {initProfileManager} from './profile-manager.js';
 import {printedMeasure} from './printed-measure.js';
 // Media UI, browser players and profile intents. Native calls stay in the host.
 import {createDraftEditor} from './draft-controls.js';
@@ -10,14 +11,16 @@ import {validateDraft,checkDraftBinding,DRAFT_CAPABILITY} from './draft-timing.j
 import {AppState} from './app-state.js';
 import {recordingScoreRange,recordingRegion,nextMusicStart} from './media-score-range.js';
 import {LibraryStore,fingerprint,recordingContentId} from './library-store.js';
-import {MEDIA_PROFILE_FORMAT,MEDIA_LAYOUTS,mediaUrl,youtubeId,sourceMatches,matchMediaProfile,validatePoints,defaultPoints,tempoAlignedPoints,parseProfileExport,pointTick,mediaTimeAtTick,continuousSyncPoints} from './media-sync.js';
+import {MEDIA_LAYOUTS,mediaUrl,youtubeId,sourceMatches,matchMediaProfile,validatePoints,defaultPoints,tempoAlignedPoints,pointTick,mediaTimeAtTick,continuousSyncPoints} from './media-sync.js';
 import {htmlMediaPlayer,youtubeMediaPlayer,waveformPeaks} from './media-player.js';
-import {timelineGuides,moveAnchors,timeFromClientX,zoomWindow,anchorIndex,visibleWaveform,syncPointLabel,timelineRuler} from './media-timeline.js';
+import {timelineGuides,fitTimelineRange,moveAnchors,timeFromClientX,zoomWindow,anchorIndex,visibleWaveform,syncPointLabel,timelineRuler} from './media-timeline.js';
+import {continuousAlignment,compileContinuousAlignment,isContinuousPlan,filledGapTimes} from './continuous-alignment.js';
+import {createGapReview} from './media-gap-review.js';
 import {soundslicePoints,fittedSoundslicePoints,FIT_CAPABILITY,lessonTimelineKey} from './lesson-import-data.js';
 import {readerHash} from './score-compatibility.js';
 import {profileFingerprint,profileReview,holdReview,rawTimingReview} from './media-review.js';
 import {setRecordingClock} from './media-practice.js';
-import {compileTimingPlan,planPositionAtTime,timingPlanIntervals,INTERVAL_TIMING_FORMAT} from './explanation-timing.js';
+import {compileTimingPlan,planPositionAtTime,INTERVAL_TIMING_FORMAT} from './explanation-timing.js';
 
 const svg=(tag,attrs={},text)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));if(text!==undefined)node.textContent=text;return node;};
 const clock=ms=>{const seconds=Math.max(0,ms/1000);return `${Math.floor(seconds/60)}:${(seconds%60).toFixed(1).padStart(4,'0')}`;};
@@ -34,11 +37,11 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   const audioHint=document.getElementById('audio-source-hint');
   let sourceError='';
   // Move existing controls, retaining their IDs and all storage/source wiring.
-  get('editor-save').before(get('mode-controls'));
-  get('editor-save').append(get('save-profile'),get('dirty'));
-  get('point-tools').before(get('selection'));
-  get('remove-point').before(get('add-point'));
-  get('move-help').before(get('nudge-left'),get('nudge-right'));
+  get('selection').before(get('mode-controls'));
+  get('editor-save').append(get('dirty'),get('save-profile'));
+  get('more-tools').append(get('move-tools'));
+  get('view-options').before(get('profiles'));
+  get('options-back').addEventListener('click',()=>{closeMenu();get('load-options').focus();});
   get('popup').firstElementChild.append(get('extra-tools'));
   get('extra-tools').before(get('paste-sync'));
   const fitButton=document.createElement('button');
@@ -46,18 +49,14 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   fitButton.textContent='Fit to recording for review';
   fitButton.title='Shorten all times in proportion to the recording length. Listen and adjust before using them for practice.';
   get('apply-pasted-sync').after(fitButton);
-  get('timeline').parentElement.before(get('zoom-toolbar'));
   get('extra-tools').append(get('workflow-help'));
   const timelineSpacer=document.createElement('div');timelineSpacer.className='media-timeline-spacer';
   timelineSpacer.setAttribute('aria-hidden','true');get('timeline').before(timelineSpacer);
-  const explanationTools=document.createElement('div');explanationTools.id='media-explanation-tools';explanationTools.hidden=true;
-  const explanationSummary=document.createElement('p'),explanationSelect=document.createElement('select');
-  explanationSelect.id='media-explanation-select';explanationSelect.setAttribute('aria-label','Explanation to listen to');
-  const listenExplanation=document.createElement('button'),skipExplanation=document.createElement('button');
-  listenExplanation.type=skipExplanation.type='button';listenExplanation.textContent='Listen to explanation';skipExplanation.textContent='Skip to music';
-  listenExplanation.id='media-listen-explanation';skipExplanation.id='media-skip-explanation';
-  explanationTools.append(explanationSummary,explanationSelect,listenExplanation,skipExplanation);get('selection').before(explanationTools);
-  const playerSkip=skipExplanation.cloneNode(true);playerSkip.id='media-player-skip-explanation';playerSkip.hidden=true;get('edit-sync').after(playerSkip);
+  const gapReview=createGapReview({get,fit:fitView,
+    seek:(time,resume)=>action(()=>seekRecording(time,{resume,preserveTime:true}))()});
+  const playerSkip=document.createElement('button');
+  playerSkip.type='button';playerSkip.textContent='Skip to music';
+  playerSkip.id='media-player-skip-explanation';playerSkip.hidden=true;get('edit-sync').after(playerSkip);
   const recovery=document.createElement('div');recovery.id='media-recording-recovery';recovery.className='media-actions';recovery.hidden=true;
   const recoveryStatus=document.createElement('span');recoveryStatus.setAttribute('role','status');
   const reloadRecording=document.createElement('button');reloadRecording.id='media-reload-recording';reloadRecording.type='button';reloadRecording.textContent='Reload recording';
@@ -100,8 +99,10 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   let acceptedAudioDraft=null;
   const editMeasures=document.createElement('button');editMeasures.type='button';
   editMeasures.textContent='Edit timed measures';editMeasures.id='media-edit-timed-measures';
-  get('editor-toolbar').append(editMeasures);
-  let alternateAlignment=null;
+  editMeasures.title='Adjust the start and end of each matched measure and the breaks between them.';
+  gapReview.row.append(editMeasures);
+  let alternateAlignment=null,continuous=null,continuousRequested=false,proposed=null,timedBeforeReview=null;
+  const playbackPlan=()=>continuous?.compiled??timingPlan;
   let pointRefinement=null;
   const refineButton=document.createElement('button'),refineHint=document.createElement('span');
   refineButton.id='media-refine-points';refineButton.type='button';refineButton.textContent='Refine between points';
@@ -111,8 +112,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   compareLabel.append(compareBox,' Compare with Trackswitch (experimental)');compareLabel.hidden=true;
   const comparePanel=document.createElement('fieldset');comparePanel.hidden=true;
   comparePanel.id='media-point-comparison';
-  get('zoom-toolbar').append(refineButton,compareLabel,refineHint);
-  get('zoom-toolbar').after(comparePanel);
+  get('more-tools').append(refineButton,compareLabel,refineHint,comparePanel);
   let canCompare=false,comparisonEditorOpen=false,probe=0;
   async function checkComparison(){
     const id=++probe,available=await comparisonAvailable();
@@ -122,12 +122,12 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }
   const switchAlignment=document.createElement('button');
   switchAlignment.type='button';switchAlignment.id='media-continuous-points';
-  editMeasures.after(switchAlignment);
+  get('zoom-toolbar').before(switchAlignment);
   function captureAlignment() {
-    return {timingPlan,points,selected,undo,redo,dirty,profileId,pendingReview,name:get('profile-name').value};
+    return {timingPlan,continuous,points,selected,undo,redo,dirty,profileId,pendingReview,name:get('profile-name').value};
   }
   function useAlignment(alignment) {
-    ({timingPlan,points,selected,undo,redo,dirty,profileId,pendingReview=''}=alignment);
+    ({timingPlan,continuous=null,points,selected,undo,redo,dirty,profileId,pendingReview=''}=alignment);
     get('profile-name').value=alignment.name;
     get('profile-select').value=profileId;
   }
@@ -148,24 +148,74 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     }
     return notes.join(' ');
   }
+  function proposePerformance(compiled){
+    const {points:anchors,gaps}=continuousAlignment(compiled,AppState.playbackTimeline,player.backingTrackDuration);
+    return {timingPlan:null,points:anchors,continuous:{original:compiled,gaps,
+      compiled:compileContinuousAlignment(anchors,compiled,AppState.playbackTimeline,player.backingTrackDuration)},
+      name:source.label+' · Continuous',profileId:'',dirty:true,selected:-1,undo:[],redo:[]};
+  }
+  function performanceSummary(performance){
+    const {original,gaps}=performance;
+    const extra=performance.compiled.visits.length-original.visits.length;
+    const total=AppState.playbackTimeline.measures.length;
+    const outside=total-performance.compiled.visits.length;
+    return [original.visits.length+' of '+total+' matched',
+      extra && extra+(extra===1?' estimated measure':' estimated measures'),
+      gaps.length && gaps.length+(gaps.length===1?' gap filled':' gaps filled'),
+      outside && outside+' outside performance'].filter(Boolean).join(' · ');
+  }
+  function clearProposal(){
+    proposed=null;get('jump-review').hidden=true;
+  }
+  function reviewJump(proposal){
+    const jumps=proposal.continuous.gaps.filter(g=>g.suspicious);
+    if(!jumps.length)return false;
+    proposed=proposal;
+    const row=get('jump-review'),first=jumps[0];
+    row.querySelector('span').textContent='Possible separate performances at '+clock(first.startMs)+' – '+clock(first.endMs)+
+      (jumps.length>1?' and '+(jumps.length-1)+' other jumps':'')+'. Choose the times for one performance or fill all gaps.';
+    row.hidden=false;
+    return true;
+  }
+  get('choose-range').addEventListener('click',()=>{
+    suggestions.chooseTimes();
+  });
+  get('keep-gaps').addEventListener('click',()=>{
+    clearProposal();get('sync-mode').value='lesson';renderExplanationSummary();sync();message('Kept timed measures and unscored gaps.');
+  });
+  get('fill-jump').addEventListener('click',action(async()=>{
+    if(!proposed || proposed.continuous.original!==timingPlan)return;
+    await switchTo(proposed);
+  }));
+  async function fillPerformance(){
+    const proposal=proposePerformance(timingPlan);
+    if(reviewJump(proposal)){sync();message('Continuous paused. Check the jump before filling.');return;}
+    await switchTo(proposal);
+    if(continuous)fitMusic(true);
+  }
   switchAlignment.addEventListener('click',action(async()=>{
-    if(busy || draftTiming || !player || !showEditor || (!alternateAlignment && !audioPlan(timingPlan?.plan)))return;
-    const token=generation,previous=captureAlignment(),at=player.currentTime;
-    const next=alternateAlignment || {timingPlan:null,
+    if(!alternateAlignment && get('sync-mode').value==='continuous' && timingPlan)return fillPerformance();
+    await switchTo(alternateAlignment || {timingPlan:null,
       points:continuousSyncPoints(timingPlan,AppState.playbackTimeline,player.backingTrackDuration),
-      name:source.label+' · Continuous points',profileId:'',dirty:true,selected:-1,undo:[],redo:[]};
+      name:source.label+' · Continuous points',profileId:'',dirty:true,selected:-1,undo:[],redo:[]});
+  }));
+  async function switchTo(next){
+    if(busy || draftTiming || !player || !showEditor || pendingReview || (!alternateAlignment && !audioPlan(timingPlan?.plan)))return;
+    const token=generation,previous=captureAlignment(),at=player.currentTime;
     busy=true;
     try {
       suggestions.reset({keepAudio:true});sync();
       await returnToPractice();
       if(token!==generation)return;
       useAlignment(next);
+      if(continuous || points.length && selected>=0)selectPoint(Math.max(0,selected));
       await selectRecording({loading:true});
       if(token!==generation)return;
       if(!AppState.media.preview || recordingError)throw Error('The recording could not be opened with this timing.');
       host.seekMediaTime(at);
       alternateAlignment=previous;
-      message(timingPlan?'Timed measures restored.':continuousNotice(previous.timingPlan.visits));
+      clearProposal();
+      message(timingPlan?'Timed measures restored.':continuous?performanceSummary(continuous):continuousNotice(previous.timingPlan.visits));
     } catch(error) {
       if(token===generation) {
         await returnToPractice();
@@ -173,9 +223,12 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       }
       throw error;
     } finally {
-      if(token===generation){busy=false;renderExplanationSummary();renderPoints();sync();}
+      if(token===generation){busy=false;renderExplanationSummary();sync();renderPoints();}
     }
-  }));
+  }
+  function hasMarkedBreak(plan){
+    return plan?.intervals.some(i=>i.id.startsWith('manual-break-'));
+  }
   function audioPlan(plan){
     return plan?.sourceSha256 && plan.recordingId==='audio-'+plan.sourceSha256;
   }
@@ -191,13 +244,14 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     });
     await returnToPractice();
     if(token!==generation || previous!==timingPlan || !showEditor)return;
-    alternateAlignment=null;draftTiming=draft;timingPlan=null;
+    clearProposal();continuousRequested=false;draftTiming=draft;timedBeforeReview=previous;timingPlan=null;
+    get('action-status').after(get('draft-timing'));
     if(retained)draftEditor.reopen();else draftEditor.load(draft);
-    renderExplanationSummary();renderPoints();sync();get('draft-timing').scrollIntoView({block:'nearest'});
+    renderExplanationSummary();renderPoints();sync();editor.querySelector('.panel-content').scrollTop=0;
   }
   editMeasures.addEventListener('click',action(reopenAudioDraft));
-  const draftEditor=createDraftEditor({container:get('selection').parentElement,
-    options:()=>({notation:AppState.score,timeline:AppState.playbackTimeline,scoreSha256:scoreHash,recordingId:draftTiming?.recordingId,durationMs:player?.backingTrackDuration}),
+  const draftEditor=createDraftEditor({container:get('point-tools').parentElement,
+    options:()=>({searchRange:suggestions.searchRange,notation:AppState.score,timeline:AppState.playbackTimeline,scoreSha256:scoreHash,recordingId:draftTiming?.recordingId,durationMs:player?.backingTrackDuration}),
     transport(action,seconds){if(!draftTiming||!player)return;if(action==='pause'){stopDraftPreview();return;}if(action==='seek'){player.seekTo(seconds*1000);return;}beforeEdit();draftPreviewEnd=action==='audition'?seconds*1000:player.backingTrackDuration;player.play();},
     highlight:(position,reveal)=>host.showDraftPosition(position,reveal),
     stop:stopDraftPreview,exportFile:download,
@@ -210,35 +264,63 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         message('Reviewed timing accepted for playback. Press Play. Open Edit sync to adjust or export this draft.');
         document.getElementById('play-pause-button').focus();return;
       }
-      const token=generation,originalDraft=draftTiming;
-      stopDraftPreview();timingPlan=compiled;points=[];
-      try{await selectRecording();if(token!==generation||!isCurrent()||!AppState.media.preview||AppState.media.timingPlan!==compiled)throw new Error('Recording selection changed. Review the draft again.');}
-      catch(error){if(token===generation){await returnToPractice();timingPlan=null;draftTiming=originalDraft;openEditor();sync();}throw error;}
-      acceptedAudioDraft=audioPlan(compiled.plan)?{compiled,original:originalDraft}:null;
-      draftTiming=null;draftEditor.complete();dirty=true;renderExplanationSummary();renderPoints();
-      if(!keepEditorOpen)finishEditing();
-      sync();
-      message(keepEditorOpen ? 'Auto-sync applied. Review the timing here or choose Finish editing to practice.' :
-        'Reviewed timing applied. Press Play to practice. Save profile is optional; Export draft retains original evidence.');
-      if(keepEditorOpen)editMeasures.focus();
+      const token=generation,originalDraft=draftTiming,isAudio=audioPlan(compiled.plan);
+      const convert=continuousRequested && !alternateAlignment && isAudio && !hasMarkedBreak(compiled);
+      const proposal=convert?proposePerformance(compiled):null;
+      const applyPoints=proposal && !reviewJump(proposal);
+      const target=applyPoints?proposal.continuous.compiled:compiled;
+      stopDraftPreview();
+      try{
+        await startRecording([],target);
+        if(token!==generation||!isCurrent()||!AppState.media.preview||AppState.media.timingPlan!==target)
+          throw new Error('Recording selection changed. Review the draft again.');
+      } catch(error){
+        if(token===generation){clearProposal();await returnToPractice();openEditor();sync();}
+        throw error;
+      }
+      acceptedAudioDraft=isAudio?{compiled,original:originalDraft}:null;
+      draftTiming=null;continuousRequested=false;draftEditor.complete();
+      if(isAudio)get('extra-tools').append(get('draft-timing'));
+      dirty=dirty || !timedBeforeReview || JSON.stringify(timedBeforeReview.plan)!==JSON.stringify(compiled.plan);
+      timedBeforeReview=null;timingPlan=compiled;points=[];
+      if(applyPoints){
+        // Save the original as part of this new profile and keep a session
+        // copy available even after editing or undoing the derived points.
+        alternateAlignment={...captureAlignment(),dirty:false};
+        useAlignment(proposal);
+        selectPoint(0);
+      }
+      renderExplanationSummary();sync();renderPoints();
+      if(isAudio){
+        get('search-range').open=false;
+        get('audio-suggestions').open=false;
+        get('editor').querySelector('.panel-content').scrollTop=0;
+        fitMusic(true);
+        message(continuous?performanceSummary(continuous):proposed?'Continuous paused. Check the jump before filling.':
+          'Timing applied. Review the measures or choose Finish editing to practice.');
+        (proposed?get('choose-range'):continuous?get('measure'):editMeasures).focus({preventScroll:true});
+      } else if(!keepEditorOpen){
+        finishEditing();
+        message('Reviewed timing applied. Press Play to practice. Save profile is optional. Export draft retains original evidence.');
+      }
     }});
-  let generation=0,scoreBytes=null,busy=false,savingProfile=false,pendingDelete=null,playhead=null,dirty=false;
+  let generation=0,scoreBytes=null,busy=false,savingProfile=false,playhead=null,dirty=false;
   let waveformHint='Waveform unavailable';
   let zoom=1,waveformBusy=false,waveformGeneration=0,dragging=false,lastTimelineInteraction=0,buffering=false;
   let waveformController=null;
   let cancelDrag=null;
   let seekGeneration=0;
-  let layout='left',share=35,showPlayer=true,showEditor=false,wideTimeline=false;
+  let showEditor=false; // Editing is session-only, even if an older layout saved it as open.
+  let layout='left',share=35,showPlayer=true,wideTimeline=false;
   try {
     const saved=JSON.parse(localStorage.getItem('gts.mediaLayout') || '{}');
     if(MEDIA_LAYOUTS.includes(saved.layout))layout=saved.layout;
     if(saved.share>=20 && saved.share<=65)share=saved.share;
     if(typeof saved.showPlayer==='boolean')showPlayer=saved.showPlayer;
-    if(typeof saved.showEditor==='boolean')showEditor=saved.showEditor;
     wideTimeline=saved.wideTimeline===true;
   }catch{}
   const message=text=>{get('status').textContent=text;get('action-status').textContent=text;get('action-status').hidden=text.startsWith('Editing sync');};
-  function persistLayout() {try{localStorage.setItem('gts.mediaLayout',JSON.stringify({layout,share,showPlayer,showEditor,wideTimeline}));}catch{}}
+  function persistLayout() {try{localStorage.setItem('gts.mediaLayout',JSON.stringify({layout,share,showPlayer,wideTimeline}));}catch{}}
   const scrub=get('seek').closest('.media-scrub'),timelineBar=get('timeline-bar');
   function previewTake(take,index,scoreFraction){
       const measure=AppState.playbackTimeline?.measures[index];
@@ -255,26 +337,32 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       if(play)player.play();
   }
   const suggestions=createAudioSuggestions({
-    after:get('editor-toolbar'),
+    after:get('alignment-tools'),
     playhead:()=> (player?.currentTime ?? 0)/1000,
     context:()=>({notation:AppState.score,source,file:localFile,url:blobUrl || source?.url,score:AppState.currentScoreFile,
       scoreSha256:scoreHash,timeline:AppState.playbackTimeline,trackId:AppState.practiceTrackId,
       duration:(player?.backingTrackDuration || 0)/1000,generation,hasDraft:Boolean(draftTiming),hasPlan:Boolean(timingPlan),
-      canRedoAudio:Boolean(audioPlan(timingPlan?.plan)),canRedoDraft:Boolean(audioPlan(draftTiming?.candidatePlan)),
-      dirtyAudio:dirty && !draftTiming && audioPlan(timingPlan?.plan),
-      blocked:busy || recordingError || !player?.backingTrackDuration?'Wait for the recording to be ready.':
-        dirty && !draftTiming && !audioPlan(timingPlan?.plan)?'Save the current alignment before creating another draft.':''}),
+      canRedoAudio:Boolean(continuous || audioPlan(timingPlan?.plan)),canRedoDraft:Boolean(audioPlan(draftTiming?.candidatePlan)),
+      blocked:busy || savingProfile || recordingError || !player?.backingTrackDuration?'Wait for the recording to be ready.':
+        pendingReview?'Check the saved timing first. If it lines up, choose Use checked timing, then reopen Edit sync.':''}),
     preview:previewTake,
-    async review(draft,isCurrent,automatic,rerunAudio){
-      if(rerunAudio && isCurrent() && audioPlan(timingPlan?.plan) &&
+    async review(draft,isCurrent,automatic,fillInterior){
+      // Rerunning an audio draft uses its own Undo history. Replacing
+      // manually edited points or a second version needs an explicit choice.
+      if((alternateAlignment?.dirty || dirty && !draftTiming && (!timingPlan || hasMarkedBreak(timingPlan))) &&
+          !await confirmReplacement(automatic?'apply new audio timing':'open the timed measures editor',
+            'The selected matches will replace your current timing. '))return false;
+      if(isCurrent() && audioPlan(timingPlan?.plan) &&
           timingPlan.plan.sourceSha256===draft.candidatePlan.sourceSha256) await reopenAudioDraft();
       const check=()=>{
-        if(!isCurrent() || !showEditor || busy || recordingError || dirty && !draftTiming)
+        if(!isCurrent() || !showEditor || busy || recordingError)
           throw Error('Reopen Media Sync and check the current recording before reviewing suggestions.');
         checkDraftBinding(draft,{timeline:AppState.playbackTimeline,scoreSha256:scoreHash,recordingId:draft.recordingId});
       };
       check();await returnToPractice();check();stopDraftPreview();player.pause();
-      alternateAlignment=null;
+      clearProposal();continuousRequested=fillInterior;
+      get('action-status').after(get('draft-timing'));
+      alternateAlignment=null;continuous=null;
       if(draftTiming)draftEditor.replaceMapping({...draft.candidatePlan,recordingId:draftTiming.recordingId},draft.matchingEvidence.gapSuggestions);
       else {
         draftTiming=draft;points=[];timingPlan=null;profileId='';selected=-1;undo=[];redo=[];
@@ -282,17 +370,31 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         draftEditor.load(draft);
       }
       dirty=true;renderExplanationSummary();renderPoints();sync();
-      get('draft-timing').scrollIntoView({block:'nearest'});
-      message('Listen across the suggested boundaries, then choose Use reviewed timing.');
-      if(automatic && !await draftEditor.acceptIfReady({keepEditorOpen:true}))message('Auto-sync found takes. Preview them here and review the listed timing issues.');
+      editor.querySelector('.panel-content').scrollTop=0;
+      message('Each blue block is a matched measure. Listen, adjust its edges if needed, then choose Use reviewed timing.');
+      if(automatic && !await draftEditor.acceptIfReady({keepEditorOpen:true}))message('Auto-sync found matches. Preview them here and review the listed timing issues.');
     }
   });
-  get('editor-toolbar').after(get('action-status'));
+  // A lesson may already have been analyzed when the player chooses
+  // Continuous. Use its current matches without another analysis or click.
+  get('sync-mode').addEventListener('change',action(async()=>{
+    const fill=get('sync-mode').value==='continuous';
+    if(draftTiming){
+      continuousRequested=fill && audioPlan(draftTiming.candidatePlan);
+      return;
+    }
+    if(!fill && proposed){
+      clearProposal();renderExplanationSummary();sync();message('Kept timed measures and unscored gaps.');
+    }
+    if(!fill || alternateAlignment || !audioPlan(timingPlan?.plan) || busy || pendingReview)return;
+    if(hasMarkedBreak(timingPlan)){message('Kept your marked breaks. Use Auto-sync again for a new performance.');return;}
+    await fillPerformance();
+  }));
   const reviewNotice=document.createElement('div'),reviewText=document.createElement('span'),approve=document.createElement('button');
   reviewNotice.className='media-actions';reviewNotice.id='media-timing-review';reviewNotice.hidden=true;
   reviewText.setAttribute('role','status');
   approve.type='button';approve.textContent='Use checked timing';
-  reviewNotice.append(reviewText,approve);get('action-status').after(reviewNotice);
+  reviewNotice.append(reviewText,approve);get('editor-toolbar').after(reviewNotice);
   approve.addEventListener('click',()=>{
     if(!pendingReview || busy || draftTiming || !AppState.media.preview || !AppState.media.editing || recordingError)return;
     pendingReview='';
@@ -336,6 +438,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     get('layout').value=layout;get('show-player').checked=showPlayer;get('show-editor').checked=showEditor;
     get('view-summary').textContent=showPlayer?get('layout').selectedOptions[0].text:'Video hidden';
     get('edit-sync').setAttribute('aria-expanded',String(showEditor));
+    get('edit-sync').hidden=showEditor;
     document.querySelectorAll('[data-open-media-editor]').forEach(button=>button.setAttribute('aria-expanded',String(showEditor)));
     renderPoints();
   }
@@ -361,12 +464,21 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     get('loaded').hidden=!source;
     get('loaded-name').textContent=source?.label || '';
     get('profile-summary').textContent=get('profile-select').selectedOptions[0]?.text || 'New profile';
-    editMeasures.hidden=Boolean(draftTiming || !audioPlan(timingPlan?.plan));editMeasures.disabled=busy;
-    switchAlignment.hidden=Boolean(draftTiming || (!alternateAlignment && !audioPlan(timingPlan?.plan)));
-    switchAlignment.disabled=busy || !AppState.playerReady || Boolean(recordingError);
-    switchAlignment.textContent=timingPlan?'Fill gaps with standard sync points':'Return to timed measures';
-    switchAlignment.title=timingPlan?'Treat the recording between the first and last synced measures as continuous music. You can switch back to compare.':'Restore the audio timing with its original gaps.';
+    editMeasures.hidden=Boolean(draftTiming || !audioPlan(timingPlan?.plan));editMeasures.disabled=busy || Boolean(pendingReview);
+    switchAlignment.hidden=Boolean(draftTiming || proposed || (!alternateAlignment && (!audioPlan(timingPlan?.plan) || hasMarkedBreak(timingPlan))));
+    switchAlignment.disabled=busy || savingProfile || !AppState.playerReady || Boolean(recordingError || pendingReview);
+    switchAlignment.textContent=timingPlan?(alternateAlignment?'Return to points':'Fill gaps'):'Return to timed measures';
+    switchAlignment.title=timingPlan?(alternateAlignment?'Reopen the previous editable alignment, keeping timed measures separate.':
+      'Create editable points from these matches. Continuous keeps unmatched ends open. Lesson also estimates missing score ends.'):'Compare the original timed measures without losing point edits.';
+    get('zoom-music').disabled=get('zoom-in').disabled=get('zoom-out').disabled=get('zoom-fit').disabled=!player;
+    get('jump-review').hidden=!proposed;
+    const gapMode=Boolean(timingPlan || continuous && get('review-gaps').getAttribute('aria-pressed')==='true');
+    get('editor-view').textContent=timingPlan?'Timed measures':gapMode?'Review gaps':'Sync points';
+    gapReview.row.hidden=Boolean(!gapMode || proposed || draftTiming);
+    get('point-tools').hidden=Boolean(gapMode || draftTiming);
+    get('fill-jump').disabled=get('keep-gaps').disabled=busy;
     document.body.classList.toggle('draft-timing-active',Boolean(draftTiming));
+    get('close-editor').hidden=Boolean(draftTiming);
     recovery.hidden=!recordingError;recoveryStatus.textContent=reloadInProgress?'Reloading recording… Timing and score are retained.':recordingError?.message || (recordingError?'Recording unavailable. Check Load / options.':'');reloadRecording.hidden=!player?.reload;reloadRecording.disabled=busy || reloadInProgress;
     get('finish-editing').disabled=Boolean(draftTiming) || busy || AppState.media.returning;
     const silent=AppState.media.preview && AppState.mode==='wait' && !AppState.media.editing;
@@ -400,27 +512,37 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       'Switching pauses playback and starts a new attempt. Sync points stay in place.');
     if(audioHint.textContent!==hint)audioHint.textContent=hint;
     approve.disabled=!ready || !AppState.media.preview || Boolean(recordingError) || Boolean(draftTiming);
-    get('reset-timing').disabled=!canResetTiming();
+    get('editor-reset-timing').disabled=get('reset-timing').disabled=!canResetTiming();
     get('unload').disabled=!player || busy;get('save-profile').disabled=Boolean(draftTiming || pendingReview || savingProfile) || !ready || !scoreHash;
     get('delete-profile').disabled=!profileId || busy;get('export-profile').disabled=!profiles.length || busy;
     get('waveform').disabled=!localFile || busy || waveformBusy;get('undo').disabled=!undo.length || busy || dragging;get('redo').disabled=!redo.length || busy || dragging;
     get('remove-point').disabled=selected<0 || !ready;
     get('apply-time').disabled=get('add-point').disabled=!ready;
     get('apply-pasted-sync').disabled=!ready;
-    fitButton.disabled=!ready || Boolean(timingPlan || draftTiming || recordingError);
-    explanationTools.hidden=!timingPlan;
-    listenExplanation.disabled=!ready || !timingPlan?.intervals.length;
-    const selectedInterval=timingPlan?.intervals.find(interval=>interval.id===explanationSelect.value);
-    listenExplanation.textContent=selectedInterval?.kind==='unmatched-source-rest'?'Listen to break':'Listen to explanation';
+    fitButton.disabled=!ready || Boolean(playbackPlan() || draftTiming || recordingError);
+    gapReview.setReady(ready);
+    if(continuous){
+      get('remove-point').disabled ||= selected===0 || selected===points.length-1;
+      get('apply-pasted-sync').disabled=true;
+    }
     // A plan has two distinct times at a commentary boundary. Ordinary anchor
     // editing cannot represent that; keep its tools unavailable for this plan.
     if(timingPlan||draftTiming)for(const key of ['remove-point','apply-time','add-point','apply-pasted-sync','undo','redo'])get(key).disabled=true;
     get('add-point').textContent=targetIndex()>=0?'Update sync point':'Add sync point';
     const movable=movementRange(selected)!==null;
-    const movingLabel={all:'all sync points',section:'selected section',stretch:'first point of stretch section',point:'selected sync point'}[get('move-scope').value];
+    const scope=get('move-scope').value;
+    const movingLabel={all:'all sync points',section:'selected section',stretch:'first point of stretch section',point:'selected sync point'}[scope];
+    const nudgeLabel=get('nudge-label'),pointTime=movable?(points[selected].millisecondOffset/1000).toFixed(3)+' s':'';
+    nudgeLabel.textContent={all:'Nudge all points',section:'Nudge section',stretch:'Stretch section'}[scope] ||
+      (movable?'Nudge point · '+pointTime:'Nudge point');
+    nudgeLabel.toggleAttribute('data-group',scope!=='point');
     for(const [key,direction] of [['nudge-left','earlier'],['nudge-right','later']]) {
       get(key).disabled=Boolean(timingPlan||draftTiming) || !movable || !ready;
-      get(key).setAttribute('aria-label',`Move ${movingLabel} 50 milliseconds ${direction}`);
+      const move=`Move ${movingLabel} 50 milliseconds ${direction}`;
+      get(key).setAttribute('aria-label',move);
+      get(key).title=movable ? move+' immediately. The selected point starts at '+pointTime+'. Unapplied typing will be replaced.' :
+        scope==='stretch'?'Select the first point of the section to stretch it.':
+        scope==='section'?'Select a point inside the section.':'Select an existing sync point first.';
     }
     for(const key of ['move-scope','section-first','section-last','measure','beat','point-time'])get(key).disabled=Boolean(timingPlan||draftTiming) || !ready;
     updateSaveStatus();
@@ -441,11 +563,12 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     if(!player || !player.backingTrackDuration || audition || recordingError || AppState.media.returning)return null;
     const time=player.currentTime;
     let next=null;
-    if(AppState.media.preview && timingPlan) {
-      next=nextMusicStart(timingPlan.visits,time);
+    const plan=playbackPlan();
+    if(AppState.media.preview && plan) {
+      next=nextMusicStart(plan.visits,time);
       if(next===null) {
         // Keep the existing skip-to-end action during a labeled final break.
-        const interval=planPositionAtTime(timingPlan,time)?.interval;
+        const interval=planPositionAtTime(plan,time)?.interval;
         if(interval && !interval.boundary.before)return {ms:interval.endMs,label:interval.kind==='unmatched-source-rest'?'Skip break':'Skip explanation'};
       }
     } else if(draftTiming && AppState.media.editing) {
@@ -458,24 +581,24 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }
   let shadedRanges=null,shadedDuration=0;
   function syncRecordingRegion() {
-    const duration=player?.backingTrackDuration,range=timingPlan?{start:timingPlan.startMs,end:timingPlan.endMs}:recordingScoreRange(points,AppState.playbackTimeline,duration);
-    const position=timingPlan && player?planPositionAtTime(timingPlan,player.currentTime):null;
+    const duration=player?.backingTrackDuration,plan=playbackPlan();
+    const range=recordingScoreRange(points,AppState.playbackTimeline,duration,plan);
+    const position=plan && player?planPositionAtTime(plan,player.currentTime):null;
     const region=range && AppState.media.preview?position?.kind??recordingRegion(points,AppState.playbackTimeline,player.currentTime):'music';
     const interval=position?.interval,isBreak=region==='explanation'||region==='unmatched-source-rest';
     const target=recordingSkipTarget();
-    for(const button of [skipExplanation,playerSkip]){
-      button.disabled=busy || !target;
-      const label=target?.label??'Skip to music';
-      if(button.textContent!==label)button.textContent=label;
-    }
+    playerSkip.disabled=busy || !target;
+    const label=target?.label??'Skip to music';
+    if(playerSkip.textContent!==label)playerSkip.textContent=label;
     if(playerSkip.hidden!==!target){playerSkip.hidden=!target;placeRecordingTimeline();}
-    get('listening-notice').hidden=Boolean(recordingError);
+    get('listening-notice').hidden=Boolean(recordingError || showEditor);
     get('listening-notice').textContent=reviewedPlayback?(reviewedPlayback.musicalVisits.length?'Reviewed playback · Grading off':'Recording only · No mapped measures or grading'):draftTiming?(showEditor?'Draft timing needs review · Recording grading paused.':'Synthesized practice · Open Edit sync to review the recording.'):AppState.media.editing?'Preview only · Grading and loops paused. Choose Finish editing to practice.':
       AppState.mode==='wait'?'Use main Play/Pause and Tempo. Wait mode keeps playback silent.':
       isBreak?`${intervalLabel(interval)} · No grading`:
       region==='unmapped'?'Unmapped recording passage · No grading':region==='before'?'Before synced music · No grading':region==='after'?'After synced music · No grading':'Use main Play/Pause and Tempo.';
     const seek=get('seek');
-    const ranges=draftTiming?draftEditor.musicRanges:showEditor && suggestions.musicRanges || timingPlan?.visits;
+    const ranges=draftTiming?draftEditor.musicRanges:
+      showEditor && get('audio-suggestions').open && suggestions.musicRanges || plan?.visits;
     if(ranges && duration>0){
       if(ranges!==shadedRanges || duration!==shadedDuration){
         const bands=[],gap='#a7adb8',music='#88bdec';
@@ -509,6 +632,9 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     sourceError='';
     if(get('replace').open)get('replace').close('cancel');
     if(get('reset-dialog').open)get('reset-dialog').close('cancel');
+    clearProposal();continuous=null;timedBeforeReview=null;continuousRequested=false;zoom=1;
+    get('more-tools').open=false;get('audio-suggestions').open=false;
+    gapReview.render(null,null,'');
     dirty=false;
     alternateAlignment=null;
     stopPointRefinement();
@@ -519,6 +645,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     timelineBar.hidden=true;
     showRecordingInfo(false);
     pendingReview='';reviewedPlayback=null;draftTiming=null;draftEditor.clear();
+    get('action-status').after(get('draft-timing'));
     player?.destroy();recordingError=null;reloadInProgress=false;buffering=false;player=null;source=null;localFile=null;peaks=[];timingPlan=null;
     resetMovement();
     get('point-time').value='0.000';renderTarget(0);seekGeneration++;
@@ -581,17 +708,17 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       get('player-panel').classList.toggle('audio-only',source.kind!=='youtube' && (get('video').hidden || !get('video').videoWidth));
       // File names and timestamps can change when moving a backup. Use actual
       // content before matching, limited to plausible saved candidates.
-      if(!deferSelection && file && !source.contentId && profiles.some(p=>p.scoreHash===scoreHash &&
+      if(!deferSelection && file && !source.contentId && profiles.some(p=>currentEdition(p) &&
           p.source.kind==='local' && p.source.size===file.size && p.source.contentId)){
         const contentId=await recordingContentId(file);
         if(token!==generation)return;
         source.contentId=contentId;
       }
-      const matched=deferSelection?null:linkedProfile || matchMediaProfile(profiles,scoreHash,source,pendingProfile);
+      const matched=deferSelection?null:linkedProfile || matchMediaProfile(profiles.filter(currentEdition),scoreHash,source,pendingProfile);
       const restored=matched && await checkSavedProfile(matched);
       if(token!==generation)return;
       pendingReview=restored?.review || '';
-      timingPlan=restored?.plan??null;
+      restorePlan(restored);
       points=timingPlan || deferSelection?[]:matched?restored.points:
         source.kind==='embedded' && host.embeddedMedia().points.length>=2?validatePoints(host.embeddedMedia().points,AppState.playbackTimeline,player.backingTrackDuration):tempoAlignedPoints(AppState.playbackTimeline,player.backingTrackDuration);
       const relinked=Boolean(!linkedProfile && matched && pendingProfile?.id===matched.id && source.kind==='local' && !sourceMatches(matched.source,source));
@@ -608,7 +735,10 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       catch(error) {message(`Recording loaded, but playback selection failed: ${error.message} Choose Recording to retry.`);return;}
       if(token!==generation)return;
       showMissing(null);
-      message(pendingReview?'Check this alignment before practicing. The original profile is unchanged.':matched?'Saved alignment restored.':'Recording selected. Press Preview to listen; choose a measure and recording time, then add/update its sync point.');
+      message(pendingReview?'Check this alignment before practicing. The original profile is unchanged.':matched?'Saved alignment restored.':'Recording selected. Press Play to listen.');
+      if(continuous){
+        get('sync-mode').value='continuous';selectPoint(0);fitMusic(true);
+      }
       if(localFile)buildWaveform();
 
     } catch(error) {if(token===generation){disposal();message(error.message);renderLayout();throw error;}}
@@ -626,12 +756,12 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }
   async function selectRecording({loading=false}={}) {
     if(recordingError){message(recordingError.message);sync();return;}
-    if(draftTiming && !timingPlan)throw new Error('Review Draft timing first.');
+    if(draftTiming)throw new Error('Review Draft timing first.');
     if(!player || (busy && !loading))return;
     const token=generation;
     if(!AppState.media.preview) {
       if(pendingReview){showEditor=true;renderLayout();}
-      await startRecording(points,timingPlan);
+      await startRecording(points,playbackPlan());
       if(token!==generation)return;
     }
     if(!AppState.media.preview || AppState.media.returning)return;
@@ -639,7 +769,15 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }
   function openEditor() {showEditor=true;renderLayout();persistLayout();closeMenu();
     if(!player && !busy)document.querySelector('[data-launch-panel="media-popup"]').click();
-    else (timingPlan?explanationSelect:get('add-point')).focus();
+    else (timingPlan?(gapReview.select.hidden?editMeasures:gapReview.select):get('add-point')).focus({preventScroll:true});
+  }
+  function restorePlan(restored){
+    clearProposal();timedBeforeReview=null;
+    continuous=restored?.continuous??null;
+    timingPlan=continuous?null:restored?.plan??null;
+    alternateAlignment=continuous?{timingPlan:continuous.original,points:[],dirty:false,profileId:'',
+      name:source.label+' · Original matches',selected:-1,undo:[],redo:[]}:null;
+    if(restored)get('sync-mode').value=continuous?'continuous':'lesson';
   }
   function compileSavedPlan(profile) {
     return compileTimingPlan(profile.timingPlan,{allowReviewed:true,timeline:AppState.playbackTimeline,scoreSha256:scoreHash,
@@ -648,7 +786,16 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   async function checkSavedProfile(profile) {
     const token=generation,timeline=AppState.playbackTimeline,durationMs=player.backingTrackDuration;
     const plan=profile.timingPlan?compileSavedPlan(profile):null;
-    const savedPoints=plan?[]:validatePoints(profile.points,timeline,durationMs);
+    let savedPoints=plan?[]:validatePoints(profile.points,timeline,durationMs),performance=null;
+    if(profile.continuous){
+      const original=compileSavedPlan({timingPlan:profile.continuous.original});
+      const {gaps}=continuousAlignment(original,timeline,durationMs);
+      savedPoints=validatePoints(profile.continuous.points,timeline,durationMs);
+      const rebuilt=compileContinuousAlignment(savedPoints,original,timeline,durationMs);
+      if(!isContinuousPlan(plan?.plan) || JSON.stringify(rebuilt.plan)!==JSON.stringify(plan.plan))
+        throw Error('Saved points no longer match this performance. Choose the matching score and recording.');
+      performance={original,gaps,compiled:rebuilt};
+    }
     if(localFile && profile.source.contentId && !source.contentId){
       const contentId=await recordingContentId(localFile);
       if(token!==generation)throw new Error('The recording changed during verification.');
@@ -659,15 +806,36 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       throw new Error('The score or recording changed during verification.');
     // A verified profile already includes the exact checked cuts. If the
     // score or any cut changes, ask for a fresh listen before grading.
-    return {plan,points:savedPoints,review:review?[review,holdReview(plan)].filter(Boolean).join(' '):''};
+    return {plan,continuous:performance,points:savedPoints,review:review?[review,holdReview(plan)].filter(Boolean).join(' '):''};
   }
   function renderExplanationSummary() {
-    explanationSelect.replaceChildren();explanationSummary.textContent='';if(!timingPlan)return;
-    const omitted=timingPlan.plan.repeatResolution.omittedOriginalVisits.length,rests=timingPlan.intervals.filter(interval=>interval.kind==='unmatched-source-rest').length,silent=timingPlan.plan.scoreOmissions?.length??0;
-    explanationSummary.textContent=`${timingPlan.explanations.length} explanation breaks${rests?` · ${rests} unscored breaks`:''}. ${omitted?`${omitted} extra repeat visits are skipped in this recording. `:''}${silent?`${silent} verified silent measure visits are skipped in this recording. `:''}Original score unchanged. This imported timing is read-only; import a revised lesson to change it.`;
-    if(audioPlan(timingPlan.plan))explanationSummary.textContent='Use Edit timed measures to adjust individual matches. For an uninterrupted performance, Fill gaps with standard sync points estimates the timing between matches.';
-    explanationSelect.setAttribute('aria-label',rests?'Recording break to listen to':'Explanation to listen to');
-    for(const interval of timingPlan.intervals)explanationSelect.append(new Option(`${clock(interval.startMs)} — ${intervalLabel(interval)}`,interval.id));
+    let description='';
+    if(timingPlan){
+      const total=timingPlan.plan.originalPlaybackOrder.length;
+      description=audioPlan(timingPlan.plan)?timingPlan.visits.length+' of '+total+' matched · '+timingPlan.intervals.length+' breaks':
+        timingPlan.visits.length+' timed measures · '+timingPlan.intervals.length+' breaks · Imported timing is read-only';
+    }
+    gapReview.render(timingPlan,continuous?filledGapTimes(continuous):null,description);
+    if(continuous){
+      const first=continuous.compiled.visits[0].originalVisit-1;
+      const last=continuous.compiled.visits.at(-1).originalVisit-1;
+      if(Number(get('measure').value)<first || Number(get('measure').value)>last){
+        get('measure').value=String(first);get('beat').value='1';
+      }
+    }
+    const limits=continuous?.compiled.visits;
+    for(const option of get('measure').options){
+      const n=Number(option.value)+1;
+      option.disabled=Boolean(limits && (n<limits[0].originalVisit || n>limits.at(-1).originalVisit));
+    }
+  }
+  function applyPointEdits(next,preservePlayback=false){
+    if(!continuous){host.applyMediaSyncPoints(next,{preservePlayback});return;}
+    const compiled=compileContinuousAlignment(next,continuous.original,AppState.playbackTimeline,player.backingTrackDuration);
+    if(AppState.media.preview && !host.beginMediaPlayback(player,[],{timingPlan:compiled}))
+      throw Error('Wait for the recording to be ready and try again.');
+    continuous={...continuous,compiled};
+    gapReview.render(null,filledGapTimes(continuous),'');
   }
   function edit(next,{preservePlayback=false}={}) {
     if(draftTiming)throw new Error('Use the Draft timing editor to preserve the original evidence.');
@@ -676,7 +844,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     const checked=validatePoints(next,AppState.playbackTimeline,player?.backingTrackDuration);
     if(checked.length<2)throw new Error('Keep at least a start and end point.');
     if(JSON.stringify(checked)===JSON.stringify(points))return;
-    host.applyMediaSyncPoints(checked,{preservePlayback});
+    applyPointEdits(checked,preservePlayback);
     undo.push(structuredClone(points));if(undo.length>100)undo.shift();redo=[];
     points=checked;dirty=true;renderPoints();sync();message('Alignment edited. Save profile to keep these changes.');
   }
@@ -773,6 +941,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       }
     }
     const scope=get('move-scope').value;
+    get('move-summary').textContent=({all:'Move all',section:'Move section',stretch:'Stretch section'})[scope] || 'Move/Stretch';
     get('section-first-label').hidden=get('section-last-label').hidden=scope!=='section' && scope!=='stretch';
     get('section-first').value=String(sectionFirst);get('section-last').value=String(sectionLast);
     get('move-help').textContent=scope==='point'?'Drag a saved point or use the nudge arrows.':
@@ -843,6 +1012,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }
   function renderTarget(time=player?.currentTime || 0) {
     get('playhead-time').textContent=(time/1000).toFixed(3);
+    suggestions.updateClock(time/1000);
   }
   function seekSelectedTarget() {
     const measure=AppState.playbackTimeline.measures[Number(get('measure').value)];
@@ -893,6 +1063,19 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     } catch(error) {if(token===generation && waveToken===waveformGeneration)waveformHint='Waveform unavailable · Retry in Load / options';}
     finally {if(token===generation && waveToken===waveformGeneration){waveformBusy=false;sync();renderWaveform();}}
   }
+  function fitView(start,end){
+    if(!player || !(end>start))return;
+    const scroll=get('timeline').parentElement;
+    const view=fitTimelineRange(start,Math.min(end,player.backingTrackDuration),player.backingTrackDuration,scroll.clientWidth);
+    zoom=view.zoom;timelineSpacer.style.width=(zoom*100)+'%';scroll.scrollLeft=view.left;
+    lastTimelineInteraction=performance.now();renderPoints(true);
+  }
+  function fitMusic(automatic=false){
+    if(!player)return;
+    const range=recordingScoreRange(points,AppState.playbackTimeline,player.backingTrackDuration,playbackPlan());
+    if(range && (!automatic || range.end-range.start<player.backingTrackDuration/2))fitView(range.start,range.end);
+    else if(automatic)changeZoom(1);
+  }
   function changeZoom(next) {
     const scroll=get('timeline').parentElement,width=scroll.clientWidth;
     const ratio=selected>=0?points[selected].millisecondOffset/(player?.backingTrackDuration || 1):(player?.currentTime || 0)/(player?.backingTrackDuration || 1);
@@ -902,7 +1085,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }
   function timelineRect() {
     const scroll=get('timeline').parentElement,rect=scroll.getBoundingClientRect();
-    return {left:rect.left-scroll.scrollLeft,width:scroll.clientWidth*zoom};
+    return {left:rect.left+scroll.clientLeft-scroll.scrollLeft,width:scroll.clientWidth*zoom};
   }
   function renderWaveform() {
     const timeline=get('timeline');timeline.querySelectorAll('.media-wave,.media-wave-fallback').forEach(node=>node.remove());
@@ -927,18 +1110,33 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     for(const label of timeline.querySelectorAll(':scope > text'))if(label.getBoundingClientRect().right>bounds.right)label.setAttribute('text-anchor','end');
     // Reserve space for the selected measure/pass first. Only the text is suppressed.
     const markers=timeline.querySelectorAll('.media-guide,.media-marker');
-    const groups=[[],[],[],[]];
+    const groups=[[],[],[],[]],stems=[];
     for(const marker of markers){
       const text=marker.querySelector('text'),selected=marker.classList.contains('is-selected');
       if(!selected && marker.classList.contains('is-compact')){text.style.visibility='hidden';continue;}
+      stems.push(marker.querySelector('line').getBoundingClientRect().left);
       const priority=selected?0:marker.hasAttribute('data-point')?1:marker.dataset.beat==='1'?2:3;
       groups[priority].push(text);
+    }
+    stems.sort((a,b)=>a-b);
+    // A line through a label makes closely spaced beats look like extra digits.
+    // Try the other side of the marker first, keeping the selected label visible.
+    function crossesStem(box){
+      let lo=0,hi=stems.length;
+      while(lo<hi){
+        const mid=(lo+hi)>>1;
+        if(stems[mid]<box.left-2)lo=mid+1;else hi=mid;
+      }
+      return stems[lo]<=box.right+2;
     }
     for(const label of groups.flat()){
       label.setAttribute('text-anchor','start');label.setAttribute('x','4');
       let box=label.getBoundingClientRect();
-      if(box.right>bounds.right){label.setAttribute('text-anchor','end');label.setAttribute('x','-4');box=label.getBoundingClientRect();}
-      const crowded=occupied.some(other=>box.left<other.right+20 && box.right>other.left-20);
+      if(box.right>bounds.right || crossesStem(box) && box.left-8-box.width>=bounds.left){
+        label.setAttribute('text-anchor','end');label.setAttribute('x','-4');box=label.getBoundingClientRect();
+      }
+      const crowded=(!groups[0].includes(label) && crossesStem(box)) ||
+        occupied.some(other=>box.left<other.right+20 && box.right>other.left-20);
       label.style.visibility=crowded?'hidden':'visible';
       if(!crowded)occupied.push(box);
     }
@@ -956,14 +1154,21 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     timeline.replaceChildren();get('timeline-zoom').textContent=`${Math.round(zoom*100)}%`;
     timeline.append(svg('line',{class:'media-lane-divider',x1:-12,x2:1012,y1:32,y2:32,'pointer-events':'none'}));
     const unit=1024/width;
-    const range=timingPlan?{start:timingPlan.startMs,end:timingPlan.endMs}:recordingScoreRange(points,AppState.playbackTimeline,duration);
+    const range=recordingScoreRange(points,AppState.playbackTimeline,duration,playbackPlan());
     if(range)for(const [start,end,label] of [[0,range.start,'Before synced music'],[range.end,duration,'After synced music'],
       ...(timingPlan?.intervals??[]).map(e=>[e.startMs,e.endMs,intervalLabel(e)])]) {
       if(end<=start)continue;
       const x=start/duration*1000,w=(end-start)/duration*1000;
       const shade=svg('rect',{class:'media-outside-score',x,y:33,width:w,height:51,'pointer-events':'none'});
       shade.append(svg('title',{},label));timeline.append(shade);
-      if(w>110*unit)timeline.append(svg('text',{class:'media-outside-label',transform:`translate(${x+4*unit} 47) scale(${unit} 1)`,'font-size':11,'pointer-events':'none'},label));
+      const visibleStart=Math.max(x,left),visibleEnd=Math.min(x+w,left+span);
+      if(visibleEnd-visibleStart>Math.max(116,label.length*6)*unit)
+        timeline.append(svg('text',{class:'media-outside-label',transform:`translate(${visibleStart+4*unit} 47) scale(${unit} 1)`,'font-size':11,'pointer-events':'none'},label));
+    }
+    for(const gap of gapReview.filledGaps){
+      const end=gap.endMs/duration*1000,w=Math.max(3*unit,(gap.endMs-gap.startMs)/duration*1000);
+      if(end<left || end-w>left+span)continue;
+      timeline.append(svg('rect',{class:'media-filled-gap',x:end-w,y:33,width:w,height:46,'pointer-events':'none'}));
     }
     for(const tick of timelineRuler(duration,width,scroll.scrollLeft,scroll.clientWidth).ticks) {
       const x=tick.time/duration*1000;
@@ -974,7 +1179,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       beat:1+(anchor.tick-visit.startTick)/(visit.endTick-visit.startTick)*AppState.score.masterBars[visit.scoreMeasure-1].timeSignatureNumerator,
       millisecondOffset:anchor.timeMs,
     }))):
-      timelineGuides(AppState.score,AppState.playbackTimeline,points,{measureIndex:Number(get('measure').value),beat:Number(get('beat').value)});
+      timelineGuides(AppState.score,AppState.playbackTimeline,points,{measureIndex:Number(get('measure').value),beat:Number(get('beat').value)},
+        continuous?{first:continuous.compiled.visits[0].originalVisit-1,last:continuous.compiled.visits.at(-1).originalVisit-1}:undefined);
     // Measure local beat spacing in screen pixels, including at the current zoom.
     const beatSpacing=new Map();
     for(let i=1;i<projectedGuides.length;i++){
@@ -1020,34 +1226,32 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       button.addEventListener('click',()=>pointRefinement?pickRefinementPoint(index):selectPoint(index,{preserveTime:true}));get('point-list').append(button);
     });
   }
+  const currentEdition=p=>p.scoreHash===scoreHash && p.copyId===AppState.currentScoreFile?.copyId;
   function renderProfiles() {
     get('profile-select').replaceChildren(new Option('New profile',''));
-    for(const profile of profiles.filter(p=>p.scoreHash===scoreHash))get('profile-select').append(new Option(profile.name,profile.id));
+    for(const profile of profiles.filter(currentEdition))get('profile-select').append(new Option(profile.name,profile.id));
     get('profile-select').value=profileId;
-    const size=new TextEncoder().encode(JSON.stringify(profiles)).length;
-    get('profile-storage').textContent=`${profiles.length} profiles · ${(size/1024).toFixed(1)} KB of settings. Recordings are separate.`;
-    const search=get('profile-search').value.trim().toLowerCase();get('profile-list').replaceChildren();
-    for(const profile of profiles.filter(p=>`${p.name} ${p.scoreName} ${p.source.label}`.toLowerCase().includes(search))) {
-      const row=document.createElement('div');row.className='media-profile-row';
-      const label=document.createElement('span');label.textContent=`${profile.name} — ${profile.scoreName} — ${profile.source.label} (${profile.timingPlan?timingPlanIntervals(profile.timingPlan).length+(profile.timingPlan.format===INTERVAL_TIMING_FORMAT?' recording breaks':' explanation breaks'):profile.points.length+' points'})`;
-      const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';remove.setAttribute('aria-label',`Delete ${profile.name}`);remove.addEventListener('click',()=>confirmDelete(profile.id));
-      const rename=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Rename';
-      const name=document.createElement('input');name.value=profile.name;name.maxLength=240;name.setAttribute('aria-label',`New name for ${profile.name}`);
-      const save=document.createElement('button');save.type='button';save.textContent='Save name';
-      save.addEventListener('click',action(async()=>{if(!name.value.trim())throw new Error('Enter a profile name.');await store.saveProfile({...profile,name:name.value.trim()});if(profileId===profile.id)get('profile-name').value=name.value.trim();await refreshProfiles();message('Profile renamed.');}));
-      rename.append(summary,name,save);row.append(label,rename,remove);get('profile-list').append(row);
-    }
     sync();
   }
-  async function refreshProfiles() {profiles=await store.listProfiles();renderProfiles();}
-  function confirmDelete(id) {pendingDelete=id;get('delete-confirm').firstElementChild.textContent=`Delete “${profiles.find(profile=>profile.id===id)?.name || 'this profile'}”? The recording and score will be kept.`;get('delete-confirm').hidden=false;get('delete-cancel').focus();}
+  const updateManager=initProfileManager({get,store,action,message,download,refresh:refreshProfiles,
+    active:()=>profileId,
+    renamed:(id,name)=>{if(profileId===id)get('profile-name').value=name;},
+    removed:ids=>{
+      if(ids.has(profileId))profileId='';
+      if(ids.has(pendingProfile?.id))pendingProfile=null;
+      if(ids.has(alternateAlignment?.profileId))alternateAlignment.profileId='';
+    }
+  });
+  let refreshToken=0;
+  async function refreshProfiles() {
+    const token=++refreshToken,rows=await store.listProfiles();
+    if(token!==refreshToken)return;
+    profiles=rows;
+    renderProfiles();
+    await updateManager(rows);
+  }
   function action(callback) {return ()=>Promise.resolve().then(callback).catch(error=>message(error.message || 'Media action failed.'));}
-  explanationSelect.addEventListener('change',sync);
-  listenExplanation.addEventListener('click',action(async()=>{
-    const interval=timingPlan?.intervals.find(e=>e.id===explanationSelect.value);if(!interval)return;
-    openEditor();await seekRecording(interval.startMs,{resume:true});
-  }));
-  for(const button of [skipExplanation,playerSkip])button.addEventListener('click',action(()=>{
+  playerSkip.addEventListener('click',action(()=>{
     const target=recordingSkipTarget();
     if(!target || busy)return;
     if(AppState.media.preview)host.seekMediaTime(target.ms,{planTransition:Boolean(timingPlan),skipToMusic:true});
@@ -1056,8 +1260,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }));
   get('source-kind').addEventListener('change',sourceControls);
   function libraryProfile(link){
-    return profiles.find(p=>p.id===link.profileId && p.scoreHash===scoreHash && sourceMatches(p.source,link.recording)) ||
-      matchMediaProfile(profiles,scoreHash,link.recording);
+    return profiles.find(p=>p.id===link.profileId && currentEdition(p) && sourceMatches(p.source,link.recording)) ||
+      matchMediaProfile(profiles.filter(currentEdition),scoreHash,link.recording);
   }
   async function relinkRecording(link,next,file=null,handle=null){
     const token=generation+1;
@@ -1162,7 +1366,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     try {
       await selectedPlayer.reload();if(token!==generation || selectedPlayer!==player)return;
       // Recheck the unchanged accepted contract against the reloaded duration.
-      if(timingPlan)compileTimingPlan(timingPlan.plan,{allowReviewed:true,timeline:AppState.playbackTimeline,scoreSha256:scoreHash,recordingId:timingPlan.plan.recordingId,durationMs:player.backingTrackDuration});
+      if(playbackPlan())compileSavedPlan({timingPlan:playbackPlan().plan});
       else if(points.length)validatePoints(points,AppState.playbackTimeline,player.backingTrackDuration);
       recordingError=null;buffering=false;
       if(AppState.media.preview)host.seekMediaTime(selectedPlayer.currentTime);
@@ -1217,21 +1421,26 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     placeRecordingTimeline();persistLayout();
   });
   function finishEditing() {
-    if(draftTiming){message('Draft timing needs review. Recording grading remains paused.');return;}
+    if(draftTiming){get('draft-review-status').textContent='Review this draft first. Choose Use reviewed timing or export your draft to keep it.';get('draft-use').focus();return;}
     if(pendingReview && AppState.media.preview){
       showEditor=true;renderLayout();message('Listen first, then choose Use checked timing. Grading remains paused.');
       approve.focus();return;
     }
+    get('search-range').open=false;
     showEditor=false;renderLayout();persistLayout();
     message('Editing finished. Press Play to practice with the selected audio source. Save profile to keep unsaved alignment changes.');
     document.getElementById('play-pause-button').focus();
   }
   get('close-editor').addEventListener('click',finishEditing);
   get('finish-editing').addEventListener('click',finishEditing);
-  get('edit-sync').addEventListener('click',()=>{if(!showEditor)openEditor();else {showEditor=false;renderLayout();persistLayout();}});
-  document.querySelectorAll('[data-open-media-editor]').forEach(button=>button.addEventListener('click',event=>{event.stopPropagation();if(showEditor){showEditor=false;renderLayout();persistLayout();closeMenu();}else openEditor();}));
-  get('reset-layout').addEventListener('click',()=>{share=35;renderLayout();persistLayout();document.dispatchEvent(new Event('reset-panel-sizes'));});
-  for(const key of ['layout','show-player','show-editor'])get(key).addEventListener('change',()=>{layout=get('layout').value;showPlayer=get('show-player').checked;showEditor=get('show-editor').checked;renderLayout();persistLayout();});
+  function toggleEditor(){if(!showEditor)openEditor();else{finishEditing();closeMenu();}}
+  get('edit-sync').addEventListener('click',toggleEditor);
+  document.querySelectorAll('[data-open-media-editor]').forEach(button=>button.addEventListener('click',event=>{event.stopPropagation();toggleEditor();}));
+  get('show-editor').addEventListener('change',()=>{
+    if(get('show-editor').checked){showEditor=true;renderLayout();persistLayout();}
+    else{closeMenu();finishEditing();get('show-editor').checked=showEditor;}
+  });
+  for(const key of ['layout','show-player'])get(key).addEventListener('change',()=>{layout=get('layout').value;showPlayer=get('show-player').checked;renderLayout();persistLayout();});
   get('seek').addEventListener('input',action(()=>draftTiming?player?.seekTo(Number(get('seek').value)*1000):seekRecording(Number(get('seek').value)*1000)));
   get('point-time').addEventListener('input',()=>{renderSelectedTime();renderTarget();});
   get('add-point').addEventListener('click',action(addPoint));
@@ -1240,9 +1449,10 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       AppState.playbackTimeline?.measures.length && AppState.playerReady && !AppState.audio.changingSoundFont &&
       !busy && !dragging && !recordingError && !AppState.media.returning && !savingProfile;
   }
-  get('reset-timing').addEventListener('click',action(async()=>{
+  const resetTiming=action(async()=>{
     const dialog=get('reset-dialog');
     if(!canResetTiming() || dialog.open)return;
+    closeMenu();
     const token=generation,recording=player,score=AppState.currentScoreFile;
     const current=()=>token===generation && player===recording && score===AppState.currentScoreFile;
     dialog.returnValue='cancel';
@@ -1268,13 +1478,14 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         throw Error('The recording could not be opened with fresh timing.');
 
       alternateAlignment=acceptedAudioDraft=reviewedPlayback=draftTiming=pendingProfile=null;
+      clearProposal();timedBeforeReview=null;continuousRequested=false;zoom=1;
       draftEditor.clear();
-      const names=new Set(profiles.filter(p=>p.scoreHash===scoreHash).map(p=>p.name));
+      const names=new Set(profiles.filter(currentEdition).map(p=>p.name));
       let name='New timing';
       for(let i=2;names.has(name);i++)name='New timing '+i;
       useAlignment({points:fresh,timingPlan:null,profileId:'',name,dirty:false,selected:-1,undo:[],redo:[]});
       get('sync-json').value='';get('paste-status').textContent='';get('paste-sync').open=false;fitButton.hidden=true;
-      resetMovement();get('timeline').parentElement.scrollLeft=0;
+      resetMovement();get('timeline').parentElement.scrollLeft=0;get('more-tools').open=false;
       renderExplanationSummary();sync();openEditor();selectPoint(0);
       host.seekMediaTime(0);
       message('Timing reset to Start and End. Adjust the points before practice, then save a new profile to keep your changes.');
@@ -1285,10 +1496,13 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     } finally {
       if(current()){busy=false;sync();renderPoints();}
     }
-  }));
+  });
+  get('editor-reset-timing').addEventListener('click',resetTiming);
+  get('reset-timing').addEventListener('click',resetTiming);
 
   function pastedTiming(){
     if(!player || busy || AppState.media.returning || !AppState.playbackTimeline)throw new Error('Load a score and recording before applying sync points.');
+    if(continuous)throw Error('Reset timing before replacing a bounded performance with pasted points.');
     const text=get('sync-json').value.trim();
     if(text.length>1000000)throw new Error('Use at most 1 MB of sync-point JSON.');
     try{return JSON.parse(text);}catch{throw new Error('Paste a complete Soundslice sync-point JSON array.');}
@@ -1359,11 +1573,17 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   for(const key of ['undo','redo'])get(key).addEventListener('click',action(()=>{
     if(dragging)return;
     const from=key==='undo'?undo:redo,to=key==='undo'?redo:undo;if(!from.length)return;
-    to.push(structuredClone(points));points=from.pop();selected=-1;dirty=true;host.applyMediaSyncPoints(points);renderPoints();sync();message('Alignment edited. Save profile to keep changes.');
+    applyPointEdits(from.at(-1));
+    to.push(structuredClone(points));points=from.pop();selected=-1;dirty=true;renderPoints();sync();message('Alignment edited. Save profile to keep changes.');
   }));
   get('zoom-in').addEventListener('click',()=>changeZoom(zoom*1.2));
   get('zoom-out').addEventListener('click',()=>changeZoom(zoom/1.2));
-  for(const key of ['timeline-zoom','zoom-fit'])get(key).addEventListener('click',()=>changeZoom(1));
+  get('zoom-fit').addEventListener('click',()=>changeZoom(1));
+  get('zoom-music').addEventListener('click',()=>fitMusic());
+  get('zoom-range').addEventListener('click',()=>{
+    const range=suggestions.searchRange;
+    if(range)fitView(range.start*1000,range.end*1000);
+  });
   get('timeline').parentElement.addEventListener('scroll',()=>{
     if(timelineFrame)return;timelineFrame=requestAnimationFrame(()=>{timelineFrame=0;renderPoints(true);});
   });
@@ -1422,13 +1642,15 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   });
   async function buildProfile(alignment,recording,name){
     if(alignment.pendingReview)throw new Error('Review the timing in Media Sync before saving it.');
-    const durationMs=player.backingTrackDuration,plan=alignment.timingPlan?.plan;
+    const activePlan=alignment.continuous?.compiled??alignment.timingPlan;
+    const durationMs=player.backingTrackDuration,plan=activePlan?.plan;
     const checkedPlan=plan?compileSavedPlan({timingPlan:plan}):null;
-    if(JSON.stringify(checkedPlan?.reviewCuts??[])!==JSON.stringify(alignment.timingPlan?.reviewCuts??[]))
+    if(JSON.stringify(checkedPlan?.reviewCuts??[])!==JSON.stringify(activePlan?.reviewCuts??[]))
       throw new Error('The recording breaks have changed. Review the timing again before saving.');
     const timing=plan?{timingPlan:plan}:{points:validatePoints(alignment.points,AppState.playbackTimeline,durationMs)};
-    const existing=profiles.find(p=>p.id===alignment.profileId && sourceMatches(p.source,recording));
-    const profile={id:existing?.id || crypto.randomUUID(),scoreHash,scoreName:AppState.score.title || AppState.currentScoreFile.fileName,name,source:recording,durationMs,...timing,layout};
+    if(alignment.continuous)timing.continuous={original:alignment.continuous.original.plan,points:alignment.points};
+    const existing=profiles.find(p=>currentEdition(p) && p.id===alignment.profileId && sourceMatches(p.source,recording));
+    const profile={id:existing?.id || crypto.randomUUID(),scoreHash,copyId:AppState.currentScoreFile.copyId,scoreName:AppState.currentScoreFile.copyTitle || AppState.score.title || AppState.currentScoreFile.fileName,name,source:recording,durationMs,...timing,layout};
     const token=generation;
     if(localFile && !recording.contentId)recording.contentId=await recordingContentId(localFile);
     if(token!==generation)throw new Error('The recording changed. Save again.');
@@ -1474,6 +1696,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     if(!name)throw new Error('Enter a profile name.');
     const profile=await buildProfile(alignment,source,name);
     await store.saveProfile(profile);if(token!==generation)return;profileId=profile.id;
+    if(alignment.continuous && alternateAlignment?.timingPlan===alignment.continuous.original)
+      alternateAlignment.dirty=false;
     dirty=points!==alignment.points || timingPlan!==alignment.timingPlan || get('profile-name').value!==alignment.name;
     await refreshProfiles();sync();message(dirty?'Sync profile saved; newer alignment edits still need saving.':'Sync profile saved.');
   }
@@ -1481,7 +1705,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
 
   // Explicit user replacements only. Lesson imports keep their existing review
   // and automatic-import contract. Closing the editor never discards an edit.
-  async function confirmReplacement(actionName) {
+  async function confirmReplacement(actionName,explanation='') {
     if(!dirty && !alternateAlignment?.dirty && !draftTiming)return true;
     const dialog=get('replace'),save=dialog.querySelector('[value="save"]');
     if(dialog.open)return false;
@@ -1492,9 +1716,9 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         ?'Cancel and finish saving in Media Sync to keep your changes.':'';
     save.hidden=Boolean(warning);
     save.textContent=profileId?'Save changes':'Save profile';
-    get('replace-help').textContent=warning
+    get('replace-help').textContent=explanation+(warning
       ? 'You will lose unsaved timing if you '+actionName+'. '+warning
-      : 'Save your changes to “'+get('profile-name').value.trim()+'” before you '+actionName+'?';
+      : 'Save your changes to “'+get('profile-name').value.trim()+'” before you '+actionName+'?');
     const error=get('replace-error');
     error.hidden=true;
     dialog.returnValue='cancel';
@@ -1522,32 +1746,30 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   get('profile-select').addEventListener('change',action(async()=>{
     const requested=get('profile-select').value;
     get('profile-select').value=profileId;
-    if((requested || alternateAlignment?.dirty) && !await confirmReplacement('switch profiles'))return;
-    const token=generation,profile=profiles.find(p=>p.id===requested && p.scoreHash===scoreHash);
+    if(!requested){
+      profileId='';pendingProfile=null;get('profile-select').value='';sync();return;
+    }
+    if(!await confirmReplacement('switch profiles'))return;
+    const token=generation,profile=profiles.find(p=>p.id===requested && currentEdition(p));
     const restored=profile && player && sourceMatches(profile.source,source) && await checkSavedProfile(profile);
     if(token!==generation)return;
-    alternateAlignment=null;
     await returnToPractice();if(token!==generation)return;
     profileId=requested;get('profile-select').value=requested;
     pendingProfile=profile || null;
     if(!profile){sync();return;}
     get('profile-name').value=profile.name;layout=profile.layout;persistLayout();renderLayout();
     if(restored){
-      timingPlan=restored.plan;points=restored.points;pendingReview=restored.review;
+      draftTiming=null;draftEditor.clear();acceptedAudioDraft=null;continuousRequested=false;
+      restorePlan(restored);points=restored.points;pendingReview=restored.review;
       if(pendingReview){profileId='';get('profile-select').value='';}
       selected=-1;undo=[];redo=[];dirty=false;renderExplanationSummary();renderLayout();
+      if(continuous){selectPoint(0);fitMusic(true);}
       message(pendingReview?'Choose Recording to check the saved timing before practicing.':'Saved alignment restored.');
     }
     else {disposal();points=[];get('source-kind').value=profile.source.kind;sourceControls();if(profile.source.kind==='url')get('url').value=profile.source.url;if(profile.source.kind==='youtube')get('url').value='https://www.youtube.com/watch?v='+profile.source.videoId;renderLayout();renderPoints();message(profile.source.kind==='local'?`Choose ${profile.source.fileName} again to restore this alignment.`:'Load the saved source to restore its alignment.');}
     sync();
   }));
-  get('delete-profile').addEventListener('click',()=>confirmDelete(profileId));
-  get('delete-cancel').addEventListener('click',()=>{pendingDelete=null;get('delete-confirm').hidden=true;});
-  get('delete-confirm-button').addEventListener('click',action(async()=>{if(!pendingDelete)return;const id=pendingDelete;pendingDelete=null;get('delete-confirm').hidden=true;await store.deleteProfile(id);if(profileId===id)profileId='';if(pendingProfile?.id===id)pendingProfile=null;await refreshProfiles();message('Saved profile deleted; score, recording and current alignment kept.');}));
-  get('profile-search').addEventListener('input',renderProfiles);
-  get('export-profile').addEventListener('click',()=>download({format:MEDIA_PROFILE_FORMAT,version:profiles.some(p=>p.timingPlan)?2:1,profiles},'guitar-trainer-media-sync.json'));
-  get('import-profile').addEventListener('click',()=>{get('profile-file').value='';get('profile-file').click();});
-  get('profile-file').addEventListener('change',action(async()=>{const file=get('profile-file').files[0];if(!file)return;if(file.size>10*1024*1024)throw new Error('Sync settings backup exceeds 10 MB.');const added=await store.mergeProfiles(parseProfileExport(JSON.parse(await file.text())));await refreshProfiles();message(`Imported ${added} new sync profiles; identical settings were skipped.`);}));
+
   const divider=get('divider');
   divider.addEventListener('pointerdown',event=>{
     event.preventDefault();divider.setPointerCapture(event.pointerId);
@@ -1723,7 +1945,12 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         // Publish imported anchors to that active native player as well as the editor.
         // A reviewed transfer defers selection until the actual duration
         // has passed validation. Never activate a provisional tempo map.
-        if(!reviewedPulse)host.applyMediaSyncPoints(checked);
+        if(playbackPlan()){
+          // A saved performance may have been restored while the incoming
+          // points were waiting for the actual recording duration.
+          await returnToPractice();checkImport();
+          restorePlan(null);renderExplanationSummary();
+        }else if(!reviewedPulse)host.applyMediaSyncPoints(checked);
         profileId='';points=checked;dirty=true;undo=[];redo=[];selected=-1;
         get('profile-name').value=recording?.label || retained?.source.label || 'Imported alignment';renderPoints();sync();
       }
@@ -1765,6 +1992,10 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       seekGeneration++; // A native score click supersedes an unfinished timeline seek.
       const measure=AppState.playbackTimeline?.measures[measureIndex];if(!measure)return;
       if(suggestions.selectScoreBeat(measureIndex,barPosition))return;
+      if(timingPlan)return;
+      if(continuous && (measureIndex+1<continuous.compiled.visits[0].originalVisit || measureIndex+1>continuous.compiled.visits.at(-1).originalVisit)){
+        message('This measure is outside the matched performance. Return to timed measures to add it.');return;
+      }
       const beat=1+barPosition*AppState.score.masterBars[measure.measureNumber-1].timeSignatureNumerator;
       chooseGuide(measureIndex,beat,{reveal:false});renderPoints();
       const guide=projectedGuides.find(g=>g.measureIndex===measureIndex && g.beat===beat);
@@ -1775,6 +2006,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         lastTimelineInteraction=performance.now();renderPoints(true);
       }
     },
+    get hasUnsavedTiming(){return Boolean(dirty || alternateAlignment?.dirty || draftTiming);},
     get dirty(){return dirty;},
     explanationTimingCapability:'explanation-timing-v1',
     scoreTimingMatchCapability:'score-timing-match-v1',

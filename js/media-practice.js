@@ -60,6 +60,12 @@ export function practiceEvents(state) {
     const projected={...event,startTimeMs:media?time(event.startTick):event.startTimeMs,
       endTimeMs:media?time(Math.min(event.endTick,sectionEnd),'end'):event.endTimeMs,
       targetEndTimeMs:Number.isFinite(endTick)?time(endTick,'end'):event.targetEndTimeMs};
+    if(event.optionalAttacks) {
+      const from=Math.max(state.practiceLoop?.range?.startTick??0,section?.startTick??0);
+      const until=Math.min(rangeEnd??Infinity,sectionEnd);
+      projected.optionalAttacks=event.optionalAttacks.filter(a=>a.startTick>=from && a.startTick<until)
+        .map(a=>({...a,startTimeMs:time(a.startTick),endTimeMs:time(Math.min(a.endTick,until),'end')}));
+    }
     if(Number.isFinite(event.graceStartTick))
       projected.graceStartTimeMs=time(Math.max(event.graceStartTick,section?.startTick??0));
     if(section) {
@@ -68,10 +74,15 @@ export function practiceEvents(state) {
       projected.practiceBreakBefore=previousSection!==null && previousSection!==section;
       previousSection=section;
     }
-    if(section || event.notes.some(n=>n.trillMidi!=null)) {
-      projected.notes=event.notes.map(note=>({...note,
-        startTimeMs:time(note.startTick??event.startTick),endTimeMs:time(Math.min(note.endTick??event.endTick,sectionEnd,
-          note.trillMidi==null?Infinity:rangeEnd??Infinity),'end')}));
+    if(section || event.notes.some(n=>n.trillMidi!=null || n.bendPath)) {
+      projected.notes=event.notes.map(note=>{
+        const end=Math.min(note.endTick??event.endTick,sectionEnd,
+          note.trillMidi!=null || note.bendPath?rangeEnd??Infinity:Infinity);
+        // A loop or commentary cut can omit the required turnaround.
+        const clipped=note.bendPath && end<note.endTick;
+        return {...note,startTimeMs:time(note.startTick??event.startTick),endTimeMs:time(end,'end'),
+          ...(clipped?{bendPath:undefined}:{})};
+      });
     }
     return [projected];
   });

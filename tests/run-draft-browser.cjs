@@ -21,6 +21,46 @@ function wav(){const b=Buffer.alloc(44+22050*2*15);b.write('RIFF');b.writeUInt32
  await page.locator('#media-draft-timing').waitFor();await page.waitForFunction(()=>!document.querySelector('#lesson-import-dialog').open);
  assert.match(await page.locator('#media-draft-issues').textContent(),/missing|Missing/);assert(await page.locator('#media-finish-editing').isDisabled());assert(await page.locator('#media-save-profile').isDisabled());assert(await page.locator('#media-draft-use').isEnabled());
  assert(await page.evaluate(()=>!s.media.preview&&s.media.editing&&!s.isPlaying&&!s.media.timingPlan));assert.deepEqual(await page.evaluate(()=>[...s.currentScoreFile.bytes]),[...bytes]);
+ // The draft shares the laptop editor's top rows. Zoom never modifies the draft.
+ const beforeZoom=await page.locator('#media-draft-json').inputValue();
+ for(const [width,height] of [[320,720],[1366,650],[1280,720]]){
+   await page.setViewportSize({width,height});
+   const bounds=await page.evaluate(async()=>{
+     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+     const panel=document.querySelector('#media-editor .panel-content');
+     const chart=document.querySelector('#media-draft-timeline').getBoundingClientRect();
+     const clock=document.querySelector('#media-draft-clock').getBoundingClientRect();
+     return {overflow:panel.scrollWidth-panel.clientWidth,room:panel.getBoundingClientRect().bottom-chart.bottom,
+       gap:chart.top-clock.bottom,scroll:panel.scrollTop};
+   });
+   assert(bounds.overflow<=1,JSON.stringify(bounds));
+   if(width>700)assert(bounds.room>=0&&bounds.gap>=0&&bounds.gap<16&&bounds.scroll===0,JSON.stringify(bounds));
+ }
+ await page.locator('#media-draft-zoom-in').click();
+ assert.equal(await page.locator('#media-draft-zoom').innerText(),'120%');
+ await page.locator('#media-draft-fit-music').click();
+ assert.notEqual(await page.locator('#media-draft-zoom').innerText(),'100%');
+ await page.locator('#media-draft-fit-recording').click();
+ assert.equal(await page.locator('#media-draft-zoom').innerText(),'100%');
+ assert.equal(await page.locator('#media-draft-json').inputValue(),beforeZoom);
+ await page.setViewportSize({width:1440,height:1000});
+ // Insert a local break inside the adjoining M4/M5 boundary. No labeled
+ // interval is changed, and a single undo must restore the original draft.
+ await page.locator('#media-draft-section').selectOption('music:1');
+ const breakTool=page.locator('#media-draft-break');
+ await breakTool.locator('summary').click();
+ await breakTool.locator('select').selectOption('1');
+ await breakTool.getByLabel('Break start (s)').fill('7.75');
+ await page.locator('#media-draft-seek').evaluate(e=>{e.value='8.25';e.dispatchEvent(new Event('input'));});
+ await page.locator('#media-draft-break-end').click();
+ await page.locator('#media-draft-mark-break').click();
+ const marked=JSON.parse(await page.locator('#media-draft-json').inputValue()).candidatePlan;
+ assert.equal(marked.intervals[4].label,'Unscored break');
+ assert.equal(marked.musicalVisits[1].endSeconds,7.75);
+ assert.equal(marked.musicalVisits[2].startSeconds,8.25);
+ await page.locator('#media-draft-undo').click();
+ assert.equal(await page.locator('#media-draft-json').inputValue(),beforeZoom);
+ await breakTool.locator('summary').click();
  await page.locator('#media-draft-section').selectOption('music:0');
  await page.locator('#play-pause-button').click();
  await page.waitForFunction(()=>document.querySelector('#media-audio').currentTime>1.2);
@@ -34,7 +74,27 @@ function wav(){const b=Buffer.alloc(44+22050*2*15);b.write('RIFF');b.writeUInt32
  const scores=await page.evaluate(()=>({realtime:s.trainer.results,wait:s.waitTrainer.results}));await page.evaluate(()=>{sendDraftMidi([0x90,40,100]);sendDraftMidi([0x80,40,0]);sendDraftMidi([0x90,81,100]);sendDraftMidi([0x80,81,0]);});
  assert.deepEqual(await page.evaluate(()=>({realtime:s.trainer.results,wait:s.waitTrainer.results})),scores);
 
- assert(await page.evaluate(()=>s.media.editing&&!s.isPlaying&&!s.media.preview));await page.locator('#media-draft-stop').click();
+ // A preview started from the main toolbar can be paused and resumed in place
+ // from Timed measures, independently of the practice transport.
+ assert(await page.evaluate(()=>s.media.editing&&!s.isPlaying&&!s.media.preview));
+ assert.equal(await page.locator('#media-draft-stop').count(),0);
+ const audio=page.locator('#media-audio'),toggle=page.locator('#media-draft-play');
+ const pause=toggle.filter({hasText:'Pause'}),play=toggle.filter({hasText:'Play'});
+ const beforePause=await audio.evaluate(e=>e.currentTime);
+ await pause.click();
+ await play.waitFor();
+ const pausedAt=await audio.evaluate(e=>e.paused&&e.currentTime);
+ assert(pausedAt>=beforePause-.01,'Pause keeps the recording position');
+ await page.waitForTimeout(150);
+ assert.equal(await audio.evaluate(e=>e.currentTime),pausedAt);
+ await play.click();
+ await pause.waitFor();
+ assert(await audio.evaluate((e,t)=>!e.paused&&Math.abs(e.currentTime-t)<.5,pausedAt),'Play resumes the paused recording');
+ await page.waitForFunction(t=>document.querySelector('#media-audio').currentTime>t+.1,pausedAt);
+ await pause.click();
+ await play.waitFor();
+ assert(await audio.evaluate(e=>e.paused));
+ assert(await page.evaluate(()=>s.media.editing&&!s.isPlaying&&!s.media.preview));
  await page.locator('#media-draft-seek').evaluate(e=>{e.value='4.5';e.dispatchEvent(new Event('input',{bubbles:true}));});
  await page.waitForFunction(()=>document.querySelector('#media-draft-position').textContent.startsWith('Explanation'));
  assert.equal(await page.locator('#draft-score-cursor .draft-beat-marker').count(),0);
@@ -78,12 +138,13 @@ function wav(){const b=Buffer.alloc(44+22050*2*15);b.write('RIFF');b.writeUInt32
  await page.locator('#media-draft-json').fill(JSON.stringify({candidatePlan:timingPlan,unresolved:[]}));await page.locator('#media-draft-preview').click();assert.equal(await page.locator('#media-draft-use').isDisabled(),false);
  await page.locator('#media-draft-use').click();await page.waitForFunction(()=>s.media.preview&&s.media.timingPlan&&!s.media.editing,null,{timeout:10000}).catch(async e=>{console.log(await page.evaluate(()=>({issues:document.querySelector('#media-draft-issues').textContent,status:document.querySelector('#media-action-status').textContent,preview:s.media.preview,editing:s.media.editing,ready:s.playerReady})));throw e;});assert.deepEqual(await page.evaluate(()=>s.media.timingPlan.plan),timingPlan);assert(await page.evaluate(()=>!s.isPlaying&&document.querySelector('#media-audio').paused));
  assert.deepEqual(await page.evaluate(async()=>[(await store.listProfiles()).length,(await store.list()).scores.length]),[0,0]);await page.evaluate(()=>document.querySelector('#media-edit-sync').click());assert.equal(await page.locator('#media-draft-export').isVisible(),true);assert.deepEqual(errors,[]);
- console.log('PASS visual draft: moving score highlight/playhead, continuous playback, seek/gap, numeric whole move, pointer drag, unchanged timestamps, undo/redo/export, strict activation and grading isolation');
+ console.log('PASS visual draft: moving score highlight/playhead, pause/resume in place, seek/gap, numeric whole move, pointer drag, unchanged timestamps, undo/redo/export, strict activation and grading isolation');
  const reset=page.locator('#media-reset-timing'),dialog=page.locator('#media-reset-dialog');
  async function resetDraft(){
    await page.evaluate(()=>{
      window.beforeReset={file:s.currentScoreFile,score:s.score,src:document.querySelector('#media-audio').currentSrc};
    });
+   await page.locator('#media-load-options').click();
    await reset.click();
    await dialog.locator('button[value=reset]').click();
    await page.waitForFunction(()=>s.playerReady && s.media.preview && s.media.editing && !s.media.timingPlan &&
@@ -124,6 +185,7 @@ function wav(){const b=Buffer.alloc(44+22050*2*15);b.write('RIFF');b.writeUInt32
  await page.locator('#media-draft-set').click();
  const beforeCancel=await page.locator('#media-draft-json').inputValue();
  assert.equal(JSON.parse(beforeCancel).candidatePlan.musicalVisits[0].startSeconds,1.1);
+ await page.locator('#media-load-options').click();
  await reset.click();
  await dialog.locator('button[value=cancel]').click();
  assert.equal(await page.locator('#media-draft-json').inputValue(),beforeCancel);

@@ -1,5 +1,18 @@
 # Preserve LF for the Mac launcher's shebang after Windows checkouts.
 *.command text eol=lf
+
+# Keep regression tests, experiments and development findings in Git.
+/tests export-ignore
+/tools/experiments export-ignore
+/docs/AUTO-SYNC-BASELINE.md export-ignore
+/docs/DEV-NOTES.md export-ignore
+/docs/DEVELOPMENT.md export-ignore
+/docs/MIDI-ARTIFACT-AUDIT-*.md export-ignore
+/docs/STAGE-*.md export-ignore
+/docs/TODO-HISTORY.md export-ignore
+/docs/TODO.md export-ignore
+/docs/UX-REVIEW.md export-ignore
+
 # Retain verified upstream notice bytes/hashes, including original whitespace.
 assets/vendor/alphatab/LICENSE text eol=lf -whitespace
 assets/vendor/alphatab/LICENSE.header text eol=lf -whitespace

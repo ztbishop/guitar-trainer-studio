@@ -53,6 +53,7 @@ const assert=require('node:assert/strict');
     assert(await semitones.isDisabled());
     assert(await page.locator('input[name=midi-input-mode][value=single-channel]').isChecked());
     await page.locator('#midi-single-channel-select').selectOption('3');
+    await page.locator('#wait-hex-bend-range').selectOption('2');
     await page.locator('#midi-input-select').selectOption('fixture-usb');
     assert.equal(await page.locator('#hex-channel-base-select').inputValue(),'10');
     assert(await page.locator('#hex-channel-reverse').isChecked());
@@ -69,6 +70,7 @@ const assert=require('node:assert/strict');
     assert(await semitones.isEnabled());
     await page.locator('#midi-input-select').selectOption('fixture-poly');
     assert.equal(await page.locator('#midi-single-channel-select').inputValue(),'3');
+    assert.equal(await page.locator('#wait-hex-bend-range').inputValue(),'2');
     assert(await page.locator('input[name=midi-input-mode][value=single-channel]').isChecked());
     if(process.env.GTS_SCREENSHOT_DIR)await page.screenshot({path:process.env.GTS_SCREENSHOT_DIR+'/settings-poly.png'});
     // Manual selection takes priority over a previously preferred port arriving.

@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+#text-tab-dialog {
+  width:min(1140px,96vw); max-width:none; max-height:94dvh; padding:0;
+  color:var(--text); background:var(--panel-strong); border:1px solid var(--border-strong);
+  border-radius:16px; box-shadow:var(--shadow); font:normal 15px/1.4 Arial,sans-serif;
+  overscroll-behavior:contain; overflow:auto;
+}
+#text-tab-dialog::backdrop { background:rgba(13,25,40,.55); }
+#text-tab-dialog [hidden] { display:none !important; }
+#text-tab-dialog :where(h2,h3,p) { margin:0; }
+#text-tab-dialog h2 { font-size:20px; }
+#text-tab-dialog h3 { font-size:17px; }
+#text-tab-dialog button { min-height:38px; font-size:14px; padding:7px 13px; border-radius:9px; }
+#text-tab-dialog button:disabled { opacity:.55; }
+#text-tab-dialog .tab-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+#text-tab-dialog .tab-heading {
+  display:flex; justify-content:space-between; align-items:center; position:sticky; top:0;
+  z-index:2; padding:12px 20px; background:var(--panel-strong); border-bottom:1px solid var(--border);
+}
+#tab-import { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(345px,1fr); gap:22px; padding:18px 20px; }
+#tab-source,#tab-output { min-width:0; display:flex; flex-direction:column; gap:11px; }
+#tab-source.dragging { outline:2px dashed var(--accent); outline-offset:4px; }
+#tab-output { padding:15px; background:var(--panel-soft); border-radius:12px; border:1px solid var(--border); align-self:start; }
+#text-tab-dialog :is(small,.hint) { font-weight:400; color:var(--muted-strong); font-size:13px; }
+#text-tab-dialog :is(input[type=text],select,textarea) {
+  width:100%; max-width:none; min-width:0; margin-top:4px; padding:9px 10px; font:inherit;
+  background-color:var(--control-bg); color:var(--text); border:1px solid var(--border-strong); border-radius:8px;
+}
+#text-tab-dialog select { padding-right:34px; text-overflow:ellipsis; }
+#text-tab-dialog :is(label,legend) { color:var(--text); font-size:14px; font-weight:600; }
+#text-tab-dialog :is(#tab-text,#tab-strings) {
+  font:14px/1.4 Consolas,monospace; white-space:pre; tab-size:8; overflow:auto; border-radius:9px;
+  padding:10px; margin:0; color:var(--text); background:var(--control-bg); border:1px solid var(--border);
+}
+#text-tab-dialog #tab-text { min-height:150px; height:clamp(160px,30vh,470px); resize:vertical; }
+#text-tab-dialog .tab-settings { display:grid; grid-template-columns:minmax(0,1fr) 106px; gap:10px; }
+#tab-clear { margin-left:auto; }
+#text-tab-dialog .tab-source-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(155px,40%); gap:10px; }
+#tab-review,#tab-exclusions { border:1px solid var(--border-strong); background:var(--control-bg); padding:10px; border-radius:10px; }
+#tab-review { display:grid; gap:8px; border-left:4px solid #c68b30; }
+#text-tab-dialog summary { font-size:14px; font-weight:bold; cursor:pointer; }
+#text-tab-dialog .tab-ranges { display:grid; gap:6px; max-height:206px; overflow:auto; margin:8px 0; }
+#text-tab-dialog .tab-ranges div { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:6px; background:var(--panel-raised); border-radius:6px; }
+#text-tab-dialog .tab-ranges span { width:100%; font-size:13px; }
+#text-tab-dialog .tab-ranges button,#text-tab-dialog .tab-selection button { font-size:13px; min-height:32px; padding:5px 9px; }
+#text-tab-dialog #tab-playable { color:#fff; background:#1265af; }
+#text-tab-dialog #tab-text::selection { background:#b9d6ff; color:#152b43; }
+@media(max-width:500px){ #text-tab-dialog .tab-source-head { grid-template-columns:1fr; } }
+#tab-message,#tab-midi-name,#tab-incoming-name { overflow-wrap:anywhere; }
+#tab-message { font-weight:600; }
+#tab-message:empty { display:none; }
+#tab-preview { margin-left:auto; }
+#tab-sample .tab-tools { justify-content:space-between; margin-bottom:8px; }
+#tab-measure { font-size:13px; }
+#tab-counts { white-space:pre-line; }
+#tab-options { display:grid; gap:6px; padding:0; margin:0; border:0; min-width:0; }
+#tab-options legend { padding:0; margin:0 0 4px; }
+#tab-options label { padding:8px; border:1px solid var(--border); border-radius:9px; cursor:pointer; }
+#tab-options label:has(:checked) { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,var(--control-bg)); }
+#tab-options label:has(:disabled) { color:var(--muted); cursor:auto; }
+#tab-options input { margin:0 5px 0 0; accent-color:var(--accent); }
+#tab-options small { display:block; padding-left:22px; }
+#text-tab-dialog :is(#tab-preview,#tab-apply) { background:#1265af; color:#fff; border-color:transparent; font-weight:bold; min-height:42px; }
+#tab-incoming { padding:14px 20px; background:var(--panel-raised); }
+#tab-incoming .tab-tools { margin-top:8px; }
+#tab-exports a { font-size:13px; color:inherit; text-decoration:underline; }
+@media(max-width:810px){
+  #tab-import { grid-template-columns:minmax(0,1fr); gap:14px; padding:12px; }
+  #text-tab-dialog .tab-heading { padding:8px 12px; }
+  #text-tab-dialog .tab-settings { grid-template-columns:minmax(0,1fr) 94px; }
+  #tab-output { padding:10px; scroll-margin-top:60px; }
+  #text-tab-dialog button { padding:7px 9px; }
+}

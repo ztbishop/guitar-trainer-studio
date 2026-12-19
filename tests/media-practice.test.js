@@ -18,6 +18,20 @@ test('recording grading projects onsets through nonlinear sync points without ch
   assert.equal(events[0].startTimeMs,1500);assert.equal(events[1].startTimeMs,7000);
   assert.deepEqual(AppState.expectedEvents,original);
 });
+test('tied bend deadlines follow the recorded note and clipped loops retain range credit',()=>{
+  setup();
+  const note=AppState.expectedEvents[0].notes[0];
+  Object.assign(note,{startTick:100,endTick:600,endTimeMs:3000,bendRange:{min:60,max:62},bendPath:[60,62]});
+  const projected=()=>practiceEvents(AppState)[0].notes[0];
+  assert.equal(projected().endTimeMs,7000);
+  AppState.practiceLoop.range={startTick:0,endTick:400};
+  assert.equal(projected().endTimeMs,3000);
+  assert.equal(projected().bendPath,undefined);
+  assert.deepEqual(projected().bendRange,note.bendRange);
+  AppState.practiceLoop.range.endTick=600;
+  assert.deepEqual(projected().bendPath,[60,62]);
+  assert.equal(note.endTimeMs,3000);
+});
 test('Realtime pitch grading remains active on aligned media at 50%, 100% and 150% speed',()=>{
   for(const speed of [0.5,1,1.5]) {
     setup(speed);handlePlaybackPosition({currentTick:600,at:1000,speed});

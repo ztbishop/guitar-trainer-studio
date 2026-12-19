@@ -6,7 +6,20 @@ import {phraseMatches,orderedChoices,refinePassage,alternativeStarts} from '../j
 import {validateTimingPlan} from '../js/explanation-timing.js';
 import {draftPosition} from '../js/draft-alignment.js';
 import {phrases,lessonSamples,sampleRate} from './audio-sync-fixture.js';
-import {cropSearchAudio,restoreRecordingTimes} from '../js/audio-sync-range.js';
+import {cropSearchAudio,restoreRecordingTimes,parseRecordingTime,recordingClock} from '../js/audio-sync-range.js';
+
+test('recording search accepts seconds or a clock and displays typed times to the millisecond',()=>{
+  for(const [text,seconds,clock] of [
+    ['0',0,'0:00'],[' 61 ',61,'1:01'],['1:01',61,'1:01'],['1:02.5',62.5,'1:02.5'],
+    ['0:00.008',.008,'0:00.008'],['16:20.277',980.277,'16:20.277'],['1:04:02',3842,'64:02']
+  ]){
+    assert.equal(parseRecordingTime(text),seconds);
+    assert.equal(recordingClock(seconds),clock);
+  }
+  assert.equal(recordingClock(59.9998),'1:00');
+  for(const bad of ['', ' ', '-1','1:60','1:60:00','1:','1.2:30','3:04.1234','1e2','1:02:30:40','1:01x'])
+    assert(Number.isNaN(parseRecordingTime(bad)),bad);
+});
 
 test('search bounds exclude outside samples and keep repeated takes and interior anchors on the video clock',()=>{
   const decoded=lessonSamples(),start=11.513,end=16.547;
@@ -52,7 +65,7 @@ test('lesson audio finds each take and keeps a spoken break outside the accepted
   });
   assert.deepEqual(initialChoices(matches),[-1,-1,-1,-1]);
   assert.deepEqual(followTake(matches,[0,-1,-1,-1],0),[0,0,-1,-1]);
-  assert.throws(() => selectedVisits(score.measures,matches,[0,0,0,0]),/earlier take/);
+  assert.throws(() => selectedVisits(score.measures,matches,[0,0,0,0]),/earlier match/);
   const draft = await suggestionDraft({measures:score.measures,matches,choices:[0,0,2,1],trackId:'0',
     scoreSha256:'a'.repeat(64),sourceSha256:'b'.repeat(64)});
   const plan = validateTimingPlan(draft.candidatePlan);

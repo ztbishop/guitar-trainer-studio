@@ -9,7 +9,7 @@ import {initLessonImport,LESSON_AUTO_IMPORT_KEY} from '../js/lesson-import.js';
 import {explanationLesson} from './lesson-import-v4-fixture.js';
 import {intervalLesson} from './lesson-import-interval-fixture.js';
 
-function harness(t,{hasPendingLoad,importLesson=async()=>({readyToPractice:false,timingWarning:'Timing length does not match.'}),timingSupport=false,draftSupport=false,intervalSupport=false,referenceSupport=false,
+function harness(t,{pdfCompanion,hasPendingLoad,importLesson=async()=>({readyToPractice:false,timingWarning:'Timing length does not match.'}),timingSupport=false,draftSupport=false,intervalSupport=false,referenceSupport=false,
   // Existing manual-review fixtures explicitly retain the saved off choice.
   loadFile=async()=>true,storageValue='false',storageError=null}={}) {
   const originals=Object.fromEntries(['window','document','location'].map(key=>[key,globalThis[key]]));
@@ -35,7 +35,7 @@ function harness(t,{hasPendingLoad,importLesson=async()=>({readyToPractice:false
   Object.assign(globalThis,{window,document,location:{origin:'http://localhost:8081'}});
   const state={currentScoreFile:{fileName:'current.gp',bytes:new Uint8Array([1])},playerReady:true,playbackTimeline:{}};
   let finishCount=0;
-  const receiver=initLessonImport({state,hasPendingLoad,practiceReference:referenceSupport?{capability:"reference-only-v1",async load(r){references.push(r);},clear(){clears++;}}:null,loadFile:async(file,options)=>{
+  const receiver=initLessonImport({state,pdfCompanion,hasPendingLoad,practiceReference:referenceSupport?{capability:"reference-only-v1",async load(r){references.push(r);},clear(){clears++;}}:null,loadFile:async(file,options)=>{
     loads.push(file);const accepted=await loadFile(file,options);if(!accepted)return accepted;
     state.currentScoreFile={fileName:file.name,bytes:new Uint8Array(await file.arrayBuffer()),...(options?.scorePulse?{scorePulse:options.scorePulse}:{})};return true;
   },mediaControls:{explanationTimingCapability:timingSupport?'explanation-timing-v1':undefined,
@@ -56,6 +56,27 @@ async function waitUntil(predicate) {
   const deadline=Date.now()+1500;
   while(!predicate()) {assert(Date.now()<deadline,'receiver did not settle');await new Promise(resolve=>setImmediate(resolve));}
 }
+
+test('paired PDF guides follow capability, review, cancellation and explicit acceptance',async t=>{
+  const opened=[];
+  const h=harness(t,{pdfCompanion:{revision:1,async openLesson(file,map){
+    opened.push([file.name,map]);return {summary:'2 measure boxes and 4 note positions.'};
+  }}});
+  await h.message({type:'gts-lesson-capabilities-request',id:'position-test'});
+  assert.equal(h.messages.at(-1).companionPdf,'pdf-v1');
+  assert.equal(h.messages.at(-1).pdfPositions,'pdf-positions-v1');
+  const pair={...offer(),recording:null,syncPoints:null,pdfPositions:{version:1},
+    pdf:{fileName:'sheet.pdf',base64:btoa('%PDF-1.6\n%%EOF')}};
+  await h.offer(pair);
+  assert.match(h.text(),/matching measure boxes/);
+  await h.dialog().fire('cancel');
+  assert.equal(opened.length,0);
+  assert.equal(h.loads.length,0);
+  await h.offer(pair);
+  await h.accept();
+  assert.deepEqual(opened,[['sheet.pdf',pair.pdfPositions]]);
+  assert.match(h.text(),/2 measure boxes and 4 note positions/);
+});
 
 test('review discloses malformed timing and loads valid resources only after acceptance',async t=>{
   const h=harness(t);h.offer(offer());
@@ -102,7 +123,7 @@ test('a source change during accepted recovery still cancels completion',async t
 for(const timingSupport of [false,true])test(`capability negotiation advertises only installed explanation semantics (${timingSupport})`,async t=>{
   const h=harness(t,{timingSupport}),request={type:'gts-lesson-capabilities-request',id:'capability-1'};
   await h.message(request);
-  assert.deepEqual(h.messages.at(-1),{type:'gts-lesson-capabilities',id:'capability-1',lessonVersions:timingSupport?[1,2,3,4]:[1,2,3],
+  assert.deepEqual(h.messages.at(-1),{type:'gts-lesson-capabilities',id:'capability-1',midiScore:'midi-v1',lessonVersions:timingSupport?[1,2,3,4]:[1,2,3],
     timingPlans:timingSupport?[{format:'musical-visits-and-explanations',version:1,capability:'explanation-timing-v1'}]:[]});
   const count=h.messages.length;
   await h.message(request,{origin:'https://elsewhere.example'});await h.message(request,{sameWindow:false});
@@ -270,6 +291,16 @@ for(const version of [1,2,3])test(`automatic version-${version} score-only lesso
   const h=harness(t,{storageValue:'true'}),input={...offer(),version,recording:null,syncPoints:null};
   await h.offer(input);await waitUntil(()=>h.finishCount===1);
   assert.equal(h.loads.length,1);assert.equal(h.imports.length,0);assert(!h.dialog().open);assert.equal(h.messages.at(-1).ok,true);
+});
+
+test('automatic MIDI import hands the original file to the regular score loader once',async t=>{
+  const h=harness(t,{storageValue:'true'});
+  const bytes=Buffer.from('4d546864000000060000000101e04d54726b0000000400ff2f00','hex');
+  await h.offer({...offer(),score:{fileName:'study.mid',base64:bytes.toString('base64')},recording:null,syncPoints:null});
+  await waitUntil(()=>h.finishCount===1);
+  assert.equal(h.loads.length,1);assert.equal(h.loads[0].name,'study.mid');
+  assert.deepEqual(Buffer.from(await h.loads[0].arrayBuffer()),bytes);
+  assert.equal(h.imports.length,0);assert(!h.dialog().open);assert.equal(h.messages.at(-1).ok,true);
 });
 
 test('automatic legacy timing recovery retains its warning and original rejected points',async t=>{

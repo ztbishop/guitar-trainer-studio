@@ -4,7 +4,24 @@
 
 The [stock package record](../tools/alphatab/stock/1.9.0.json) identifies the exact official archive and all 17 files approved by the installation workflow. The former customized build reported the same version. Use the file hashes to distinguish the two. Keep the customized build available for [recovery and historical comparisons](STOCK-READER.md).
 
+### MusicXML playback adapter
+
+In `js/alphatab-host.js`, Trainer subclasses the stock API for the synchronous `loadMidiForScore` and `updateSyncPoints` calls. It scopes edits to the current score, rebuilds repeat groups where needed and restores notation in `finally`. Preview uses the same wrapper. The stock package, worker, original file and displayed directions remain unchanged.
+
+Recheck these assumptions when evaluating a new reader.
+
+- A nested repeat in each ending can borrow the outer ending mask. For the supported implicit two-pass form, a temporary native D.C. al Coda handles the outer return. Other supported structures use the native repeat start, ending mask or repeat count. Require explicit single-part MusicXML evidence. Preserve explicit counts, other native jumps and ambiguous paths.
+- Verify Fine and Coda IDs, bar edges and native signs, including a jump immediately before the first note and a Segno after a full bar. The host can use complete printed D.C. al Fine, D.S. al Coda or final Da Capo commands without sound attributes. Keep ambiguous timing, offsets and instructions that merely mention a jump out of this fallback.
+- Check independent movements, numbered passes and closing repeats coincident with a jump against the routes in the [navigation review](DEV-NOTES.md#playback-order-review). The adapter uses temporary native repeat counts and endings so Fine can end a movement without terminating the whole score. Check that the next movement starts on the right pass.
+- Verify that an unqualified vocal repeat with complete, equally numbered verses can take one pass per verse. Test partial lyrics, translation tags and explicit counts separately.
+- An empty buzz roll in stock 1.9.0 can produce an endless stream of zero-length notes. A zero-stroke buzz can be silent. During generation, omit the picking effect for a nonpositive or invalid subdivision or a zero-stroke buzz. Preserve positive measured subdivisions and the printed glyph.
+- Recheck raw UTF-16LE and UTF-16BE reads before retiring the temporary XML byte order mark.
+
+Run `node tests/run-musicxml-repeats-browser.cjs` and `node --test tests/score-import.test.js`. The browser case is also in the qualification list. Verify synchronous generation, repeat-group rebuilding, native tick cache, unchanged printed model, preview, sync updates, actual MIDI note-on ticks and [external examples](DEV-NOTES.md#musicxml-playback-recheck). Retire a workaround only after the unmodified reader passes the relevant examples.
+
 ### Replacement rules
+
+Check that a single native beat click reports the performed tick after seeking and that `boundsLookup.findMasterBarByIndex` locates the visible written bar after a paused PDF seek. Exercise page changes, same-measure clicks and ordinary Wait follow with [the split-view browser check](../tests/run-wait-scroll-browser.cjs).
 
 Use the [Trainer updater](../tools/alphatab/README.md) for staging, testing, installation and recovery. Stock preparation is an independent path. It has no patch selection, source transformations or fallback to older package records. A failed check leaves the candidate unqualified. Only an explicit installation run promotes the tested version.
 
@@ -71,6 +88,8 @@ The read-only `pdfWrittenPart` adapter in `js/alphatab-host.js` relies on track 
 For Wait scrolling, check paused seek acknowledgements, rendered `.at-cursor-bar` bounds and public `scrollToCursor()` with the native layout handler. Run `tests/run-wait-scroll-browser.cjs` with Playwright and Chrome. It advances with MIDI to an offscreen measure in notation and split views and checks both Auto-scroll settings while playback is paused.
 
 Score feedback uses the native note bounds after layout. Keep the host regression in `tests/stage1.test.js` that retains unchanged staff and mistake SVG nodes across MIDI updates and rebuilds them after native render events. Check the independent staff, tab highlight and fret-number switches.
+
+Run `node --test tests/pitch-gauge-notation.test.js` for live pitch gauge placement. After `postRenderFinished`, verify that `findMasterBarByIndex` uses the printed measure index and the returned `staffSystemBounds.index` addresses the same system in `staffSystems`. Master bar and system `realBounds` must include TAB, lyrics and annotation space at the current zoom. Check the first system against the native page padding and scaled first-system padding so title, tuning and chord blocks remain protected. In Chrome, recheck worker rendering, both scroll directions, row breaks, split view and fullscreen. The gauge must follow the current notation container after a score replacement.
 
 Book mode (use score line breaks) preserves authored GP row counts or MusicXML new-system breaks shared by the visible tracks. All layouts use the saved note spacing. The host measures stock horizontal bar bounds to size a shared surface for the widest authored row. Short rows can stretch across that width. The host follows native measure bounds on bar changes, including backward jumps. Fit to window is the default and the fallback for ungrouped files.
 

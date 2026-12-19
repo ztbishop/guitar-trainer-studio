@@ -6,7 +6,7 @@ const old={id:'m1',startTick:0,notes:[{id:'old',midi:48,string:6,fret:8}]};
 const next={id:'m2',startTick:960,notes:[{id:'bass',midi:49,string:6,fret:9},{id:'upper',midi:58,string:4,fret:8}]};
 const on=(midi=48,at=0,velocity=10,channel=6)=>({type:'note-on',midi,at,velocity,channel,stringHint:channel});
 const off=(midi=48,at=35)=>({type:'note-off',midi,at,channel:6});
-function setup(options={},event=next,velocity=10){const s=new WaitSession([old,event],{hex:true,...options});s.noteOn(0,on(48,0,velocity));return s;}
+function setup(options={},event=next,velocity=10){const s=new WaitSession([old,event],{hex:true,pitchSettlingMs:0,...options});s.noteOn(0,on(48,0,velocity));return s;}
 
 test('captured measure-1 soft C3 followed by stronger C3 stays outside measure-2 mistakes',()=>{
   const s=setup();s.noteOff(off());const result=s.noteOn(1,on(48,42,119));
@@ -35,12 +35,12 @@ test('other chord tones do not spoil matching, but the retrigger cannot chain or
   const s=setup();s.noteOff(off());s.noteOn(1,on(58,40,100,4));
   assert.equal(s.noteOn(1,on(48,42,119)).type,'ignored-previous-onset');
   s.noteOff(off(48,45));assert.equal(s.noteOn(1,on(48,50,119)).type,'wrong','one retrigger only');
-  const distant=new WaitSession([old,next,{...next,id:'later'}],{hex:true});
+  const distant=new WaitSession([old,next,{...next,id:'later'}],{hex:true,pitchSettlingMs:0});
   distant.noteOn(0,on());distant.noteOff(off());assert.equal(distant.noteOn(2,on(48,42,119)).type,'wrong');
 });
 test('pause clears precursors and normal held releases never add an error',()=>{
   let now=0;const c=new WaitController({acquire(){},hold(){},pause(){},release(){},finish(){}},()=>{},()=>now);
-  c.configure([old,next],1920,true);c.start();c.noteOn(on());c.noteOn(off());
+  c.configure([old,next],1920,true,false,{pitchSettlingMs:0});c.start();c.noteOn(on());c.noteOn(off());
   now=36;c.toggle();now=100;c.toggle();
   assert.equal(c.noteOn(on(48,106,119)).type,'wrong');
   const s=setup();s.noteOff(off());assert.equal(s.stats().wrong,0);

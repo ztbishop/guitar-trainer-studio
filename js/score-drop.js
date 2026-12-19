@@ -1,6 +1,8 @@
 import { SCORE_EXTENSIONS } from './library-store.js';
 import { isScoreImage, prepareScoreImages } from './score-images.js';
 
+export const isTrainerJson = file => /\.json$/i.test(file.name) || (!file.name.includes('.') && file.type==='application/json');
+
 // Callers snapshot files before clearing the input or leaving a drop/paste event.
 // A regular PDF keeps its original bytes, including any embedded TAB text.
 export async function readScoreSelection(files, cleanPdf=false) {
@@ -33,7 +35,7 @@ export function initScoreDrop(openFiles, canOpen, canReview) {
     if (!inPane(event.relatedTarget)) pane.classList.remove('score-drop-active');
   });
   document.addEventListener('drop', event => {
-    if (!hasFiles(event)) return;
+    if (event.defaultPrevented || !hasFiles(event)) return;
     event.preventDefault();
     pane.classList.remove('score-drop-active');
     const files = Array.from(event.dataTransfer.files);
@@ -45,7 +47,20 @@ export function initScoreDrop(openFiles, canOpen, canReview) {
       showHint('');
       return void openFiles(files);
     }
-    if (files.length !== 1) return showHint('Drop one score file at a time, or drop only image pages.');
+    if (files.some(file=>/\.txt$/i.test(file.name))) {
+      if (!reviewAllowed()) return;
+      if (!inPane(event.target) && !event.target.closest?.('#pdf-view')) return showHint('Drop a text TAB on the score or open it from Scores.');
+      showHint('');
+      return void openFiles(files);
+    }
+    if (files.some(isTrainerJson)) {
+      if (!files.every(isTrainerJson)) return showHint('Drop Trainer JSON files separately from music, PDFs and images.');
+      if (!canOpen()) return showHint('Use Scores → Open File to choose another score.');
+      if (!inPane(event.target)) return showHint('Drop the file in the empty notation area.');
+      if (reviewAllowed()) {showHint('');void openFiles(files);}
+      return;
+    }
+    if (files.length !== 1) return showHint('Drop one score file, a .txt TAB with optional MIDI, or a set of image pages.');
     const file = files[0];
     if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
       if (inPane(event.target) && canOpen() && reviewAllowed()) {showHint('');return void openFiles(files);}
@@ -55,7 +70,7 @@ export function initScoreDrop(openFiles, canOpen, canReview) {
       if (/^(audio|video)\//.test(file.type) || /\.(mp3|wav|ogg|m4a|mp4|webm)$/i.test(file.name)) {
         return showHint('To add a recording, open a score and choose Media Sync (under More on smaller screens), or use Scores → PDF → PDF + recording.');
       }
-      return showHint('Choose a Guitar Pro, MusicXML or MIDI score.');
+      return showHint('Choose a Guitar Pro, MusicXML or MIDI score, or a .txt guitar TAB.');
     }
     if (!canOpen()) return showHint('Use Scores → Open File to choose another score.');
     if (!inPane(event.target)) return showHint('Drop the file in the empty notation area.');

@@ -16,6 +16,9 @@ export class WaitController {
     this.loop=loop;this.loopCountIn=loopCountIn;this.pass=1;this.lastPassResults=null;this.passHistory=[];
     this.chordSettings={ringingBeforeRake:chordSettings.ringingBeforeRake===true,partialAfterRake:chordSettings.partialAfterRake===true,chordMode:chordSettings.mode,chordWindowMs:chordSettings.windowMs,extraStringTolerance:chordSettings.extraStringTolerance,heldNoteTolerance:chordSettings.heldNoteTolerance,filterHexSpikes:chordSettings.filterHexSpikes,filterHexSemitones:chordSettings.filterHexSemitones,filterScoreRange:chordSettings.filterScoreRange,allowWrittenBendRanges:chordSettings.allowWrittenBendRanges,rangeStaves:chordSettings.rangeStaves,ignoreBriefErrors:chordSettings.ignoreBriefErrors,minErrorMs:chordSettings.minErrorMs};
     this.pitchState=new MidiPitchState(chordSettings.pitchBendRange);
+    this.chordSettings.pitchSettlingMs=chordSettings.pitchSettlingMs;
+    this.chordSettings.bendAccuracy=chordSettings.bendAccuracy;
+    this.chordSettings.slideGuitar=chordSettings.slideGuitar;
     this.chordSettings.pitchState=this.pitchState;
     this.session=new WaitSession(events,{hex,...this.chordSettings});this.index=-1;this.publish();
   }
@@ -28,11 +31,14 @@ export class WaitController {
       matchState=hits?'partial':'waiting';
       status=`Waiting • measure ${currentEvent?.measureNumber??'—'} • ${hits}/${record?.slots.length??0} required attacks`;
       if(currentEvent?.isPercussive)status='Waiting • muted strum (X) • any fresh note attack';
+      if(this.session.slides.pending?.record===record)status='Waiting • slide to the target and hold briefly';
+      if(record?.bendResult==='pending')status='Waiting • follow the written bend on this note';
+      if(record?.bendResult==='incomplete')status='Incomplete bend • pick again and follow the bend';
       if(this.session.lastFeedback?.type==='wrong' && this.session.lastFeedback.eventId===currentEvent?.id) {matchState='mismatch';status+=' • wrong note; try again';}
       if(this.session.lastFeedback?.type==='retry' && this.session.lastFeedback.eventId===currentEvent?.id)status+=' • chord window expired; play the whole chord again';
       if(this.session.chordMode==='together' && record?.slots.length>1)status+=` • chord window ${this.session.chordWindowMs} ms`;
     }
-    if(this.phase==='settling')status='Correct notes complete • checking pending MIDI releases';
+    if(this.phase==='settling')status='Correct notes complete • checking pending MIDI input';
     if(this.phase==='paused') status='Paused • press Play to resume Wait Mode';
     if(this.phase==='count-in') status='Count-in • get ready';
     if(this.phase==='complete') {matchState='match';status='Wait practice complete';}
@@ -71,7 +77,7 @@ export class WaitController {
     this.session=new WaitSession(this.events,{hex:this.hex,...this.chordSettings});this.pass=1;this.lastPassResults=null;this.passHistory=[];
     this.index=practiceTargetIndex(this.events,tick);
     if(this.index<0) {this.index=0;this.position=0;tick=0;}
-    this.session.skipBefore(this.index);
+    this.session.skipBefore(this.index,tick);
     this.beginGate(this.index,'play',paused);
   }
   beginGate(index,source,paused=false) {
@@ -105,20 +111,26 @@ export class WaitController {
     // Target identity is ready before the asynchronous native cursor seek.
     // Accept attacks during positioning; never depend on playback/duration.
     // Releases also apply while paused, so stale held markers never reappear.
+    let settled;
     if(this.active && ['waiting','seeking'].includes(this.phase)) {
       const at=(Number.isFinite(note.at)?note.at:this.now())-this.pauseOffset;
-      if(this.session.settle(this.index,at,true)?.complete)this.finishGate();
+      settled=this.session.settle(this.index,at,true,note.type==='note-on');
+      if(settled?.complete)this.finishGate();
+      else if(settled)this.publish();
     }
     if(note.type==='note-off') {
       const at=(this.phase==='paused'?this.pausedAt:(Number.isFinite(note.at)?note.at:this.now()))-this.pauseOffset;
-      if(this.session.noteOff({...note,at},this.index))this.publish();return null;
+      const changed=this.session.noteOff({...note,at},this.index);
+      if(changed?.complete)this.finishGate();
+      else if(changed)this.publish();
+      return settled?.slide?settled:null;
     }
     if(note.type==='pitch-bend') {
       const active=this.active && ['waiting','seeking'].includes(this.phase);
       const at=(Number.isFinite(note.at)?note.at:this.now())-this.pauseOffset;
       const result=this.session.pitchBend(note,at,this.index,active);
       if(result){if(result.complete)this.finishGate();else this.publish();}
-      return result;
+      return result??(settled?.slide?settled:null);
     }
     if(!this.active || !['waiting','seeking'].includes(this.phase)) {
       if(note.type==='note-on')this.session.clearInputEvidence();
@@ -126,7 +138,7 @@ export class WaitController {
     }
     if(note.type!=='note-on')return null;
     const at=(Number.isFinite(note.at)?note.at:this.now())-this.pauseOffset;
-    const result=this.session.noteOn(this.index,note,at);
+    const result=this.session.noteOn(this.index,this.session.slides.enabled?{...note,inputAt:note.at}:note,at);
     if(result?.complete)this.finishGate();else this.publish();
     return result;
   }
@@ -154,7 +166,9 @@ export class WaitController {
     if(!this.active || !['waiting','seeking','settling'].includes(this.phase))return;
     if(this.session.flushPendingErrors(at-this.pauseOffset))this.publish();
     if(this.phase==='settling'){if(!this.session.pendingErrors.size)this.complete();return;}
-    if(this.session.settle(this.index,at-this.pauseOffset)?.complete){this.finishGate();return;}
+    const settled=this.session.settle(this.index,at-this.pauseOffset);
+    if(settled?.complete){this.finishGate();return;}
+    if(settled)this.publish();
     if(this.session.expire(this.index,at-this.pauseOffset))this.publish();
   }
   restartAt(tick) {
@@ -167,7 +181,7 @@ export class WaitController {
     // No native seek or release/acquire is needed to clear an attempt's results.
     const index=this.active ? this.index : practiceTargetIndex(this.events,tick);
     this.session=new WaitSession(this.events,{hex:this.hex,...this.chordSettings});
-    this.session.skipBefore(index<0 ? this.events.length : index);
+    this.session.skipBefore(index<0 ? this.events.length : index,tick);
     this.pass=1;this.lastPassResults=null;this.passHistory=[];
     this.pauseOffset=0;this.pausedAt=this.manualPaused ? this.now() : null;
     if(!this.active) {this.index=index;this.phase='idle';this.position=tick;this.desiredTick=null;}

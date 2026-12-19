@@ -85,7 +85,7 @@ export function initFingeringControls(state, repaint) {
     if (next?.document===attachedPdf?.document) return;
     if (reading) revision++;
     reading=false; attachedPdf=next; systems=null;
-    if (source?.kind==='pdf' && next && source.hash!==next.hash) {source=null;edited=true;}
+    if (source?.kind==='pdf' && source.hash!==next?.hash) {source=null;edited=true;}
     update(); repaint();
     if (next && source?.kind==='pdf') void selectPdf();
   }

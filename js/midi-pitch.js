@@ -1,10 +1,15 @@
 // Per-channel MIDI pitch interpretation only. No score, grading or UI access.
 export const PITCH_SETTLE_MS=60;
-export const validPitchRange=value=>[0,2,12,24].includes(value);
+export const DEFAULT_PITCH_SETTLING_MS=65;
+export const validPitchSettling=value=>[0,40,65,80,100].includes(value);
+const PITCH_RANGES=[0,2,12,24,48];
+export const validPitchRange=value=>PITCH_RANGES.includes(value);
 const KEY='gts.waitHexPitchBendRange';
 export function readPitchRange(storage) {
-  try {const raw=(storage??globalThis.localStorage)?.getItem(KEY);const value=['0','2','12','24'].includes(raw)?Number(raw):12;
-    return validPitchRange(value)?value:12;}catch{return 12;}
+  try {
+    const raw=(storage??globalThis.localStorage)?.getItem(KEY);
+    return PITCH_RANGES.find(range=>String(range)===raw)??12;
+  }catch{return 12;}
 }
 export function savePitchRange(value,storage) {
   if(!validPitchRange(value))return;
@@ -28,7 +33,7 @@ export class MidiPitchState {
     if(!Number.isFinite(note.bendValue))return;
     this.bends.set(note.channel,note.bendValue);
     const attack=this.active.get(note.channel);
-    if(attack && Number.isFinite(note.at) && note.at>=attack.at && note.at-attack.at<=settleMs)
+    if(settleMs>0 && attack && Number.isFinite(note.at) && note.at>=attack.at && note.at-attack.at<=settleMs)
       this.anchors.set(note.channel,{rawMidi:attack.rawMidi,bendValue:note.bendValue});
     else this.anchors.delete(note.channel);
   }

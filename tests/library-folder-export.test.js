@@ -14,5 +14,10 @@ test('folder backup selects member hashes, preserves empty folders, and rejects 
  assert.equal(folder.scores[0].data,'/wA=');assert.deepEqual(folder.mediaProfiles,[{id:'p',scoreHash:'one'}]);
  const empty=await store.backup('empty');assert.equal(empty.folders.length,1);assert.deepEqual(empty.scores,[]);assert.deepEqual(empty.mediaProfiles,[]);
  await assert.rejects(store.backup('missing'),/no longer exists/);
+ const subset=await store.backup({kind:'scores',ids:['two']});
+ assert.deepEqual(subset.folders,[]);assert.deepEqual(subset.mediaProfiles,[{id:'other',scoreHash:'two'}]);
+ assert.equal(subset.scores[0].id,'two');assert(!('history' in subset.practice));
+ await assert.rejects(store.backup({kind:'scores',ids:['two','missing']}),/no longer exists/);
+ await assert.rejects(store.backup({kind:'folders',ids:[]}),/Select/);
  const all=await store.backup();assert.equal(all.scores.length,2);assert.equal(all.mediaProfiles.length,3);
 });

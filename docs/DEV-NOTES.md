@@ -1,5 +1,389 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Stable v1.13 preparation · 2026-12-19
+
+The owner approved all pending dev changes for main and requested the next stable release as Latest. The [release notes](releases/v1.13.md) cover printed music, automatic markers, editable text TAB, Media Sync, library transfers, practice feedback and layout. Close older tabs and keep a full backup before opening library schema 7.
+
+The PDF row tool's display rule overrode its hidden state during multi-area selection. In PDF + recording this wrapped the toolbar after the first area and shifted the page by 34 pixels in the 1280 × 900 check. Restricting the rule to visible controls restored both selections. The recording test now checks the hidden tool as well as both detected measures.
+
+Node 24 with Playwright on the module path passed 1,549 tests with five optional external lesson cases skipped. Syntax checks passed for the 82 changed application and launcher scripts. Chrome exercised text TAB editing and restore, library copies, PDF beat markers, recording areas, timing controls, demos and guide links in isolated profiles. The PDF position editor used the self-contained suggestions case. Physical MIDI and listening checks remain open.
+
+## Full Guide and MIDI inputs
+
+December 19, 2026. Help links to the [Full Guide](../README.md), [MIDI inputs](MIDI-INPUTS.md) and [Media Sync](MEDIA-SYNC.md). Quick start covers First notes, practice modes, formats and playing with a recording. The MIDI summary keeps existing section links. Device setup, software trials and the owner’s playing comparisons are together in MIDI inputs.
+
+The Node suite and isolated Chrome checks covered guide links, Help retry, First notes, its PDF, Media Sync and the MIDI tolerance shortcut. Checked Help at 320 and 1366 pixels. No physical MIDI, converter trial or live site verification.
+
+## Guitar and bass text TAB review · 2026-12-19
+
+The native editor owns all conversion for paste, file drop, Open File and Lesson Bridge drafts. New drafts use Whole text. Review problems locates possible music that failed parsing. Users can exclude or restore individual ranges and retain the full sheet. Library saves preserve instrument and exclusions with the editable source.
+
+The converter tests now live here. Local Chrome checks opened four- and five-string bass through the player, including low E (MIDI 28) and low B (23). Review, restore, editing above an excluded block and reopening saved exclusions passed. A synthetic handoff from the supplied Enter Sandman text produced 57 measures, 554 targets and all 15 sections. No live provider or hardware test.
+
+## Recover pasted TAB lines · 2026-12-19
+
+The shared reader recovered the supplied two-line Enter Sandman paste. In temporary Chrome, practice MIDI and the loaded score agreed on 700 notes. The cursor followed all 554 Wait targets with simulated input. A reconstructed site handoff offered 15 sections. The 22-measure solo reopened with 201 targets after saving and reloading. The live site, physical input and audible playback were not verified.
+
+## Editable source with prepared TAB · 2026-12-18
+
+The [lesson receiver](LESSON-BRIDGE.md#text-tab-drafts) now accepts an optional source with a version 2 TAB score. The player keeps the current import preference and explicit library save. In temporary Chrome profiles, a full song and its selected chorus reopened with the same source. Changing the passage saved a separate entry. Written practice with a linked MIDI, timed practice and original MIDI restored the selected mode and file after reload. These checks used saved public examples and simulated delivery in a local browser, without live site or physical MIDI testing.
+
+## Play pasted TAB without MIDI · 2026-12-18
+
+A paste previews automatically. The shared reader recognizes consistent alternate string labels when the header is unclear and preserves fret columns while simplifying techniques. Written and matched scores offer practice MIDI. In disposable Chrome, a 295-line example based on the saved half-step-down sheet opened 49 printed measures. The downloaded MIDI and trainer agreed on 520 notes, and simulated Wait followed all 513 targets. Timing was estimated. The exact user clipboard and physical input were unavailable. The Scores backup arrow stayed beside its label across seven viewport widths.
+
+## Editable TAB in the library · 2026-12-18
+
+**Save to Library** stores the text and settings used to open the passage. The row menu restores them through **Edit text TAB…**. A different section or source gets a separate edition. Original MIDI uses its playable bytes. Written and timed passages can share a single attached MIDI. [Storage and backup changes](ARCHITECTURE.md#saved-tab-sources)
+
+Disposable Chrome checks covered reopening after reload, copying via a simulated clipboard, editing, restoring all three modes in a fresh profile, shared MIDI cleanup, invalid attachments and the existing library migration and backup flows. The PDF menu precedes Save to Library and stayed on screen from 360 to 1,360 pixels. No installed library, physical MIDI device or live site was used.
+
+## Native text TAB · 2026-12-18
+
+Open File and drops accept one text TAB and optional MIDI. Scores also opens the retained draft for paste and passage selection. The sender can offer full text for review. Conversion uses the shared modules in `js/text-tab/`. The in-app help, [guide](../README.md#practice-from-text-tab) and [receiver notes](LESSON-BRIDGE.md#text-tab-drafts) cover this path.
+
+Disposable Chrome checks passed for selection, editing, drops, changing passages, matching and mismatched MIDI, original MIDI and review without autoplay. A saved Aguado text/MIDI pair produced 27 measures and 117 simulated Wait targets at 66 BPM. The saved half-step-down chorus opened with eight measures and 51 targets. Hardware and audible checks remain open.
+
+## Direct PDF row edits · 2026-12-18
+
+In a companion PDF, **Tool** switches between drawing, splitting and joining. Three manually drawn rows became six saved boxes and then five after a join in disposable Chrome. The [scroll and repair check](../tests/run-wait-scroll-browser.cjs) covers direct edits across page boundaries, gaps, note review and the older row preview. Each edit updates the browser copy. Library persistence uses the existing attachment rules. Recording-only mapping is unchanged.
+
+## Direct PDF positions · 2026-12-18
+
+The [lesson receiver](LESSON-BRIDGE.md#direct-pdf-positions) accepts optional measure boxes and precise attack positions for the exact score and PDF. Earlier receivers can still take the files alone. Markings are editable and remain in memory until the user saves or edits them.
+
+A disposable Chrome profile replayed the saved 8notes Beethoven example. All 69 measures and 821 note or chord positions matched the stored practice index after explicit Save to Library. Reload and reopen retained the cursor. Checks covered each of six pages and the last measure. A separate timed Send retained all 70 offsets. Playback stayed stopped. Focused receiver and PDF tests and the lesson import browser checks passed. Installed-profile testing, audible alignment and hardware remain open.
+
+## MIDI tolerance help in Practice · 2026-12-18
+
+The question mark links directly to [Practice and MIDI input tolerance](../README.md#practice-and-midi-input-tolerance). Isolated Chrome tested keyboard and pointer access at 1440, 390 and 320 pixels. The guide opened at the heading, the settings stayed collapsed, the presets dialog stayed closed and preferences were unchanged. No grading or MIDI handling changed.
+
+## Pitch check without a score
+
+The player wanted to check fine pitch before opening a song. The [pitch resolution indicator](MIDI-INPUTS.md#check-live-pitch-without-a-song) works without Play and keeps its classification after release. The device range can reach ±48 semitones. Both score gauges start enabled with a 75% background. The shortcut in MIDI tolerance explains when they appear. Standard keeps slide guitar off on first use. Balanced is the recommended way to enable it. Bend accuracy stays Forgiving. [Implementation and evidence thresholds](ARCHITECTURE.md#live-pitch-diagnostics)
+
+In an isolated Chrome profile, replaying the supplied TriplePlay report before loading a score produced 14 attacks, 11 nonzero pitch changes and **Semitone steps only** at ±12. Remapping the accepted events to a single Poly channel gave the same result. This observation cannot identify the device setting.
+
+`node tests/run-pitch-diagnostics-browser.cjs` covers scoreless routing, status transitions, warnings, control persistence, reset and narrow layouts. The written bend and tolerance browser checks cover both practice modes, independent feedback and presets. Node regressions exercise ±48 in Poly and Hex for both Wait chord settings and Realtime. The local guide checks cover both viewers, links and screenshots. Physical MIDI, DAW routing and readability over a player’s own score remain open.
+
+## Pitch gauge placement and preview
+
+2026-12-19. [Both gauges](PLAYER-REFERENCE.md#when-the-gauges-appear) now show individual MIDI notes even with Ignore bends selected. A new note resets the pitch before any fresh wheel offsets. The gauge follows linked changes after immediate Wait credit and reports **Target note received** for a note-only landing. Range credit remains unverified movement. No changes to input routing, grading or preferences.
+
+`tests/pitch-gauge-live.test.js` compares scores and feedback histories with the display present and absent in Hex and Poly, both Wait chord settings and Realtime. It covers upward and downward steps, a bend and release, the final Wait note, key changes mixed with wheel messages and ambiguous input. In isolated Chrome, `tests/run-written-bends-browser.cjs` measured the dot at E4, F4 and F♯4 on a Forgiving bend and written slides in Standard and Balanced. A wheel message between notes left the dot still with Ignore bends. These checks used simulated MIDI. The physical TriplePlay check remains open.
+
+2026-12-19. The owner wants the written target on screen as soon as the note is due, before the first pick. This supersedes the debug-only preview. The separate Live pitch meter and force switch were removed. The pitch resolution indicator and step warning remain. [Near active measure](PLAYER-REFERENCE.md#when-the-gauges-appear) is the saved first-use position for both readers. A direct MIDI setup guide link appears at the top of the README. [Implementation](ARCHITECTURE.md#pitch-gauge-placement-and-preview)
+
+The owner's offline TriplePlay profile exposed a second gate. Ignore bends was selected on the disabled range control. Reproducing that setting hid the targets in measures 1, 3 and 7. The score now supplies the targets independently of MIDI range and transport movement. Verified in the owner's Chrome profile with the B-string exercise and MIDI offline. The first slide target appeared before Play and clicking measure 7 showed the bend target below TAB. The owner confirmed the gauges work on 2026-12-19. No device settings were changed.
+
+Node checks cover same-line neighbors, clipped targets, repeated visits, placement caching and held versus released feedback. `node tests/run-pitch-gauges-browser.cjs` covers an offline converter, unavailable Web MIDI, Realtime and Listen only, a slide target in Wait, stored controls, PDF zoom and untouched Wait results. The written bend and diagnostic browser checks use simulated input. Physical MIDI verification remains open. The Hex chord fixture now uses MIDI `timeStamp` so the simulated error deadline works even when the test process has been running over a second.
+
+## Slide guitar and live feedback
+
+2026-12-19. [Slide gauge](PLAYER-REFERENCE.md#when-the-gauges-appear) replaces the slide checkbox. Standard defaults to Written slides only. Precise, Balanced and Forgiving share All eligible notes by default. Each group also offers Off. The existing bend checkbox remains independent and on by default. Changing visibility preserves the current attempt and all grading settings.
+
+With the TriplePlay offline, the B-string exercise in Standard showed the rising and falling routes only in measures 3 and 4. Measures 1, 2, 5 and 6 stayed clear. Measures 7 and 8 kept their bend targets. The native GP and simulated MIDI checks cover both slide directions, both Wait chord choices and Realtime in Poly and Hex. Browser checks cover a one-pick chain, changes during practice, saved preferences and the PDF reader. Physical slide tracking still needs a player check.
+
+2026-12-18. Standard keeps existing fretted behavior. The three optional tolerances are 15, 25 and 40 cents on either side of an eligible single pitch. Slide guitar and its visible-by-default gauge save separately from presets and both bend choices. No per-song or multi-string slide grading in this stage. [Implementation](ARCHITECTURE.md#slide-guitar)
+
+In the supplied B-string MIDI report, the rising and falling slides reached their destinations about 946 and 941 ms after the first picks. The intermediate steps lasted about 37 and 32 ms. Each destination arrived in one wheel sample. This motivated a 40 ms hold that can complete on the practice clock, shorter on fast notes. The 200 ms approach applies to picked notes. Linked destinations can take longer.
+
+In isolated Chrome the B-string replay with Balanced slides and Accurate bends earned 14/14 with zero wrong notes in Hex and Poly, Wait and Realtime. The four extra picks after marked connections were removed. Poly used the recorded Hex messages on one channel and Realtime used the score clock. A separate GP fixture reached three notes with one synthetic pick, including a slide-in, an upward slide with feedback hidden and a downward slide with feedback visible. Automated tests check boundaries, crossings, isolation, arrival timing, brief errors, re-keying and preset independence. The original recording contains nearly whole-semitone steps. A physical bottleneck check remains open.
+
+## Bend accuracy and live feedback
+
+2026-12-18. Forgiving remains the first-use behavior. Moderate, Accurate and Written note only are shared across inputs and modes. An old opt-out in either practice profile migrates to Written note only. Changing accuracy clears the attempt. Hiding the gauge does not change results. MIDI presets neither set nor compare the two choices. See [grading and lifecycle](ARCHITECTURE.md#written-bend-accuracy-and-feedback).
+
+In isolated Chrome, the supplied B-string score and recorded MIDI reached 14 of 14 targets with zero wrong notes in Accurate across Wait and Realtime, Hex and Poly. The replay removed the four extra picks after marked connections, remapped the Hex recording to a single channel for Poly, and scheduled the Realtime messages against native playback. Bars 7 and 8 produced one bend completion each, E4 to F♯4 and F♯4 back to E4. Wait showed 200 cents, 100 cents and the target in both directions. This is recorded and simulated input. Physical acceptance remains open.
+
+The automated checks cover both Wait chord settings, movement in both directions, early release and retry, ties and recording clocks, clipping, isolation, fine pitches, preset independence and display-only changes. The GP browser fixture also verifies scoring while the gauge is hidden. No owner recordings are bundled.
+
+## Pitch settling and chord replays
+
+December 18, 2026. The player reported low E fret 5 briefly registering as fret 4 during comping. In the November 30 Hex Wait recording, MIDI changed G♯2 to A2 on the held note after 62 ms. The earlier trainer could already remove this error when it was the final chord tone. The new control delays the error display and covers earlier chord tones as well. [Player instructions](PLAYER-REFERENCE.md#midi-tracking)
+
+Replayed the [49 archived Wait reports](#midi-investigation-and-replay-results) at their recorded timestamps and a 5 ms clock, varying the settling window within each of the three presets. The original reports contain 51,739 messages and 4,282 accepted attacks. The table shows penalties and cursor advances with Chords. Applying both Wait X options to Poly here differs from the October comparison below.
+
+| Window | November Hex, 29 takes | October Hex, 13 takes | October Poly, 7 takes |
+| --- | --- | --- | --- |
+| Off | 42 / 188 | 485 / 440 | 196 / 115 |
+| 40 ms | 21 / 209 | 296 / 531 | 196 / 115 |
+| 65 ms | 18 / 213 | 296 / 531 | 196 / 115 |
+| 80 ms | 18 / 213 | 295 / 531 | 196 / 115 |
+| 100 ms | 18 / 213 | 295 / 531 | 196 / 115 |
+
+Chords uses 80 ms. Against the previous trainer with the same other Hex settings, one take advanced a chord 1.372 seconds sooner after a 68 ms B2 to C3 correction. The other Hex takes kept their advance times and penalties. At 100 ms a separate 95 ms correction moved a single note earlier, then the recorded re-pick counted against the next target. No further net improvement. General and Soloing use 65 ms to preserve the 62 ms correction. At 40 ms each lost one November advance compared with 65 ms. Recordings followed the old cursor, so later penalties alone cannot establish intent.
+
+In 18 simulated Realtime chord transitions, 65 and 80 ms each yielded 70/72 chord tones, 17 complete chords and seven penalties, both on time and 40 ms early. The saved Poly reports contained no full one-fret wheel correction. Isolated Chrome with a simulated MIDI input verified Am7 in both modes and both input formats using the 62 ms correction, with the Poly bass isolated before the other strings. All four checks credited 4/4 with no interim wrong mark or final penalty. [Automated tests](../tests/pitch-settling.test.js) include overlap, boundaries, retries and releases. Physical acceptance remains open.
+
+## Connected guitar notes
+
+2026-12-19. A Poly hammer-on or pull-off can now overlap its source by up to 15 ms at the exact destination. A direct new key could already earn credit, but an overlapping pair could interrupt the next wheel movement. A converter reporting a wheel landing again as an overlapping note could also spend the following written attack. Wait and Realtime now recognize that same landing once on written slides, hammer-ons and pull-offs.
+
+Chrome with synthetic MIDI passed 5h7p5 in Wait and Realtime with 15 ms overlaps, Ignore bends, a wheel return at ±12 and a deliberate wrong fret. [Session tests](../tests/legato.test.js) cover both Wait choices, Realtime, all three presets, ringing strings, chords, the 15 ms and 60 ms limits and a repeated destination.
+
+Against `21a9f6f`, all 49 saved Wait takes (42 Hex and seven Poly loopback) kept the same results and advance times across General, Chords and Soloing. The deliberate wrong fret still registered. All four full muted controls still waited under Chords. The B-string Hex report with four extra picks removed scored 14/14 with zero wrong. So did the single-channel simulation with 15 ms overlaps, both as separate notes with Ignore bends and as notes following wheel arrivals. Realtime used score timing. With Accurate at ±12 and only separate notes, both bends still required pitch movement. Physical Fishman Poly timing remains unmeasured.
+
+2026-12-19. Poly now accepts the new MIDI note up to 15 ms before the old note ends on a written slide or bend. This supplements the existing 60 ms gap in the opposite order. It applies in Wait and Realtime, including Ignore bends, with no preset or new preference. The 15 ms value is a design choice. The earlier B-string report was Hex with wheel messages and did not measure Poly overlaps.
+
+Chrome with synthetic MIDI verified the score and dot across 8 ms and 15 ms overlaps, release-first input and Hex replacements. Session tests check the 15 ms boundary, a late release, a missing release, extra pitches, both slide directions, bend releases, strict accuracy, speed and latency at a Realtime boundary, pause and raw report timestamps. The last Wait bend also has a display-only test after completion. A physical Poly capture remains open.
+
+2026-12-19. With Ignore bends and incidental filters off, a simulated B-string 5 → 6 → 7 produced two correct and one wrong on a written slide in Hex and Poly, Wait and Realtime. A written bend already produced one correct and zero wrong. The slide now scores two correct and zero wrong. Connected passing frets are neutral even in Standard with the gauge hidden. The separate slide guitar approach and hold rules, written bend ranges and accuracy choices are unchanged.
+
+The native score tests cover both directions, longer slides, mixed notes and wheel data, late Realtime input, wrong directions, missing starts, breaks and ambiguous channels. Bend tests cover a stepped rise and release at all four accuracy settings with Ignore bends. The Chrome exercise checked the moving dot and the score in Standard and Balanced for slides and Forgiving for bends. These were synthetic messages. A physical Fishman check remains open.
+
+December 18, 2026. The owner reported needing a second pick in both Hex and Poly. The Hex Wait capture shows two-step slides and single-step hammer-on and pull-off changes. At ±12, all four destinations arrived within 0.002 semitone of the target. The old trainer accepted the channel and waited for a fresh attack in each case.
+
+The original capture reproduced all 92 channel decisions and cursor transitions before the change. Removing the four extra picks and their associated messages in memory left the earlier Wait grading at 8/14. Chrome with the revised trainer credited 14/14 with zero errors, using four connected destinations and keeping two independent written bend credits. The Poly replay used the same accepted bytes remapped to one channel. The Realtime replays used the score clock. These are simulated browser inputs. Physical acceptance of the fix and a separate Poly recording remain open.
+
+[Regression tests](../tests/legato.test.js) cover both Wait choices, Realtime, Hex and Poly, overlap, pitch ranges, short changes, returns to center, timing and expression guards. No private recording or score is bundled.
+
+## PDF help in Scores · 2026-12-18
+
+The question mark beside PDF opens [Built-in PDF tools](../README.md#built-in-pdf-tools) in a new tab before a score is loaded. The dropdown still opens the PDF commands. Chrome checked the four- and five-action library layouts, keyboard access and a touch tap at 320 pixels using the project subdirectory. The guide scrolled to the heading and the dropdown worked on return. Node reported 1,211 passes and five optional fixture skips. The published site awaits its next approved update.
+
+## Built-in PDF tools and Media Sync in the Player Guide · 2026-12-18
+
+The [PDF section](../README.md#built-in-pdf-tools) pairs a downloadable page with First notes. It covers marking measures, reading beat feedback, correcting note positions and playing along with just a PDF and recording. Optional desktop analysis comes last. [Media Sync](../README.md#media-sync) has its own contents entry and links to the illustrated lesson. Load / options now opens the same walkthrough as the editor via the question mark beside its heading.
+
+Isolated Chrome downloaded the example, opened the demo, attached the sheet and accepted four detected measures. The screenshot uses simulated MIDI in Wait for Me. Chrome also opened the walkthrough before and after loading audio, retained the working timing, and verified the source picker at 320, 390 and 1366 pixels. The toolbar and editor checks passed. Node reported 1,211 passes and five optional fixture skips. The live site and physical MIDI remain separate checks.
+
+## Quick start and help inside Media Sync · 2026-12-18
+
+Help and the welcome shortcut now read Quick start from the [player guide](../README.md). The toolbar tips remain under Practice and display. The question mark beside Media Sync opens the [walkthrough](MEDIA-SYNC.md) in another tab from both editors. Updated all four editor screenshots.
+
+Isolated Chrome compared the steps with the formatted guide, retried a failed read and kept keyboard focus on the welcome shortcut’s heading. Opening the walkthrough preserved the sample lesson’s four matched measures and allowed saving afterward. The layout check now waits for a ready score before attaching audio. It passed at seven desktop sizes from 1280 × 600 to 1920 × 970. Node reported 1,211 passes and five optional fixture skips. Check the links on the live site after the next approved update.
+
+## Illustrated player and Media Sync guides · 2026-12-18
+
+The [player guide](../README.md) starts with First notes and covers MIDI setup, feedback, tolerance, practice and library basics. The [input comparison](MIDI-INPUTS.md) keeps the owner’s playing notes. TriplePlay multichannel mode starts with high E on channel 1. The trainer’s base field refers to low E, so the illustrated channel order uses reverse with base 6. The [Media Sync walkthrough](MEDIA-SYNC.md) uses an original score and synthetic recording with two passes and an interruption. The longer player and timing references remain linked. Future user-facing changes include a guide review in AGENTS.md.
+
+The hosted and local readers share Markdown with GitHub. Verified relative Markdown targets, Help anchors and launcher assets. Chrome checked guide navigation and screenshot display at desktop and phone widths, including local simulation of the project subdirectory. Two runs downloaded both example files, matched four played measures with a gap from 4.76 to 11.96 seconds and saved the score, recording and timing in an isolated library. The browser check waits for timing to be applied before inspecting the result. Menu access passed. Node reported 1,211 passes and five optional fixture skips. Physical MIDI testing and checking the published site after approval remain open.
+
+## Media Sync on startup
+
+On 2026-12-18, Chrome reproduced an empty launch in preview mode after closing a tab with Media Sync open. Guitar Trainer now ignores the old `showEditor` setting and leaves it out of layout saves.
+
+Isolated Chrome checked a new tab, reload, saved editor height, video and fretboard preferences, and a layout saved by earlier versions. The [practice check](../tests/run-sync-practice-browser.cjs) covered Realtime and Wait with simulated MIDI. The [lesson import check](../tests/run-lesson-import-browser.cjs) kept ready lessons in practice and opened the editor for missing or rejected timing. The layout checks passed at 1280 and 390 pixels. The installed lesson sender and physical MIDI were outside these checks.
+
+## Media Sync match review and timing controls · 2026-12-18
+
+Mark start and Mark end copy the playhead into the search limits. Review matches now distinguishes score passes from candidate recording times. Preview match plays one measure. Follow this performance reports how many later choices changed. Refining a passage and timing a missing measure remain available above the list. Open timed measures editor explains the replacement of working timing when prompted to save. Timed measures keeps Play/Pause and resumes in place. The analysis modes remain Lesson and Continuous.
+
+The point row puts Time to apply next to Add or Update. The ±50 ms controls stay beside Move/Stretch because they apply that setting immediately to existing timing. The label shows the selected point time or the group action. The recording format, scoring and matching algorithms are unchanged.
+
+Local Chrome passed the point and group edits, canceling replacement, draft review, Play/Pause, saved timing, audio search and 100 media layout checks. Seven desktop sizes included 1280 × 600 at normal zoom. In the first 53.806 seconds of the local All of Me example, Continuous matched 30 of 32 measures, filled two interior gaps and kept the two outside measures unscored. Match rows also fit at 390 px. Musical accuracy still needs a listening check. Node passed 1,210 tests with five optional fixture skips. The separate private saved-draft browser check had syntax coverage only. Owner laptop and Fishman acceptance remain open.
+
+## Review matches and Move/Stretch · 2026-12-18
+
+The Media Sync toolbar now says Review matches. Move/Stretch immediately precedes the two nudge buttons and stays there when expanded in Chrome. The settings open underneath. On short laptop screens the waveform becomes slightly shorter while the menu is open. Match selection, draft timing, playback and profile handling are unchanged.
+
+Chrome verified the order and waveform with Move/Stretch open and closed at seven viewport sizes including 1280 × 600. The group editing and saved timing checks passed. A separate tutorial run confirmed the per-measure choices, the prompt before replacing unsaved points, and the identical pause-in-place behavior of Stop and Pause. The working folder's Node suite passed 1,210 tests with five optional skips. The owner's saved laptop layout remains to be checked.
+
+## Original MIDI through the private lesson receiver · 2026-12-17
+
+Added [MIDI support](LESSON-BRIDGE.md#standard-midi-files) for ordinary version 2 and local recording choice version 3. Both filename extensions use the existing MIDI converter. The original file remains the active score source. The 99 receiver tests passed. The full Node run had 1,210 passes, five skipped saved-lesson cases and no failures.
+
+Disposable Chrome with the local trainer and Lesson Bridge loaded a local MIDI file and both community and official playback MIDI from simulated MuseScore pages. The trainer reported ready, retained the original bytes, showed six playable measures for the site fixture and attached the selected PDF. Playback stayed stopped. Live provider access and audible playback were outside this check.
+
+## Sync Range label before editing times · 2026-12-17
+
+Part of recording now shows the start and end times immediately. Previously the button said Full recording until the search covered a shorter interval. The hint explains that one time has to change to narrow the scan. The recording and saved timing are unchanged.
+
+Chrome reproduced the old label before the fix. The editor checks passed on an isolated rerun after a recording load timed out during parallel checks. The tutorial example showed both timestamps at 1280 × 600, retained them after Back to points and restored the full label on request. The Node suite passed 1,208 tests with five optional fixture skips.
+
+## Sync Range · 2026-12-17
+
+The editor now labels the recording time control Sync Range. Timestamps identify the take even when a tutorial repeats the same bars. Review takes → Analyze for review → Refine a continuous passage still handles specific score measures and repeat passes. No changes to matching or saved timing.
+
+The longer label and two millisecond timestamps could push zoom onto a fourth row during Continuous review. Compact spacing keeps the controls together on laptops. Chrome covered the full, selected and invalid states, plus switching back to points. The Node suite passed 1,208 tests with five optional fixture skips. The owner's saved panel sizes remain a local check.
+
+## Choosing the recording time for Auto-sync · 2026-12-17
+
+Search replaces Range. Full recording is the default. Part of recording shows editable start and end clocks, the current recording position and a blue strip showing the selected time. Set start here and Set end here copy the current position and confirm the result. Invalid times explain the problem and block analysis. The controls temporarily replace the point row so the waveform stays visible. Back to points keeps the selection. Fit selection only changes zoom.
+
+The initial scan matches the practice track against the chosen part of the recording. The measure and repeat selectors are in Review takes → Refine a continuous passage after analysis. Opening the time boxes preserves manual take choices. Changing the limits clears earlier suggestions and leaves applied timing in place.
+
+Chrome verified typed and copied times, invalid entries, changing recordings, cancellation, manual take choices and passage refinement. The waveform fit at 1280 × 600 with Search open and after applying timing. A 0:00–1:01 search on a tutorial matched 30 of 32 played measures, filled two gaps and left both outside measures unscored. The editor, group adjustment and audio browser checks and 100 Media Sync UI checks passed. The Node suite passed 1,208 tests with five optional fixture skips. Readability with the owner's saved layout and physical MIDI remain owner checks.
+
+## Auto-sync toolbar order · 2026-12-17
+
+Range, Mode, Auto-sync and Review takes now appear in that order. Auto-sync uses the highlighted button. Analyze for review lets the player choose candidates before applying them. Both actions use the same two modes. The matching algorithms and playback behavior are unchanged.
+
+Chrome verified keyboard order, stationary controls when opening either panel and the full waveform at 1280 × 600 after a ranged Continuous scan. A 320 px viewport kept the review panel within the page width. The editor, real audio analysis and group adjustment browser checks passed. The full Node suite passed 1,207 tests with five optional fixture skips. The owner's usual laptop setup remains to be checked.
+
+## Finding Reset timing and Move/Stretch · 2026-12-17
+
+Reset timing now appears next to Load / options, including during timed-measure review. The original entry inside Load / options remains available. Both use the same confirmation. The point row labels its menu Move/Stretch and shows the active group action when one is selected.
+
+Verified the three rows and waveform at 1280 × 600 in isolated Chrome with the recording from the review. Cancel kept the Continuous alignment. Reset left Start and End at the recording limits, with the score and recording loaded. The editor, profile review and group adjustment browser checks passed, including saved profile preservation. The full Node suite passed 1,207 tests with five optional fixture skips. Owner device checks are pending.
+
+## Media Sync on laptops and Continuous timing · 2026-12-17
+
+The editor now shows session actions, analysis with horizontal zoom, then tools for the active edit just above the timeline. Gap review takes the place of point tools. The options panel has a return button and holds Reset timing. The timed-measure editor offers a collapsible Mark unscored break tool below the chart. Marking both edges is one undoable change. The original draft and supplied labels remain intact.
+
+Continuous applies interpolation after matching and also when selected on existing Auto-sync matches with no point version yet. It keeps only the span between the first and last matched measures. A possible jump between performances asks for a narrower range, permission to fill or separate timing. Lesson / takes keeps the former manual conversion that can estimate missing score ends. See [the workflow](MEDIA-SYNC.md#continuous-performances-and-lesson-breaks) and [playback details](ARCHITECTURE.md#optional-audio-based-sync-suggestions).
+
+In an isolated Chrome profile the 16:20 recording from the review had a jump from 0:43.6 to 14:25.5 on a full Continuous scan. The editor flagged it. Searching the first 61 seconds matched 30 of 32 score visits. The result ran from 0.800 to 51.827 seconds with both interior seams filled. Switching the earlier Lesson / takes result for that same range to Continuous filled all eight of its gaps immediately. No personal recordings or generated screenshots are in the changes.
+
+Chrome showed the whole timeline at 1366 × 650 at normal zoom, with a 305 px editor content area and the timeline starting 148 px down. The layout test also checks 1280 × 720, 1440 × 800, 1536 × 864 and 1920 × 970. At 1280 × 600 both editors fit their charts. A smaller saved height or phone can still require scrolling. The draft import notice can briefly cover a corner of the chart.
+
+Automated checks passed with 1,207 Node tests and five optional external-fixture skips, plus the 100 checks in `tests/media-layout.html`. That page caught a one-pixel pointer offset at the timeline border. Its toolbar check now covers both Media Sync entry points. `tests/run-media-editor-browser.cjs` controls the worker response to reproduce missing visits, a jump and a tiny seam. The recording picker timed out intermittently during repeated page loads in early test runs. With a listener to check file selection the full scenario passed three successive runs. Separate Chrome scripts exercised real audio analysis, reviewed timing and pulse, lesson imports, drafts, group edits, recording seeks, loops, repeated measures and practice with simulated MIDI. Physical Fishman input and the owner's usual laptop settings remain to be checked.
+
+## Library controls · 2026-12-17
+
+Manage folders now opens the full toolbar on the first click even with only built-in views. New Folder and Cancel remain available. Verified the empty drawer and the populated toolbar with Select All and Deselect All in Chrome, including a 320px viewport. Owner confirmation on the usual device remains pending.
+
+Compared both drawers in isolated Chrome sessions. Guitar now follows Piano for folder order, Manage folders and Manage scores, Cancel, empty-folder guidance and Active while selecting. Switching modes or closing the panel clears selections. Completed moves and deletions bring back individual menus. Moving a single score to Unfiled opens that view. Keep the download label specific to what each trainer stores.
+
+Browser checks cover the drawer, exports, imports and independent copies. Personal library acceptance remains open.
+
+## Direct Trainer Files · 2026-12-17
+
+Phase 6 adds a single-song open action to the import preview reached from Open File and empty-pane drops. Opening follows the library commit so the saved song remains available even if rendering fails.
+
+In isolated Chrome, `tests/run-trainer-file-browser.cjs` checks invalid JSON content, cancellation, multiple files, collections, narrow-screen controls, opening a dropped song, Skip, opening the numbered copy and importing without switching. It also checks opening a standalone PDF and recording pair with a reconnect prompt. Personal libraries and hardware remain untested.
+
+## Library restore review · 2026-12-17
+
+Reproduced duplicate timing profiles when merging a renamed copy and a missing preferred profile link after restoring a deleted profile. Both cases passed after preserving the profile’s saved score name during normal import and restoring a missing link from the mapped profile ID. Existing duplicates remain for manual review. Chrome coverage in tests/run-library-copies-browser.cjs also checks that an existing local choice wins and different recordings stay unlinked. Personal libraries and physical hardware remain untested.
+
+## Manage all profiles · 2026-12-17
+
+Phase 5 uses library folders and edition identities to group profiles. Selection survives filtering and shows the hidden count. Confirming deletion checks for changes since review and clears only the selected timing links. Separate profile import accepts several files together.
+
+Isolated Chrome coverage in `tests/run-profile-manager-browser.cjs` includes renamed songs, independent copies, missing scores, current and linked labels, selection across filters, selected JSON, cancellation, stale deletion rollback, recording retention, mixed invalid and valid imports, duplicate handling, rename and individual deletion. Checked desktop and narrow layouts. Personal recordings and physical hardware remain untested.
+
+## Library import conflicts · 2026-12-17
+
+Phase 4 adds batch decisions and per-song overrides for matching music. Merge stays the default. Copies are numbered automatically. Replacement requires confirmation and keeps the existing folder. Skip excludes the song and its associated data. History remains an independent library option.
+
+Isolated Chrome checks in `tests/library-import-browser.cjs` cover mixed decisions, cancellation, confirmed replacement, numbered copies, unrelated music with the same title and narrow screens. `tests/run-library-copies-browser.cjs` checks PDF markings, loops and recording links and sync profiles on copied and replaced songs. Personal backups and hardware remain untested.
+
+## Independent copies · 2026-12-17
+
+Choose **⋯ → Make a copy** beside a saved song. The new entry appears in the same folder with a name such as *Study (Copy 1)*. Open it before editing. It starts with the saved PDF, markings and loop. You can rename, move, edit or delete either entry independently. Guitar also copies the recording link and saved sync profiles, including separate timing for PDF and recording pairs. Audio and video files stay on the device. Reconnect local recordings when transferring a copy. Backups containing independent copies require a trainer with copy support. Earlier backups still import. Use **Download Trainer File** to transfer one edition.
+
+Disposable Chrome checks in tests/run-library-copies-browser.cjs cover actual score opening, separate loops, profile selection, local file retention, PDF marking changes, standalone pairing replacement, repeat import and deletion. Personal library and hardware checks remain open.
+
+## Library import preview · 2026-12-17
+
+Phase 2 adds a combined review before Import. The preview retains the current merge rules. Independent copies and replacement remain separate work. Chrome checks in `tests/library-import-browser.cjs` cover invalid files, adding and removing sources, cancellation, overlaps, filtered songs, folder mapping, mobile layout and keeping the local folder on repeat import. The backup checks cover partial sync profiles, loop exclusion, history defaults and restricted storage. Personal libraries and hardware remain untested.
+
+## Selected library exports · 2026-12-17
+
+Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Manage scores** or **Manage folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and linked recording details and saved sync profiles, without the recordings themselves. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Guitar Trainer.
+
+Disposable Chrome checks exercised all three downloads and restored each into a fresh library. The backup test checks unfiled music, loops, related profiles, empty folders and omission of history. Owner verification with personal files remains open.
+
+
+## PDF line edges and gaps
+
+In **Mark measures**, drag either end of a printed line or tap a shared divider to open a gap. The arrows move independently until the edges touch again. This works with a companion score and in **PDF + recording**.
+
+In isolated Chrome, the [score test](../tests/run-wait-scroll-browser.cjs) checked a canceled draft, repeated key presses, a drag with **Whole row** selected, neighboring boxes and saved note positions. The [recording test](../tests/run-pdf-recording-browser.cjs) checked unchanged taps and both edges and a gap after library reopen. With First notes at 390 px, canceling a simulated touch drag restored the box. After trimming the time signature, the Wait for Me marker lined up with the first E at 1366 px. Physical touchscreen use remains unverified.
+
+## PDF box height
+
+The owner confirmed the **Whole row** control during local testing.
+
+The [editor regression](../tests/run-wait-scroll-browser.cjs) exercises a single bottom drag, a whole-row drag, keyboard adjustments, cancellation and unchanged barlines. In isolated Chrome sessions at 1360 and 390 pixels wide, a page 5 test shortened measures 65–68 of Tall & Tan to the notation staff. One bottom drag restored coverage of the TAB staff. All other 76 boxes stayed unchanged. Physical touchscreen use remains unverified.
+
+## Saved row repairs and TAB barlines
+
+Both scanners originally found 62 boxes in the six-page Tall & Tan score. Interrupted TAB lines and a dense line of chords prevented staff pairing. Page 5 yielded one, four, one and one boxes. Checking the staff margins and corroborating outer barlines recovered four measures in every row. Both trainers produced the same 80 boxes across six pages, and the corresponding printed number was found in each region. The source PDF stays local.
+
+In isolated desktop and phone-width Chrome sessions, the row editor repaired the original 62-box scan to 80 using splits on the rows beginning at printed measures 41, 49, 57, 65, 69 and 73. The owner's saved map was not accessed. The [split-view regression](../tests/run-wait-scroll-browser.cjs) checks cancellation, splits, joins, a score-limit error and both directions of renumbering across a page break. A pre-existing gap protects a later box. The [raster regression](../tests/pdf-measure-detection.test.js) includes interrupted TAB strings, a misleading ledger line and a missing closing stroke.
+
+## Side-by-side measure navigation
+
+Isolated Chrome checked page changes in both directions using a 32-measure score, a first-page measure box and saved note positions on page two. The check repeats clicks after manually scrolling away, with playback Auto-scroll on and off. It also checks automatic Wait scrolling separately with simulated MIDI. See [the browser regression](../tests/run-wait-scroll-browser.cjs).
+
+## Companion pages in lesson imports
+
+The [receiver contract](LESSON-BRIDGE.md#companion-pdf) adds optional PDF bytes. The hidden preference defaults on and honors saved manual review. The lesson browser regression checks an invalid PDF, review, score plus PDF, recording and timing, and detachment with the same timing points. The explanation review check covers saved settings and local recordings. The companion suite covers saved markings and recording restoration.
+
+Isolated Chrome also checked sender-to-receiver delivery using simulated extension permissions, byte-identical library save, cancellation, saved detach, a PDF-only update and PNG detachment at 1200 and 390 pixels. The Node suite passed 1,190 checks with five optional skips. Live provider, audible and physical MIDI acceptance remain separate.
+
+## Reopen the local app from its launcher
+
+Both platform launchers can reopen the same localhost address with Enter while the server is running. The console still accepts C then Enter to copy that address, and Ctrl+C stops the server. See [local setup](../README.md#download-for-local-and-offline-practice).
+
+Run `node --test tests/guide-launchers.test.js` to check that the console requests the original URL after Enter, a Mac minimization request occurs only on initial success, the clipboard command still works, and busy ports fail cleanly. The opener and Mac automation are simulated.
+
+The Windows batch file started a real minimized console on a temporary port. Sending Enter requested the same localhost address twice. The default-browser opener was intercepted, and isolated Chrome loaded the trainer at that address. The full Node suite passed 1,189 tests with six skipped. The Mac launcher passed Bash syntax checks. Native Finder and Terminal behavior remain pending.
+
+## Player ZIP contents
+
+The [archive rules](PUBLISHING.md#release-maintenance) keep regression files, experiments and findings in the repository and omit them from source downloads. The candidate ZIP retained both launchers, three demos, the formatted guide and unchanged license and source records. The Mac launcher is executable in Git and passed Bash syntax checks. All six launcher and guide tests passed. Chrome opened all three demos and the guide from the extracted local ZIP. Native macOS launching and verification of the first published ZIP remain open.
+
+## Playback order review
+
+A file-by-file check of the remaining 40 differences found 11 scores with correctable playback order. Guitar changed nine, Piano changed three, including one common Coda correction. Each change has a written or reference route independent of comparing the apps. The 29 other differences include 14 unclosed repeats, 10 GP direction or ending conflicts and five unclear XML cases. Keep the two native interpretations when resolving them would require guessing which passes or commands the player intended.
+
+- The [MuseScore reference](https://github.com/musescore/MuseScore/blob/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/musicxml/tests/data/testDSalCodaMisplaced_ref.mscx) assigns the Segno to bar 2 and To Coda to 3. Both encodings now return from 10 to 2, then go from 3 to 11.
+- OSMD test_repeat_jumps_at_measure_start uses the preceding barline for a jump before beat one, including a sound in the second part. The route is 1, 2, 1, 3, 1, 4. The score authors specify 26 visits for test_repeat_endings_of_several_passes, 32 for test_repeat_jumps_at_repeat_signs and 26 for test_repeat_movements. Each movement restarts its own numbering. In the last section of the repeat-sign study the local D.S. lacks a Segno. The author's intended fallback repeats the local passage once.
+- The two Braille studies print complete return instructions. The split-words study prints Da Capo across style runs. The three-verse study has three complete numbered lyrics on every note before a single unqualified backward repeat. This last rule is an interpretation when no explicit count is supplied. The reader leaves partial lyrics, tagged translations and explicit counts alone.
+
+The [browser regression](../tests/run-musicxml-repeats-browser.cjs) checks generated MIDI pitches, the native tick cache, scoring, sync regeneration, preview and restored notation. All 40 scores opened again. Guitar credited 1,246 attacks per mode with zero wrong. Reopening all 1,010 MusicXML and MXL inputs changed only the nine expected routes. All 29,204 required attacks per mode passed. The Node suite passed 1,188 with five optional fixture skips. Physical MIDI, listening and personal recording alignment still need separate checks.
+
+## MusicXML playback recheck
+
+The second December 16 scan opened 1,545 of 1,548 files with stock alphaTab 1.9.0. Only the three unsupported GP headers failed. Of these scores, 156 had no selected-track targets and 1,389 graded all 44,385 required attacks per mode. There were no grading mismatches. The optional pass accepted 375 graces and 32 hidden pitches in Wait, 384 graces and 74 hidden pitches in Realtime. The [initial run](#headless-score-collections) below records the baseline.
+
+All five previously rejected unmarked UTF-16LE files opened. The empty buzz roll in testBuzzRoll.xml produced repeated zero-length events at tick 1920 in the stock generator. The fallback now plays one sustained attack per unmeasured buzz. A separate Chrome test counts note-on ticks for both buzz rolls and a measured tremolo. The three unassigned percussion notes and four over-range pitches are excluded from grading. Both modes credited the other 58 and 16 attacks in those files.
+
+The [playback adapter](ALPHATAB-UPGRADES.md#musicxml-playback-adapter) changed 13 routes.
+
+- LilyPond 45i now visits 1, 2, 3, 3, 4, 1, 5, 5, 6, 7. All ten attacks earn credit in each mode. 45d now has all 28 visits across eight endings. 45e repeats bars 8 and 9. The earlier unnumbered endings in 45e still differ from Piano Trainer.
+- MuseScore testVolta1 and testVolta2 now make 13 and 9 visits. testDCalFine stops at measure 2 on the return. testDSalCoda jumps from measure 3 to 11 on the return.
+- Six OSMD examples use the explicit Fine or Coda signs. They include the German and French instructions, the Coda after a repeat, the overlapping chord symbols in 1689 and two other Fine examples.
+
+Forty cross-app route differences remain, down from 52. These include incomplete excerpts, text-only or conflicting directions, empty endings and GP conversion differences. Disagreement alone cannot establish the correct route. The adapter deliberately leaves ambiguous forms to the native reader.
+
+`node tests/run-musicxml-repeats-browser.cjs` exercises first open, replacement, regenerated MIDI, sync updates, preview, model restoration, both grading modes and malformed sign controls. The Node suite passed 1,188 tests with five optional saved-file checks skipped. Hardware MIDI, listening and existing personal recording alignments remain unverified.
+
+## Headless score collections
+
+December 16, 2026. Run `node tests/score-collection-browser.cjs "path/to/scores" "new-report.jsonl"` from the repository with Node 22+, Playwright and Chrome. Keep third-party inputs and reports outside the public app. The [collection test](../tests/score-collection-browser.cjs) starts a temporary loopback server, opens each file through the real picker and waits for a rendered score, bounds and player timeline. It keeps the default practice track and leaves optional notation and TAB pairs separate. It runs synthetic Poly attacks through Wait and Realtime sessions at each performed group. It repeats eligible scores with additional hidden and grace attacks. Chord pitches stay down together to avoid simulating a bend continuation on the next string.
+
+Use `GTS_PREFIX` to select a filename prefix, `GTS_JOBS` for concurrency (default 3) or `GTS_TIMEOUT_MS` for each input (default 20000). Omit the report argument for standard output. A successful exit indicates the scan finished. Check both the baseline `status` and the separate `optional` result. Conflicts with required notes and attacks beyond the active session are listed separately. The report records the first 100 visited measure numbers and the complete visit count. Matching the reader's own targets cannot establish musical accuracy. These tests do not measure live timing, listen to output or use real MIDI devices.
+
+| External source | Files | Opened | Required attacks credited per mode |
+|---|---:|---:|---:|
+| [LilyPond 2.26](https://lilypond.org/doc/v2.26/input/regression/musicxml/collated-files.html) | 161 | 161 | 1,953 |
+| [alphaTab 1.9.0 GP3–8](https://github.com/CoderLine/alphaTab/tree/v1.9.0/packages/alphatab/test-data) | 220 | 220 | 12,160 |
+| [MuseScore GP and bends](https://github.com/musescore/MuseScore/tree/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/guitarpro/tests) | 318 | 315 | 2,959 |
+| [MuseScore XML inputs](https://github.com/musescore/MuseScore/tree/2ee8a343fe02dd85b088aad4838013e32920f278/src/importexport/musicxml/tests/data) | 310 | 305 | 3,886 |
+| [OSMD 3.0.0](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/tree/7194ae69ccaf2f333f6c1ea1940ac2ab21aefc06/test/data) | 503 | 503 | 20,691 |
+| [MusicXML.com XML and MXL pairs](https://www.musicxml.com/music-in-musicxml/example-set/) | 36 | 36 | 2,286 |
+
+Of 1,548 files, 1,540 opened, 155 had no practice targets on the selected track and two had invalid pitches. The 20 LilyPond files without targets contained only rests. The 1,383 graded scores credited 43,935 required pitches in each mode. Across 90 scores with eligible optional input, Wait accepted another 375 grace and 32 hidden pitches and Realtime accepted 384 grace and 74 hidden pitches without changing the grades. Ten other files had only overlapping or out-of-session optional candidates.
+
+Three MuseScore GP probes contain intentionally unsupported headers. Five MuseScore XML inputs (testBuzzRoll, testInferCodaII, testInferSegnoII, testInferredCrescLines and testInferredTempoText) use UTF-16LE without a byte order mark. The stock importer accepted all five after adding the mark to in-memory copies. The original files remain unchanged. Two GP files rendered but exposed MIDI values outside 0–127, −1 in all-percussion.gp and 148 in high-pitch.gp3. Whether these can stall a real Wait session remains open.
+
+LilyPond 45i exposes a repeat issue independent of grading. Both the stock reader and Trainer visit 1, 2, 3, 5, 6, 7. The written nested repeats and endings call for 1, 2, 3, 3, 4, 1, 5, 5, 6, 7, also observed in Piano Trainer. The simple repeat with two endings (45b) correctly visits 1, 2, 1, 3, 4. Keep this separate from the optional note fix.
+
+## Graces with zero duration
+
+December 16, 2026. In MuseScore's `testCueGraceNotes.xml`, the reader assigns the F sharp in measure 11 a start and end at tick 38,400. Realtime counted the exact onset as late. Seeking into that passage also dropped the grace in measure 12 because both were stored with the final required target several measures earlier. Realtime now checks each optional pitch at its own onset, using the existing short late allowance when there is no positive duration. Wait had already completed.
+
+Isolated Chrome with simulated MIDI after a seek ignored F sharp at tick 38,403 and F natural at 42,130. G natural at 38,403 still counted as an error. Poly and Hex session tests confirmed the exact onset and the late cutoff at normal and reduced speed, the earlier positive-duration end and a seek past the onset. LilyPond 24a through 24h still passed. Syntax checks and 1,185 Node tests passed with six optional skips. Physical MIDI and listening remain untested.
+
+## Playing hidden notes and graces
+
+December 16, 2026. A one-measure MusicXML exercise with printed C4 and G4 scored 100% when the player left out hidden D4. Playing D4 on its own beat reduced the result to 67% in both Realtime and Wait. A hidden chord member and a note with a null notehead behaved the same way. Playing a written grace without a principal on its own staff could also add an error. The [practice rules](ARCHITECTURE.md#printed-practice-targets) now keep those pitches optional at their own positions.
+
+Isolated Chrome with simulated MIDI scored 100% when the player skipped the extra notes or played the hidden chord tone, isolated hidden pitch, null notehead and grace. Both a visible and a hidden grace were checked. Adding unrelated F sharp still scored 67%. On [LilyPond 24e](https://lilypond.org/doc/v2.26/input/regression/musicxml/collated-files.html), both modes scored 100% with or without the three cross-staff grace pitches and 67% for the unrelated pitch. The ornament and cross-voice tie browser checks passed.
+
+The stock reader and synthetic Wait and Realtime sessions on LilyPond 24a through 24h gave 28 of 28 required pitches in each mode and input layout, with zero wrong notes. Wait ends at the last required target. Six trailing grace inputs fell outside its active session. The [focused tests](../tests/hidden-notes.test.js) also cover the required pitch taking priority, other tracks, seeks, loops and projected media timing. Syntax checks passed. The full Node suite passed 1,184 tests with six optional skips. Physical guitar input and listening remain untested.
+
+## Development and production branches — 2026-12-16
+
+Created `dev` at stable v1.12 (`69a6924`) and switched the normal project folder to track `origin/dev`. The owner limited routine pushes to `dev`. [AGENTS.md](../AGENTS.md) requires explicit approval for each merge into `main`. GitHub returned active pull request, deletion and force-push protections for `main`, with no bypass actors and no rules on `dev`. The [publishing guide](PUBLISHING.md) describes how the sole maintainer can approve a live update without a second reviewer.
+
+GitHub's public default and the Pages source remain `main`. The branch setup changes no application files, release tags, local server settings or browser data.
+
 ## Stable release v1.12 — 2026-12-16
 
 The owner selected a stable release after the stock migration in `93f2ee3`. The [release notes](releases/v1.12.md) cover the changes since v1.11, backup compatibility and remaining listening and device checks. The release update affects version metadata, project guidance and the shared player guide. The runtime and verified stock assets are unchanged from the migration checks below. The existing GitHub Pages site follows the root of `main`.

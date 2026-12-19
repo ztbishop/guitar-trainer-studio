@@ -123,3 +123,45 @@ export function editDraftPiece(working,key,target,time,duration) {
   }
   return {working:next,changes};
 }
+
+// Carve a recording-only break between two played measures. Move the two
+// adjoining edges together so the recording clock and score stay untouched
+// everywhere else. This is one reversible edit to the working copy.
+export function markDraftBreak(working,index,start,end,duration) {
+  if(![start,end,duration].every(finite)||start<0||end<=start||end>duration)
+    throw Error('Choose a start and a later end inside the recording.');
+  const next=copyDraftJson(working),plan=next.candidatePlan;
+  const a=plan.musicalVisits[index],b=plan.musicalVisits[index+1];
+  if(!a || !b || ![a,b].every(v=>[v.originalVisit,v.occurrence,v.scoreMeasure].every(Number.isInteger) &&
+      finite(v.startSeconds) && finite(v.endSeconds)) || a.endSeconds>b.startSeconds)
+    throw Error('Choose two ordered, timed measures around the break.');
+  if(start<=a.startSeconds || end>=b.endSeconds)
+    throw Error('Keep music on both sides of the break. Check the selected measures and repeat passes.');
+
+  const intervals=plan.intervals??plan.explanations;
+  const existing=intervals.filter(i=>i?.boundary?.after?.visit===a.visit && i?.boundary?.before?.visit===b.visit);
+  const prior=existing[0];
+  const auto=plan.recordingId==='audio-'+plan.sourceSha256 && prior?.kind==='explanation' &&
+    prior.label==='Unscored recording gap' && prior.id?.startsWith('gap-');
+  const manual=prior?.label==='Unscored break' && prior.id?.startsWith('manual-break-');
+  if(existing.length>1 || prior && !manual && !auto)
+    throw Error('This boundary already has a labeled break or rest. Select that interval to edit it.');
+  if(prior)intervals.splice(intervals.indexOf(prior),1);
+
+  // Move the receding edge first. The regular edge editor protects internal
+  // anchors, other intervals and boundary anchors, including on either side
+  // of a bar line that originally had just one time.
+  const edits=[['music:'+index,'endSeconds',start],['music:'+(index+1),'startSeconds',end]];
+  if(start>b.startSeconds)edits.reverse();
+  const changed=edits.reduce((value,edit)=>editDraftPiece(value,...edit,duration).working,next);
+  const result=changed.candidatePlan,breaks=result.intervals??result.explanations;
+  const ref=({visit,originalVisit,scoreMeasure,occurrence})=>({visit,originalVisit,scoreMeasure,occurrence});
+  const ids=new Set(breaks.map(i=>i?.id));
+  let id=manual?prior.id:'manual-break-'+a.originalVisit;
+  for(let n=1;ids.has(id);n++)id='manual-break-'+a.originalVisit+'-'+n;
+  const item={id,label:'Unscored break',startSeconds:start,endSeconds:end,boundary:{after:ref(a),before:ref(b)}};
+  if(result.intervals)item.kind='explanation';
+  const pos=breaks.findIndex(i=>i?.startSeconds>=end);
+  breaks.splice(pos<0?breaks.length:pos,0,item);
+  return {working:changed,key:'interval:'+breaks.indexOf(item)};
+}

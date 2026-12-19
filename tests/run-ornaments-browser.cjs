@@ -11,6 +11,7 @@ const xml='<score-partwise version="4.0"><part-list><score-part id="P1"><part-na
   '<part id="P1"><measure number="1"><attributes><divisions>1</divisions><key><fifths>1</fifths></key>'+
   '<time><beats>4</beats><beat-type>4</beat-type></time></attributes><direction><sound tempo="60"/></direction>'+
   note('D','','<grace/>')+note('E',trill)+note('A','','<chord/>')+
+  note('B','','<chord/>').replace('<note>','<note print-object="no">')+
   note('C',trill+'<accidental-mark>flat</accidental-mark>')+note('B',trill)+note('G','<trill-mark trill-step="half"/>')+
   '</measure></part></score-partwise>';
 
@@ -48,7 +49,8 @@ const xml='<score-partwise version="4.0"><part-list><score-part id="P1"><part-na
     await play.click();
     await page.waitForFunction(()=>s.waitTrainer.phase==='waiting');
     assert.deepEqual(await page.evaluate(()=>{
-      playNotes(62,64,69,66,64,60,61,60,71,72,71,67);
+      // B is optional here, then required as the third written attack.
+      playNotes(62,71,64,69,66,64,60,61,60,71,72,71,67);
       const {correct,wrong,pending}=s.waitTrainer.results;
       return [correct,wrong,pending];
     }),[5,0,0]);
@@ -57,12 +59,12 @@ const xml='<score-partwise version="4.0"><part-list><score-part id="P1"><part-na
     await play.click();
     await page.waitForFunction(()=>s.isPlaying && !s.countInActive && s.tickPosition>=125);
     assert.deepEqual(await page.evaluate(()=>{
-      playNotes(64,69,66,64,65);
+      playNotes(71,64,69,66,64,65);
       const {correct,wrong}=s.trainer.results;
       return [correct,wrong];
     }),[2,1]);
     await stop.click();
-    console.log('Passed synthetic MIDI, key signature, explicit trill-step, accidental, unmarked chord tone, Wait and Realtime.');
+    console.log('Passed synthetic MIDI, hidden chord tone, key signature, explicit trill-step, accidental, unmarked chord tone, Wait and Realtime.');
     if(process.argv[2]) {
       await picker.setInputFiles(process.argv[2]);
       await page.waitForFunction(()=>s.playerReady && s.playbackTimeline?.measures.length===72);

@@ -1,5 +1,7 @@
 // Reconcile source XML before native import: notation owns rhythms, ties and
 // visibility; tab supplies fingering. No renderer, MIDI or grading calls.
+import {additionalNavigation} from './musicxml-navigation.js';
+
 const children=(node,name)=>[...node.children].filter(child=>child.localName===name);
 const child=(node,name)=>children(node,name)[0];
 const value=(node,name,fallback=0)=>Number(child(node,name)?.textContent ?? fallback);
@@ -48,6 +50,47 @@ function trillStep(note,mark) {
   const alter=accidental ? ({sharp:1,flat:-1,natural:0,'double-sharp':2,'flat-flat':-2})[accidental]
     : order.slice(0,Math.abs(note.fifths)).includes(next) ? Math.sign(note.fifths) : 0;
   return tones[next]+(next==='C'?12:0)+alter-tones[step]-value(pitch,'alter');
+}
+
+// Prefer explicit playback instructions. Only a few complete written
+// commands and unambiguous barline conventions qualify as alternatives.
+export function readXmlPlayback(root) {
+  if (root.localName!=='score-partwise' || root.querySelector('repeat[times]')) return;
+  const parts=children(root,'part');
+  const endings=root.querySelectorAll('barline > ending');
+  const sounds=root.querySelectorAll('sound[segno],sound[coda],sound[tocoda],sound[fine],sound[dacapo],sound[dalsegno]');
+  const extra=additionalNavigation(root,parts,sounds);
+  if (extra) return extra;
+  if (parts.length!==1) return;
+  if (!sounds.length) {
+    if (!endings.length) return;
+    // Distinguish two independent ending pairs from one continuous group.
+    const labels=Array.from(endings,e=>e.getAttribute('number')+':'+e.getAttribute('type'));
+    return {paired:labels.join(',')===Array(2).fill('1:start,1:stop,2:start,2:discontinue').join(',')};
+  }
+  if (endings.length) return;
+  const bars=children(parts[0],'measure'), marks={};
+  for (const sound of sounds) {
+    const node=sound.parentElement, bar=node.parentElement, index=bars.indexOf(bar);
+    if (index<0 || node.localName!=='direction' || node.querySelector('offset') ||
+        sound.hasAttribute('time-only') || sound.hasAttribute('offset')) return;
+    const keys=['segno','coda','tocoda','fine','dacapo','dalsegno'].filter(k=>sound.hasAttribute(k));
+    if (keys.length!==1 || marks[keys[0]]) return;
+    const key=keys[0], id=sound.getAttribute(key).trim();
+    const notes=children(bar,'note');
+    if (!id || !notes.length) return;
+    const target=key==='segno' || key==='coda';
+    const items=Array.from(bar.children), at=items.indexOf(node);
+    if (target ? at>=items.indexOf(notes[0]) : at<=items.indexOf(notes.at(-1))) return;
+    marks[key]={index,id};
+  }
+  const {dacapo,dalsegno,segno,tocoda,coda,fine}=marks, jump=dacapo || dalsegno;
+  if (!jump || (dacapo ? dacapo.id!=='yes' || dalsegno || segno : dalsegno.id!==segno?.id)) return;
+  if (fine ? fine.id!=='yes' || tocoda || coda :
+      !tocoda || tocoda.id!==coda?.id || coda.index<=jump.index) return;
+  const stop=fine || tocoda;
+  if (stop.index<(segno?.index ?? 0) || stop.index>=jump.index) return;
+  return {jump:jump.index,segno:segno?.index,fine:fine?.index,tocoda:tocoda?.index,coda:coda?.index};
 }
 
 export function readXmlTrills(root) {

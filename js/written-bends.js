@@ -2,6 +2,15 @@
 // offsets run from 0 to 60 within a beat. No input or correctness decisions here.
 const MAX_OFFSET=60;
 
+// Keep the start, changes of direction and destination. Intermediate samples
+// on the same slope are not extra targets, even across a tie.
+export function appendBendPitch(path,pitch) {
+  const end=path.at(-1);
+  if(end===pitch)return;
+  if(path.length>1 && (end-path.at(-2))*(pitch-end)>0)path.pop();
+  path.push(pitch);
+}
+
 function readCurve(points) {
   if(points==null || Array.isArray(points) && points.length===0)return {valid:true,points:null};
   if(!Array.isArray(points))return {valid:false};
@@ -40,10 +49,12 @@ export function writtenBendSegment(midi,bendPoints,whammyPoints,previous=null) {
   // minima/maxima would admit pitches that opposing curves never reach.
   const offsets=new Set([0,MAX_OFFSET,...(bend.points??[]).map(p=>p.offset),...(whammy.points??[]).map(p=>p.offset)]);
   let min=midi,max=midi;
-  for(const offset of offsets) {
+  const path=[];
+  for(const offset of [...offsets].sort((a,b)=>a-b)) {
     const pitch=midi+(valueAt(bend.points,offset,bendHeld)+valueAt(whammy.points,offset,whammyHeld))/2;
     if(!Number.isFinite(pitch))return {valid:false};
     min=Math.min(min,pitch);max=Math.max(max,pitch);
+    appendBendPitch(path,pitch);
   }
-  return {...state,bendRange:{min,max}};
+  return {...state,bendRange:{min,max},path};
 }

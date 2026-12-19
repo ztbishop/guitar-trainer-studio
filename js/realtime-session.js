@@ -6,6 +6,9 @@ import {WaitSession} from './wait-session.js';
 import {supportedHeldTone} from './wait-chord-gesture.js';
 import {matchesRecord,attackAssignment} from './bend-matching.js';
 import {realtimeOrnament} from './ornament-rules.js';
+import {legatoArrival} from './legato.js';
+import {APPROACH_MS,slideTarget} from './slide-practice.js';
+import {deferOverlap,resolveOverlap} from './poly-overlap.js';
 
 // Real milliseconds between attacks, independent of playback speed.
 const MUTE_SEPARATION_MS=100;
@@ -19,12 +22,18 @@ export class RealtimeSession extends WaitSession {
   reset(scoreMs=0,speed=1) {
     // Reinitialize tolerance evidence without retaining held notes across attempts.
     const clean=new WaitSession(this.events,this.options);
+    this.bends=clean.bends;
+    this.overlap=null;
+    this.slides=clean.slides;
+    this.deferredBends=new Set();
     for(const key of ['held','releases','pitch','pitchAttacks','spikeCandidates','singlePrecursors','pendingErrors','activeBriefErrors','bendGestures'])this[key]=clean[key];
     this.records=this.events.map((event,index)=>({eventId:event.id,event,timeMs:event.startTimeMs,slots:attackSlots(event,this.hex,null),
       firstHitMs:null,wrong:0,wrongNotes:[],retries:0,burst:null,finalized:false,
       skipped:realtimeWindowExpired(this.window(index,speed),scoreMs)}));
     this.mutedStroke=null;
-    this.ornaments=this.records.filter(r=>r.event.gracePitches || r.event.notes.some(n=>n.trillMidi!=null));
+    this.legato=null;this.landing=null;
+    this.fromMs=scoreMs;
+    this.ornaments=this.records.filter(r=>r.event.optionalAttacks?.length || r.event.gracePitches || r.event.notes.some(n=>n.trillMidi!=null));
     this.recordsById=new Map(this.records.map(record=>[record.eventId,record]));
     this.orphanWrong=[];this.orphanRecord={wrong:0,wrongNotes:this.orphanWrong};this.liveWrong=new Map();this.lastFeedback=null;this.started=false;this.completed=false;
     this.anchor=null;this.finalizeIndex=0;this.lastClock=null;this.clockAt=0;this.finishRequested=false;this.pauseOffset=0;this.pausedAt=null;
@@ -56,8 +65,24 @@ export class RealtimeSession extends WaitSession {
     if(!this.started || this.completed)return;
     if(Number.isFinite(at))this.clockAt=at;
     else if(Number.isFinite(scoreMs)&&this.lastClock)this.clockAt=this.lastClock.at+(scoreMs-this.lastClock.scoreMs)/speed;
+    // Do not finalize the landing while its original, in-time attack awaits
+    // the predecessor's Note Off. A silent overlap expires on this clock too.
+    let resolved;
+    if(this.overlap){
+      const now=this.clockAt;
+      resolved=resolveOverlap(this,now,null,scoreMs===Infinity);
+      if(this.overlap)return false;
+      this.clockAt=now;
+    }
     // Report changes to the display history without skipping any timing work.
-    let historyChanged=this.flushPendingErrors(this.clockAt);
+    const pending=this.slides.pending;
+    const closed=pending && realtimeWindowExpired(this.window(pending.index,speed),scoreMs);
+    const slide=this.resolveSlide(this.clockAt,scoreMs===Infinity || (closed && !pending.arrival));
+    let historyChanged=this.flushPendingErrors(this.clockAt) || Boolean(slide || resolved);
+    this.bends.expire(scoreMs);
+    for(const record of this.deferredBends)if(!this.bends.pending(record)){
+      this.deferredBends.delete(record);this.finalizeRecord(record);historyChanged=true;
+    }
     for(let i=this.finalizeIndex;i<this.records.length;i++){
       const r=this.records[i];
       if(r.skipped || r.finalized)continue;
@@ -77,13 +102,26 @@ export class RealtimeSession extends WaitSession {
     }
     while(this.finalizeIndex<this.records.length){
       const r=this.records[this.finalizeIndex];if(!realtimeWindowExpired(this.window(this.finalizeIndex,speed),scoreMs))break;
-      if(!r.skipped){const missing=r.slots.filter(s=>!s.hit&&!s.missed);missing.forEach(s=>s.missed=true);
-        if(missing.length)this.lastFeedback={type:'missed',eventId:r.eventId,pitches:missing.map(s=>s.midi),isPercussive:r.event.isPercussive};}
-      r.finalized=true;this.finalizeIndex++;
+      // The attack was in time. Keep the window closed to fresh attacks
+      // while its pitch settles, without flashing a missed note.
+      if(r.wrongNotes.some(n=>n.settling) || this.slides.pending?.record===r)break;
+      // A bend can continue across a tie after the attack window closes.
+      // Keep judging the following notes on their own clock.
+      if(this.bends.pending(r))this.deferredBends.add(r);
+      else this.finalizeRecord(r);
+      this.finalizeIndex++;
       historyChanged=true;
     }
     if(this.finishRequested&&!this.pendingErrors.size)this.completed=true;
     return historyChanged;
+  }
+  finalizeRecord(r){
+    if(!r.skipped){
+      const missing=r.slots.filter(s=>!s.hit&&!s.missed);
+      missing.forEach(s=>s.missed=true);
+      if(missing.length)this.lastFeedback={type:'missed',eventId:r.eventId,pitches:missing.map(s=>s.midi),isPercussive:r.event.isPercussive};
+    }
+    r.finalized=true;
   }
   selectTarget(note,correctedMs,speed,receivedMs=correctedMs){
     // The current pending pitch wins over an early repeat. Only the immediate
@@ -114,25 +152,54 @@ export class RealtimeSession extends WaitSession {
       attackAssignment(r.slots,note,{allow:this.allowWrittenBendRanges,hex:this.hex}));
     return candidates[0]??nearest;
   }
+  canContinueConnection(index){
+    // A new note can arrive before advance() has closed the previous window.
+    const {scoreMs,speed}=this.inputClock;
+    return super.canContinueConnection(index) && !realtimeWindowExpired(this.window(index,speed),scoreMs);
+  }
   noteOn(note,scoreMs,speed=1){
     if(!this.started||this.completed||!Number.isFinite(scoreMs))return null;
     const correctedMs=scoreMs-this.latencyMs*speed,at=note.at??correctedMs/speed;
+    if(this.overlap)resolveOverlap(this,at,null,true);
     // Incoming attacks get first chance before held-note settlement.
     this.clockAt=at;this.lastClock={scoreMs:correctedMs,at};
+    this.resolveSlide(at);
     this.flushPendingErrors(at);
+    const clock=this.inputClock={scoreMs:correctedMs,speed};
+    if(!this.hex){
+      const deferred=deferOverlap(this,note,at,null,input=>{
+        // A correction on another channel can update the session clock.
+        this.inputClock=clock;
+        return this.gradeTimedAttack(input,scoreMs,speed,at,correctedMs);
+      });
+      if(deferred)return deferred;
+    }
+    return this.gradeTimedAttack(note,scoreMs,speed,at,correctedMs);
+  }
+  gradeTimedAttack(note,scoreMs,speed,at,correctedMs){
     const preview=this.hex?this.pitch.noteOn({...note,at}):{...note,at};
     const continuation=this.consumeBendContinuation(preview,at);
     if(continuation){this.advance(correctedMs,speed,at);return continuation;}
-    const record=this.selectTarget(preview,correctedMs,speed,scoreMs);
-    this.inputClock={scoreMs:correctedMs,speed};
+    let record=this.selectTarget(preview,correctedMs,speed,scoreMs);
     if (this.ornaments.length && !record?.event.isPercussive &&
         (!record || !attackAssignment(record.slots,preview,{allow:this.allowWrittenBendRanges,hex:this.hex}))) {
-      const ornament=realtimeOrnament(this.ornaments,preview.midi,correctedMs,this.timing.earlyMs*speed);
+      const ornament=realtimeOrnament(this.ornaments,preview.midi,correctedMs,this.timing.earlyMs*speed,this.timing.lateMs*speed,this.fromMs);
       if (ornament) {
         const ignored=this.ignoreOrnament(ornament,preview);
         this.advance(correctedMs,speed,at);
         return ignored;
       }
+    }
+    // A slide can begin just before the early grace interval. Only a
+    // different pitch can approach, and arrival still uses selectTarget.
+    if(this.slides.enabled && (!record || !record.event.isPercussive && record.slots.every(s=>s.hit)) &&
+        this.bendGestures.isOnlyVoice(preview)){
+      const index=this.records.findIndex(r=>!r.skipped && !r.finalized && r.timeMs>correctedMs);
+      const next=this.records[index],raw=preview.rawMidi??preview.midi;
+      if(next && next.timeMs-correctedMs<=APPROACH_MS*speed && !next.slots[0]?.hit &&
+          next.slots[0]?.midi!==raw && Math.abs(next.slots[0]?.midi-raw)<=this.pitch.range &&
+          scoreMs>=(next.event.practiceSectionStartMs??-Infinity) && !next.event.practiceBreakBefore &&
+          slideTarget(this.events,index))record=next;
     }
     if(!record){this.advance(correctedMs,speed,at);const wrong={type:'wrong',eventId:null,midi:note.midi,channel:note.channel,at,scoreMs:correctedMs,wrongPitch:false};if(this.ignoreBriefErrors){wrong.pending=true;this.pendingErrors.set(wrong,this.orphanRecord);this.activeBriefErrors.set(wrong,this.orphanRecord);}else this.orphanRecord.wrong++;
       this.orphanWrong.push(wrong);return this.lastFeedback={...wrong,type:wrong.pending?'pending-off-target':'wrong'};}
@@ -160,9 +227,12 @@ export class RealtimeSession extends WaitSession {
       if(!r.burst||at-r.burst.at>this.timing.chordGroupingMs)r.burst={at,lastAt:at,wrong:false};
       r.burst.lastAt=at;
     }
+    const slide=!correcting && this.beginSlide(index,note,at);
+    if(slide)return slide;
     const deltaMs=(scoreMs-r.timeMs)/speed;
     const credit={hit:{at,scoreMs,deltaMs,channel:note.channel,stringHint:note.stringHint??null},channel:note.channel,hitAt:at,evidence:'attack'};
     let slot=event.isPercussive?r.slots.find(s=>!s.hit&&!s.missed):this.assignAttack(r,note,at,credit,correcting);
+    if(slot?.type==='bend-start')return this.lastFeedback=slot;
     let replacedHeld=false;
     // Ordinary pending pitches, including an eligible next beat, have already
     // had priority. Replace inferred ringing credit just once on this beat.
@@ -181,27 +251,69 @@ export class RealtimeSession extends WaitSession {
       r.firstHitMs??=scoreMs;
       return this.lastFeedback={type:'correct',eventId:r.eventId,midi:note.midi,deltaMs,noteIds:slot.noteIds,
         ...(replacedHeld?{replacedHeld:true}:{}),
-        ...(slot.bendRange?{writtenBendRange:true,acceptedPitch:note.soundingMidi??note.midi}:{}),complete:r.slots.every(s=>s.hit)};
+        ...(slot.bendRange?{writtenBendRange:true,acceptedPitch:note.soundingMidi??note.midi,
+          ...(r.bendResult?{bendResult:r.bendResult}:{})}:{}),complete:r.slots.every(s=>s.hit)};
     }
     const wrong={type:'wrong',eventId:r.eventId,midi:note.midi,rawMidi:note.rawMidi,channel:note.channel,stringHint:note.stringHint??null,at,scoreMs,wrongPitch:!matchesRecord(r,note,this.allowWrittenBendRanges)};
     if(!this.hex&&wrong.wrongPitch)wrong.inferredNoteIds=inferPolyExpectedNoteIds(r.slots);
-    if(this.ignoreBriefErrors){wrong.pending=true;this.pendingErrors.set(wrong,r);this.activeBriefErrors.set(wrong,r);}else r.wrong++;
-    r.wrongNotes.push(wrong);r.burst.wrong=true;
-    if(wrong.wrongPitch&&!wrong.pending)this.liveWrong.set(note.channel+':'+note.midi,{...wrong});
+    this.recordWrong(r,wrong,note);r.burst.wrong=true;
     return this.lastFeedback=wrong;
   }
   noteOff(note,index){
     this.mutedStroke?.pending.delete(note.channel+':'+note.midi);
     return super.noteOff(note,index);
   }
-  pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true){
+  pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true,
+      scoreMs=this.scoreTime(note.at??at),speed=this.anchor?.speed??1){
+    if(this.overlap){
+      resolveOverlap(this,at);
+      if(this.overlap?.note.channel===note.channel)return null;
+    }
+    let prior=null;
+    if(this.slides.enabled && allowCorrection && this.started && !this.completed && this.pausedAt===null && Number.isFinite(scoreMs)){
+      const clock={scoreMs:scoreMs-this.latencyMs*speed,speed,receivedMs:scoreMs};
+      prior=this.resolveSlide(at);
+      if(this.trackSlide(note,at,currentIndex,clock))return prior;
+    }
+    // An unrelated channel may complete its own bend on the very message
+    // that confirms a steady slide. Always process that message too.
+    return this.gradePitchChange(note,at,allowCorrection,scoreMs,speed)??prior;
+  }
+  gradePitchChange(note,at,allowCorrection,scoreMs,speed){
+    if(this.bends.active.has(note.channel)){
+      if(!allowCorrection || !this.started || this.completed || this.pausedAt!==null || !Number.isFinite(scoreMs))return null;
+      const time=scoreMs-this.latencyMs*speed;
+      const result=this.trackBend(note,at,time);
+      if(result)this.advance(time,speed,at);
+      return result;
+    }
     const attack=this.pitchAttacks.get(note.channel);
     if(attack){const r=this.records[attack.index];this.inputClock={scoreMs:attack.note._scoreMs??r.timeMs,speed:attack.note._speed??1};}
     if(!this.hex && note.bendValue!==0)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
-    return super.pitchBend(note,at,attack?.index,allowCorrection);
+    const correction=this.updatePitch(note,at,attack?.index,allowCorrection);
+    if(correction || !allowCorrection || !this.started || this.completed || this.pausedAt!==null ||
+        !Number.isFinite(scoreMs))return correction;
+    const pitch=legatoArrival(this.legato,note,at,this.pitch.range);
+    if(!pitch)return null;
+    // Judge arrival at its own playback time, never the earlier pick's clock.
+    const {index,channel}=this.legato,record=this.records[index];
+    const correctedMs=scoreMs-this.latencyMs*speed;
+    if(this.selectTarget({...note,midi:pitch.midi,at},correctedMs,speed,scoreMs)!==record)return null;
+    const deltaMs=(correctedMs-record.timeMs)/speed;
+    const result=this.creditLegato(pitch,at,{at,scoreMs:correctedMs,deltaMs,channel});
+    if(!result)return null;
+    record.firstHitMs??=correctedMs;
+    result.deltaMs=deltaMs;
+    this.advance(correctedMs,speed,at);
+    return result;
   }
   feedbackHistory(){return super.feedbackHistory().map(r=>({...r,wrongNotes:r.wrongNotes.filter(n=>n.wrongPitch),completed:this.recordFor(r.eventId).finalized}));}
-  finish(){if(!this.started)return;this.finishRequested=true;this.advance(Infinity);}
+  finish(at=null){
+    if(!this.started)return;
+    this.finishRequested=true;
+    if(this.slides.pending)this.advance(Infinity,this.anchor?.speed??1,at);
+    else this.advance(Infinity);
+  }
   recordFor(id){return this.recordsById.get(id);}
   stats(){const slots=this.records.filter(r=>!r.skipped).flatMap(r=>r.slots),correct=slots.filter(s=>s.hit).length,missed=slots.filter(s=>s.missed).length,wrong=this.wrongNotes.length;
     return {correct,missed,wrong,pending:slots.length-correct-missed,total:slots.length,...(slots.some(s=>s.evidence==='held')?{supportedHeld:slots.filter(s=>s.evidence==='held').length}:{}),accuracy:correct+missed+wrong?Math.round(100*correct/(correct+missed+wrong)):null};}

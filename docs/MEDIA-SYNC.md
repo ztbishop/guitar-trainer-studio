@@ -1,174 +1,164 @@
-# Media & Sync
+# Media Sync for Guitar Trainer Studio
 
-To start over, open **Media Sync → Reset timing**. Confirm to pause the recording, return to the beginning and open a new alignment with just **Start** and **End**. These points span the whole recording and all score repeats. Move them to match the music, then add any other points you need. Choose **Save profile** to keep a separate copy.
+Make the score follow a recording so you can practice with the original sound. For a live performance, you can follow small tempo changes. For a lesson, you can listen to the teacher between phrases without being graded during the explanation.
 
-Reset discards unsaved points, fitted timing, explanation breaks, drafts, alternate alignments and undo history for the loaded recording. Save any work you want to keep first. For a draft, choose **Export draft and original evidence** before resetting. The score, recording, saved profiles and library links stay in place.
+[Open Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/) · [Full Guide](../README.md) · [Fix a timing problem](#when-something-sounds-wrong)
 
-If **Reconnect recording** opens a timing review, listen to the new recording and check the first note, any breaks and the ending. Choose **Use checked timing** when the music lines up. Then choose **Save to Library** to keep the new link and timing. Reviewing alone leaves the old link and profiles in place. Saving during review can replace the recording link without saving the unapproved timing. The previous timing profile remains available separately.
+Click **?** beside **Media Sync** to open this guide in a new tab. You can do this in **Load / options** before choosing a recording or in either editor while you work.
 
-After loading a recording, open the speaker icon and choose **Audio → Playback source → Recording** or **Synth audio**. This works with the editor closed. Switching pauses playback and starts a new Realtime attempt. Your sync points stay in place. Save the profile if you want to keep edits after reloading.
+## Try a short lesson
 
-For a click during recorded practice, finish editing and turn on **Tempo → Metronome**. In Realtime, the click and optional pulse follow the score beats at their mapped recording times. Click accuracy depends on the sync points. Only mapped music has a pulse. Mark spoken breaks explicitly so the trainer knows to leave them silent. **Click volume** and **Synced media volume** both affect the sound. Wait keeps its independent metronome while the recording is paused.
+Save the [two-bar Guitar Pro score](examples/Two-bars.gp) and [17-second recording](examples/Two-bars.wav) to your computer. On GitHub use **Download raw file** if you see a file preview. These are the files in the examples below. You can follow along without a MIDI device.
 
-If the performer speeds up or slows down, check the beat markers on the Media Sync timeline. The trainer spaces beats evenly between adjacent sync points. For example, if a player stretches the second half of a 4/4 measure, place a point on beat 3 as well as the surrounding downbeats. This lets the two halves play at different speeds. For a held beat, mark its start and the beat where the player moves on. The trainer uses the timing you apply and does no live audio analysis during playback.
+1. In **Scores → Open File**, select `Two-bars.gp`. In **Practice**, leave **Main track** on **1. Track 1**.
+2. Click the **Media Sync** clapperboard. Under **Local audio / video**, click **Choose audio / video** and select `Two-bars.wav`.
+3. Leave **Sync Range** on **Full recording** and **Mode** on **Lesson**. Click **Auto-sync**. Let the analysis finish.
+4. Press **Play**. Follow measures 1 and 2. A warbling sound and a slower demonstration fill the break. Watch for measure 1 again near **12 seconds**. The exercise has two written bars played twice. You should see four played measures with a gap between the pairs.
+5. If the repeat lands in the wrong place, [review the matches](#review-matches). Otherwise choose **Save profile**, then **Finish editing**. To keep both files connected, choose **Scores → Save to Library**.
 
-In Realtime, **Tempo → Count-in** offers separate **Play** and **Resume** switches for a bar of clicks at the recording's mapped tempo. If a held note stretches a beat beyond twice its written duration, the count uses the score tempo at your selected speed. The recording and metronome volume controls set the click level.
+**Try this comparison.** While editing, switch between **Synth audio** to hear the written notes and **Recording** to hear the performance. Press Play after switching. The editor is a preview space. Grading, count-in and practice loops resume after you finish editing.
 
-**After recording breaks** adds a count when playback reaches music after an intro or between mapped passages. The recording waits at the downbeat. All three switches start on and apply across songs. For continuous playback through a lesson, uncheck **After recording breaks**. The repeat count stays under **Loop → Loop Count-in**.
+## Load your own recording
 
-After Auto-sync has applied the timing, open **Edit sync** and choose **Fill gaps with standard sync points** if the piece plays continuously in score order. This opens the standard editor with the matched downbeats, repeat passes and within-measure timing points. Missing bars share the available time between anchors. Where the end of a bar and the following downbeat had different times, the downbeat sets the shared bar line. If the opening or ending was missed, the editor estimates its boundary from the nearest matched measure and the score’s tempo changes, within the length of the recording. The message below the toolbar tells you which end to check. You can move the Start or End point after listening.
+Start with a digital score that follows the same arrangement as the recording. Check the tuning, repeats, endings and selected track. If you have only printed pages, use [PDF + recording](PLAYER-REFERENCE.md#practice-with-a-printed-pdf) for an ungraded play-along.
 
-If matches on either side of missing measures meet at the same recording time, the editor keeps the later downbeat and interpolates from the preceding distinct point. The notice identifies the gap so you can listen and add a point if needed.
+With the score open, choose **Media Sync** in the toolbar or under **⋯ More**. The first visit opens the source picker. With a recording already loaded you’ll go straight to the editor. Use **Load / options** to change the source, choose a profile or adjust the layout.
 
-Choose **Finish editing** to practice through the gaps. If a hold or tempo change sounds off, add or move one point at the beat that drifts. **Return to timed measures** lets you compare the original while this alignment is loaded. **Save profile** keeps the standard points as a separate profile. Lessons with spoken breaks or omitted repeats should keep their timed measures. Fill gaps is available for applied Trainer audio analysis. Imported timing drafts keep their marked breaks. Ordinary imported sync points already interpolate between points.
+| Recording source | What to do |
+| --- | --- |
+| **Local audio / video** | Choose a file your browser can play. This is the simplest way to get a waveform and automatic matching. |
+| **Audio / video URL** | Paste a direct link to the media file and click **Load link**. A host may allow playback but block analysis. |
+| **YouTube video** | Paste a video link or ID and click **Load link**. Use [manual sync points](#sync-points) because YouTube playback doesn’t give the analyzer access to the audio. |
+| **Score's embedded backing audio** | In a compatible Guitar Pro file, choose **Load embedded audio**. Listen to any included timing before replacing it. |
 
-For one uninterrupted performance, check **Continuous** beneath **Auto-sync**, then click **Auto-sync**. The same checkbox works with **Analyze lesson audio** if you prefer to compare takes first. Leave it unchecked for instructional recordings with explanations and separate demonstrations. Each new recording starts with the box unchecked.
+Loading selects **Recording** and leaves playback paused. The initial Start and End markers can be just an estimate. Check where the music actually begins.
 
-Continuous music uses the surrounding synced measures and the recorded notes to look for missed bars and tempo changes within a bar. A hold can last longer than its written value. The opening and final release can fall inside the video. A possible passage with weaker evidence is available in the take list for audition and stays ungraded until selected and applied. To try this with an existing audio-generated draft, open **Edit sync**, check **Continuous**, and choose **Auto-sync again** to replace that draft.
+### Video position
 
-When a passage is played several times, **Auto-sync** can use the measures before and after it to choose a take. If an earlier choice conflicts with that passage, its measure may show **Leave unmapped**. Open the take list to audition the alternatives with **Play from take**.
+In **Load / options → Video & editor layout**, choose where the video sits beside the score. **Show timeline below toolbar** gives the seek bar the full window width. Drag the divider above the editor for more space. The fretboard hides while you edit and returns afterward if enabled.
 
-**Matched between synced measures** appears when Auto-sync recovers missing measures between two selected takes. With Continuous off, it can also fill a longer phrase automatically when the pitches fit throughout and other synced bars on both sides confirm the tempo. Both surrounding takes stay pinned. If it cannot confirm the whole passage, the gap stays open for review. Listen with **Play from take** or choose a different take. For an existing draft, **Time a missing measure** offers the end of the previous measure and the start of the next as editable boundaries.
+## Continuous performances and lesson breaks
 
-If the timing file includes every measure start and leaves the last end open, listen to the last measure. Choose **Use recording end for last measure** if it finishes with the recording. Otherwise select the last measure and place its end at the playhead. Then clear reviewed notices and choose **Use reviewed timing**. If a spoken break interrupts a written tie, **Play recording** in the draft editor follows the score on either side with grading paused. The review message names the measure where the tie crosses the break.
+Choose **Mode** according to what happens *between* the measures you want to play.
 
-A reviewed draft may start partway through a lesson recording. The first scored measure can follow an opening demonstration or spoken introduction. An empty, zero-length opening pickup can be omitted when every staff is silent. A tie with ordinary vibrato ends at its written release when the full tie stays in one measure. Review the recording at the first scored measure and across any breaks before choosing **Use reviewed timing**.
+| If you hear… | Choose | Why |
+| --- | --- | --- |
+| One complete performance, even with a spoken introduction or applause at the end | **Continuous** | It estimates missing timing between the first and last matched measures. The unmatched beginning and end stay unscored. |
+| A teacher stopping, explaining, restarting or demonstrating a phrase again | **Lesson** | It keeps separate start and end times for each matched measure. Speech and other breaks can play without moving the score through the music. |
+| Several demonstrations in one video, but you want just one uninterrupted run | **Part of recording** and **Continuous** | Narrow the search to that performance so the analyzer doesn’t mix demonstrations. |
 
-After loading a score, choose the **Media Sync** clapperboard or **⋯ More → Media Sync** on a smaller screen. Opening or closing the editor keeps your selected source and mode. The toolbar stays visible during sync preview even if you hide it for practice.
+**Lesson** is the starting mode on a new recording. These modes govern matching. **Wait for Me** and **Realtime** govern how you practice afterward.
 
-**While the editor is open: Editing sync · Scoring paused.** Main Play/Pause previews the selected source audibly even if the saved practice mode is Wait. Grading, prior feedback display, practice-loop restrictions and count-in are suspended. Closing the editor pauses playback, restores the saved practice mode/loop choices and prepares a fresh graded attempt. Realtime grading and silent Wait described below apply with the editor closed. Practice preferences remain saved; opening the editor does not switch the audio source or start playback.
+## Sync Range
 
-## Sources and playback
+**Sync Range** answers “Which part of this recording should the trainer search?” It uses the recording clock. It doesn’t trim the file, set a practice loop or move your existing sync points.
 
-During an intro or a gap, **Skip to music** jumps to the next mapped passage and keeps the current play or pause state. It appears immediately to the right of **Edit sync** under the video, even with the wide timeline. For audio-only recordings or a hidden video panel, it appears below the toolbar. This also works with an ordinary delayed first sync point and with draft passages you can preview. After a recording read error, Realtime Play retries a reloadable recording at its retained position.
+1. Open **Sync Range → Part of recording**. The two times initially span the entire recording.
+2. Play or seek to just before the first note you want, pause and click **Mark start**. The Start field copies the playhead time.
+3. Seek just past the final note, pause and click **Mark end**. You can instead type times such as `1:05.5` or `65.5` for 65½ seconds.
+4. Check the two times on the button and the blue strip. **Back to points** closes the controls and keeps the range. Click **Auto-sync** to run a new search.
 
-Main Play reads **Preview** while editing. **Finish editing / Return to practice** and the editor's × both close the editor and pause preview using the existing host restoration path. The selected Synth audio/Recording source and current alignment are retained. Press Play to start practice. Source buttons choose audio only; selecting Synth audio does not end editing. Loop inputs are disabled during editing and player restoration, with a reason in the Loop menu; saved loop choices remain intact. Save profile explicitly to retain unsaved alignment across reloads.
+![Partial range set from half a second to five seconds, with the chosen span shown in blue](images/media-range.png)
 
-- **Local audio / video:** choose a browser-playable recording. Video displays in the optional Video panel. Audio uses the editor waveform/timeline. Save to Library remembers the file handle or, when the browser only supplies a file, keeps a local browser copy.
-- **Audio / video URL:** use a direct playable media URL. A lesson webpage/share link usually is not a media file. Access, codecs, seeking and expiring links depend on the host/browser.
-- **YouTube:** paste a video link or ID and click Load link. The online iframe API loads only on this action. Embedding/sign-in and available speeds depend on the video; unsupported speeds report an error.
-- **Score's embedded backing audio:** loads the recording and existing sync points from a compatible GP file. Original score bytes remain unchanged.
+In this example, the range isolates the **first** demonstration. For the full two-pass lesson above, switch back to **Full recording**. Changing the search times clears suggestions from the previous search. Save any timing you want to keep before applying new matches.
 
-Loading any recording automatically selects Recording without autoplay. You can switch back to Synth audio explicitly.
+## Suggest sync points from audio
 
-In the editor, **Load / options** opens source loading, profile naming/selection and secondary settings. It closes after a successful recording load. The **Playback: Synth audio / Recording** buttons choose what the main **Play/Pause** controls; selecting a source does not start playback. These are audio-source choices, separate from Practice's Realtime/Wait choice. The Video panel has no duplicate Play button or speed selector. **Tempo's percentage controls the selected source and score together**, retaining that choice when switching sources. Providers such as YouTube may reject unsupported percentages, leaving the previous speed intact. There is no synthesized-score/media audio mix.
+**Auto-sync** searches the selected recording times against your practice track and tries to use its suggested matches. Check the opening, a middle downbeat, every restart and the ending. If the cursor follows what you hear, you can [save and practice](#save-and-practice).
 
-**Realtime grades MIDI with either audio source.** Recording targets use the saved sync points to map each expected attack into recording milliseconds; real-time hit windows, latency compensation, pitch rules and note identities remain unchanged. Provider-clock samples drive grading, with bounded interpolation that stops during pause/buffering. Alignment, source and speed changes start a fresh Realtime attempt. The original score timeline is retained for notation, Wait targets and synthesized playback.
+**Review matches → Analyze for review** runs the same search and lets you choose the matches first. Use it for repeats, similar riffs, multiple demonstrations or a result that jumps to the wrong place. If matches are already listed, preview them directly.
 
-**Wait keeps playback audio paused and muted for either source**, while seeking the selected recording/video to each solved target. The independent Wait click/count-in remains available. Switching to Synth audio restores synthesized playback and the previously captured practice position; shared Tempo speed remains current. Source/unload/score changes pause and dispose old media, invalidating stale asynchronous work. A new score clears the current recording/editor session; saved profiles remain. Practice, Tempo and Loop settings remain available with recordings selected.
+**Manual editing** also works without audio analysis. It’s useful for YouTube, a recording with different instrumentation, or a song where you know the downbeats. [Place points yourself](#sync-points).
 
-YouTube loading may take a few seconds while the video length becomes available. If a video returns **code 150** on `http://127.0.0.1:8081/`, try the same server at [http://localhost:8081/](http://localhost:8081/) and load the same score/link. This resolved the tested All Of Me video; other videos may behave differently. These addresses have separate browser libraries and preferences: your original data stays at the original address. Use Backup Library/Import Library if you want to transfer saved scores and sync profiles. A video playing on youtube.com does not guarantee embedded playback in every context.
+## Review matches
 
-## Video position
+A **pass** is one trip through a written measure. A **match** is one possible place in the recording for that pass. If the instructor plays the same riff three times, a single row can have three possible matches.
 
-For a side-by-side lesson, open **Load / options → Video & editor layout** and turn on **Show timeline below toolbar**. The recording clock and seek bar span the window even with the video hidden or an audio-only recording loaded. Shading marks known breaks and **Skip to music** appears when available. The choice is off on first use and saved in this browser. A score without a recording uses the whole workspace.
+![Four match rows for measures 1 and 2 on two passes, with Preview match and Follow this performance](images/media-matches.png)
 
-Select **ⓘ Recording info** beside **Edit sync** to see the full recording title and **Float video**. Select it again to collapse the details.
+Here, measure 1 on pass 1 begins around **0.76 s**. The same written measure on pass 2 begins around **11.96 s**. It uses **Match 3** because that is the third candidate in its list. It is still the second pass.
 
-Video remains in its separate panel; audio-only sources leave this panel hidden without changing its saved visibility preference. **Edit sync** toggles the editor directly. Selecting Recording or using Play preserves saved visibility; it does not force a hidden panel back on. Video, editor and fretboard have labeled × buttons that hide the panel and update the saved visibility choice without discarding work. Open **Load / options** for visibility and placement controls.
+1. Open the dropdown on a row and choose a candidate. Click **Preview match** to hear just that measure while watching the score. Compare another candidate if necessary.
+2. Click **Follow this performance** to select the following measures while there’s a single clear continuation. It respects your manual choices and reports how many selections changed.
+3. Choose **Leave unmapped** if none fits. If you know the exact times, expand **Time a missing measure**, choose its pass and enter the start and end in seconds.
+4. Choose **Open timed measures editor**. If prompted to save, the trainer is offering to keep your *current* timing before replacing it with the selected matches. **Cancel** keeps you where you are. **Discard changes** gives up the unsaved edits.
 
-Editor and fretboard now have top-edge dividers: drag, or focus and use Up/Down. Double-click or Home resets an individual auxiliary panel; Media & Sync → Reset panel sizes resets all three sizes. Bounded editor/fretboard preferences are saved in `gts.workspacePanelSizes` and fitted to the viewport while reserving score space. Small screens and opening all panels may require vertical scrolling. The native score, zoomed timelines and readable phone fretboards intentionally remain scrollable; desktop fretboards fit their panel without unnecessary horizontal scrolling.
+If you already have a draft, **Update timed measures** replaces its matches. **Undo** restores the previous draft.
 
-During sync editing, the fretboard is temporarily hidden and excluded from panel fitting. Finishing restores its saved visibility and size; no display preference is changed. Zoom stays immediately above the timeline and sticks within its scroll area. A horizontal divider separates the purple score-target lane from the red recording-time lane. The seconds arrows step by 0.01 s; typing retains three-decimal precision.
+### Choose a group of score measures
 
-The editor's first-use/reset preferred height is 320 px (2026-10-28). Existing saved heights remain intact; double-click its divider or press Home while the divider is focused to reset it. Smaller viewports fit the panel and retain its internal scrolling. The bottom status line remains for errors and action confirmations; redundant editing reminders are hidden. Detailed field/lane guidance lives under **Load / options → Alignment help & waveform**.
+If you recognize one complete phrase, expand **Refine a continuous passage** after analysis. Select its first and last measure passes. Set the time of the first beat and the time just after the last measure. Choose **Refine points between pins**. The two ends stay fixed while the trainer searches for the measure starts inside. Do each side of a spoken break separately.
 
-Opening the editor through Media Sync or Edit sync also opens **Load / options** when no recording is attached and loading is not already in progress. With a recording attached, reopening goes directly to the editor. This supports repeated open/close fine-tuning without repeatedly dismissing the source picker.
+## Which editor am I looking at?
 
-The timeline renders only its visible viewport, keeping text sharp at extreme zoom without allocating a recording-wide image. Ruler labels use round intervals that become finer as you zoom, down to milliseconds when appropriate. Waveform detail remains limited by the decoded envelope; zoom does not invent additional audio samples. Clicking, dragging and playback scrolling retain recording-wide coordinates.
+| What you see | What it’s for |
+| --- | --- |
+| **Sync points** with triangles above a waveform | Pair a beat with a time. The trainer follows the music between those points. Useful for one continuous performance. |
+| **Timed measures** with blue blocks | Give each measure a start and an end. A teacher can stop after one measure and start the next several seconds later. |
+| A gap selector and **Edit timed measures** | You’re previewing applied timing. Listen to a gap or click **Edit timed measures** to adjust the blocks again. |
 
-In **Video & editor layout**, choose Above, Below, Left or Right of score. First use defaults to Left; valid saved preferences and profile placements take precedence. Missing/invalid profile placement also falls back to Left. Left/Right place the recording beside the native score. Drag the divider, or focus it and use arrow keys, to resize. Narrow screens stack automatically while retaining the wider-screen choice. Placement, divider proportion and player/editor visibility persist in localStorage.
+The match list helps you choose *which performance* to follow. The editors let you change *when* the score moves. You only need to open the other editor if it helps solve a timing problem.
 
-**Float video** uses browser picture-in-picture for local video or direct video URLs where supported. It is disabled for audio and YouTube's iframe, with contextual help. YouTube may offer floating playback through the browser's own controls. Our app does not control floating videos from unrelated TrueFire/other-site tabs.
+### Alignment
 
-## Alignment
+In **Continuous**, **Review gaps** lets you listen to estimated sections. **Return to timed measures** shows the original matches. **Return to points** brings back the point edits. If the trainer flags a long jump, listen before choosing **Keep separate** or **Fill anyway**. Narrowing the range to one performance often solves it.
 
-### Suggest sync points from audio
+In **Lesson**, keep gaps that contain an explanation. For an uninterrupted performance, selecting **Continuous** can join the existing matches directly. **Fill gaps** in Lesson can also estimate missing score ends. Check those ends carefully. A deliberately marked break protects the interruption.
 
-**Auto-sync range** limits the search to one take within the loaded recording. Seek to just before the take and choose **Set start from playhead**, then seek past the take and choose **Set end from playhead**. Either mark can be used alone. The other boundary defaults to the beginning or end of the recording. Run **Auto-sync**, or choose **Analyze lesson audio** to review candidates first. Both searches support **Continuous**.
+## Sync points
 
-The first and last musical matches determine where scoring begins and ends. You can leave a little speech or silence inside either mark. The full recording stays available for playback, and its saved sync times use the original video clock. **Clear range** or loading a different recording restores the full search. Auto-sync accepts full recordings and selected ranges of any file size or duration that the browser can process. For larger recordings, the analyzer decodes audio in blocks. For a direct link, Auto-sync downloads the full recording to identify it, then analyzes the selected interval.
+![Measure 2, beat 1 selected on the waveform at 2.800 seconds with an Update sync point button](images/media-points.png)
 
-Choose **Auto-sync** in the Media Sync toolbar to analyze the recording and use the selected takes in one step. Playback starts when you press **Play**. To change the result, choose **Edit sync**. If you see **Edit timed measures**, click it to reopen the working map, including an analyzer map restored from a saved profile. Choose a missing measure and pass, set its start and end, and click **Add timed measure**. The full review workflow below also remains available.
+A point says “At this time in the recording, the score is here.” In this example, you want the first beat of measure 2 at **2.800 seconds**.
 
-**Matched from next measure** is an editable take. The analyzer holds the following downbeat fixed and checks the missing measure’s own pitches at nearby tempos. Click a timed note on the staff or tab to seek the recording to that beat. A translucent blue playhead follows the beat in preview.
+1. If starting from scratch, line up **Start** with the first beat and **End** with the end of the last played measure. For an intro, move Start past the talking. Choose the correct repeat pass when working inside the song.
+2. Choose **Measure 2** and **Beat 1**. Click the waveform where the downbeat sounds, or pause there and click **Use playhead**. You can also type `2.800` in **Time to apply (s)**.
+3. Click **Add sync point** or **Update sync point**. This applies the time and pauses. Check the timing by playing from just before the point.
+4. Work forward. Add a point where the score begins to drift. Keep each new time between its neighbors.
 
-Blue on the video seek bar marks timed measures. Gray is recording time with no measure mapped yet and can include music the analyzer missed. To recover a missing measure, choose **Set measure timing** in its analyzer row, or click the measure in the score during draft review. In **Time a missing measure**, check the pass, seek to its first beat, and choose **Use playhead for start**. If the next measure is already timed and follows immediately, keep its start as the proposed end. Otherwise set the end from the recording. Choose **Add timed measure**. The reviewer supports **Undo draft edit**.
+The **playhead** is where you’re listening now. The dotted red marker is the time ready to apply. Selecting a triangle can move playback while keeping that red time. Check **Time to apply** before clicking Update. Dark blue triangles are saved points, pale ones are estimates, and purple marks the selected target.
 
-If the first searches turn up empty, Analyze also looks for a longer riff at different speeds. It can suggest separate performances of the same riff. The result shows how many measure visits have candidates and how many are selected for the draft. A result of zero means Analyze supplied no points.
+### Adjust several points
 
-1. Choose the practice track you hear in the lesson and load its recording. Open **Media Sync → Suggest sync points from audio → Analyze lesson audio**. Analysis runs in the browser on a local audio/video file, the score's embedded audio, or a direct recording link that permits audio analysis. Some links allow playback only. For those, you can place points manually or load a matching audio file. YouTube embeds support playback and manual sync. To analyze that performance, load a readable copy with the same start and duration as the video.
-2. The trainer suggests a sequence of takes in playback order. Each row identifies a written measure and its pass. Listen with **Play from take**, choose another take, or select **Leave unmapped**. **Continue this take** fills consecutive measures when their times agree and respects your explicit choices.
-3. For a continuous demonstration, open the controls under **Refine a continuous passage**. Choose its first and last measure passes. Enter recording seconds for the first beat and the end of the last measure, or seek the recording and use the corresponding playhead buttons. Choose **Refine points between pins**. Both pins stay fixed while the trainer proposes the interior measure starts. Refine each side of an explanation separately. You can also enter a passage when automatic search found no takes.
-4. **Review selected takes** opens the editable draft. Small differences of up to 80 ms between ordinary adjacent boundaries can be joined. Recording gaps are unscored. Listen across each break and adjust the boundaries. Reopen the suggestions to change a take. **Replace draft mapping with selected takes** is undoable in the draft editor.
-5. Choose **Use reviewed timing** when the preview sounds right and the editor offers it. The existing timing checks determine practice eligibility. **Save profile** keeps an accepted mapping for later. Searching or auditioning alone keeps the current timing. Save ordinary unsaved point edits before opening a new draft.
+- **Move/Stretch** controls both dragging and the **−50 ms / +50 ms** buttons. Start with **Move one point**. The buttons immediately shift the existing point or group. If a point is at 2.800 s, +50 ms moves it to 2.850 s, even if you’ve typed another time without applying it.
+- If the whole song is early or late by the same amount, use **Move all**. Leave room at the recording edges. For a local shift, use **Move selected section**.
+- If a passage ends in time but starts too early, choose **Stretch selected section** and move the first point later. The last stays fixed. **Undo** reverses the whole change.
+- Use **− / +** to zoom in time. **Fit music**, **Fit selection** and **Fit recording** change the view without editing the timing.
 
-The search compares individual measures at several speeds and looks for the pitch pattern across up to three consecutive measures as the tempo varies. It ranks compatible takes across the lesson and can skip a visit or a recording interval. Speech under playing, similar riffs, transposition and different arrangements can still misplace a suggestion. Check the first and last beat of each demonstration by ear.
+## Timed measures
 
-After refining a passage, **Compare alternate measure starts** appears when two estimates for an interior start differ by more than a quarter second and both fit between its neighbors. Use **Hear selected** and **Hear alternate** to listen for the first note of that measure. **Use alternate start** moves the shared boundary and keeps both passage pins fixed. You can switch back before reviewing the draft. If both estimates sound wrong, drag the point in the draft editor.
+![Four blue measure blocks, with the first measure of pass 2 selected at 11.960 seconds after a purple gap](images/media-measures.png)
 
-**After Fill gaps**, the blue triangles are standard sync points. Click **Refine between points** beside **Undo** and **Redo**, click the first blue triangle, then click a later blue triangle. Choose a continuous performance with at least one existing point between the two. The second click runs refinement. Both endpoints keep their times, only existing interior points can move, and one **Undo** restores the previous timing. The editor reuses the audio analysis from Auto-sync. If you reopen a profile in a new session, it reads the recording on demand. The buttons in **Alignment help & waveform** can also select the two points.
+The first pair ends near **4.76 s** and the second starts at **11.96 s**. The purple span is about seven seconds of unscored audio. **M1 · pass 2 · visit 3** means the first measure on its second pass, the third measure you play overall.
 
-**In the draft workflow**, expand **Suggest sync points from audio**. After analysis, the **Refine a continuous passage** form appears above the list of takes. **Start measure** and **End measure** are separate dropdowns. The end pin is the end of the measure you selected. **Use playhead for end** copies the recording position into its time field. Choose **Refine points between pins**, then **Review selected takes** to hear the resulting draft.
+1. Click a blue block or choose **Measure or break**. Use **Play** and **Pause** to listen across its edges.
+2. With **Move → One point**, choose **Start** or **End** under **Boundary or anchor**. Drag that edge, pause at the right time and click **Place at playhead**, or type seconds and click **Set seconds**. In this editor those buttons apply the change directly.
+3. To move both ends together, choose **Whole section**. Use **Undo** if the change sounds worse.
+4. To leave an explanation unscored, open **Mark unscored break**, choose the surrounding measures and passes, set both times and click **Mark break**. Listen through the restart.
+5. Choose **Use reviewed timing**. If the button says **Playback only**, open **Review issues**. You can listen while grading stays off. Export an unfinished draft before leaving if you need to keep it.
 
-### Placing and adjusting points
+## Save and practice
 
-During editing, clicking notation/tab retains native seeking (black playhead) and selects the corresponding measure/beat triangle and Add/Update action. The red dashed recording time stays unchanged. The target follows the repeat occurrence chosen by native seeking; subdivisions receive their own selected triangle. Triangle clicks choose the score target and seek the sheet cursor/black playhead to its mapped recording time, preserving the red dashed time. Each repeat triangle identifies a specific pass; sheet clicks keep native repeat navigation, shown in the Measure selector and highlighted triangle. The blue sheet cursor continues to indicate playback. Waveform/time-ruler clicks move playback and red time while keeping the score target. Add/Update saves the pairing explicitly.
+1. If you’re editing blue blocks, choose **Use reviewed timing** first. In the main editor, choose **Save profile** or **Save changes**. A profile remembers how this score lines up with this recording.
+2. Choose **Finish editing**. This leaves preview mode. It doesn’t save unsaved edits.
+3. Choose **Scores → Save to Library** to keep the score, recording link and timing together. Use it again after editing. Keep a copy of local recordings outside the browser.
+4. Select **Audio → Playback source → Recording**. In **Realtime**, press **Play** to practice with the recording. Turn on **Listen only** to follow along without grades. **Wait for Me** keeps accompaniment silent and advances as you play the required pitches.
+5. To check your work later, open the song from **Scores** and choose **Edit sync**. Use **Skip to music** during an introduction or break to jump to the next mapped passage.
 
-**Paste existing timing:** after loading a score and recording, open **Load / options → Paste sync points** disclosure. Paste the complete Soundslice JSON array for the matching arrangement and recording, then click **Apply pasted sync points**. This replaces only the current recording's alignment; score and recording stay loaded. The app validates playback measure order, complete endpoint and recording duration before changing anything. Invalid/mismatched data leaves alignment intact. Undo restores the previous points; Save profile retains the change. Pasting does not start playback or finish editing automatically. Use timing from the same arrangement and recording, then check audible alignment. Clipboard access is manual; the app never reads it itself.
+### Managing sync profiles
 
-Initial alignment spans the recording and follows source tempo changes. It is an estimate; intros, teacher explanations, repeats or different arrangements need adjustment. Light guides show estimated measures and beats; blue anchors are actual alignment points. Guide positions update between anchors without creating additional saved points. Repeated measures are labeled with their separate passes.
+Under **Load / options → Saved profiles**, give a version a recognizable **Profile name**. Choose **New profile** before saving a separate version. **Manage all profiles** lets you search, export or delete saved timings. A profile export contains timing and source information. A library backup keeps scores and their links together. Neither substitutes for the original recording.
 
-**Ordinary imported sync points:** incompatible point data no longer blocks a valid score/recording import. Mismatched measure count, unsupported hidden-playhead flags, invalid point order/values and points beyond the recording leave the editor open with a warning. A newly loaded recording uses its normal initial or matching saved alignment; this is not a repair of the rejected timing. A timing-only failure leaves existing points and Undo history intact. Ordinary bounded rejected timing is retained in **Load / options → Paste sync points** for reference; it is not applied, saved or stretched automatically. Invalid media links, unreadable scores/recordings and superseded imports remain failures. Explicit lesson timing can carry verified explanations and unscored rests. Incomplete timing can be offered separately as a draft, with original timestamps and evidence retained. Draft preview stays ungraded until review and validation are complete. [Explanation timing](EXPLANATION-TIMING.md) · [Timing matches](TIMING-MATCH.md) · [Draft timing](DRAFT-TIMING.md)
+## When something sounds wrong
 
-**Drag / nudge** starts with **Move one point**. **Move all** shifts every saved marker by the same amount. **Move selected section** does this between the chosen **From point** and **Through point**, inclusive. Drag any included marker. If Start and End already span the recording, Move all needs room at one edge before it can shift in that direction.
+| Symptom | What to do |
+| --- | --- |
+| The cursor jumps to another demonstration | Narrow **Sync Range** or use **Review matches** to pick the right pass. |
+| The score moves during speech | Use **Lesson**. Check the adjacent block edges or mark a break. |
+| The recording sounds right but the cursor drifts | Check the arrangement, repeats and tempo changes. Add an interior point where they first disagree. |
+| Auto-sync is unavailable or finds nothing | Check the main track and chosen times. Use a readable local file or set points manually. |
+| A saved timing needs verification | Listen to the start, a restart and the end. Choose **Use checked timing** only if they line up. Reopen **Edit sync** for further changes. |
+| The recording is missing | Use **Reconnect recording** and choose the same performance. Save the corrected library link. |
+| I need a clean start | Save your work or **Export draft and original evidence** first. Confirm **Reset timing** to return to Start and End. This clears unsaved timing and undo history. Saved profiles, the score and recording remain available. |
 
-Choose **Stretch selected section** when the first point needs correction and the last point already lines up. Choose two distinct endpoints, then drag the **From point**. The **Through point** stays pinned. Every point between them moves in proportion to its original time within the section. For example, if you move point 3 a second later while point 10 is pinned, a marker halfway between their recording times moves half a second later. Stretch stops at the recording start, a fixed neighbor, or the shortest gap allowed between points.
-
-Start and End can be section endpoints. Outlined markers show which points move. The 50 ms buttons and timeline Left/Right keys (10 ms, or 100 ms with Shift) use the same scope as dragging. You can click a point outside the section to listen there. Moves respect recording bounds and stop 1 ms before a fixed neighbor. One Undo or Redo covers the whole gesture. A cancelled drag or fully blocked movement adds no history entry. Add/Update and Delete operate on the chosen score target. Changing the set of score targets resets Drag / nudge to one point. Time edits and their Undo/Redo retain the section. Save the profile to keep adjusted times. The movement choice lasts for the current editor session.
-
-The timeline follows alphaTab's expanded performance order, including recognized repeat signs, alternate endings and D.C./D.S./Coda/Fine directions. Each visit to a written measure has its own occurrence and recording time. For example, D.C. al Coda can play measures 1–4, return to 1–2, then jump to 5–6; the second visits to 1–2 belong later in the recording. The recording must follow the same form. Arbitrary printed text or an arrangement that skips/adds repeats is not automatically interpreted or reconciled. Add anchors for the appropriate pass to improve timing; Start/End alone do not guarantee alignment throughout a performance.
-
-2026-10-24 verification: native mapping and isolated Chrome checks cover ordinary repeats, first/second endings, D.C. al Coda, D.S. al Coda and D.C. al Fine. Generated GP files are imported through the real app; paused seeks hit distinct playback occurrences, and actual HTML recording playback/cursor samples traverse every visit. Synthetic silent WAV supplies the clock; these checks do not establish audible alignment or every score/provider combination. Real video/recordings and physical MIDI remain owner acceptance checks.
-
-Magnifier zoom keeps measure/time labels readable and redraws the visible waveform detail with thin strokes. Crowded measure labels are hidden until there is room to show them; their arrows still work, and selected/saved point labels take priority. Zoom changes the display only, preserving alignment and saved points.
-
-1. Select a measure/beat using a timeline arrow/measure number or the Measure and Beat fields. Timeline clicks also seek playback to the mapped beat/pass; the Measure and Beat fields select/reveal without seeking. Both preserve the chosen red recording time. Beat 1 is bar start; numerator + 1 is bar end (beat 5 in 4/4). The editor shows **Time to apply (s)** beside the live **Playhead (s)** reading.
-2. Click the waveform to select a recording time and listen from there. Playback can continue, but **Time to apply (s)** stays at the clicked location. **Add sync point** saves that selected time for the chosen measure/beat and pauses. If the target already has a point, the button says **Update sync point**. The action always uses the visible selected seconds, never a later playhead time. Seeking/Play/Pause do not save points; unchanged updates add no redundant Undo step.
-3. Type exact seconds into **Time to apply (s)**, or click **Use playhead time** to copy the moving playhead into it. Copying does not seek, pause or save. Use the same Add/Update button to apply the selected value. A dotted red line/triangle marks the selected time in the waveform; the dark line moves with playback. Recording-time selection is retained until a waveform seek, typed entry, point adjustment or playhead-copy action changes it; choosing a measure or saved point does not replace it.
-4. The selected target has a purple arrow/short line confined to the measure strip. A dark moving playhead is confined to the waveform below; blue arrows are saved points and light arrows are estimates. The opening score anchor says **Start** and the final endpoint says **End**, while intermediate anchors identify their beat/repeat. Drag saved arrowheads in either direction to fine tune using the selected **Drag / nudge** scope; an actual drag pauses during movement and stops before neighboring points or recording bounds. Releasing seeks to the placed time and resumes only if playback was running before the drag. The **50 ms buttons immediately move the selected point or group**, including the seconds field; no Add/Update click is needed afterward, but save the profile to retain it. Each adjustment also seeks to the selected marker's new time: a running preview continues from there, while a paused preview stays paused.
-5. Magnifying-glass buttons change timeline zoom by 20%; the percentage resets it and **Fit recording** zooms out to show the entire recording. It changes only the view, not alignment. Zoom retains the selected point or playhead on screen, subject to scroll bounds. **Click the waveform body to seek both recording and native score cursor, even while paused.** Guide/point selection uses the arrowhead strip rather than intercepting clicks through the waveform. Triangle clicks seek the selected pass without changing the red recording time or saving a point. Delete point, Undo and Redo remain available. At least two points are required, and both score order and recording time must increase; invalid changes leave alignment intact.
-6. **Save profile/Save changes** and unsaved status remain on the main editor toolbar. Profile name and picker are in **Load / options**. Closing the editor leaves an **Unsaved** reminder on Media Sync or ⋯ More. Manual score, recording and saved-profile changes or unloading an edited recording offer Cancel, Discard changes and, for a ready alignment, Save. To preserve both edited alignments, cancel and use **Save to Library**. Export an unresolved draft separately. Save before page reload, app exit or a lesson import. Those actions bypass this prompt.
-
-Deliberate media seeks reveal the destination cursor inside the sheet viewport even while paused. This is a one-time reveal, not a change to the saved **Auto-scroll during playback** preference. Playback following still respects that setting; you can scroll elsewhere while paused until the next deliberate seek.
-
-During editing, waveform clicks **seek and continue if playing**, or **seek and remain paused if paused**. Measure-guide/saved-marker clicks select the score target and seek its mapped recording time, preserving red recording seconds and the running/paused state. They select Recording if needed, as waveform clicks do. Merely clicking an existing marker does not pause; dragging pauses during movement, then resumes from the placed time only if previously running. Add/Update sync point pauses after saving the selected time. Preview can audition recording material beyond a moved End anchor while the sheet cursor stays near the score end. Paused seeks never complete/grade the song. Each 50 ms adjustment automatically auditions from the adjusted marker when playing; it does not merely offset the current playhead by 50 ms.
-
-Supported local recordings automatically build a waveform. **Load / options → Alignment help & waveform → Retry waveform** retries drawing this visual representation of the sound; it does not alter audio or timing. The envelope includes both audio channels and approximately 1 ms detail (up to 900,000 bins), with only visible screen columns drawn at each zoom. YouTube/URL waveforms are absent in this increment. Waveforms are not saved. Large and long local recordings build the envelope in blocks while the timing editor stays available. Some video containers play successfully but cannot be decoded into a waveform; synchronization works without it. Stale decoding results cannot replace a newer recording's waveform.
-
-When a recording has no waveform, its timeline shows a faint baseline and **Waveform unavailable · Click timeline to seek**. Timestamps, the playhead and alignment tools still work normally. The hint stays visible during zoom/scroll and disappears if an actual waveform becomes available. It does not represent sound data.
-
-## Saved profiles
-
-Save stays on the editor toolbar. **Load / options → Profile name & saved profiles** contains the current score's profile picker/name plus Delete, Export/Import and Manage all profiles. New profiles default to the recording name. Save updates a selected matching profile; a different recording creates a new one. Deleting keeps the score, recording and working alignment. Existing version-1 profiles remain compatible. The duplicate point list is in **Alignment help & waveform**: Start/End mark the first/last alignment points; intermediate entries say Measure/beat → recording time. Clicking an entry selects its score target for editing while preserving the selected recording time and playback. Repeat labels appear only after the first occurrence.
-
-Profiles in IndexedDB contain the score fingerprint, recording identity, duration, alignment, name and placement. **Save profile** saves an individual profile. **Save to Library** includes the active alignment and any alternate created by **Fill gaps**. Opening that library score loads its selected recording and timing. **Reconnect recording** checks a recovered local file’s contents against the fingerprint saved with the library score. Older references use the stored file details. When an online URL changes, confirm the same performance at the new link. The player checks its duration against the selected profile before relinking.
-
-Export downloads all profiles as media-sync JSON. Ordinary point profiles use version 1. Exports with a verified timing plan use version 2. Library backups include saved profiles and use version 3 when a timing plan is included. Earlier library backups can still be imported. Imports validate before an additive write and skip duplicates. Browser origin/profile/storage-clearing boundaries are the same as the score library. Keep external backups and recordings.
-
-## Verification and limits
-
-The v1.0.2 browser check covers explanation seeks and explicit HTML recording reload with synthetic video. For current checks with real recordings, providers, and MIDI hardware, see [Current status and to-do](TODO.md#still-to-check-in-normal-use). The earlier browser results below document the initial editor and playback revisions.
-
-2026-10-14 shared playback revision: 221 Node tests pass. Isolated Chrome app checks pass 65 desktop / 64 phone scenarios, including Realtime pitch acceptance during real recording playback at 50%, Tempo-linked speed, paused waveform/audio/native-cursor seek, and silent Wait progression through injected MIDI. Pure grading tests cover nonlinear alignment, 50/100/150% speed and pause/buffering clocks. A mocked YouTube handler verifies cued seeking and suppressed seek-triggered autoplay. Additional pointer/storage checks verify opposing drags, profile saving/restoring, automatic waveform, double-click activation and direct media URLs. Actual provider/browser/codec and Fishman acceptance remains pending. Earlier evidence below describes the initial implementation.
-
-Evidence: 200 Node tests, 17 native/storage checks, 15 app UI checks and the existing 12 library browser checks pass. Generated local WAV/WebM-with-audio, waveform creation, profile save/restoration and native cursor movement were checked. Laptop 1280 × 720 and phone 390 × 844 frames verify side placement/stacking without horizontal overflow. Owner screenshots demonstrate YouTube loading/playback; full YouTube/audio/Fishman acceptance is still pending.
-
-Run `node --test tests/*.test.js` and `node tests/generate-media-fixtures.js`. Generated public score, WAV and embedded-GP fixtures are ignored by Git.
-
-- `tests/media-browser.html`: isolated migration/profile/backup/deletion and real native mapping/speed/restoration/Wait checks. Its database is separate and disposable. Generate video fixture downloads a six-second WebM with generated sound for video/PiP checks.
-- `tests/media-layout.html`: actual app frames at laptop/phone sizes and Run app UI checks for loading, add/update/remove, undo/redo, endpoint rejection, layouts, listening and Return. The UI test restores media layout preferences and does not save scores/profiles.
-
-alphaTab 1.8.4's worker has a recursive loadedMidiInfo getter. alphatab-host.js guards that exact defect and returns the cached field at runtime. The guard is idempotent and leaves correct getters alone; vendor files/manifest hashes remain intact.
-
-References: [Native audio/video sync](https://alphatab.net/docs/guides/audio-video-sync/), [Playground editor](https://alphatab.net/docs/guides/media-sync-editor/).
+[More on recording controls, imported timing and profiles](MEDIA-SYNC-REFERENCE.md) · [Back to the Full Guide](../README.md)

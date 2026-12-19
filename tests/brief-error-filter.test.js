@@ -14,7 +14,7 @@ for(const hex of [false,true])test(`brief-error tolerance preserves immediate co
  assert.equal(s.noteOn(0,on(60,71)).complete,true);s.noteOff(off(60,72));assert.equal(s.stats().correct,1);
 });
 test('late timestamped release can reconcile a short event after a timer ran',()=>{
- const s=new WaitSession([event('a')],{ignoreBriefErrors:true});s.noteOn(0,on(61,0));s.flushPendingErrors(50);
+ const s=new WaitSession([event('a')],{ignoreBriefErrors:true,pitchSettlingMs:0});s.noteOn(0,on(61,0));s.flushPendingErrors(50);
  assert.equal(s.stats().wrong,1);s.noteOff(off(61,10));assert.equal(s.stats().wrong,0);
 });
 test('pending errors remain on the original target after immediate correct advancement',()=>{
@@ -24,12 +24,12 @@ test('pending errors remain on the original target after immediate correct advan
  s.noteOff(off(61,40));assert.equal(s.stats().wrong,1);assert.equal(s.liveWrong.size,0);
 });
 test('pending matching uses raw channel/pitch, including poly unisons on different channels',()=>{
- const s=new WaitSession([event('a')],{ignoreBriefErrors:true});s.noteOn(0,on(61,0,2));s.noteOn(0,on(61,10,3));
+ const s=new WaitSession([event('a')],{ignoreBriefErrors:true,pitchSettlingMs:0});s.noteOn(0,on(61,0,2));s.noteOn(0,on(61,10,3));
  s.noteOff(off(61,20,2));s.flushPendingErrors(40);assert.equal(s.stats().wrong,1);
  assert.equal(s.feedbackHistory()[0].wrongNotes[0].channel,3);
 });
 test('filter off retains immediate penalties and correct percussion is never delayed',()=>{
- const s=new WaitSession([event('a')]);assert.equal(s.noteOn(0,on(61,0)).type,'wrong');assert.equal(s.stats().wrong,1);
+ const s=new WaitSession([event('a')],{pitchSettlingMs:0});assert.equal(s.noteOn(0,on(61,0)).type,'wrong');assert.equal(s.stats().wrong,1);
  const x=new WaitSession([{...event('x'),isPercussive:true,notes:[{id:'x',isDead:true}]}],{ignoreBriefErrors:true});
  assert.equal(x.noteOn(0,on(20,0)).complete,true);
 });
@@ -61,7 +61,7 @@ import {AppState} from '../js/app-state.js';
 import {startMidiCapture,stopMidiCapture,captureMidiEvent,captureMidiOutcome,captureFeedbackView,markMidiSnapshot,midiCaptureReport} from '../js/midi-capture.js';
 test('capture preserves raw short errors and reports the later ignored decision separately',()=>{
  AppState.mode='wait';AppState.expectedEvents=[event('a')];AppState.waitTrainer={currentEvent:event('a')};Object.assign(AppState.midi,{ignoreBriefErrors:true,minErrorMs:30});
- const s=new WaitSession([event('a')],{ignoreBriefErrors:true});startMidiCapture();
+ const s=new WaitSession([event('a')],{ignoreBriefErrors:true,pitchSettlingMs:0});startMidiCapture();
  try{const n={...on(61,performance.now()),raw:[147,61,100]};const row=captureMidiEvent(n,{accepted:true});captureMidiOutcome(row,s.noteOn(0,n));
  s.noteOff(off(61,n.at+10));captureFeedbackView([],{history:s.feedbackHistory(),results:s.stats()});markMidiSnapshot();const r=midiCaptureReport();
  assert.deepEqual(r.events[0].raw,n.raw);assert.equal(r.events[0].grading.type,'pending-off-target');assert.equal(r.events[0].grading.minimumMs,30);

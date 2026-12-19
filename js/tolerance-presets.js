@@ -1,12 +1,14 @@
 // Practice preferences stay separate from the brief filter saved per MIDI input.
+import {DEFAULT_PITCH_SETTLING_MS} from './midi-pitch.js';
 const general=Object.freeze({
-  allowWrittenBendRanges:true, ringingBeforeRake:false, partialAfterRake:false,
+  pitchSettlingMs:DEFAULT_PITCH_SETTLING_MS,
+  ringingBeforeRake:false, partialAfterRake:false,
   heldNoteTolerance:'two', extraStringTolerance:'internal', filterHexSpikes:true,
   filterHexSemitones:false, filterScoreRange:false,
 });
 export const tolerancePresets=Object.freeze({
   General:general,
-  Chords:Object.freeze({...general,ringingBeforeRake:true,partialAfterRake:true,
+  Chords:Object.freeze({...general,pitchSettlingMs:80,ringingBeforeRake:true,partialAfterRake:true,
     extraStringTolerance:'all',filterScoreRange:true}),
   Soloing:Object.freeze({...general,heldNoteTolerance:'off',extraStringTolerance:'off'}),
 });

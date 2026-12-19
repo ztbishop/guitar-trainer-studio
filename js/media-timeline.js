@@ -1,6 +1,6 @@
 import {printedMeasure} from './printed-measure.js';
 // Timeline projections only; no native player or grading calls.
-import {mediaTimeAtTick,pointTick} from './media-sync.js';
+import {pointTick,validatePoints} from './media-sync.js';
 
 // Follow the occurrence chosen by native score seeking, including repeats.
 export function scoreTargetForBeat(timeline,beatId,tick) {
@@ -25,15 +25,39 @@ export function syncPointLabel(point,score,timeline) {
   return `${printedMeasure(score,point.barIndex+1)}${point.barOccurence?` (${point.barOccurence+1})`:''}${point.barPosition?` · beat ${Number(beat.toFixed(2))}`:''}`;
 }
 
-export function timelineGuides(score,timeline,points,target=null) {
+export function timelineGuides(score,timeline,points,target=null,range=null) {
   if(!timeline || points.length<2)return [];
+  // Resolve and validate once per redraw, not once for every beat. Retain
+  // the caller's marker indices even when the incoming points are unsorted.
+  const anchors=validatePoints(points,timeline).map(p=>({tick:pointTick(p,timeline),ms:p.millisecondOffset}));
+  const byVisit=new Map();
+  points.forEach((p,i)=>{
+    const key=p.barIndex+':'+p.barOccurence;
+    if(!byVisit.has(key))byVisit.set(key,[]);
+    byVisit.get(key).push(i);
+  });
+  function atTick(tick) {
+    // A selected fractional beat may follow the last beat of its bar in
+    // the guide list. Search by tick rather than assuming monotonic input.
+    let low=0,high=anchors.length-1;
+    while(high-low>1){
+      const mid=(low+high)>>1;
+      if(tick>anchors[mid].tick)low=mid;else high=mid;
+    }
+    const a=anchors[low],b=anchors[high];
+    return Math.max(0,a.ms+(tick-a.tick)/(b.tick-a.tick)*(b.ms-a.ms));
+  }
   return timeline.measures.flatMap((measure,index)=>{
+    if(range && (index<range.first || index>range.last))return [];
     const beats=score.masterBars[measure.measureNumber-1].timeSignatureNumerator;
+    const markers=byVisit.get((measure.measureNumber-1)+':'+(measure.occurrence-1));
     const positions=Array.from({length:beats},(_,beat)=>beat);
     if(target?.measureIndex===index && target.beat>=1 && target.beat<=beats+1 && !positions.includes(target.beat-1))positions.push(target.beat-1);
     return positions.map(beat=>{
       const point={barIndex:measure.measureNumber-1,barOccurence:measure.occurrence-1,barPosition:beat/beats};
-      return {...point,measureIndex:index,beat:beat+1,millisecondOffset:mediaTimeAtTick(points,timeline,measure.startTick+(measure.endTick-measure.startTick)*beat/beats),anchor:points.findIndex(p=>samePosition(p,point))};
+      const tick=measure.startTick+(measure.endTick-measure.startTick)*beat/beats;
+      return {...point,measureIndex:index,beat:beat+1,millisecondOffset:atTick(tick),
+        anchor:markers?.find(i=>samePosition(points[i],point))??-1};
     });
   });
 }
@@ -93,6 +117,20 @@ export function zoomWindow(oldZoom,nextZoom,scrollLeft,width,focusRatio) {
   const focus=focusRatio*width*oldZoom;
   const offset=focus-scrollLeft;
   return Math.max(0,focusRatio*width*nextZoom-offset);
+}
+
+// Center a recording interval in the padded SVG with 3% breathing room
+// at each end. Clamp scrolling as well as zoom near the recording edges.
+export function fitTimelineRange(startMs,endMs,durationMs,width) {
+  if(![startMs,endMs,durationMs,width].every(Number.isFinite) || durationMs<=0 || width<=0)
+    return {zoom:1,left:0};
+  const start=Math.max(0,startMs),end=Math.min(durationMs,endMs);
+  if(end<=start)return {zoom:1,left:0};
+  const span=(end-start)/durationMs*1000/1024;
+  const zoom=Math.max(1,Math.min(256,0.94/span));
+  const center=(12+(start+end)/2/durationMs*1000)/1024;
+  const left=Math.max(0,Math.min((zoom-1)*width,(center*zoom-.5)*width));
+  return {zoom,left};
 }
 
 export function anchorIndex(points,point,timeline) {

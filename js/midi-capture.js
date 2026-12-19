@@ -1,8 +1,9 @@
 // Bounded, opt-in evidence capture. Never suppresses or alters MIDI/grading.
 import {AppState} from './app-state.js';
+import {onOverlapDecision} from './poly-overlap.js';
 
 const LIMIT=10000;
-let recording=false,events=[],startedAt=null,startedClock=0,reason='',listeners=[],score=null,latestView=null,snapshots=[];
+let recording=false,events=[],startedAt=null,startedClock=0,reason='',listeners=[],score=null,latestView=null,snapshots=[],lastSlide=null;
 let revision=0,textRevision=-1,cachedText='';
 const held=new Map();
 let targetCache=new WeakMap(),initialSettings=null,nextStatusAt=0,finalRow=null;
@@ -15,7 +16,10 @@ function captureSettings(){
     extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,
     filterHexSpikes:AppState.filterHexSpikes!==false,filterScoreRange:AppState.filterScoreRange===true,
     filterHexSemitones:AppState.filterHexSemitones===true,
+    pitchSettlingMs:AppState.pitchSettlingMs,
     allowWrittenBendRanges:AppState.allowWrittenBendRanges!==false,
+    bendAccuracy:AppState.bendAccuracy,
+    slideGuitar:AppState.slideGuitar,
     ignoreBriefErrors:AppState.midi.ignoreBriefErrors===true,minErrorMs:AppState.midi.minErrorMs,
     pitchBendRange:AppState.midi.pitchBendRange
   };
@@ -23,6 +27,7 @@ function captureSettings(){
 const notify=()=>listeners.forEach(fn=>fn());
 export function captureStatus(){return {recording,count:events.length,limit:LIMIT,reason};}
 export function startMidiCapture(){
+  lastSlide=null;
   initialSettings=captureSettings();targetCache=new WeakMap();nextStatusAt=0;finalRow=null;
   revision++;cachedText='';textRevision=-1;
   events=[];held.clear();latestView=null;snapshots=[];startedAt=new Date().toISOString();startedClock=performance.now();
@@ -32,6 +37,7 @@ export function startMidiCapture(){
   recording=true;reason='';notify();
 }
 export function clearMidiCapture(){
+  lastSlide=null;
   initialSettings=null;targetCache=new WeakMap();finalRow=null;
   recording=false;events=[];snapshots=[];held.clear();score=null;latestView=null;
   startedAt=null;startedClock=0;reason='';revision++;textRevision=-1;cachedText='';notify();
@@ -43,6 +49,8 @@ function targetInfo(event){
   const info={eventId:event.id,measure:event.measureNumber,occurrence:event.occurrence,
   isPercussive:Boolean(event.isPercussive),mutedStrings:[...(event.mutedStrings??[])],
   notes:event.notes.map(n=>({midi:n.midi,string:n.string,fret:n.fret,isDead:Boolean(n.isDead),sourceNoteId:String(n.sourceNoteId),
+    ...(n.legatoFrom?{legatoFrom:{...n.legatoFrom}}:{}),
+    ...(n.bendPath?{bendPath:[...n.bendPath]}:{}),
     ...(n.bendRange?{bendRange:{...n.bendRange}}:{}),...(n.hasVibrato?{hasVibrato:true}:{})}))};
   targetCache.set(event,info);
   return info;
@@ -53,6 +61,7 @@ export function captureMidiEvent(note,{input,accepted,receivedAt=performance.now
   const row={sequence:events.length+1,timeMs:note.at-startedClock,at:note.at,type:note.type,channel:note.channel,
     receivedTimeMs:receivedAt-startedClock,dispatchDelayMs:Math.max(0,receivedAt-note.at),
     midi:note.midi,noteName:note.noteName,velocity:note.velocity,stringHint:note.stringHint,
+    ...(note.channelNoteCount!=null?{channelNoteCount:note.channelNoteCount}:{}),
     raw:[...note.raw],bendValue:note.bendValue,accepted:Boolean(accepted),
     device:{id:input?.id,name:input?.name},mode:AppState.mode,inputMode:AppState.inputMode,
     hexBase:AppState.midi.hexChannelBase,hexReverse:AppState.midi.hexChannelReverse,singleChannel:AppState.midi.singleChannel,
@@ -77,20 +86,51 @@ export function captureMidiEvent(note,{input,accepted,receivedAt=performance.now
   else if(receivedAt>=nextStatusAt){nextStatusAt=receivedAt+200;notify();}
   return row;
 }
-export function captureMidiOutcome(row,outcome) {
-  if(!row)return;
-  row.handlerDurationMs=Math.max(0,performance.now()-startedClock-row.receivedTimeMs);
-  row.grading=outcome && typeof outcome==='object'?{
+function gradingInfo(row,outcome) {
+  return outcome && typeof outcome==='object'?{
     type:outcome.type,eventId:outcome.eventId,midi:outcome.midi,wrongPitch:outcome.wrongPitch,
     deltaMs:outcome.deltaMs,earlyAfterMute:outcome.earlyAfterMute,replacedHeld:outcome.replacedHeld,
-    writtenBendRange:outcome.writtenBendRange,acceptedPitch:outcome.acceptedPitch,noteIds:outcome.noteIds?[...outcome.noteIds]:undefined,continuation:outcome.continuation,
+    writtenBendRange:outcome.writtenBendRange,bendResult:outcome.bendResult,
+    acceptedPitch:outcome.acceptedPitch,noteIds:outcome.noteIds?[...outcome.noteIds]:undefined,continuation:outcome.continuation,
+    ...(outcome.freshAttack===false || outcome.type==='legato'?{freshAttack:false}:{}),
     complete:outcome.complete,minimumMs:outcome.minimumMs,target:row.targetBefore && row.targetBefore.eventId===outcome.eventId?row.targetBefore:
       targetInfo(outcome.eventId==null?null:AppState.expectedEvents.find(event=>event.id===outcome.eventId)),
     range:outcome.range?structuredClone(outcome.range):undefined,
     correction:outcome.correction?structuredClone(outcome.correction):undefined,
     pitch:outcome.pitch?structuredClone(outcome.pitch):undefined,
+    slide:outcome.slide,
     trackingSpike:outcome.trackingSpike?structuredClone(outcome.trackingSpike):undefined,
   }:null;
+}
+// The input that confirmed a hold can be a release, an unrelated wheel,
+// or simply a clock tick. Associate the result with the actual arrival.
+// Keep the immediate target and raw input evidence intact.
+function captureSlideCredit(outcome) {
+  if(!outcome || outcome===lastSlide || outcome.slide?.result!=='reached')return;
+  lastSlide=outcome;
+  const source=events.findLast(row=>row.accepted && row.handlerDurationMs!=null && row.channel===outcome.channel &&
+    row.at===outcome.slide.sourceAt && (row.type==='pitch-bend' && row.bendValue===outcome.pitch.bendValue ||
+      row.type==='note-on' && row.grading?.type==='slide-start' && row.midi===outcome.midi));
+  if(!source)return;
+  const picked=source.type==='note-on';
+  source.grading={...gradingInfo(source,outcome),type:picked?'correct':outcome.type,
+    freshAttack:picked,confirmedAfterSequence:events.length};
+  revision++;
+}
+export function captureMidiOutcome(row,outcome) {
+  if(!row)return;
+  row.handlerDurationMs=Math.max(0,performance.now()-startedClock-row.receivedTimeMs);
+  captureSlideCredit(outcome);
+  row.grading=gradingInfo(row,outcome?.slide?.result==='reached'?null:outcome);
+  if(outcome?.type==='pending-poly-overlap'){
+    const source=events;
+    onOverlapDecision(outcome,(result,confirmed,elapsed)=>{
+      if(source!==events)return;
+      row.grading=gradingInfo(row,result);
+      row.polyOverlap={confirmed,elapsedMs:elapsed,decidedAfterSequence:events.length};
+      revision++;
+    });
+  }
   const target=AppState.mode==='wait'?AppState.waitTrainer?.currentEvent:AppState.trainer.currentEvent;
   row.targetAfter=targetInfo(target);
   const ids=new Set(row.targetBefore?.notes.map(n=>n.sourceNoteId)??[]);
@@ -110,6 +150,7 @@ export function midiCaptureReport(){return structuredClone(reportData());}
 // Capture the projections sent to the host; never recompute grading.
 export function captureFeedbackView(marks,trainer) {
   if(!recording && !finalRow)return;
+  captureSlideCredit(trainer.lastFeedback);
   latestView={marks,trainer,tick:AppState.tickPosition};
 }
 function snapshotView(){
@@ -122,6 +163,7 @@ function snapshotView(){
     partialChords:(trainer.history??[]).filter(r=>r.outcome==='partial-after-rake'||r.outcome==='partial-before-rake').map(r=>({eventId:r.eventId,pass:r.pass,outcome:r.outcome,confirmed:r.confirmed,unconfirmedMidi:r.unconfirmedMidi})),
     heldSupport:structuredClone((trainer.history??[]).filter(r=>r.supportedHeldNotes?.length)
       .map(r=>({eventId:r.eventId,pass:r.pass,notes:r.supportedHeldNotes}))),
+    slides:(trainer.history??[]).filter(r=>r.slide).map(r=>({eventId:r.eventId,pass:r.pass,...r.slide})),
     pitchCorrections:structuredClone((trainer.history??[]).filter(r=>r.pitchCorrections?.length)
       .map(r=>({eventId:r.eventId,pass:r.pass,corrections:r.pitchCorrections}))),
     briefErrorDecisions:structuredClone((trainer.history??[]).filter(r=>r.briefErrorDecisions?.length).map(r=>({eventId:r.eventId,pass:r.pass,decisions:r.briefErrorDecisions}))),

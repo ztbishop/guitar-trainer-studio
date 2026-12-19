@@ -39,7 +39,10 @@ test('General and Chords agree with the existing first-use profiles, including s
 test('Poly skips string options and Realtime preserves both Wait choices',()=>{
   const state={...setup('realtime','single-channel'),filterHexSemitones:true,filterHexSpikes:false,
     extraStringTolerance:'all',ringingBeforeRake:true,partialAfterRake:true};
-  assert.deepEqual(matchingPresets(state),['General','Chords']);
+  assert.deepEqual(matchingPresets(state),['General']);
+  apply(state,'Chords');
+  assert.equal(state.pitchSettlingMs,80);
+  assert.deepEqual(matchingPresets(state),['Chords']);
   apply(state,'Soloing');
   assert(state.ringingBeforeRake && state.partialAfterRake);
   state.mode='wait';
@@ -90,7 +93,7 @@ test('manual changes are Custom until values match again, with multi-track range
   state.additionalPracticeTrackIds=['2'];
   state.filterScoreRange=true;
   assert.deepEqual(matchingPresets(state),['General']);
-  for(const key of ['filterHexSpikes','allowWrittenBendRanges','filterHexSemitones']){
+  for(const key of ['filterHexSpikes','filterHexSemitones']){
     state[key]=!state[key];
     assert.deepEqual(matchingPresets(state),[]);
     apply(state,'General');

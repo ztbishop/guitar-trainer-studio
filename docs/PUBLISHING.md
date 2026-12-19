@@ -2,6 +2,17 @@
 
 The application is a static browser app. Publishing does not require npm, a frontend build, changing the alphaTab host or replacing the owner's Live Server/browser/Fishman setup.
 
+## Development and the live site
+
+Use `dev` for all work and routine backups. Follow [the agent instructions](../AGENTS.md) before editing or pushing. GitHub Pages serves the root of `main`. A push to `dev` is visible in the public repository but leaves the site and release downloads unchanged.
+
+The [GitHub rule for main](https://github.com/ztbishop/guitar-trainer-studio/rules/29744201) requires a pull request and blocks force pushes and deletion. There are no bypass accounts. The owner is the sole maintainer, so no second GitHub reviewer is required. Agents must obtain the owner's explicit approval for each change to the live site.
+
+1. Check the full difference between `origin/main` and `origin/dev`, including earlier work awaiting publication. Run the relevant checks. Explain what would go live, including any outstanding limitations.
+2. Only proceed with a merge when the owner has explicitly approved that scope for `main`. A routine GitHub backup, a release request alone or approval for an earlier update does not grant this permission.
+3. Use a pull request from `dev` into `main`. Check both branch tips and the proposed changes again before merging. If the scope changed, obtain fresh approval. Merge the reviewed head with a merge commit. Keep `dev` and leave auto-merge off.
+4. Verify the merged commit and Pages build. Fetch the result and fast-forward the clean `dev` branch to the merge commit if possible, then push only `dev`. If the branches have diverged, preserve both histories and review the differences. Leave the local folder on `dev`.
+
 ## License on GitHub
 
 The root `LICENSE` contains the standard GNU AGPL v3 text. README and [LICENSING.md](LICENSING.md) explicitly grant AGPL-3.0-or-later for original application content and identify exceptions. GitHub detects the root file automatically; there is no additional license setting to enable. Its label may say AGPL-3.0 even though our application grant permits later versions.
@@ -36,20 +47,24 @@ Root `.nojekyll` tells Pages to serve the committed static files without Jekyll 
 
 Browser library/preferences belong to the browser profile and origin. Back up the local library, then import it on the hosted site if wanted; local settings do not automatically migrate. Uploaded scores/recordings remain browser-side; this publishing procedure does not upload them to GitHub. Online recording providers still have their own connectivity/embedding constraints.
 
-Publishing from main means every later push to main updates the website. Release tags remain fixed snapshots, so the live site can move beyond a tagged beta. A future release-only deployment workflow would be separate work.
+Every approved merge into `main` updates the website, even without a release. Existing release tags stay fixed.
 
 Official reference: [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
 ## Release maintenance
 
-For an explicitly authorized release: verify that the proposed version/tag is unused, update version.json and current project guidance, run appropriate checks, review/commit/push the release files, create and push a new annotated tag, then publish a GitHub Release. Stable releases are not marked prerelease; beta releases are. Use the saved notes under docs/releases as the release body. Verify the published tag, target commit, prerelease status and download/source links. Preserve older tags and unrelated changes. Publishing a release never implicitly changes repository visibility or Pages settings.
+Keep regression tests, experiments and development findings in the repository. The [archive rules](../.gitattributes) omit them from GitHub's generated ZIPs. Before tagging, run `git archive --format=zip -o guitar-trainer-check.zip HEAD` from the candidate checkout and extract it to a temporary directory. Check the exclusions, both launchers, all three demos, the formatted guide, and the licenses, notices and corresponding source materials under `docs/licenses` and `assets`. Start the local server from the extracted ZIP and open a demo and the guide. After publishing, repeat the ZIP check using the tagged GitHub download.
+
+For an explicitly authorized release, confirm the version and release type and verify that the tag is unused. Prepare `version.json`, guidance and release notes on `dev`, run the checks and back up that branch. Follow the approval process above for any required merge. Tag the exact approved commit on `main` with a new annotated tag, push only that tag and publish the GitHub Release. Use the saved notes under `docs/releases` as the release body. Mark betas as prereleases. Verify the published tag, target commit, release status and downloads. Preserve older tags and unrelated changes. Keep repository visibility and Pages settings unchanged.
 
 Stable v1.0.0 was explicitly authorized on 2026-10-29. Preserve the earlier beta release and all tags.
 
 Beta v0.0.4 was explicitly authorized on 2026-10-24, lifting the prior documentation/licensing hold. Its checks and publication result belong in DEV-NOTES.md and the task handoff; physical hardware acceptance and actual public hosting are separate from automated evidence.
 
-The v1.12 stable release uses the existing GitHub Pages source, the root of `main`. [Release notes](releases/v1.12.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.12) · [Hosted trainer](https://ztbishop.github.io/guitar-trainer-studio/)
+The v1.13 stable release uses the existing GitHub Pages source, the root of `main`. [Release notes](releases/v1.13.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.13) · [Hosted trainer](https://ztbishop.github.io/guitar-trainer-studio/)
 
-The previous stable version [v1.11](releases/v1.11.md) used the customized alphaTab 1.9.0 build. Keep the [recovery instructions](STOCK-READER.md) available when comparing versions.
+The [v1.12 release](releases/v1.12.md) introduced the official alphaTab 1.9.0 package.
+
+The earlier stable version [v1.11](releases/v1.11.md) used the customized alphaTab 1.9.0 build. Keep the [recovery instructions](STOCK-READER.md) available when comparing versions.
 
 Stable v1.0.2 was published on November 20, 2026. The annotated tag points to commit `7cfa56c`. [Release notes](releases/v1.0.2.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.0.2)

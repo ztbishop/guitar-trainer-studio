@@ -8,7 +8,92 @@ import {fileURLToPath} from 'node:url';
 import {EventEmitter} from 'node:events';
 import {nativeAlphaTab} from './fretboard-fixtures.js';
 import {buildPlaybackTimeline, getPracticeEvents} from '../js/score-playback.js';
-const {createAppServer,copyAddress} = createRequire(import.meta.url)('../local-web-server.cjs');
+import {runInNewContext} from 'node:vm';
+const require = createRequire(import.meta.url);
+const {createAppServer,copyAddress} = require('../local-web-server.cjs');
+
+test('player Markdown links, downloads, screenshots and app help anchors resolve without the HTML viewer', () => {
+  const root = new URL('../',import.meta.url);
+  const chapters = ['README.md','docs/MEDIA-SYNC.md','docs/MIDI-INPUTS.md','docs/PLAYER-REFERENCE.md','docs/MEDIA-SYNC-REFERENCE.md'];
+  const headings = body => [...body.toString().matchAll(/^#+ (.+)$/gm)].map(([,title])=>
+    '#'+title.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu,'').replaceAll(' ','-'));
+  for (const chapter of chapters) {
+    const file=new URL(chapter,root);
+    const md=readFileSync(file,'utf8');
+    for (const [,href] of md.matchAll(/\]\(([^)]+)\)/g)) {
+      if (/^https?:/.test(href)) continue;
+      const target=new URL(href,file);
+      assert(target.href.startsWith(root.href),href);
+      const body=readFileSync(target);
+      assert(body.length>0,href);
+      if (target.hash) assert(headings(body).includes(target.hash),chapter+' → '+href);
+    }
+  }
+  const player = headings(readFileSync(new URL('README.md',root)));
+  for (const source of ['index.html','js/pdf-editor-layout.js']) {
+    const html=readFileSync(new URL(source,root),'utf8');
+    for (const [,hash] of html.matchAll(/README\.html(#[\w-]+)/g)) assert(player.includes(hash),source+' → '+hash);
+  }
+});
+
+for (const platform of ['win32','darwin']) {
+  test(`${platform} launcher reopens the same localhost URL and still copies it`, async () => {
+    const server = new EventEmitter();
+    const input = new EventEmitter();
+    const logs = [], launches = [];
+    let ready, copied;
+    input.close = () => { input.closed = true; };
+    server.listen = (port, host, callback) => {
+      assert.equal(port, 8193);
+      assert.equal(host, '127.0.0.1');
+      ready = callback;
+    };
+    const module = {exports:{}};
+    const mockRequire = name => {
+      if (name === 'node:http') return {createServer:() => server};
+      if (name === 'node:readline') return {createInterface:() => input};
+      if (name === 'node:child_process') return {spawn(command, args) {
+        const child = new EventEmitter();
+        launches.push({command, args:[...args], child});
+        child.stdin = new EventEmitter();
+        child.stdin.end = value => { copied = value; child.emit('close', 0); };
+        return child;
+      }};
+      return require(name);
+    };
+    mockRequire.main = module;
+    const url = 'http://localhost:8193/';
+    const target = platform === 'win32' ? `Start-Process '${url}'` : url;
+    runInNewContext(readFileSync(new URL('../local-web-server.cjs', import.meta.url), 'utf8'), {
+      __dirname:fileURLToPath(new URL('..', import.meta.url)), require:mockRequire, module,
+      console:{log:line => logs.push(line)},
+      process:{platform, versions:process.versions, argv:['--open'], stdin:{isTTY:true},
+        env:{GTS_PORT:'8193', TERM_PROGRAM:'Apple_Terminal', GTS_LAUNCHER_TTY:'/dev/ttys001'}},
+    });
+    assert.equal(launches.length, 0);
+    ready();
+    assert.match(logs.join('\n'), /Press Enter to reopen/);
+    assert.equal(launches[0].args.at(-1), target);
+    launches[0].child.emit('exit', 0);
+    const initialLaunches = platform === 'darwin' ? 2 : 1;
+    assert.equal(launches.length, initialLaunches);
+    if (platform === 'darwin') {
+      assert.equal(launches[1].command, '/usr/bin/osascript');
+      assert.equal(launches[1].args.at(-1), '/dev/ttys001');
+    }
+    await input.listeners('line')[0]('other');
+    assert.equal(launches.length, initialLaunches);
+    await input.listeners('line')[0]('');
+    assert.equal(launches.at(-1).args.at(-1), target);
+    launches.at(-1).child.emit('exit', 1);
+    assert.ok(logs.includes('Open this address in your browser: ' + url));
+    await input.listeners('line')[0](' C ');
+    assert.equal(copied, url);
+    assert.equal(launches.length, initialLaunches + 2);
+    server.emit('close');
+    assert.ok(input.closed);
+  });
+}
 
 test('launcher copies the exact local URL and handles missing/failed clipboard tools without changing the real clipboard', async () => {
   const url = 'http://localhost:8081/';
@@ -56,6 +141,9 @@ test('local ZIP server serves offline app/guide assets and rejects nonpublic pat
     req.on('error', reject); req.end();
   });
   for (const [url, type] of [['/assets/styles/appearance.css','text/css'], ['/','text/html'], ['/README.html','text/html'], ['/README.md','text/plain'],
+    ['/docs/MEDIA-SYNC.html','text/html'], ['/docs/MEDIA-SYNC.md','text/plain'], ['/docs/MIDI-INPUTS.md','text/plain'],
+    ['/docs/images/pdf-markers.png','image/png'], ['/docs/examples/First-notes.pdf','application/pdf'],
+    ['/docs/images/media-matches.png','image/png'], ['/docs/examples/Two-bars.wav','audio/wav'], ['/docs/examples/Two-bars.gp','application/octet-stream'],
     ['/LICENSE','text/plain'], ['/docs/LICENSING.md','text/plain'], ['/docs/licenses/Apache-2.0.txt','text/plain'],
     ['/assets/vendor/alphatab/LICENSE','text/plain'], ['/assets/vendor/alphatab/font/Bravura-OFL.txt','text/plain'],
     ['/assets/vendor/alphatab/soundfont/LICENSE','text/plain'],

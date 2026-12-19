@@ -59,7 +59,7 @@ async function checkOverflow(page) {
 
   // Without an attached recording, Media Sync opens Load / options as well
   // as the editor. Escape should return to the actual source of that action.
-  for(const width of [390,1194]) {
+  for(const width of [320,390,1194]) {
     await page.setViewportSize({width,height:834});
     const direct=width===1194;
     const trigger=direct?page.locator('#btn-media-sync'):more;
@@ -68,6 +68,11 @@ async function checkOverflow(page) {
     await open.waitFor();
     await open.press('Enter');
     await page.locator('#media-popup').waitFor();
+    const help=await page.locator('#media-options-guide').boundingBox();
+    const back=await page.locator('#media-options-back').boundingBox();
+    assert(help.x+help.width<=back.x && Math.abs(help.y+help.height/2-back.y-back.height/2)<3,
+      'Media Sync help and Back to editor fit in one row at '+width);
+    if(!direct)assert(help.width>=44 && help.height>=44,'Media Sync help touch target at '+width);
     await escape();
     assert(await trigger.evaluate(el=>el===document.activeElement),'Media Sync focus at '+width);
     const load=page.getByRole('button',{name:'Load / options',exact:true});

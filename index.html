@@ -13,13 +13,97 @@
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./menu-controls.css" />
+    <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css" />
     <link rel="stylesheet" href="./workspace-panels.css" />
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
     <link rel="stylesheet" href="./assets/toolbar.css" />
     <link rel="preload" as="fetch" href="./assets/vendor/alphatab/vendor-manifest.json" crossorigin />
+    <link rel="stylesheet" href="./assets/styles/text-tab.css" />
   </head>
   <body inert>
+    <dialog id="text-tab-dialog" aria-labelledby="text-tab-heading">
+      <div class="tab-heading">
+        <h2 id="text-tab-heading">Import text TAB</h2>
+        <button type="button" id="tab-close">Close</button>
+      </div>
+      <div id="tab-incoming" hidden>
+        <p>Replace your current TAB draft with <strong id="tab-incoming-name"></strong>?</p>
+        <div class="tab-tools">
+          <button id="tab-replace" type="button">Use new TAB</button>
+          <button id="tab-keep" type="button">Keep current draft</button>
+        </div>
+      </div>
+      <div id="tab-import" hidden>
+        <section id="tab-source">
+          <p class="hint">Paste TAB or drop a .txt file with an optional MIDI. Start with the highest string. Save to Library keeps an editable copy.</p>
+          <div class="tab-tools">
+            <button type="button" id="tab-open">Open .txt…</button>
+            <input hidden type="file" id="tab-file" accept=".txt,text/plain">
+            <button type="button" id="tab-midi-open">Add MIDI…</button>
+            <input hidden type="file" id="tab-midi" accept=".mid,.midi,audio/midi">
+            <button type="button" id="tab-copy" title="Copy the entire TAB, including other sections">Copy text</button>
+            <button type="button" class="icon-button" id="tab-clear">Clear</button>
+          </div>
+          <div class="tab-tools" id="tab-midi-info" hidden><span id="tab-midi-name"></span><button type="button" id="tab-midi-remove" class="icon-button">Remove MIDI</button></div>
+          <div class="tab-source-head">
+            <label>Title<input type="text" maxlength="100" id="tab-title" placeholder="Guitar TAB" autocomplete="off"></label>
+            <label>Instrument<select id="tab-instrument"><option value="guitar">Guitar · 6 strings</option><option value="bass4">Bass · 4 strings</option><option value="bass5">Bass · 5 strings</option></select></label>
+          </div>
+          <label for="tab-text">TAB text <small>High string first</small></label>
+          <textarea id="tab-text" rows="13" spellcheck="false" wrap="off" autocomplete="off" placeholder="e|-----0---2---|&#10;B|---1---------|&#10;G|-0-----------|&#10;D|-------------|&#10;A|-------------|&#10;E|-------------|"></textarea>
+          <div class="tab-tools tab-selection">
+            <button type="button" id="tab-lines">Use selected lines</button>
+            <button type="button" id="tab-ignore">Mark as non-music</button>
+          </div>
+          <small>Highlight whole lines to practice them or mark them as non-music. Both stay in the PDF.</small>
+          <details id="tab-exclusions" hidden>
+            <summary id="tab-ignored-count"></summary>
+            <div class="tab-ranges" id="tab-ignored-list"></div>
+            <button type="button" id="tab-restore-all">Restore all lines</button>
+          </details>
+          <label for="tab-section">Practice passage</label>
+          <select id="tab-section"><option value="">Whole text</option></select>
+          <small>Choose a section or keep the whole sheet in printed order.</small>
+          <div class="tab-settings">
+            <label>Tuning <small>Low to high</small><select id="tab-tuning"><option value="auto">Detect automatically</option></select></label>
+            <label>Capo <small>Fret</small><select id="tab-capo"><option value="auto">Auto</option></select></label>
+          </div>
+          <small>Frets are relative to the capo.</small>
+        </section>
+        <aside id="tab-output">
+          <div class="tab-tools"><h3>Practice preview</h3><button id="tab-preview" type="button">Preview TAB</button></div>
+          <p id="tab-message" role="status"></p>
+          <p id="tab-counts" role="status">Preview TAB creates a playable score. No MIDI file needed.</p>
+          <div id="tab-review" hidden>
+            <details id="tab-problems">
+              <summary id="tab-problem-count">Review problems</summary>
+              <div class="tab-ranges" id="tab-problem-list"></div>
+            </details>
+            <small id="tab-skip-note"></small>
+            <button id="tab-playable" type="button">Use playable rows</button>
+          </div>
+          <div id="tab-sample" hidden>
+            <div class="tab-tools">
+              <button type="button" id="tab-prev" aria-label="Previous measure">←</button>
+              <strong id="tab-measure"></strong>
+              <button type="button" id="tab-next" aria-label="Next measure">→</button>
+            </div>
+            <pre id="tab-strings" aria-live="polite"></pre>
+          </div>
+          <fieldset id="tab-options">
+            <legend>Score</legend>
+            <label><input type="radio" name="tab-option" id="tab-written" value="written" disabled> Written TAB<small id="tab-written-note">Generate a practice score from the frets. No MIDI file needed.</small></label>
+            <label><input type="radio" name="tab-option" id="tab-timed" value="timed" disabled> TAB with MIDI rhythm<small id="tab-timed-note">Add a matching MIDI for timing and automatic positions.</small></label>
+            <label><input type="radio" name="tab-option" id="tab-original" value="original" disabled> Original MIDI<small id="tab-original-note">Add a MIDI for original playback. Reference PDF only.</small></label>
+          </fieldset>
+          <p class="hint" id="tab-limit">TAB scores follow each printed passage once. Holds and techniques are simplified. No recording sync.</p>
+          <button type="button" id="tab-apply" disabled>Open practice score</button>
+          <small>Save to Library keeps the score, full PDF, editable text and any MIDI you added. A different passage or an edit saves separately.</small>
+          <div class="tab-tools" id="tab-exports" hidden><a id="tab-save-score">Download MusicXML</a><a id="tab-save-midi">Download practice MIDI</a><a id="tab-save-pdf">Download PDF</a></div>
+        </aside>
+      </div>
+    </dialog>
     <dialog id="pdf-open-choice" aria-labelledby="pdf-open-title">
       <h2 id="pdf-open-title">Open PDF</h2>
       <p id="pdf-open-name"></p>
@@ -125,9 +209,9 @@
         <div class="scores-library-actions" aria-label="Score library actions">
           <label class="file-picker scores-action-button" for="score-file-input">
             <span class="button-like">Open File</span>
-            <input id="score-file-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi,audio/midi,audio/x-midi,.pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple />
+            <input id="score-file-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi,audio/midi,audio/x-midi,.txt,text/plain,.pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp,.json,application/json" multiple />
           </label>
-          <button id="library-save" type="button" disabled>Save to Library</button>
+          <button id="text-tab-open" type="button" title="Paste or open guitar or bass TAB with optional MIDI">Import text TAB</button>
           <button id="fingering-tools-button" type="button" popovertarget="fingering-tools" hidden>Fingering score ▾</button>
           <div id="fingering-tools" class="score-action-list" popover>
             <button id="fingering-attach" type="button">Attach Guitar Pro file…</button>
@@ -140,7 +224,11 @@
             <p id="fingering-status" class="field-help" role="status"></p>
             <button id="fingering-remove" type="button" hidden>Remove fingering score</button>
           </div>
-          <button type="button" popovertarget="score-pdf-tools">PDF <span aria-hidden="true">▾</span></button>
+          <div class="scores-pdf-actions">
+            <button type="button" popovertarget="score-pdf-tools">PDF <span aria-hidden="true">▾</span></button>
+            <a class="guide-help" href="./README.html#built-in-pdf-tools" target="_blank" rel="noopener"
+               title="Open Built-in PDF tools in a new tab" aria-label="Open Built-in PDF tools in a new tab"><span aria-hidden="true">?</span></a>
+          </div>
           <div id="score-pdf-tools" class="score-action-list" popover>
             <div id="pdf-reading-controls" hidden>
               <div class="pdf-actions">
@@ -182,7 +270,8 @@
               <button id="score-print" type="button" disabled>Print / Save PDF…</button>
             </div>
           </div>
-          <button type="button" popovertarget="score-library-tools">Library backup &amp; restore <span aria-hidden="true">▾</span></button>
+          <button id="library-save" type="button" disabled>Save to Library</button>
+          <button type="button" popovertarget="score-library-tools"><span>Library backup &amp; restore</span> <span aria-hidden="true">▾</span></button>
           <div id="score-library-tools" class="score-action-list" popover>
             <button id="library-backup" type="button">Backup Library</button>
             <button id="library-restore" type="button">Import Library (Merge)</button>
@@ -192,10 +281,10 @@
           </div>
           <input id="pdf-file" type="file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden />
         </div>
-        <p class="field-help library-backup-warning">Back up this browser’s scores, sync points and loops. Full backups include personal practice history. Folder exports omit it.</p>
+        <p class="field-help library-backup-warning">Backups and exports include saved scores, sync points, loops and any full TAB text and MIDI. Only full backups include personal practice history.</p>
         <input id="library-import-input" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml,.mxl,.mid,.midi" multiple hidden />
         <p id="pdf-attach-status" class="field-help" role="status" hidden></p>
-        <input id="library-backup-input" type="file" accept=".json,application/json" hidden />
+        <input id="library-backup-input" multiple type="file" accept=".json,application/json" hidden />
         <p id="library-status" class="field-help" role="status" aria-live="polite"></p>
         <p id="score-print-status" class="field-help" role="status" aria-live="polite"></p>
 
@@ -204,7 +293,7 @@
             <div class="library-pane-heading">
               <h3 id="library-folders-heading">Folders</h3>
               <button id="library-new-folder" type="button">New Folder</button>
-              <button id="library-manage-folders" type="button" aria-pressed="false" aria-label="Select folders">Select</button>
+              <button id="library-manage-folders" type="button">Manage folders</button>
             </div>
             <div id="library-folders-bulk" class="library-bulk-toolbar" hidden></div>
             <div id="library-folder-list" class="library-folder-list" aria-label="Score folders"></div>
@@ -218,7 +307,7 @@
               <div class="library-scores-actions">
               <div class="library-search-row"><input id="library-search" type="search" aria-label="Search title or filename" placeholder="Search title or filename" /></div>
               <button id="library-import" type="button">Import to library…</button>
-              <button id="library-manage-scores" type="button" aria-pressed="false" aria-label="Select scores">Select</button>
+              <button id="library-manage-scores" type="button">Manage scores</button>
               </div>
             </div>
             <div id="library-scores-bulk" class="library-bulk-toolbar" hidden></div>
@@ -321,6 +410,8 @@
         </div>
 
         <div class="practice-tolerance-block">
+          <a class="guide-help" href="./README.html#practice-and-midi-input-tolerance" target="_blank" rel="noopener"
+             title="Open MIDI tolerance in the Full Guide in a new tab" aria-label="Open MIDI tolerance in the Full Guide in a new tab"><span aria-hidden="true">?</span></a>
           <button type="button" id="midi-guide-open" aria-haspopup="dialog" aria-controls="midi-guide" aria-label="MIDI tolerance presets">
             <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
               <path d="M2 6h4m4 0h8M2 14h8m4 0h4"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/>
@@ -358,6 +449,10 @@
                     <th scope="row">Allow one missing note after X <small>Wait only</small>
                       <span>After a mute, three correct notes in a four-note chord can earn partial credit. A wrong note blocks it.</span></th>
                   </tr>
+                  <tr data-setting="pitchSettlingMs">
+                    <th scope="row">Allow pitch to settle
+                      <span>Gives a held note time to correct by one fret. Longer waits can hide quick slips.</span></th>
+                  </tr>
                   <tr data-setting="filterHexSpikes">
                     <th scope="row">Filter confirmed tracking spikes <small>Hex only</small>
                       <span>Filters false starts and repeat signals from one string.</span></th>
@@ -374,21 +469,18 @@
                     <th scope="row">Ignore notes outside written fret range
                       <span>Ignores notes over five frets outside the written shape. Open strings still count.</span></th>
                   </tr>
-                  <tr data-setting="allowWrittenBendRanges">
-                    <th scope="row">Allow written bend ranges
-                      <span>Accepts any pitch within a marked bend or whammy range.</span></th>
-                  </tr>
                 </tbody>
                 <tfoot>
                   <tr><td id="midi-apply-note"></td></tr>
                 </tfoot>
               </table>
-              <p>Only available settings change. You can fine-tune individual settings in MIDI tolerance.</p>
+              <p>Only available settings change. Presets leave your bend and slide choices unchanged.</p>
             </div>
           </dialog>
           <details class="practice-input-filters practice-tuning">
             <summary><span id="practice-filters-title">MIDI tolerance</span><span id="practice-tolerance-summary" class="practice-setting-summary"></span></summary>
-            <p class="field-help practice-filter-intro">Strum the whole chord as usual. These settings help when MIDI misses a note or picks up an extra string. Changing a setting pauses practice and clears its results.</p>
+            <p class="field-help practice-filter-intro">Strum the whole chord as usual. These settings help when MIDI misses a note or picks up an extra string. Changing grading settings pauses practice and clears its results. You can show or hide live bend and slide feedback at any time.</p>
+            <button type="button" id="jump-pitch-gauges">Bend and slide gauges ↓</button>
             <h3>Chords &amp; strums</h3>
             <div class="practice-filter-option practice-filter-select" data-filter="heldNoteTolerance">
               <label for="held-note-tolerance">Allow held notes in repeated chords</label>
@@ -418,6 +510,17 @@
               <p id="partial-after-rake-help" class="field-help">After a muted strum (X), Wait can move on if MIDI hears all but one note in your next chord. Requires at least three different correct notes in that strum. A wrong note blocks partial credit.</p>
             </div>
             <h3>MIDI tracking</h3>
+            <div class="practice-filter-option practice-filter-select" data-filter="pitchSettlingMs">
+              <label for="pitch-settling-ms">Allow pitch to settle</label>
+              <select id="pitch-settling-ms" aria-describedby="pitch-settling-help">
+                <option value="0">Off</option>
+                <option value="40">40 ms</option>
+                <option value="65" selected>65 ms</option>
+                <option value="80">80 ms</option>
+                <option value="100">100 ms</option>
+              </select>
+              <p id="pitch-settling-help" class="field-help">If MIDI starts one fret off, wait this long for the held note to reach the right pitch. Correct notes count immediately. Poly needs one note on the channel. Match Pitch-bend range in Settings.</p>
+            </div>
             <div class="practice-filter-option" data-filter="filterHexSpikes">
               <label class="toggle-row" for="filter-hex-spikes"><input id="filter-hex-spikes" type="checkbox" checked aria-describedby="spike-filter-help" /><span>Filter confirmed tracking spikes <small>Hex only</small></span></label>
               <p id="spike-filter-help" class="field-help">Filters confirmed false starts and soft-note retriggers on the same string.</p>
@@ -442,9 +545,55 @@
               <label class="toggle-row" for="filter-score-range"><input id="filter-score-range" type="checkbox" aria-describedby="range-filter-help" /><span>Ignore notes outside written fret range</span></label>
               <p id="range-filter-help" class="field-help">Written shape ±5 frets, plus open strings. Can hide real mistakes.</p>
             </div>
-            <div class="practice-filter-option" data-filter="allowWrittenBendRanges">
-              <label class="toggle-row" for="allow-written-bend-ranges"><input id="allow-written-bend-ranges" type="checkbox" checked aria-describedby="written-bend-help" /><span>Allow written bend ranges</span></label>
-              <p id="written-bend-help" class="field-help">Accepts the written base pitch or any pitch in its marked bend, pre-bend or whammy range, including chord notes. Does not grade technique accuracy.</p>
+            <h3 id="pitch-gauges-heading" tabindex="-1">Bend and slide gauges</h3>
+            <p class="field-help">Select a written bend or slide to see its target, even with MIDI offline. The dot follows individual MIDI notes even with Ignore bends selected. Gauge choices only affect the display.</p>
+            <div class="practice-filter-select">
+              <label for="bend-accuracy">Bend accuracy</label>
+              <select id="bend-accuracy" aria-describedby="written-bend-help">
+                <option value="forgiving">Forgiving · full range</option>
+                <option value="moderate">Moderate · halfway</option>
+                <option value="accurate">Accurate · reach target</option>
+                <option value="written">Written note only</option>
+              </select>
+              <p id="written-bend-help" class="field-help">Forgiving accepts the full written range. Moderate and Accurate follow the bend and release in order. Presets keep your choice.</p>
+            </div>
+            <label class="toggle-row"><input type="checkbox" id="show-bend-feedback" checked /><span>Show live bend feedback</span></label>
+            <div class="practice-filter-select">
+              <label for="slide-guitar">Slide guitar</label>
+              <select id="slide-guitar" aria-describedby="slide-guitar-help">
+                <option value="standard">Off · Standard (fretted)</option>
+                <option value="precise">Precise · ±15 cents</option>
+                <option value="balanced">Balanced · ±25 cents</option>
+                <option value="forgiving">Forgiving · ±40 cents</option>
+              </select>
+              <p id="slide-guitar-help" class="field-help">Balanced, Precise and Forgiving check every eligible single note, even without a slide marking. Try Balanced for bottleneck playing. Reach the note within 200 ms and hold briefly. Marked slides can take longer.</p>
+            </div>
+            <div class="practice-filter-select">
+              <label for="slide-gauge">Slide gauge</label>
+              <select id="slide-gauge" aria-describedby="slide-gauge-help">
+                <option value="off">Off</option>
+                <option value="written" selected>Written slides only</option>
+                <option value="all">All eligible notes</option>
+              </select>
+              <p id="slide-gauge-help" class="field-help">Standard shows written slides by default. Slide guitar shows all eligible notes. Each remembers its own choice.</p>
+            </div>
+            <div class="practice-filter-select">
+              <label for="pitch-gauge-position">Gauge position</label>
+              <select id="pitch-gauge-position" aria-describedby="pitch-position-help">
+                <option value="near" selected>Near active measure</option>
+                <option value="upper-left">Upper left</option>
+                <option value="bottom-center">Bottom center</option>
+              </select>
+              <p id="pitch-position-help" class="field-help">Both gauges look below or above the measure, then over a neighboring measure on the same line. If space is tight, they use the upper left.</p>
+            </div>
+            <div class="practice-filter-select">
+              <label for="pitch-gauge-opacity">Gauge background</label>
+              <select id="pitch-gauge-opacity" aria-describedby="pitch-gauge-help">
+                <option value="50">50% · see through</option>
+                <option value="75" selected>75% · recommended</option>
+                <option value="100">100% · solid</option>
+              </select>
+              <p id="pitch-gauge-help" class="field-help">Applies to both live gauges. Lower the opacity if the gauge covers the music. Test your input in Settings → Diagnostics.</p>
             </div>
             <details class="practice-filter-details"><summary>How these settings work</summary>
               <p class="field-help"><strong>Held notes.</strong> In Wait, Two also allows a third ringing note on the repeat just before X. With the Before X option, Hex can also recognize a string that stops ringing just as the preceding repeat begins.</p>
@@ -453,7 +602,8 @@
               <p class="field-help"><strong>Tracking spikes:</strong> checks the MIDI sequence, not hand position. It also ignores one stronger retrigger of a completed soft single note (velocity 20 or less), within 60 ms of its onset and 20 ms of its release, on the same string and pitch across the next target. If the next target needs that pitch, it still counts normally. A soft, distant spike must be released within 70 ms and followed within 200 ms by the correct same-string tone at twice its velocity. Alternatively, a wrong onset must be released within 5 ms and replaced within 20 ms by the correct same-string tone at equal or greater velocity. Short correct notes count immediately.</p>
               <p class="field-help"><strong>Brief off-target notes:</strong> forgive wrong pitches released before the chosen duration (5–100 ms). At or above the threshold, count the penalty against its original target. Correct pitches still count immediately, including very short notes. This can hide real brief mistakes; it does not prove a note was a ghost. Default 30 ms, adjustable in 5 ms steps or by typing. The enabled choice and duration save per MIDI input.</p>
               <p class="field-help"><strong>Written range:</strong> checks score positions without waiting for a confirming note. Hex checks the reported string; Poly ignores a pitch only if no string fits. It estimates the written range, not your physical hand position. Missing fingering leaves input unchanged.</p>
-              <p class="field-help"><strong>Written bend ranges:</strong> On by default in Hex and Poly. A written C-to-D bend accepts C, C♯ or D for that note. Each chord note keeps its own requirement, and ordinary notes keep exact-pitch matching. This accepts note participation without checking bend shape, timing or vibrato quality.</p>
+              <p class="field-help">For a C-to-D bend, Forgiving accepts C, C♯ or D. Moderate starts on C and reaches at least C♯. Accurate aims within 25 cents of D. Written note only requires C. Chords and untrackable bends keep range credit in Moderate and Accurate. Match Pitch-bend range in Settings and play one note per channel.</p>
+              <p class="field-help">Slide guitar follows one sounding note per channel in Wait and Realtime. The shaded band shows your tolerance. The pitch must stay inside for up to 40 ms. One semitone is 100 cents. Standard keeps the usual fretted-note rules. MIDI presets and Bend accuracy are separate.</p>
               <p class="field-help">The Before X and After X options apply only in Wait. String-based filters require Hex input.</p>
             </details>
           </details>
@@ -695,21 +845,13 @@
 
     <section id="help-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true"><div class="menu-content">
       <h2>Help &amp; Guide</h2>
+      <p><strong><a href="./README.html" target="_blank" rel="noopener">Full Guide <span aria-hidden="true">↗</span></a></strong> · <a href="./README.html?guide=midi" target="_blank" rel="noopener">MIDI inputs</a> · <a href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener">Media Sync walkthrough</a></p>
       <h3 id="quick-start" tabindex="-1">Quick start</h3>
-      <p>The folder opens Scores. Hover over a toolbar icon to see its name. On a smaller screen, open <strong>⋯ More</strong> for the tools that no longer fit.</p>
-      <a href="./README.html" target="_blank" rel="noopener">Open full guide — setup, settings and finding music</a>
-      <ol class="menu-help-list">
-        <li>Choose <strong>Try a demo</strong> to open First notes, or open your own score from <strong>Scores</strong>.</li>
-        <li>In <strong>Practice</strong>, pick a guitar track. You can listen without a MIDI guitar using Realtime → Listen only.</li>
-        <li>For feedback, select your MIDI input in <strong>Settings</strong>. Match Poly or Hex and its channels to your device.</li>
-        <li>Choose <strong>Wait</strong> to learn the notes at your own pace or <strong>Realtime</strong> to practice timing. Press <strong>Play</strong>.</li>
-        <li>For more reading space, choose the monitor icon and turn on <strong>Display → Hide toolbar during playback</strong>. Tap the blue Pause button beside fullscreen to pause and restore the toolbar.</li>
-        <li>Use <strong>Tempo</strong> to adjust speed and see BPM. <strong>Loop</strong> remembers your range and whether it was on for each score.</li>
-        <li>Open the status button beside Settings for <strong>Practice results</strong>. Pause or finish, choose a passage under <strong>Loop to review</strong>, then press Play. The Loop menu lets you save this temporary range or return to your previous loop. <strong>History</strong> keeps up to 50 completed attempts with MIDI input.</li>
-      </ol>
-      <p><strong>Guitar recognition requires MIDI input, not standard guitar audio.</strong> The app does not listen to your microphone/audio interface or convert audio to MIDI. Use a MIDI guitar system such as Fishman TriplePlay, or separate conversion software such as MIDI Guitar 3, then select its MIDI input in Settings. Scores and playback work without MIDI; grading and Wait progression need it.</p>
+      <div id="quick-start-content" aria-live="polite">Loading Quick start…</div>
+      <p>For grading, select a MIDI pickup or audio-to-MIDI converter in <strong>Settings</strong>. You can listen without one.</p>
       <details class="menu-section"><summary>PDFs and score layout</summary>
       <ul class="menu-help-list">
+        <li>Under Scores, choose Import text TAB for six-string guitar or four- or five-string bass. Whole text is the default. Use Review problems or Mark as non-music to exclude lines from practice and keep them on the PDF. Open or drop a .txt file with an optional matching MIDI. Choose a passage, preview the tuning and frets, then open the practice score. Choose Save to Library to keep the source. Use the saved song’s ⋯ → Edit text TAB to revise it or choose another section.</li>
         <li>Open, drop or paste PNG, JPEG or WebP pages. Check the order, crop and rotation in the preview, then choose <strong>Use PDF</strong> to continue.</li>
         <li>For an existing scan, choose <strong>Scores → PDF → Clean up scanned PDF</strong>. Review the attached PDF or choose a file if none is attached. The image copy needs its own measure boxes, note positions and timing. Open digital PDFs directly to keep their embedded text.</li>
         <li>For a PDF and a recording alone, open the PDF from Scores → Open File. Review the detected boxes, open your audio or video, then tap measure starts during playback. Add a tap where the highlight drifts. Select the first and last measures and choose Loop section. Tempo changes playback speed.</li>
@@ -724,26 +866,40 @@
       </ul>
       </details>
       <details class="menu-section"><summary>Practice and display</summary>
+      <p>The folder opens Scores. Hover over a toolbar icon to see its name. On small screens, check <strong>⋯ More</strong> for hidden tools.</p>
+      <ul class="menu-help-list">
+        <li>For more reading space, choose the monitor icon and turn on <strong>Display → Hide toolbar during playback</strong>. Tap the blue Pause button beside fullscreen to pause and restore the toolbar.</li>
+        <li>Use <strong>Tempo</strong> to adjust speed and see BPM. <strong>Loop</strong> remembers your range and whether it was on for each score.</li>
+        <li>Open the status button beside Settings for <strong>Practice results</strong>. Pause or finish, choose a passage under <strong>Loop to review</strong>, then press Play. The Loop menu lets you save this temporary range or return to your previous loop. <strong>History</strong> keeps up to 50 completed attempts with MIDI input.</li>
+      </ul>
       <p>In Practice, choose a main track and open Parts to play other tracks with it. Both staves of a single piano track are already included. Use Measure box alone under Scores → PDF if the printed parts differ.</p>
       <p>Practice controls visual feedback. Display controls zoom, measure highlighting, visible tracks and the instrument panel. Use × to hide the panel and Show fretboard or Show keyboard at the bottom right of the score to bring it back. Use the panel gear to choose Fretboard or Keyboard. The keyboard shows expected and played pitches even when a score has no string positions.</p>
       <p>Open Audio to switch between Synth audio and a recording loaded in Media Sync. Switching pauses playback and keeps your sync points. In Realtime, the metronome follows the recording’s timing after you finish editing. Use Tempo to turn it on and adjust Click volume. Audio also lets you change track sounds while the synth is paused. Choose Score instrument to restore the original sound.</p>
       </details>
       <details class="menu-section"><summary>MIDI setup and troubleshooting</summary>
       <p>Tracking errors can make correctly played notes appear wrong or remain unrecognized. Review your MIDI setup and open Presets beside Practice → MIDI tolerance to compare General, Chords and Soloing. If the visuals are distracting, turn off Tab highlights, Incorrect fret numbers or Estimate incorrect frets (Poly) under Practice → Visual feedback. Hiding feedback changes neither grading nor Wait progression and does not fix missing detections.</p>
-      <p>Using Fishman TriplePlay or MIDI Guitar 3? Check pickup sensitivity or interface input gain and the tracking gate first. Conversion can add or miss notes, especially with complex chords from ordinary guitar audio. Try a slower, even rake in Wait → One at a time; Together still requires attacks within its chord window. <a href="./README.html#getting-clean-midi-from-a-standard-guitar" target="_blank" rel="noopener">MIDI options and clean-input setup</a>.</p>
+      <p>For a TriplePlay with high E on channel 1, select Hexaphonic, enable Reverse channel order and check that Base string channel reads 6 for low E. For Guitarcatcher or MIDI Guitar 3, use Poly with standard MIDI output. Check pickup sensitivity or interface gain, then try a slow, even strum in Wait → One at a time. <a href="./README.html?guide=midi" target="_blank" rel="noopener">MIDI setup and playing tests</a>.</p>
       <p class="field-help">Both MIDI modes grade pitch; Poly fret estimates are guidance, not detected positions. Left-handed display does not reverse MIDI channels. Back up your browser score library from Scores.</p>
       </details>
-      <p><a href="https://github.com/ztbishop/guitar-trainer-studio/releases" target="_blank" rel="noopener">Downloads &amp; releases</a> — view published versions on GitHub. See the full guide for local update steps and the current project ZIP.</p>
+      <p><a href="https://github.com/ztbishop/guitar-trainer-studio/releases" target="_blank" rel="noopener">Downloads &amp; releases</a> — view published versions on GitHub. See the Full Guide for local update steps and the current project ZIP.</p>
       <p><a href="README.html#license-and-source" target="_blank" rel="noopener">License &amp; Source</a> — copyright © 2026 ztbishop and contributors. Free software under AGPL v3 or later, with separately licensed components. You may redistribute it under the applicable licenses; provided without warranty.</p>
     </div></section>
 
     <section id="media-popup" class="toolbar-popup panel popup-surface hidden" aria-hidden="true"><div class="menu-content">
-      <h2>Media Sync</h2>
-      <p class="field-help">Choose a recording, then use Auto-sync or add sync points manually in the editor. Finish editing to resume graded practice.</p>
+      <div class="media-actions media-popup-title">
+        <div class="media-sync-heading">
+          <h2>Media Sync</h2>
+          <a id="media-options-guide" class="guide-help" href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener"
+             title="Open the Media Sync guide in a new tab" aria-label="Open the Media Sync guide in a new tab"><span aria-hidden="true">?</span></a>
+        </div>
+        <button type="button" id="media-options-back">Back to editor</button>
+      </div>
+      <p class="field-help">Choose a recording or restore a saved profile. Use Auto-sync or place points by hand.</p>
       <div id="media-source-card" class="popup-card media-source-card">
       <div id="media-loaded" class="media-actions" hidden>
         <strong id="media-loaded-name"></strong>
         <button id="media-unload" type="button" disabled>Unload recording</button>
+        <button type="button" id="media-reset-timing" aria-haspopup="dialog" aria-controls="media-reset-dialog" disabled>Reset timing</button>
       </div>
       <label class="field-group"><span class="field-label">Recording source</span><select id="media-source-kind"><option value="local">Local audio / video</option><option value="url">Audio / video URL</option><option value="youtube">YouTube video</option><option value="embedded">Score's embedded backing audio</option></select></label>
       <div id="media-local-controls"><button id="media-choose-file" type="button">Choose audio / video</button><input id="media-file" type="file" accept="audio/*,video/*,.mp3,.wav,.ogg,.m4a,.mp4,.webm" hidden /></div>
@@ -762,7 +918,7 @@
       <label class="menu-option"><input id="media-wide-timeline" type="checkbox" /><span>Show timeline below toolbar</span></label>
       <label class="menu-option"><input id="media-show-editor" type="checkbox" /><span>Show sync editor</span></label>
       <button id="media-reset-layout" type="button">Reset panel sizes</button>
-      <p class="field-help">Drag panel dividers to resize. Sizes and visibility are remembered. Closing a panel hides it without unloading your work.</p>
+      <p class="field-help">Drag dividers to resize panels. Your sizes are saved. The sync editor starts closed in a new session. Closing a panel keeps your work loaded.</p>
       </div>
       </details>
       <details id="media-profiles" class="menu-section">
@@ -770,11 +926,27 @@
         <div class="media-profile-controls">
         <div id="media-profile-toolbar" class="media-actions"><label class="field-group"><span class="field-label">Profile for this score</span><select id="media-profile-select"><option value="">New profile</option></select></label><label class="field-group"><span class="field-label">Profile name</span><input id="media-profile-name" maxlength="240" placeholder="Lesson performance" /></label><button id="media-save-profile" type="button" disabled>Save profile</button><span id="media-dirty" role="status"></span></div>
         <div class="media-actions"><button id="media-delete-profile" type="button" disabled>Delete profile</button></div>
-        <details><summary>Manage all profiles</summary><label class="field-group"><span class="field-label">Search profiles</span><input id="media-profile-search" type="search" placeholder="Profile, score or recording" /></label><p id="media-profile-storage" class="field-help"></p><div id="media-profile-list" class="media-profile-list"></div></details>
+        <details id="media-profile-manager">
+          <summary>Manage all profiles</summary>
+          <div class="profile-filters">
+            <label class="field-group"><span class="field-label">Search profiles</span><input id="media-profile-search" type="search" placeholder="Profile, song or recording" /></label>
+            <label class="field-group"><span class="field-label">Library folder</span><select id="media-profile-folder"><option value="">All folders</option></select></label>
+            <label class="field-group"><span class="field-label">Sort by</span><select id="media-profile-sort"><option value="song">Song A–Z</option><option value="reverse">Song Z–A</option><option value="folder">Folder</option><option value="linked">Linked first</option></select></label>
+          </div>
+          <p id="media-profile-storage" class="field-help"></p>
+          <div class="media-actions">
+            <button id="media-profile-all" type="button">Select shown</button>
+            <button id="media-profile-clear" type="button" disabled>Clear</button>
+            <button id="media-profile-export" type="button" disabled>Export selected</button>
+            <button id="media-profile-delete" type="button" disabled>Delete selected</button>
+          </div>
+          <p id="media-profile-count" role="status"></p>
+          <div id="media-profile-list" class="media-profile-list"></div>
+        </details>
         <details id="media-profile-transfer"><summary>Transfer sync profiles only</summary>
           <p class="field-help">Scores → Library backup &amp; restore → Backup Library already includes all saved sync profiles. Use these controls to transfer profiles separately.</p>
           <div class="media-actions"><button id="media-export-profile" type="button" disabled>Export profiles</button><button id="media-import-profile" type="button">Import profiles</button></div>
-          <input id="media-profile-file" type="file" accept=".json" hidden />
+          <input id="media-profile-file" type="file" multiple accept=".json" hidden />
         </details>
         <div id="media-delete-confirm" hidden><p>Delete this saved sync profile? The recording and score will be kept.</p><div class="media-actions"><button id="media-delete-cancel" type="button">Cancel</button><button id="media-delete-confirm-button" type="button">Delete profile</button></div></div>
         <p class="field-help">Profiles store timing and source details, not recordings. They are included in Scores library backups. Save edits explicitly before switching recordings or profiles. Local files need selecting again after reload; online links may expire.</p>
@@ -837,8 +1009,12 @@
             </label>
             <label class="toggle-row"><input id="hex-channel-reverse" type="checkbox" /><span>Reverse channel order</span></label>
             <p id="hex-channel-order-help" class="help-text">Six-string mapping: lowest string uses the base channel.</p>
-            <label class="field-group field-group--compact" for="wait-hex-bend-range"><span class="field-label">Pitch-bend range</span><select id="wait-hex-bend-range"><option value="0">Ignore bends</option><option value="2">±2 semitones</option><option value="12" selected>±12 semitones</option><option value="24">±24 semitones</option></select></label>
-            <p class="help-text">Match your device. Changing this clears practice results.</p>
+          </div>
+
+          <div class="midi-mode-section">
+            <label class="field-group field-group--compact" for="wait-hex-bend-range"><span class="field-label">Pitch-bend range</span><select id="wait-hex-bend-range"><option value="0">Ignore bends</option><option value="2">±2 semitones</option><option value="12" selected>±12 semitones</option><option value="24">±24 semitones</option><option value="48">±48 semitones</option></select></label>
+            <p class="help-text">Match your converter’s range for bends, slides, hammer-ons and pull-offs. Changing this clears practice results. Test without a song under Diagnostics.</p>
+            <p id="pitch-step-warning" hidden>Only semitone steps detected. Check your range and try a slow bend in Diagnostics.</p>
           </div>
 
           <div class="midi-mode-section">
@@ -853,7 +1029,8 @@
             <p class="field-help">Poly/Hex mode, MIDI channel, Hex base channel and order, pitch-bend range and latency save separately for each selected input in this browser. Select a device before changing its settings.</p>
             <p class="field-help">The last selected input reconnects automatically, including if it appears before the first score loads. While it is unavailable, the app waits without selecting another input. Choosing another device or None replaces that preference; None cancels automatic selection. Use the same browser address and port to retain saved choices.</p>
             <p class="field-help">If a device ID changes, automatic recovery requires a unique matching name and manufacturer. Identically named inputs may require manual selection.</p>
-            <p class="field-help">Hex channels run consecutively from the lowest string; Reverse counts downward. The sequence above shows the resulting mapping. Match the pitch-bend range to your device. Early bend corrections follow their own raw note; old bends do not transpose a different note or a restarted attempt. Later bends do not create attacks.</p>
+            <p class="field-help">Hex channels run consecutively from the lowest string. Reverse counts downward. To adjust early pitch corrections in either input mode, open Practice → MIDI tolerance → Allow pitch to settle.</p>
+            <p class="field-help">In Poly and Hex, one held note on a channel can reach the next pitch of a marked slide, hammer-on or pull-off. Ignore bends skips pitch-bend messages. Both gauges still show individual notes. Choose Bend accuracy in Practice → MIDI tolerance.</p>
           </details>
         </div>
 
@@ -875,14 +1052,21 @@
             <p class="muted">Copy or save before starting again, clearing the recording or refreshing the page. The limit is 10,000 MIDI messages and 100 snapshots.</p>
           </div>
         </details>
-        <details class="menu-section menu-debug"><summary>Diagnostics</summary>
+        <details class="menu-section menu-debug" id="midi-diagnostics"><summary>Diagnostics <span id="pitch-resolution" class="menu-status"></span></summary>
           <div class="settings-midi-diagnostics"><span id="midi-support-status">Checking MIDI support...</span><span id="midi-status-pill" class="help-text">Waiting for MIDI…</span></div>
+
+          <div class="pitch-test-controls">
+            <p id="pitch-guidance" role="status"></p>
+            <button type="button" id="pitch-test-reset" title="Reset the pitch resolution test">Reset</button>
+          </div>
+          <label class="toggle-row"><input type="checkbox" id="warn-pitch-steps" checked /><span>Warn about semitone steps</span></label>
+          <p class="field-help">Show “Pitch steps” on the Settings button for slide guitar or Accurate bends. This never changes grading. <a href="./README.html?guide=midi#choose-a-setup-for-your-playing" target="_blank" rel="noopener">Converter settings and pitch test</a></p>
 
           <label class="toggle-row toggle-row--midi-debug" for="midi-debug-toggle">
             <input id="midi-debug-toggle" type="checkbox" />
             <span class="toggle-row-text">
               <span class="toggle-row-title">Show MIDI debug</span>
-              <span class="toggle-row-help">Display the latest MIDI event details for troubleshooting.</span>
+              <span class="toggle-row-help">View the latest MIDI event details for troubleshooting.</span>
             </span>
           </label>
 
@@ -963,7 +1147,7 @@
             </ul>
           </div>
         </details>
-        <details id="lesson-import-settings" class="menu-section">
+        <details id="lesson-import-settings" class="menu-section" hidden>
           <summary>Lesson imports</summary>
           <label class="menu-option"><input id="lesson-import-auto" type="checkbox" checked aria-describedby="lesson-import-auto-help" /><span>Import helper lessons automatically</span></label>
           <p id="lesson-import-auto-help" class="field-help">Skip the import review when you send a lesson. This replaces the open score and unsaved alignment. Local recordings still require choosing a file. Nothing plays or saves automatically. Remembered in this browser.</p>
@@ -985,16 +1169,23 @@
           <button type="button" id="btn-score-fullscreen" class="score-fullscreen-toggle" aria-label="Enter full screen" title="Enter full screen"><span class="fullscreen-corners" aria-hidden="true"></span></button>
         </div>
 
+        <div id="bend-feedback" hidden>
+          <div class="bend-reading"><strong id="bend-route"></strong><span id="bend-current"></span></div>
+          <div id="bend-meter" role="meter" aria-label="Bend pitch" aria-valuemin="0" aria-valuemax="100">
+            <span class="bend-goal"></span><span class="bend-pointer"></span>
+          </div>
+          <div id="bend-instruction"></div>
+        </div>
         <div id="alphatab-wrapper" class="alphatab-wrapper">
           <div id="score-empty-state" class="score-empty-state">
             <h1 class="score-empty-title"><span>Guitar Trainer Studio</span>Start practicing</h1>
             <p class="score-empty-intro">Open a score or play along with a demo.</p>
             <div class="score-start-actions">
-              <button id="start-open" type="button" title="Choose a score, PDF or page images">Open File</button>
+              <button id="start-open" type="button" title="Choose a score, text TAB with optional MIDI, PDF or page images">Open File</button>
               <button id="start-demo" type="button">Try a demo</button>
             </div>
             <p id="start-demo-status" role="status"></p>
-            <p class="score-empty-copy">Drop a Guitar Pro, MusicXML, MIDI or PDF file here.<br />Drop or paste PNG, JPEG or WebP pages. Find your library in <strong>Scores</strong>.</p>
+            <p class="score-empty-copy">Drop Guitar Pro, MusicXML, MIDI, PDF, Trainer JSON or a .txt TAB with optional MIDI here.<br />Drop or paste PNG, JPEG or WebP pages. Paste TAB in <strong>Scores → Import text TAB</strong>.</p>
             <p class="score-empty-detail">Practicing piano? Try <a href="https://pianotrainerstudio.com/">Piano Trainer Studio</a>.</p>
             <section id="start-recent" hidden aria-labelledby="start-recent-title">
               <h2 id="start-recent-title">Recently opened</h2>
@@ -1034,19 +1225,89 @@
         <div class="panel-resizer" data-resize-panel="media-editor" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Resize sync editor" title="Drag to resize; use Up/Down arrows; double-click to reset"></div>
         <button id="media-close-editor" class="panel-close" type="button" aria-label="Finish editing and close sync editor" title="Finish editing; pause preview and restore practice. Alignment is retained.">×</button>
         <div class="panel-content">
-        <div id="media-editor-toolbar" class="media-actions"><strong>Media Sync</strong><button type="button" id="media-load-options" data-launch-panel="media-popup">Load / options</button><button type="button" id="media-reset-timing" aria-haspopup="dialog" aria-controls="media-reset-dialog" disabled>Reset timing</button><div id="media-editor-save" class="media-actions" role="group" aria-label="Profile"></div><button id="media-finish-editing" type="button" title="Pause preview and restore practice with the selected audio source">Finish editing</button></div>
-        <div id="media-zoom-toolbar" class="media-actions"><button id="media-zoom-out" type="button" aria-label="Zoom out timeline" title="Zoom out">🔍 −</button><button id="media-timeline-zoom" type="button" title="Reset timeline zoom">100%</button><button id="media-zoom-in" type="button" aria-label="Zoom in timeline" title="Zoom in">🔍 +</button><button id="media-zoom-fit" type="button" title="Zoom out to see the entire recording; alignment stays unchanged">Fit recording</button><button id="media-undo" type="button" disabled>Undo</button><button id="media-redo" type="button" disabled>Redo</button></div>
+        <div id="media-editor-toolbar" class="media-actions">
+          <div class="media-sync-heading">
+            <strong>Media Sync</strong>
+            <a id="media-editor-guide" class="guide-help" href="./docs/MEDIA-SYNC.html" target="_blank" rel="noopener"
+               title="Open the Media Sync guide in a new tab" aria-label="Open the Media Sync guide in a new tab"><span aria-hidden="true">?</span></a>
+          </div>
+          <button type="button" id="media-load-options" data-launch-panel="media-popup">Load / options</button>
+          <button type="button" id="media-editor-reset-timing" aria-haspopup="dialog" aria-controls="media-reset-dialog" title="Start over with just Start and End. Keep the score, recording and saved profiles." disabled>Reset timing</button>
+          <span id="media-selection" class="field-help"><strong id="media-editor-view">Sync points</strong> · Grading and loops paused</span>
+          <div id="media-editor-save" class="media-actions" role="group" aria-label="Profile"></div>
+          <button id="media-finish-editing" type="button" title="Pause preview and return to practice. Save profile keeps your edits after reloading.">Finish editing</button>
+        </div>
+        <div id="media-alignment-tools" class="media-actions">
+          <details id="media-search-range" class="sync-editor-help">
+            <summary title="Choose how much of the recording Auto-sync listens to">Sync Range · Full recording</summary>
+            <div class="media-actions media-search-options">
+              <div class="practice-choices" role="radiogroup" aria-label="How much of the recording should Auto-sync search?">
+                <label><input type="radio" name="media-search" value="full" checked><span>Full recording</span></label>
+                <label><input type="radio" name="media-search" value="part"><span>Part of recording</span></label>
+              </div>
+              <div class="media-actions" id="media-search-times" hidden>
+                <div class="media-actions">
+                  <label>Start <input id="media-search-start" type="text" spellcheck="false" aria-describedby="media-search-hint"></label>
+                  <button type="button" id="media-mark-start" title="Copy the current recording position into Start. Auto-sync will search from here.">Mark start</button>
+                </div>
+                <div class="media-actions">
+                  <label>End <input id="media-search-end" type="text" spellcheck="false" aria-describedby="media-search-hint"></label>
+                  <button type="button" id="media-mark-end" title="Copy the current recording position into End. Auto-sync will search up to here.">Mark end</button>
+                </div>
+                <span id="media-search-clock"></span>
+              </div>
+              <button type="button" id="media-search-back" aria-controls="media-point-tools">Back to points</button>
+            </div>
+            <div id="media-search-preview" aria-hidden="true" hidden><span></span></div>
+            <p id="media-search-hint" class="field-help" role="status"></p>
+          </details>
+          <div id="media-zoom-toolbar" class="media-actions" role="group" aria-label="Timeline view">
+            <button id="media-zoom-out" type="button" aria-label="Zoom out timeline" title="Zoom out">−</button>
+            <output id="media-timeline-zoom" aria-label="Timeline zoom">100%</output>
+            <button id="media-zoom-in" type="button" aria-label="Zoom in timeline" title="Zoom in">+</button>
+            <button id="media-zoom-music" type="button" title="Show just the synced part of the recording">Fit music</button>
+            <button id="media-zoom-range" type="button" title="Zoom to the times chosen for Auto-sync" hidden>Fit selection</button>
+            <button id="media-zoom-fit" type="button" title="Show the whole recording">Fit recording</button>
+          </div>
+        </div>
+        <div id="media-jump-review" class="media-actions" role="group" aria-label="Check performance" hidden>
+          <span role="status"></span>
+          <button id="media-choose-range" type="button">Choose recording times</button>
+          <button id="media-fill-jump" type="button">Fill anyway</button>
+          <button id="media-keep-gaps" type="button">Keep separate</button>
+        </div>
         <details class="sync-editor-help" id="media-paste-sync"><summary>Paste sync points</summary><label for="media-sync-json">Soundslice sync points (JSON)</label><textarea id="media-sync-json" rows="4" maxlength="1000000" spellcheck="false" placeholder="[[0,9.9],[95,199.8],[96,201.8]]"></textarea><p class="field-help">Load the matching score and recording first. Applying replaces this recording's current alignment; Undo can restore it. Save profile to keep changes.</p><button id="media-apply-pasted-sync" type="button" disabled>Apply pasted sync points</button><p id="media-paste-status" class="field-help" role="status"></p></details>
-        <div id="media-point-tools" class="media-sync-fields"><label>Measure<select id="media-measure"></select></label><label>Beat<input id="media-beat" type="number" min="1" step="0.01" value="1" /></label><button id="media-add-point" type="button" disabled title="Create or update the chosen measure/beat at the selected recording time, then pause">Add sync point</button><div class="media-time-tools"><label>Time to apply (s)<input id="media-point-time" type="number" min="0" step="0.01" value="0" /></label><span class="media-editor-clock">Playhead (s)<span id="media-playhead-time">0.000</span></span><button id="media-apply-time" type="button" disabled title="Copy the current playhead into the Time to apply (s) field">Use playhead time</button><button id="media-nudge-left" type="button" aria-label="Move selected sync point 50 milliseconds earlier" disabled>← 50 ms</button><button id="media-nudge-right" type="button" aria-label="Move selected sync point 50 milliseconds later" disabled>50 ms →</button></div><button id="media-remove-point" type="button" disabled>Delete point</button></div>
+        <div id="media-point-tools" class="media-sync-fields">
+          <label>Measure<select id="media-measure"></select></label>
+          <label>Beat<input id="media-beat" type="number" min="1" step="0.01" value="1" /></label>
+          <div class="media-time-tools">
+            <span class="media-editor-clock">Playhead (s)<span id="media-playhead-time">0.000</span></span>
+            <button id="media-apply-time" type="button" disabled title="Copy the playhead into Time to apply">Use playhead</button>
+            <label>Time to apply (s)<input id="media-point-time" type="number" min="0" step="0.01" value="0" title="Type a time or use the playhead, then add or update the sync point." /></label>
+          </div>
+          <button id="media-add-point" type="button" disabled title="Apply the selected time to this measure and beat, then pause">Add point</button>
+          <button id="media-remove-point" type="button" disabled>Delete point</button>
+          <details id="media-more-tools"><summary id="media-move-summary" title="Choose what dragging and the ±50 ms buttons move, or refine a passage">Move/Stretch</summary></details>
+          <div class="media-editor-clock media-nudge-tools" role="group" aria-labelledby="media-nudge-label">
+            <span id="media-nudge-label">Nudge point</span>
+            <div class="media-actions">
+              <button id="media-nudge-left" type="button" aria-label="Move selected sync point 50 milliseconds earlier" disabled>−50 ms</button>
+              <button id="media-nudge-right" type="button" aria-label="Move selected sync point 50 milliseconds later" disabled>+50 ms</button>
+            </div>
+          </div>
+          <div class="media-actions">
+            <button id="media-undo" type="button" disabled>Undo</button>
+            <button id="media-redo" type="button" disabled>Redo</button>
+          </div>
+        </div>
         <div id="media-move-tools" class="media-sync-fields">
           <label>Drag / nudge<select id="media-move-scope" aria-describedby="media-move-help"><option value="point">Move one point</option><option value="all">Move all</option><option value="section">Move selected section</option><option value="stretch">Stretch selected section</option></select></label>
           <label id="media-section-first-label" hidden>From point<select id="media-section-first"></select></label>
           <label id="media-section-last-label" hidden>Through point<select id="media-section-last"></select></label>
           <span id="media-move-help" class="field-help">Drag a saved point or use the nudge arrows.</span>
         </div>
-        <p id="media-workflow-help" class="media-workflow-help field-help">Top lane: score measure (purple). Bottom lane: recording time (red). Use playhead time fills the selected seconds; Add/Update saves them. Arrows step 0.01 s; type up to 0.001 s precision. Drag / nudge chooses one point, all points, or a section including its first and last points. Group moves keep spacing and stop at fixed neighbors or the recording edges; one Undo reverses the move.</p><div class="media-timeline-scroll"><svg id="media-timeline" viewBox="-12 0 1024 100" preserveAspectRatio="none" tabindex="0" role="group" aria-label="Recording timeline. Select a measure or beat; drag saved anchors. Arrow keys nudge according to Drag / nudge selection."></svg></div>
-        <p id="media-selection" class="field-help">Preview only · Grading and loops paused</p>
-        <details id="media-extra-tools" class="sync-editor-help"><summary>Alignment help &amp; waveform</summary><button id="media-waveform" type="button" disabled title="Retry drawing the sound waveform; recording and alignment stay unchanged">Retry waveform</button><p id="media-editor-help" class="field-help">A point matches a chosen measure/beat to a selected recording time. Click the waveform or type seconds to select a time; playback will not change that selection. Add/Update sync point saves it and pauses. Use playhead time fills the Time to apply (s) field with the current recording position. A dotted red line marks the selected time; the dark line is playback. Light guides are estimates. Clicking a timeline triangle selects its measure/beat and repeat pass and seeks the sheet cursor and black playhead; the red selected time stays unchanged. Sheet clicks follow native repeat navigation: check the Measure selector and use a repeat triangle to choose another pass. Drag blue point arrows to fine tune; release resumes from the placed point only if playback was running before the drag. Click the waveform body to seek the recording and score together. Main Play/Pause and Tempo work with Synth audio or Recording. While editing, scoring and practice loops are suspended, and either practice mode allows audible preview. Close the editor to restore normal practice. The 50 ms buttons move the point or group chosen under Drag / nudge immediately. Move all needs room at the recording edges; if Start and End already fill it, adjust those boundary points individually first.</p><div id="media-point-list" class="media-point-list" aria-label="Alignment points; click a point to select it"></div></details>
+        <p id="media-workflow-help" class="media-workflow-help field-help">Choose the score measure in the purple lane and recording time in the red lane. Use playhead copies the current time. Add/Update saves it. Arrows step 0.01 s; type up to 0.001 s precision. The ±50 ms buttons move existing points immediately from their current times. Move/Stretch → Drag / nudge chooses one point, all points, or a section including its first and last points. Group moves keep spacing and stop at fixed neighbors or the recording edges. One Undo reverses the move.</p><div class="media-timeline-scroll"><svg id="media-timeline" viewBox="-12 0 1024 100" preserveAspectRatio="none" tabindex="0" role="group" aria-label="Recording timeline. Select a measure or beat; drag saved anchors. Arrow keys nudge according to Drag / nudge selection."></svg></div>
+        <details id="media-extra-tools" class="sync-editor-help"><summary>Alignment help &amp; waveform</summary><button id="media-waveform" type="button" disabled title="Retry drawing the sound waveform; recording and alignment stay unchanged">Retry waveform</button><p id="media-editor-help" class="field-help">A point matches a chosen measure/beat to a selected recording time. Click the waveform or type seconds to select a time; playback will not change that selection. Add/Update sync point saves it and pauses. Use playhead fills the Time to apply (s) field with the current recording position. A dotted red line marks the selected time; the dark line is playback. Light guides are estimates. Amber highlights gaps filled by Continuous. Use Review gaps to listen. Clicking a timeline triangle selects its measure/beat and repeat pass and seeks the sheet cursor and black playhead; the red selected time stays unchanged. Sheet clicks follow native repeat navigation: check the Measure selector and use a repeat triangle to choose another pass. Drag blue point arrows to fine tune; release resumes from the placed point only if playback was running before the drag. Click the waveform body to seek the recording and score together. Main Play/Pause and Tempo work with Synth audio or Recording. While editing, scoring and practice loops are suspended, and either practice mode allows audible preview. Close the editor to restore normal practice. The 50 ms buttons move the point or group chosen under Move/Stretch → Drag / nudge immediately. Move all needs room at the recording edges; if Start and End already fill it, adjust those boundary points individually first.</p><div id="media-point-list" class="media-point-list" aria-label="Alignment points; click a point to select it"></div></details>
         <p id="media-action-status" class="field-help" role="status"></p>
         </div>
       </section>
@@ -1096,6 +1357,7 @@
       </section>
     </main>
 
+    <script src="./js/library-import.js"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

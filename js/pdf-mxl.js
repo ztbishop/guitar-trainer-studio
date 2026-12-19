@@ -1,4 +1,6 @@
 // Adapted for Guitar Trainer from Piano Trainer Studio 79aad91 (AGPL-3.0), 2026-12-12.
+import {decodeScoreXml} from './musicxml-encoding.js';
+
 function readUint16LE(bytes, offset) {
     return bytes[offset] | (bytes[offset + 1] << 8);
 }
@@ -134,7 +136,7 @@ export async function extractZipEntryText(arrayBuffer, entry) {
     if (dataEnd > bytes.length || entry.uncompressedSize > 32*1024*1024) throw Error("Invalid or oversized MXL entry.");
     const compressedBytes = bytes.subarray(dataStart, dataEnd);
     const inflatedBytes = await inflateZipEntryData(compressedBytes, entry.compressionMethod);
-    return new TextDecoder('utf-8').decode(inflatedBytes);
+    return decodeScoreXml(inflatedBytes);
 }
 
 function chooseMusicXmlEntry(entries, containerPath = '') {

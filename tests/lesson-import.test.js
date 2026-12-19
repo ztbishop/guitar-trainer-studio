@@ -3,6 +3,31 @@ import assert from 'node:assert/strict';
 import {validateLesson,soundslicePoints,fittedSoundslicePoints,validateRecordingFile,lessonTimelineKey} from '../js/lesson-import-data.js';
 import {repeatFixture,repeatCases} from './media-repeat-fixtures.js';
 import {pointTick} from '../js/media-sync.js';
+import {readLessonTab,readTabAttachment} from '../js/text-tab-library.js';
+import {fingerprint} from '../js/file-sha256.js';
+
+test('prepared TAB source stays bound to the selected score and reuses original MIDI bytes',async()=>{
+  const score={fileName:'Study.musicxml',bytes:new TextEncoder().encode('<score-partwise/>')};
+  const source={title:'Study',text:'[Intro]\n[Verse]',tuning:'auto',capo:'0',passage:'0:1',mode:'written',
+    scoreSha256:await fingerprint(score.bytes)};
+  const attachment=await readLessonTab(source,score);
+  assert.equal(attachment.textTab.passage,'0:1');
+  assert.equal(attachment.textTab.text,source.text);
+  const midi=Buffer.from('4d546864000000060000000100604d54726b000000140090405048804000009042501880420000ff2f00','hex');
+  const timed={...source,mode:'timed',midi:{fileName:'Study.mid',base64:midi.toString('base64')}};
+  const saved=await readLessonTab(timed,score);
+  const reopened=await readTabAttachment({...score,textTab:saved.textTab},saved.bytes);
+  assert.deepEqual(Buffer.from(reopened.midi.bytes),midi);
+  const original={fileName:'Study.mid',bytes:midi};
+  const raw={...source,mode:'original',scoreSha256:await fingerprint(midi)};
+  const single=await readLessonTab(raw,original);
+  assert.equal(single.bytes,undefined);
+  assert.equal((await readTabAttachment({...original,textTab:single.textTab})).midi.bytes,midi);
+  await assert.rejects(readLessonTab({...raw,midi:timed.midi},original));
+  for(const extra of [{scoreSha256:'0'.repeat(64)},{passage:'0:3'},{mode:'timed'},{mode:'original'},{autoplay:true}])
+    await assert.rejects(readLessonTab({...source,...extra},score));
+});
+
 const payload=()=>({format:'gts-lesson',version:1,title:'Lesson',lessonUrl:'https://truefire.com/lesson/v32684',score:{fileName:'test.gp5',base64:btoa('test score')},recording:null,syncPoints:null});
 test('lesson payload validation rejects unsupported versions, dangerous names, URLs and bytes',()=>{
   assert.equal(new TextDecoder().decode(validateLesson(payload()).score.bytes),'test score');
@@ -10,6 +35,25 @@ test('lesson payload validation rejects unsupported versions, dangerous names, U
     const p=payload();edit(p);assert.throws(()=>validateLesson(p));
   }
 });
+test('ordinary lessons accept both MIDI filename extensions and preserve original bytes',()=>{
+  const bytes=Buffer.from('4d546864000000060000000101e04d54726b0000000400ff2f00','hex');
+  for(const fileName of ['study.mid','study.MIDI']){
+    const score={fileName,base64:bytes.toString('base64')};
+    for(const version of [2,3]){
+      const recording=version===3?{kind:'local-choice'}:null;
+      const lesson=validateLesson({...payload(),version,score,recording});
+      assert.equal(lesson.score.fileName,fileName);
+      assert.deepEqual(Buffer.from(lesson.score.bytes),bytes);
+      assert.deepEqual(lesson.recording,recording);
+    }
+    for(const version of [1,4,5,6,7,8])assert.throws(()=>validateLesson({...payload(),version,score}),/MIDI/);
+    for(const bad of [bytes.subarray(0,10),bytes.subarray(0,22),Buffer.from('not midi'),Buffer.concat([bytes,Buffer.of(1)])]){
+      assert.throws(()=>validateLesson({...payload(),version:2,score:{fileName,base64:bad.toString('base64')}}),/MIDI/);
+    }
+    assert.throws(()=>validateLesson({...payload(),version:2,score:{...score,fileName:'../study.mid'}}));
+  }
+});
+
 test('version 2 supports explicit partial updates while rejecting empty or ambiguous operations',()=>{
   const p={...payload(),version:2,score:null,recording:{url:'https://example.com/clip.mp4'},keepRecording:false};
   assert.equal(validateLesson(p).score,null);

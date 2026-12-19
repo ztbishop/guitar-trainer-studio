@@ -1,0 +1,637 @@
+# Guitar Trainer Studio player reference
+
+[Start with the Full Guide](../README.md) · [Compare MIDI inputs](MIDI-INPUTS.md) · [Sync audio or video](MEDIA-SYNC.md)
+
+Use this reference when you need the details of a particular control.
+
+- [Scores and library management](#scores-and-your-library) · [PDFs, scans and printed tab](#if-you-only-have-a-pdf) · [Saving and transferring music](#managing-saved-scores)
+- [Practice results](#practice-modes-and-feedback) · [Slide guitar](#slide-guitar) · [Bends and vibrato](#bends-pre-bends-whammy-and-vibrato) · [Input tolerance](#practice-and-midi-input-tolerance)
+- [Tempo and loops](#tempo-and-loop) · [Display and fretboard](#display-and-the-fretboard) · [Audio and recordings](#audio-and-recordings)
+- [Local launchers](#download-for-local-and-offline-practice) · [Updates](#updating-your-local-copy) · [Troubleshooting](#troubleshooting)
+
+## Scores and your library
+
+**Recently opened** remembers up to three library scores or PDFs in this browser. The welcome screen shows the newest ones that fit above your instrument. The full library is always available in **Scores**. Opening a file from disk only adds a shortcut if you save it to the library.
+
+When you switch scores, the current score stays open until the replacement has rendered and its player is ready. If the new file fails, you can keep practicing or continue editing your recording timing.
+
+**Scores → Open File** accepts Guitar Pro (`.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`), MusicXML (`.xml`, `.musicxml`, `.mxl`), Standard MIDI Files (`.mid`, `.midi`) and guitar or bass text TAB (`.txt`, optionally paired with one `.mid` or `.midi`). MIDI opens through a bundled MIDI-to-MusicXML converter. Select the part to grade in **Practice**. MIDI supplies pitches and rhythm. For written string and fret positions, use a companion with tablature.
+
+### Text TAB and optional MIDI
+
+**Whole text** is selected for new songs. Choose the instrument for six-string guitar or four- or five-string bass. Enter strings from highest to lowest. If a paste loses its line breaks, the editor can restore complete groups of named strings. Include the legend to identify numbered bends and releases. Check **Practice preview** for the reason a score is unavailable. **Written TAB** works without MIDI. Each printed passage plays once, including repeated sections written out again.
+
+If you receive a text TAB draft, review the passage and any attached MIDI before choosing **Open practice score**.
+
+**Review problems** lists suspect lines when a preview fails. Click **Show** to highlight them in the original text. Fix the rows or choose **Ignore** for a block you want to leave out. **Use playable rows** marks all flagged blocks as non-music when readable music remains. Review the list first, since a flagged block may contain music you want to play.
+
+To exclude other text, highlight it and click **Mark as non-music**. This applies to entire lines. Expand the non-music list to **Restore** one range or **Restore all lines**. Excluded lines stay in the editable text and full PDF, including lines outside the chosen passage. Only included music gets practice targets. Changing an excluded line can return it to practice, so preview after editing.
+
+Drop a `.txt` file on the empty score, an open score or a PDF, or choose **Scores → Open File**. Select the MIDI with it in either order. To paste instead, open **Scores → Import text TAB**. You can add or remove MIDI in the editor.
+
+Pasting starts a preview. **Written TAB** works without a MIDI file. The other two options need a supplied MIDI. Use **Download practice MIDI** to save the notes generated for this passage. Play the starting pitch of bends and both endpoints of slides. The reader skips ghost and dead notes when the legend identifies them. Check the tuning shown in the preview, especially when the importer used string labels.
+
+Pick a heading or highlight complete groups of strings and click **Use selected lines**. Check tuning and capo, then click **Preview TAB**. Choose **Written TAB** for printed 3/8 beats or estimated spacing, or **TAB with MIDI rhythm** for a verified match to the passage or full song. **Open practice score** loads MusicXML with automatic measure and note positions on the full text PDF. **Original MIDI** opens the full MIDI with a reference PDF. It keeps the original timing and repeats.
+
+To keep the song for later, open a passage and choose **Scores → Save to Library**. The saved score includes the editable sheet, optional MIDI and your passage, tuning, capo and timing settings. A draft you haven't saved lasts until reload or close. The saved source includes your instrument and lines marked as non-music.
+
+Choose **⋯ → Edit text TAB…** on a saved song to restore its source. If the editor already has a draft, choose **Use new TAB** to load the saved song or **Keep current draft** to keep working. Edit directly or use **Copy text** for the entire song. After an edit, preview and open the passage before saving again. A different passage or changed source saves as a separate entry. Opening the original entry still plays the original passage.
+
+A Trainer File or backup includes the full text and any source MIDI, including material outside the selected passage. **Download original file** downloads just the playable score. [Text format and limits](../README.md#practice-from-text-tab)
+
+## If you only have a PDF
+
+When opening a PDF, choose **Open matching digital score…** to pair it with a score for grading. If the right score is already open, choose **Attach to current score**.
+
+For **Wait mode or pitch grading**, use a digital score that tells the trainer which notes to expect and when. First check whether the publisher offers the same arrangement as Guitar Pro, MusicXML or MIDI. If the PDF is your only copy and has standard notation, you can try **Create practice score (experimental)** in the [desktop launcher](#optional-desktop-pdf-analysis). The Open PDF dialog lists **Other PDF converters**. Some services may upload your PDF. Check their terms before sharing music.
+
+- For **guitar TAB with standard notation above it**, try TabOtter first. It reads strings and frets from the TAB and rhythm from the notation staff. Review any measures it flags for fitted rhythm, then download the Guitar Pro (`.gp5`) file. [TabOtter PDF to Guitar Pro](https://tabotter.com/pdf-to-guitar-pro/)
+- For **standard notation exported from notation software**, try Pianomi for a MusicXML export. It is designed for piano scores. If you use it for guitar, check the sounding octave against a known note. [Pianomi PDF to MusicXML](https://pianomi.app/tools/pdf-to-musicxml/)
+- For **conversion and editing**, try [MuseScore Studio](https://musescore.org/). Compare the converted score against the print, correct any errors and export MusicXML.
+- For **scanned standard notation**, Audiveris can recognize the page locally. Review and correct the result in its editor, then export MusicXML. [Audiveris](https://github.com/Audiveris/audiveris)
+
+Open the GP5 or MusicXML directly with **Scores → Open File**. A separate MIDI file is optional. Compare playback with the print, especially where a bass note sustains under faster notes or a repeat changes the playing order. To read the original page during practice, choose **Scores → PDF → Attach PDF or images…**.
+
+For **ungraded play-along with a recording**, open the PDF, choose **PDF + recording** and sync its measures to your audio or video. [Practice with a printed PDF](#practice-with-a-printed-pdf)
+
+### Use Guitar Pro fingering with MIDI
+
+Open the MIDI, then choose **Scores → Fingering score → Attach Guitar Pro file…**. Select the Guitar Pro arrangement and, for a file with multiple eligible parts, choose **Guitar part**. The status shows how many MIDI attacks have matching positions. In **Fretboard** view, blue targets and previews use those written strings and frets. Unmatched attacks have no written marker. MIDI supplies timing, pitches and practice grades in Realtime and Wait.
+
+Choose **Save to Library** to remember the companion file reference and part with this MIDI. If the browser needs the file again, use **Reconnect Guitar Pro file…**. To undo the pairing, choose **Remove fingering score** and save again.
+
+### Use an attached TAB PDF for MIDI or MusicXML fretboard positions (prototype)
+
+1. Open the MIDI or MusicXML (including MXL) and select the guitar part in **Practice**. Choose **Scores → PDF → Attach PDF or images…** and open the matching digital TAB. You can skip marking measure boxes for this feature.
+2. Open **Scores → Fingering score**, select the printed **TAB PDF tuning** (Standard or Drop D), and click **Use attached TAB PDF**. Check the count of matched notes and chords. If very few match, check the part, tuning and sounding octave.
+3. Practice in **Fretboard** view. Each matched chord shows the printed strings and frets. The digital score supplies the timing and grades. **Save to Library** remembers the choice and tuning with the attached PDF.
+
+The prototype reads embedded fret numbers on six-line guitar TAB. It checks complete chords in sequence and leaves uncertain attacks blank. Image-only scans, capo arrangements and other tunings are outside this prototype. With MIDI you can also select **Attach Guitar Pro file…** for those scores or when you want greater coverage.
+
+If the TAB shows the same pitch on two strings and the MIDI has one note at that pitch, the fretboard shows both written positions. Playing the pitch once gives credit for that MIDI note and lights both targets. Wait still requires the other pitches in the chord.
+
+To return to the digital score, choose **Scores → PDF → Detach PDF or images**. If the same PDF is saved with this score, confirm to remove the link from its library entry. Other scores keep their copies. Reattaching the same file restores markings remembered in this browser.
+
+### Photos and scans
+
+1. Open the matching digital score. Under **Scores → PDF**, choose **Attach PDF or images…** and select one or more PNG, JPEG or WebP pages. You can also paste a screenshot or drop images onto the score. If you open images first, choose a matching score after review or use the desktop recognition option.
+2. For a tilted or faint PDF, choose **Scores → PDF → Clean up scanned PDF…**. This reviews the attached file or opens a picker when there is no attachment. Open a clean digital PDF normally to keep its embedded music and text.
+3. Compare **Original** and **PDF preview**. Drag the four corners onto the paper edges or use the arrow keys. Adjust rotation and **Boost contrast** as needed. **Reset to original** turns off corrections for that page. **Auto cleanup** tries them again. Drag pages into order or use **Up** and **Down**. Pages you skip get automatic cleanup.
+4. Choose **Use PDF**. Canceling leaves the attachment alone. If nothing changed, the original PDF and its markings stay in use. Changes create an image-only copy. Confirm replacement, then mark measures, note positions and repeats on the new pages. For **PDF + recording**, tap the downbeats again. A prepared image has no embedded fret numbers for the TAB fingering tool.
+
+Processing stays in the browser. Automatic leveling looks for staff lines within 12° of horizontal. A dark background around all four edges helps the crop detector. Contrast correction converts to grayscale. Curved pages, glare and missing strokes may require a clearer photo. New copies have a 3,200-pixel limit on the long edge and a 100 MB file limit. Use smaller batches for long books.
+
+## Practice with a printed PDF
+
+Open a PDF with **Scores → Open File** or drop it on the empty score. Choose **PDF + recording** for ungraded play-along, **Open matching digital score…** to pick a Guitar Pro, MusicXML or MIDI file and attach the PDF, or **Attach to current score** when a score is ready. Choose **Create practice score (experimental)** for local recognition. Opening a PDF never starts recognition automatically.
+
+1. Choose **PDF + recording**. The trainer finds the printed measure boxes across its pages. Use **Mark measures** to check the result. To mark just an excerpt in a new PDF, open **Scores → PDF → PDF + recording…**, clear **Find measure boxes on open** before choosing the file, then use **Find in selected area**. You can also draw individual boxes by hand.
+2. Choose **Open audio or video…** and play the recording. Click **Tap measure start** on a downbeat. The measure selector advances after each tap. To skip from measure 1 to measure 5, choose 5 and tap when you hear it. The trainer estimates measures 2–4 between those taps.
+3. Add a tap at a previously estimated measure wherever a hold or tempo change causes drift. To correct a saved tap, choose it under **Adjust taps and mark breaks**, then enter seconds or use the playhead. Before an explanation, select the last played measure and **Mark end of selected measure**. Tap the next downbeat after the break.
+4. Click a timed box to seek. Select the first and last measures and choose **Loop section**. The loop needs a later downbeat or a marked end. For a repeated passage, seek near the desired take first. **Tempo** adjusts playback from 25% to 200%.
+
+Reopening the same PDF and recording restores your selection. If the loop was active and the timing still matches, the recording waits at that passage until you press Play.
+
+Under **Shift or clear taps**, select a range and enter **1** if the taps were assigned one measure too early, or **-1** if they were one measure too late. The recording times stay in place. Use **Clear all taps** to start over for this pair. The PDF measure boxes stay in place.
+
+If even spacing drifts during a slowdown, open **Compare audio timing between taps**. Choose one uninterrupted passage and click **Find audio estimates**. Each interior measure shows **Keep even spacing** or **Try audio**. Listen to either start. When the suggestions are mixed, **Use suggested starts** moves only the measures marked **Try audio**. Choose **Use all audio estimates** if you hear that they fit better throughout. **Restore even spacing** undoes the choice for that passage. Your taps stay fixed. For a spoken break, mark the end of the last measure and tap the first start after the break.
+
+If the reviewer says the accents fit two possible rhythms, tap a measure start you recognize inside the passage. For example, tapping the start of a long held measure keeps its extra time from shifting the estimates for the preceding measures.
+
+For a recorded repeat of measures 35–45, tap the first start of measure 35. Pause exactly where the second pass begins, then open **Mark a repeat**, choose **45** as the end of the first pass and **35** as the restart, and click **Mark repeat at playhead**. Tap measure 46 when the second pass ends. Add more taps where either pass drifts.
+
+Choose **Save to Library** to reopen the PDF and timing from Scores. After correcting taps, boxes or timing, choose **Save to Library** again before making a backup. **Save time** changes the working copy. If the trainer detects differences when you export, you can cancel and save the latest timing or export the older saved copy. Saving a different recording with the same PDF replaces its library pairing after confirmation.
+
+**Hide sync controls** leaves playback open. **Edit sync** brings the controls back. **Return to trainer** pauses the recording and closes PDF practice. Reopen **Scores → PDF → PDF + recording…** to resume that session. Library backups carry the PDF and saved timing. The trainer can reopen the recording with permission if your browser supplies a file reference. Choose the recording again if the file moved, you changed browsers or no reference is available.
+
+You can also reopen the same two files to restore the taps and any reviewed passage timing. The browser saves box positions and timing. PDF practice and the optional audio comparison run in the hosted app using your local files. For Wait mode and pitch grading, use the playable-score workflow below.
+
+### Attach a PDF to a score
+
+Use a PDF with any playable score for the original page layout. With MIDI or MusicXML, a digital TAB PDF can also supply fretboard positions under **Fingering score**.
+
+1. Open the playable score, then choose **Scores → PDF → Attach PDF or images…**. For a lesson with a downloadable PDF, select the saved PDF from your device.
+2. Choose **Find boxes in score** to preview the whole PDF. Scroll or jump to any page. If a box needs work, choose **Correct this page**, make your edits, then choose **Review whole score**. Later pages renumber automatically unless you set their **First measure** explicitly. **Use score boxes** saves all pages in one click. **Cancel** discards the draft. Existing markings are kept unless you edit them. **Find on this page** can replace the markings on one page.
+3. **Use score boxes** returns you to the reading view. If you drew the boxes by hand, choose **Done marking**. Click a mapped measure to pause there. After clicking, use **Scores → PDF → Jump to** to choose a note or chord within that measure. The blue box follows the current measure. When Loop is on, a light gray shade marks measures outside its range. Unmarked measures still play and grade.
+4. To edit again, choose **Scores → PDF → Mark measures**. Drag **↔** at either end of a line to leave out a clef, signatures or extra markings. Keep every note and rest inside the boxes. Dragging **↔** between two measures moves the shared barline. Choose **Done marking**.
+5. To rebuild an already mapped page, choose **Find on this page**, check **First measure**, then select **Replace saved boxes on this page → Use page boxes**. If an earlier page had an extra division, check the first measure on each subsequent page. The editor blocks replacement if a number belongs to another page.
+
+For a soloist above a piano or another group of three or more five-line staves, the scanner looks for a common opening line and aligned barlines. A single measure box can span all the instruments, even when you practice just one. Printed instrument names are optional. If the opening line is missing or unclear, check the preview for stacked boxes. You can use **Select multiple areas** to scan just the piano rows.
+
+If **Use score boxes** is disabled, check the message above the PDF. It names conflicting measures and pages or shows where numbering first passes the last written measure. An extra division may be on an earlier page. Compare the first number on each line with the digital score and use **Correct this page** where the numbering first goes wrong.
+
+When the PDF and MusicXML or MXL layout agree, the preview automatically joins boxes divided by a stray line and splits boxes at likely missing barlines. Green marks show the changes. Choose **Show change**, then **Next change** to visit each one. **Show original** and **Show corrections** switch between drafts and remember your place. Once you change a box or set a first measure, comparison closes to protect your edits. **Use score boxes** saves the displayed draft. **Cancel** discards it.
+
+For remaining mismatches, **Show issue** jumps to the first likely extra or missing divider. Choose **Correct this page**. For an extra divider select **Join with next** and click the box on the left. For a missing divider select **Split at click** and click the printed barline near the orange guide. Each edit refreshes the hint. A wider highlight means you should check the whole row or page.
+
+Automatic corrections use print breaks and measure widths in the digital score. They apply only to whole-score scans and skip pages with saved boxes. Different editions can disagree. Check each proposed change against the printed page. The usual numbering checks still apply without layout data. No Audiveris setup is needed.
+
+Written repeats reuse their printed box automatically. When a MIDI writes out a repeated passage, choose **Scores → PDF → Map repeats and endings**. Visits count measures in playback order. For example, to send visits 41–48 back to printed measures 33–40, choose **From visit 41**, **Through visit 48**, **First printed measure 33**, then **Map range**. Map the following run separately if its numbers are also offset. Use the same controls for alternate endings and coda jumps, or **Leave unmapped** for visits with no printed counterpart. Choose **Done marking** to practice. After clicking a box used more than once, **Scores → PDF → Score visit** selects another eligible pass. **Jump to** selects a note within that pass.
+
+With a companion PDF attached, use **View** beside **Scores** to choose **Notation**, **PDF**, or **Side by side** at the current practice position. Side by side puts notation on the left and the PDF on the right, each with its own scrollbars. Drag the divider and release it to resize the panes. You can also focus the divider and use the left and right arrow keys. Both panes follow the same playback, practice results and loop.
+
+**To leave a gap between measures**, tap their shared **↔** in **Mark measures**. Drag **←** or **→** away from the printed change. Move either edge back until the boxes touch to close the gap. With a keyboard, focus **↔**, press **Enter**, then use **Tab** to switch edges and the arrow keys to adjust them. The measure numbers and recording taps stay the same.
+
+You can do this after scanning the whole score or in **Correct this page → Draw or redraw** before accepting it. The digital score supplies the timing. A printed key or tempo change can take up space in the beat estimate. If it sits **inside** one measure, use **Edit note positions…** or **Add note positions…** to place individual notes.
+
+In **Mark measures**, leave **Height** on **Measure** to resize one box, or choose **Whole row** to align an entire row. Drag the blue **↕** handle on the top or bottom edge. For example, pull the bottom down to include TAB. The opposite edge, barlines and measure numbers stay in place. For fine adjustments, focus the handle and press **↑** or **↓**. Saved boxes update on release. During a preview, use **Draw or redraw** to adjust the draft before accepting it.
+
+**To mark several rows by hand**, open **Mark measures** and leave **Tool** on **Draw boxes**. Drag one rectangle around each whole line, top to bottom. Include every staff and TAB line that belongs together. Switch **Tool** to **Split at click** and click each printed barline inside a rectangle. You can keep splitting on another row or page. To remove a divider, choose **Join with next** and click the box on its left.
+
+The count beside **Tool** confirms each saved change in this browser. **In memory** means browser storage could not be confirmed. Check the numbers before choosing **Done marking**. Consecutive boxes shift as you split or join, even across pages. Use **Save to Library** to keep the score and attachment together.
+
+For a preview before changing saved boxes, choose **Repair a row**, then select a saved row on the current page. Choose **Split at click** and click each missing divider inside its box. To remove a divider, choose **Join with next** and click the box to its left. Check **First measure** and the preview before **Save row repair**. Later consecutive boxes shift across page breaks. A gap can absorb the change and keep later numbers in place. **Cancel** discards the draft.
+
+Automatic beat strips use the corrected boxes when you return to practice. Saved note positions keep their original score measure and page coordinates. Affected saved positions are marked for review. Custom repeat assignments keep their existing score-to-print links.
+
+In **Side by side**, click a digital measure to bring its marked PDF region into view. Click the printed measure to return to it in the digital score. This works even when the measure is already active, when only saved note positions mark the PDF, or when playback Auto-scroll is off.
+
+Use **Display → Notation zoom** for the digital score and the **PDF zoom** slider below the printed page for the companion. The browser remembers both percentages. With **Auto-scroll** on, the PDF follows the current marked measure down the page and sideways as needed. If a measure is wider than the pane, it follows the active beat across the measure. Turn Auto-scroll off to browse each pane freely. Scroll to another page while reading. The **Page** selector is on the **Mark measures** toolbar for scanning and corrections.
+
+For guitar notation above TAB, keep both staves in each measure box. When a MusicXML or MXL part gives the same notes on both staves, **Beat markers & feedback**, **Precise note cursor** and **Find notes automatically** follow the upper notation. Readable fret numbers can help confirm missing positions. Verification supports standard and Drop D tuning without changing your instrument settings. Saved corrections still take priority.
+
+**To mark one excerpt in either PDF workflow**, open **Mark measures**, choose a page, then choose **Find in selected area**. Drag around the complete staff or staff-and-TAB system, including the barlines at both ends. Review the proposed boxes, set **First measure**, then choose **Use area boxes**.
+
+**To combine several excerpts into one song**, choose **Mark measures → Select multiple areas**. Draw a separate rectangle around each passage, using the page selector or scrolling between pages. The trainer follows printed page order. Within a page, draw rectangles in the order you want to play them. **Undo last area** removes the most recent rectangle. Choose **Find measures in … areas**, check the continuous numbering from **Selection starts at**, then choose **Use area boxes** to save the song’s markings together. **Correct this page** lets you fix a missed or extra barline before saving.
+
+For a companion PDF, **Scores → PDF → Space above staff** controls how much of the page stays visible above the highlighted measure when Auto-scroll follows it. **Standard** leaves room for chord names and diagrams. Choose **Extra** for taller markings or **Compact** to see more of the music below. The browser remembers your choice for each PDF. On a short screen, the highlighted measure gets priority.
+
+During playback, a short blue mark above the box marks the current beat or chord. For a MusicXML or MXL file with printed note positions, the horizontal guide checks rhythm and spacing against the PDF. The guide can follow either part or both together when two aligned parts occupy two or three printed staves, such as violin above a piano grand staff. The parts must appear in score order. Printed instrument names are optional. If a part is missing or the layout differs, use the dashed timing estimate or review positions manually. When the score and PDF agree, the guide centers the mark on each new note or chord, including unevenly spaced passages. With **Measure box** and **Beat markers & feedback** checked, this happens automatically after you accept the measure boxes. A single chord can anchor the marker when its printed position is verified.
+
+For Guitar Pro, MIDI and scores without print spacing, the trainer looks for notes on the five-line staff. A muted strum (X) can appear between two chords without interrupting the search. When a digital PDF has notation above TAB, the trainer can also use readable fret numbers and X marks if the whole measure matches the selected part. The reader recognizes PDFs that draw the same fret number or X twice to make it bolder. A measure with just one chord needs a matching chord on the upper staff as well. This works with standard or Drop D tuning. For multiple parts, automatic placement needs a compatible printed layout.
+
+The blue, green and red markers are about one notehead wide. **A dashed outline means the position is approximate.** A saved position takes priority, even with **Precise note cursor** off. Tied beats use the printed continuation or keep the previous marker when possible. They stay blue and add no new practice target.
+
+With **Practice → Visual feedback → Staff feedback** enabled, correct held notes turn the strip green and a held wrong note takes priority in red. In PDF and Split views, the current and previous measures show green strips for correct beats and red strips for mistakes or misses. Pause or finish to see only the red strips across the attempt. Resume to return to the two-measure view. Reset or turning Staff feedback off clears the colored results from the PDF.
+
+Choose **Scores → Save to Library** with the companion PDF attached. If you already saved the MIDI or other playable score before attaching the PDF, choose **Save to Library** again. This updates the existing library entry with the PDF and its current measure boxes. Do the same whenever you replace the PDF with a different edition.
+
+Once the PDF is saved with the score, **measure boxes, saved note positions and repeat mappings save automatically**. They travel with a library backup. For a session opened directly from files, reattaching the same pair recalls its local markings and repeat mapping.
+
+To start over, choose **Scores → PDF → Reset all PDF markings…** and confirm the two filenames. This clears measure boxes, saved positions for every track and repeat mappings for that score and PDF. The PDF stays attached on page 1. The menu stays open with **Mark measures** at the top. Choose it when you want to draw or scan again. Reopening a cleared pair keeps it in reading mode.
+
+### Place notes without Audiveris
+
+With a playable score and its PDF attached, mark the measures. Under **Scores → PDF → Practice markers**, enable **Measure box** and **Beat markers & feedback** for the horizontal marks. **Precise note cursor** adds a vertical line at matched notes and works independently. During Realtime playback, the line follows verified ties and stays on a chord while one voice continues, even when another voice rests. A new note takes priority. During rests the line moves to a recognizable rest symbol or shows a dashed estimate. It travels across a fully silent bar to help you count. Rests add no practice targets or grades. If the automatic positions look right, skip **Add note positions**. Save a review to keep manual corrections or filled gaps.
+
+Choose **Scores → PDF → Add note positions…**, or **Edit note positions…** if you already saved marks. These tools work with all supported playable score formats. A PDF paired only with a recording uses measure taps instead.
+
+- **Find notes automatically** searches the marked measures. Check the draft against the PDF. A clear five-line staff and matching part give the best results. The small reference staff shows the expected notes and may look different from your PDF. Check positions labeled **estimated** before saving.
+- **Place manually…** opens the editor without scanning. Select a measure and a note or chord, then click its position in the preview. **Next missing** finds a gap. You can also use these controls to correct an automatic match.
+- **Save positions** accepts a partial draft. The cursor skips gaps. With a matching MusicXML layout, the editor skips unmarked playback notes that have no printed position, such as the extra notes of a rolled chord. **Cancel** leaves the previous save alone. Run **Find notes automatically** again to fill gaps around saved marks, including those from Audiveris. To move a saved mark, select it and click the correct position.
+
+Neither option runs Audiveris. If you have no boxes yet, Audiveris can propose boxes and positions together.
+
+### Optional desktop PDF analysis
+
+When a matching score is open, the review uses its pitches and timing to check the Audiveris transcription. It can recover skipped measure numbers when the score layout and PDF boxes agree. An export warning means the recognized music differs from the score, even when the cursor is in the right place. Repeated visits reuse the printed position. If the editions take different routes, check **Map repeats and endings**.
+
+Open the matching digital score and PDF, choose your part in **Practice** and check the measure numbering and repeats. Choose **Scores → PDF → Add note positions… → Audiveris options**. If you already saved marks, start with **Edit note positions…**.
+
+- **Analyze PDF with Audiveris** runs on your computer. Install [Audiveris](https://github.com/Audiveris/audiveris) separately and restart Guitar Trainer with its included launcher. The launcher processes the whole PDF (up to 100 MB), even if you marked an excerpt. You can follow progress, cancel or choose a movement if prompted. If automatic setup fails, set the GTS_AUDIVERIS environment variable to the executable path before starting the launcher.
+- **Import Audiveris MXL…** also works on the website and Live Server. Open the same PDF in Audiveris, transcribe and export the book as compressed MusicXML (.mxl) with page layout. Import that export (up to 32 MB) here. An ordinary score export may lack the printed coordinates.
+
+In **Edit note positions**, compare the selected chord with the print. Click its position to move the vertical line. Use **Next missing** for gaps. **Auto-advance after filling a gap** moves to the next missing position when you fill a gap by clicking the print or choosing **Use suggestion**. Moving an existing mark, using the slider and filling the final gap keep the selection in place. A confirmation above **Save positions** shows which attack changed and how many gaps remain. With **Show suggestions automatically** also on, the next suggestion appears if one is available. Both start off. Check the alignment even where a line is already present. Place notes from left to right. If a position would cross another line, the editor keeps the previous position and shows which attack conflicts. You can clear an uncertain spot and save with gaps. **Save positions** accepts the draft. Cancel discards it. Return with **Scores → PDF → Edit note positions… → Review saved positions** without running recognition again.
+
+When a PDF includes different accompaniment or leaves out a part, check that the printed measures line up with the score. In **Scores → PDF → Practice markers**, keep **Measure box** on and turn off **Beat markers & feedback** and **Precise note cursor**. That hides the beat and the green and red strips, including paused results. Grades and saved positions stay intact.
+
+Under **Scores → PDF**, uncheck **Beat markers & feedback** to hide the marks above the music without erasing anything. They appear automatically during practice once measures are marked. Two buttons let you clear saved markings separately.
+
+- **Clear measure boxes…** removes the rectangles and the automatic beat markers that depend on them. Saved note positions and repeat mappings stay in place.
+- **Clear note positions…** removes saved positions for the current practice selection and turns off its precise cursor. Measure boxes and automatic beat markers remain. Check **Precise note cursor** to resume automatic placement.
+
+Boxes are shared. Each solo track and each combination of practice tracks has its own saved note positions and cursor switch. The cursor skips gaps and incompatible repeat visits. On combined systems the cursor follows standard notation above the TAB. To see fret numbers on the fretboard, use **Use attached TAB PDF** separately.
+
+These highlight tools leave the open score's notes, timing and repeats alone.
+
+### Create practice score from PDF (experimental)
+
+Use this when you have a PDF with **standard notation** and no matching digital score. Install Audiveris and use the desktop launcher as described above. The website and Live Server still support pairing a digital score and PDF, or playing along with a recording.
+
+1. Open the PDF and choose **Create practice score (experimental)**, or use **Scores → PDF → Create practice score (experimental)…**. On clearly paired pages the trainer hides six-line TAB in a temporary copy for recognition. The original PDF stays intact. To scan the whole page, clear **Ignore paired TAB during recognition**.
+2. Choose the movement and its starting PDF page if prompted. Pick the notation part you play. Check the first sounding notes. Guitar normally sounds one octave below written treble notation. Choose **As recognized** if the scan already has the correct octave.
+3. Check written measures, playback visits including repeats, and warnings about timing or unfinished octave markings. Use **Save Audiveris MXL** to keep the original export for corrections. Cancel leaves your current score in place.
+4. For digital six-line TAB with readable fret numbers, optionally choose **Standard tuning** or **Drop D** under **Match printed TAB**. This adds matching string and fret positions to the fretboard. This PDF matching tool alone cannot supply the practice score or repair missed notes, rhythms or repeats.
+5. Choose **Open practice score** to load the selected part and attach the original print. Review and save the cursor positions. If needed, mark the measures around your part and choose **Use existing scan** in the note cursor setup dialog. **Save to Library** keeps the generated score with its PDF for later use without another scan.
+
+If an octave marking has no end, the trainer can ignore it in the practice copy and flag the affected measures. Check the pitches there. If the scan layout fails, the trainer can use boxes detected on the original page when measure numbers, widths and page breaks agree. Skipped numbers can indicate missing music. The trainer keeps those gaps and asks you to mark boxes manually if the alignment is uncertain.
+
+When you create a practice score or choose **Use existing scan**, the trainer looks for printed noteheads to fill gaps in the review. It keeps existing positions and leaves uncertain matches open for you to check. Review the draft before saving. A filled gap does not correct the pitch or rhythm in the transcription.
+
+Follow the **digital score** for Wait mode and grading. Use **View → Side by side** to compare it with the PDF. Check for skipped measures and errors in pitches, rhythm and repeats, especially with multiple voices and sustained bass. A cursor line can match the scan even when the music is wrong. For errors in the music, correct the export in a score editor and open the corrected digital file.
+
+## Managing saved scores
+
+- **Open File** opens a score for this session. It does not save it automatically.
+- To replace an open score, choose **Open File**. For a standalone PDF, choose **Open File** and select the PDF. To attach one to your digital score, use **Scores → PDF → Attach PDF or images…**.
+- **Save to Library** keeps a browser copy of the open score.
+- With the recording loaded, choose **Save to Library** to save its source and current sync points together. Choose it again after editing to update the same score. Opening the library score reloads its recording and selected timing profile. For a local file the trainer remembers the file handle when available. Browsers that supply only the file keep a device-local copy on save, which uses browser storage. Online recordings reopen from the saved URL.
+- If the recording is unavailable, choose **Reconnect recording** beside the score. A moved or renamed local copy can restore the saved points when its contents match. For a changed URL, confirm that it plays the same performance. Unresolved drafts can be exported from the reviewer.
+- **PDF** groups the PDF practice and print commands. **Library backup & restore** contains Backup Library and Import Library (Merge).
+- **Import to library…** saves one or more files to the library without opening them. Files go into the selected folder, or Unfiled when All Scores is selected.
+- Click a saved score to open it. Its three-dot menu offers Rename, Move, **Download original file**, and Delete. Download keeps the original filename and format (such as `.gp5` or MusicXML); it does not convert the score or include sync profiles.
+- Choose **⋯ → Make a copy** beside a saved song. The new entry appears in the same folder with a name such as *Study (Copy 1)*. Open it before editing. It starts with the saved PDF, markings and loop. You can rename, move, edit or delete either entry independently. Guitar also copies the recording link and saved sync profiles, including separate timing for PDF and recording pairs. Audio and video files stay on the device. Reconnect local recordings when transferring a copy. Backups containing independent copies require a trainer with copy support. Earlier backups still import. Use **Download Trainer File** to transfer one edition.
+- Open a Guitar Trainer JSON file with **Scores → Open File** or drop it into the empty notation area. For one song, choose **Import and open** to save it and start practicing, or **Import** to leave the current score open. If you choose **Add as a copy**, the new copy opens. Collections and multiple JSON files use the library preview. Choose JSON files separately from music, PDFs and images.
+- With **Import Library (Merge)**, select one or more Trainer Files or library backups. Use **Add files** or remove a file before importing. The preview checks each file and shows overlaps. Remove invalid files to continue. To restore a subset, choose **Choose songs and folders**, then **Deselect all** and search. A folder checkbox selects its entire folder. **Select matches** affects just the search results.
+- **Destination** applies to new songs. Keep the original folders, choose Unfiled or an existing folder, or create a folder. A one-song file without history defaults to the open folder. **Advanced options** lets you map individual folders and exclude attached PDFs and markings, saved loops, recording references, or sync profiles. Profiles include source details. Standalone PDF and recording pairs keep their timing. History can include unrelated songs and defaults on only for one complete backup with Everything selected.
+- **Matching songs** sets a choice for all matches in the library and across selected files. Open **Review overlaps** to compare entries, preview names and change individual choices. Changing the batch choice resets individual choices. A title alone never identifies a match.
+  - **Merge missing information** is the default. Keep the saved song or first selected version and fill missing details.
+  - **Add as a copy** keeps both versions. The incoming song gets the first available name such as *Study (Copy 1)* or *Study (Copy 2)* in the import destination.
+  - **Replace existing** asks for confirmation. It keeps the song in its folder and updates its title and included details where supplied. Incoming sync profiles replace the matched song’s entire set of profiles. Reconnect local recordings if needed. Reopen the song after importing.
+  - **Skip** ignores the matched song. Library history is a separate option. **Cancel** leaves the library unchanged.
+- Choose **Download Trainer File** in a saved song’s ⋯ menu for one JSON file. For a collection, use **Manage scores** or **Manage folders** and choose **Export**. Each download keeps the selected music, folder names, saved PDFs and markings, loops and linked recording details and saved sync profiles, without the recordings themselves. Only **Backup Library** includes personal practice history. Restore with **Import Library (Merge)** in Guitar Trainer.
+- Choose **Export folder** from a folder’s three-dot menu to download its scores, saved loops and related sync profiles. Restore it with **Import Library (Merge)**. Folder exports omit personal practice history, recordings and app preferences.
+- **Manage scores** and **Manage folders** let you select multiple items. Choose **Cancel** to return to the individual menus. Deleting a folder also deletes its saved scores after confirmation. Original files on your computer are unaffected.
+- **Backup Library** downloads saved scores, folders, companion PDFs with measure boxes and saved note positions, recording references and saved sync profiles. Each distinct PDF appears once. Local recording bytes and file permissions stay on your device. After importing on another device, reconnect the original recording. By default **Import Library (Merge)** keeps existing attachments and adds missing ones to matching scores. Identical sync profiles are skipped and different sync versions are retained. Merge can restore a missing timing link when the saved recording matches. It keeps an existing timing choice.
+
+- Full backups also include saved loops for library scores and PDF + recording pairs, plus your latest 50 saved practice summaries. These can include the names of pieces opened outside the library. Use a folder export when sharing a collection without your practice history.
+
+- By default import keeps local loop choices and fills in missing ones. Reopen the score to use an imported loop. A PDF loop also needs the matching recording and timing. History merges by date, skips duplicate entries and keeps the newest 50. Older backups leave your existing practice data alone. If the browser cannot store practice data, Scores warns you and the library import still stands.
+
+Open **Media Sync → Load / options → Saved profiles → Manage all profiles** to search by song, recording or profile. Filter by a score folder, **Unfiled** or **No matching score**. Select individual profiles or **Select shown**, then export or delete the selection. Selections persist across filters. Check the hidden count before confirming deletion. [Managing sync profiles](MEDIA-SYNC.md#managing-sync-profiles)
+
+For a separate transfer of sync settings, open **Media Sync → Load / options → Saved profiles → Transfer sync profiles only**. Export profiles includes all saved profiles, without scores or recordings. Import profiles accepts multiple profile JSON files together and skips identical settings. You do not need a separate profile export when using Backup Library.
+
+**Keep backups outside your browser.** The library belongs to this browser profile and website address. The hosted site, local launcher, and Live Server can have separate libraries. Even `localhost` and `127.0.0.1`, or different ports, are separate. Clearing browser data can remove saved scores and sync profiles. Browsers can also remove site storage automatically when space is low or under inactivity/cleanup policies; private browsing is temporary. Use **Backup Library** regularly, especially after saving scores or editing sync profiles, and keep the downloaded JSON outside the browser. Restore it with **Import Library (Merge)**. Full backups include saved sync profiles and practice history. Recordings, MIDI settings and display preferences stay on the device.
+
+Some uncompressed MusicXML files contain separate, closely matching notation and tab guitar parts. When offered **Combine notation and tab**, you can combine them for practice or keep them separate. The original file is not changed. The app asks each time; compressed `.mxl` uses its normal import path.
+
+The first time you use the updated library, the browser builds an index so it can list your scores without reading every file. If prompted, close other Guitar Trainer tabs and reopen **Scores**. Use the updated app at that address afterward. Older builds may be unable to open the updated library.
+
+The current score appears beside the Scores heading; choose its practice track in Practice. All Scores and Unfiled come first, followed by your folders in alphabetical order and then Demo Scores. Search by title or filename beside Import to library…. If an opened score is titled “Untitled” or “Untitled song”, Save to Library uses its filename instead. You can rename library entries without changing the original file.
+
+### Included demos
+
+Scores → **Demo Scores** offers three original, four-measure exercises in standard six-string tuning:
+
+- **First notes:** a slow single-note melody on the top three strings.
+- **Easy chords:** Em, Am and C, including repeated chords. Try Wait's One at a time before Together.
+- **Gentle picking:** individual notes through Em and Am shapes.
+
+Opening a demo replaces the current open score just like opening another file. It does not start playback or add anything to your library. Choose Save to Library if wanted. The demos are available offline and are offered under CC0; see [demo source and reuse details](../assets/demos/README.md).
+
+## Practice modes and feedback
+
+In **Practice**, choose a track and mode at the top. Options for that mode appear directly below it. Use **Presets…** next to **MIDI tolerance** to [compare playing styles](#practice-and-midi-input-tolerance). Expand **Visual feedback** to choose which marks to see. The count-in controls are in **Tempo**.
+
+Once a score is loaded, the status button beside **Settings** shows your mode and accuracy above the playback speed and BPM. Select it for **Practice results**. You can check live totals as you play. Pause or finish a take to see measures to review and open **Breakdown** for details. Repeated measures show their visit number when needed.
+
+Choose **Reset score** or **Reset loop** in the results panel to clear this attempt and return to the beginning of the score or loop. Playback waits for **Play**. To continue the same attempt, pause and press **Play** again.
+
+**History** in the results panel or **Practice → Practice history** shows the last 50 completed graded attempts and loop passes with MIDI input. Each entry includes the song, track, time, mode and result. Pausing, listening and playing back without input leave history unchanged. **Clear history** removes these summaries from this browser and leaves your scores, saved loops and current results intact.
+
+**Loop to review** offers up to three passages after you pause or finish. A mistake in measure 5 can give you a loop from 4 through 6 so you can practice entering and leaving the measure. Overlapping passages combine. The most mistakes come first. Numbers follow playback order, including repeats. Open **Breakdown** to check the written measures and visits.
+
+Choose a passage to cue it, then press **Play** when ready. The mode and current tempo stay the same. Choosing a suggestion ends active Speed Trainer progression. You can adjust the temporary range without losing your saved loop. In **Loop**, choose **Save this loop** to keep the new selection or **Return to previous loop** to undo it. Reopening the score also discards temporary changes.
+
+New History entries can reopen suggestions when the original score and same set of practice tracks are loaded. Older entries remain summaries.
+
+Choose a measure or adjust a loop to try again. **Previous results** keeps the last breakdown visible while you prepare. Your next attempt starts with a fresh grade. Playing again, clearing the attempt, switching scores or changing practice modes clears the previous breakdown. On smaller screens, **Practice** also shows your mode, tempo and loop.
+
+You may play or skip written grace notes. For a marked trill, play the main pitch once. You can alternate with its indicated neighbor without penalty during the trill. Wait allows a brief finish after advancing. If the next chord needs that pitch, it counts toward the chord. Ordinary notes, including fast passages in MIDI files, still count when the file has no ornament marking.
+
+Some scores include hidden playback notes to reproduce the sound of a rolled chord or an extra voice. You can play or skip those pitches in the selected part without penalty. In Realtime, play them near their written onset. In Wait, play them with their chord or between the two printed attacks where they occur. The printed notes still count. Changing which tracks or staves you display keeps your practice targets the same.
+
+When a MusicXML tie continues in a different voice on the same staff, both modes can recognize the continuation even when it appears earlier in the file. Play the new pitches in that chord. The built-in player may still sound the held pitch again.
+
+### Realtime
+
+**Listen only** plays the score without grading, even with a MIDI device connected. Changing this option pauses playback and clears the current results. It turns off when you switch to Wait or load another score.
+
+The score moves at the selected tempo. Realtime gives you the current written note or chord span to play the required pitches, up to the next required attack or the written end/rest, whichever comes first. Notes can also arrive up to 120 ms early for the immediately upcoming target. If both targets need the same pitch, an unfinished current target gets it first; another attack can then count for the upcoming target. Missed notes turn red on the score only after their opportunity closes, and still affect your result.
+
+Chord tones can arrive separately anywhere within that span; they do not need to fit a tight strum window. Repeated notes still need fresh attacks, except for the existing held-note tolerance described below. Wrong pitches still count as mistakes. Slow down in Tempo and work on a smaller Loop if needed.
+
+### Wait
+
+The app stays on each target until the required pitches are supplied. Score accompaniment stays paused. Select **Wait for Me** to see **Wait chords** in Practice.
+
+- **One at a time** collects the required notes without a time limit. This is the default.
+- **Together** shows the chord window (200 ms on first use). Play the required attacks within that time. Switching back to **One at a time** hides the window and remembers the duration.
+
+Repeated notes normally need a fresh attack. The **Allow held notes in repeated chords** option can credit eligible still-held tones in consecutive identical chords, but at least one required note must receive a fresh attack. Off, One, Two and Three select the allowance; Two is the initial choice.
+
+In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack.
+
+With **Count ringing notes before X**, strum the repeated four-note chord as usual. On the chord just before a muted strum, Wait can give partial credit if MIDI reports one new note and two notes still ringing. The fourth pitch appears as missed. Choose Two or Three held notes to use this option.
+
+Written muted **X** beats need a fresh MIDI attack. If your muted strum produces no MIDI at all, Wait cannot detect it. In mixed chords, pitched notes remain required.
+
+### Slides, hammer-ons and pull-offs
+
+In **Wait for Me** and **Realtime**, both Poly and Hex can follow a held note to the next pitch of a marked slide, hammer-on or pull-off. For example, pick fret 5 on the B string and slide to fret 7. If your converter sends pitch changes, the trainer can credit fret 7 without another pick.
+
+**If the converter sends separate notes**, a written slide from 5 to 7 can arrive as 5 → 6 → 7. Fret 6 earns no credit or penalty. You still need fret 7. This also works going down, in Standard or [slide guitar](#slide-guitar), even with **Ignore bends** or the gauge off. Each passing note must move closer to the written destination on the same channel.
+
+**For a written hammer-on or pull-off**, aim directly for the destination. In 5h7p5 the trainer expects 5 → 7 → 5. Fret 6 gets normal grading. If the converter reports the same landing first as a pitch change and immediately afterward as a MIDI note, the trainer can count it once. A repeated 5 written after the pull-off still needs its own attack.
+
+**Poly timing** allows the new note to start up to **15 ms** before the previous note ends on a written slide, bend, hammer-on or pull-off. Keep to one sounding string on the channel. Longer overlaps and additional ringing notes use normal grading. When the previous note ends first, slides and bends allow up to 60 ms between connected notes. Realtime keeps the original start time. This works with every MIDI tolerance preset and with **Ignore bends**. Hex can replace a note directly on its string channel.
+
+- Under **Settings → Pitch-bend range**, match the device, for example **±12 semitones**. **Ignore bends** disables this way of following the pitch. Your [bend accuracy](#bends-pre-bends-whammy-and-vibrato) stays a separate choice.
+- Play the first pitch correctly. Keep it sounding until the second pitch arrives. In Poly, mute other strings before you start. A pitch-bend message on a shared channel cannot tell the trainer which of two ringing notes moved. In Realtime, reach the second pitch in its usual timing window.
+- The score must link consecutive single notes on one string. A plain slur, a slide-out with no landing note, a tie, a chord or a bend marking alone won't trigger this. Very fast pitch changes in the first 60 ms can still require a new note. The trainer can group a new note with the same pitch change if it arrives within 60 ms of reaching the destination. A correct result confirms the pitch regardless of fingering.
+
+If Wait stalls, check that the score includes the link and the device sends pitch changes or a new note. Use **Settings → Record MIDI & feedback** to save a short report. A pitch change marked `legato` earned the second note. An `ignored-slide-intermediate` entry shows a passing fret. An `ignored-legato-retrigger` entry means the landing already counted. Search the full report for `polyOverlap` to see whether a brief overlap was confirmed and how many milliseconds elapsed before the decision.
+
+### Slide guitar
+
+Open **Practice → MIDI tolerance → Bend and slide gauges ↓**. Choose **Slide guitar → Balanced** to turn on bottleneck practice. Precise and Forgiving also turn it on. This applies across songs in Hex and Poly, Wait and Realtime. Switching it pauses practice and clears the current results. Changing presets or Bend accuracy leaves your slide choices alone.
+
+| Setting | What counts |
+| --- | --- |
+| **Off · Standard (fretted)** (default) | Keep the usual fretted-note rules, including marked slides. |
+| **Precise** | Within 15 cents above or below the target. |
+| **Balanced** | Within 25 cents above or below the target. |
+| **Forgiving** | Within 40 cents above or below the target. |
+
+A semitone is 100 cents. For example, an F♯ that reads 20 cents flat is inside Balanced and Forgiving. In Precise, move a little higher.
+
+- **Single notes** — Pick on pitch or approach from either direction. Reach the target within 200 ms of the pick, even when the score has no slide marking. Give each new unlinked note its own pick.
+- **Marked slides** — Keep the first note ringing and glide through the intermediate frets. You can follow several consecutive written slides on one pick. The 200 ms limit applies to the initial approach. In Wait, take your time reaching each linked note. In Realtime, arrive during its playing window. The arrival time determines the timing result.
+- **Hold briefly** — Stay inside the band for 40 ms, less on fast notes. This helps distinguish a landing from a passing pitch. Once you earn the note, vibrato won't take the credit away.
+- **Live feedback** — The line is the target, the green band is your slide guitar tolerance and the dot follows your MIDI pitch. Follow **Move higher** or **Move lower** toward the line. [Slide gauge](#when-the-gauges-appear) changes which notes show feedback without affecting the score.
+
+Match **Settings → Pitch-bend range** to your converter for slide guitar intonation and hold checks. With a range selected, the trainer can also group a quick run of separate notes toward an unmarked target. Two separate picks alone do not establish an unmarked slide. **Ignore bends** skips the intonation and hold checks. Passing frets on a written slide still count as part of the movement. In Poly, mute other strings on the same channel.
+
+Chords, written bends, hammer-ons and pull-offs keep their own grading. Return to **Off · Standard (fretted)** for ordinary fretted playing.
+
+### When the gauges appear
+
+Open **Practice → MIDI tolerance → Bend and slide gauges ↓**. To see marked slides while playing normally, keep **Slide guitar → Off · Standard (fretted)** and **Slide gauge → Written slides only**. You can change the gauge during a song without pausing or resetting your score.
+
+| Slide gauge | When it appears |
+| --- | --- |
+| **Written slides only** | A marked slide connects two pitches. This is the Standard default. |
+| **All eligible notes** | Single notes suitable for pitch tracking, including written slides. This is the default for Precise, Balanced and Forgiving slide guitar. |
+| **Off** | Hide the slide gauge. Bend feedback stays independent. |
+
+Standard remembers its own choice. The three slide guitar tolerances share a second saved choice. Both apply to Hex and Poly in Wait and Realtime. **Show live bend feedback** saves separately and starts on.
+
+Select either end of a written slide or let playback reach it. The gauge shows both pitches **before you pick**, for example **E4 → F♯4**. The line marks the destination. The dot moves toward it as you slide up or down. A slide into or out of an unspecified pitch has no pair of written pitches to display. If Wait advances while you are bending, the gauge keeps following the held note.
+
+Under **Practice → MIDI tolerance → Bend and slide gauges ↓**, **Gauge position** starts at **Near active measure** for both gauges. In notation and marked PDFs, look below the measure, under the TAB if shown. If space is tight, the trainer tries above the measure, then over the next measure on the same line, then the previous one. It falls back to the upper left if none fit or the measure is unavailable. In split view it tries notation first. Choose **Upper left** or **Bottom center** for a fixed position if the gauge covers printed directions or other music.
+
+Keep one note sounding on the moving channel. **Gauge background** changes the background of both gauges. Try **50%** for more visible music, **75%** (default) for a balance or **100%** for a solid background. These choices save in this browser. Hiding a gauge or changing its background preserves the grade.
+
+**To try it without a guitar**, choose **Slide guitar → Balanced** and **Slide gauge → All eligible notes**. Open the *First notes* demo and look under the first measure before pressing Play. Use **Realtime → Listen only** to watch the targets during playback without recording misses.
+
+The target stays available with **MIDI offline**. During practice, both gauges follow individual MIDI notes even with **Settings → Pitch-bend range → Ignore bends** selected. For example, if a B-string slide from fret 5 to 7 sends three notes, the dot steps from E4 through F4 to F♯4. **Target note received** means the MIDI note matches the destination. Separate notes alone cannot show how sharp or flat you are between frets.
+
+If the dot stays on the first note, the converter may be reporting the rest of the movement through pitch-bend messages. Match the range to the converter to see those changes too. A new MIDI note resets the dot to that note. Gauge movement alone never earns credit or suppresses a wrong note.
+
+![Slide target below the first measure of the First notes PDF before playing a note](images/pitch-gauge-preview.png)
+
+Showing a target never awards credit or moves Wait forward. To check whether your MIDI input sends fine pitch changes without loading a score, see [pitch resolution](MIDI-INPUTS.md#check-live-pitch-without-a-song).
+
+### Bends, pre-bends, whammy and vibrato
+
+Choose **Practice → MIDI tolerance → Bend and slide gauges ↓ → Bend accuracy**. The same choice applies to Hex and Poly in Wait and Realtime. Changing accuracy pauses practice and clears the current results. Switching MIDI presets leaves both bend controls alone.
+
+| Bend accuracy | What counts for a written C to D bend |
+| --- | --- |
+| **Forgiving** (default) | C, C♯, D or any pitch between C and D counts immediately. |
+| **Moderate** | Start on C and bend at least halfway to D, reaching C♯ or higher. |
+| **Accurate** | Start on C and reach D within 25 cents, a quarter of a semitone. Fine bends use a smaller margin. |
+| **Written note only** | Pick the written base pitch, C. This restores the old checkbox’s off setting. |
+
+In **Moderate** and **Accurate**, keep the same note ringing. For a pre-bend that releases, start high and come down. For a bend and release, go up and then back down. Moderate checks at least half the movement in each direction. Accurate checks each written destination in order. A held pre-bend needs just its starting pitch. The trainer follows written whammy changes too. It checks pitch and order, without judging the shape or speed of your hand movement.
+
+**Wait** gives you time to finish. If you let go early, pick again. In **Realtime**, pick on time and finish before the written note ends, including any tie. The timing result uses your original pick.
+
+**Show live bend feedback** starts on. The dot follows your pitch and the line marks the current goal. The readout tells you how far to raise or lower the note. There are 100 cents in a semitone. The gauge can keep following a Forgiving bend after the score advances. Hide it at any time without changing your score.
+
+For movement tracking, match **Settings → Pitch-bend range** to your converter. Use one sounding note per channel. If the device sends only fresh notes, choose **Forgiving**. If you see **Range credit**, the trainer could check the pitch but could not verify movement. This happens for chords, overlapping voices at the start, a bend cut short by a loop or a range setting that cannot track the bend, including **Ignore bends**. Each chord tone still needs its own credit. A fine bend halfway from C to C♯ does not admit C♯ as a starting note.
+
+Vibrato alone keeps the original pitch requirement. Moving through a bend or vibrato cannot earn the next note. If the converter reports a written bend and release as 5 → 6 → 7 → 6 → 5, the trainer can group the connected notes within the written range with the original bend. This earns one credit with **Forgiving**, even with **Ignore bends** selected. Look for `ignored-bend-continuation` in the MIDI report. Very quick separate notes can look similar, especially in Poly.
+
+### Reading the feedback
+
+Enable **Display → Highlight current measure** for a light blue background behind the beat cursor in notation and TAB. It starts off and stays saved across scores. For the printed PDF, use the independent switches under **Scores → PDF**.
+
+- The light-blue score cursor shows the current beat.
+- Staff feedback uses green for correct notes and red for mistakes. In Wait and Realtime, green stays near the cursor. Red noteheads and tab mistakes stay visible through the following measure. Pause or finish the song to review the whole attempt.
+- Tab shows green correct frets on the active target and red errors. Original written frets remain intact; incorrect fret numbers appear beside them where supported.
+- The fretboard uses blue targets, green correct notes and red mistakes. Missed notes stay blue until the target moves on, so watching a Realtime playthrough does not flash unplayed targets red. Misses still appear on the score and count in your results. Incorrect notes you play keep their red rings until release. Optional upcoming-note views use gold outlines; earlier positions in the bar are faint.
+
+Accepted notes still ringing from an earlier target stop drawing extra fretboard rings after you advance, including tones replayed while completing a Wait chord; they do not become mistakes. Genuine wrong-note rings remain visible, and fresh notes played while paused appear in neutral purple.
+
+Expand **Practice → Visual feedback** to adjust **Staff feedback**, **Tab highlights**, **Incorrect fret numbers** and **Estimate incorrect frets (Poly)**. All four start on and are saved independently. The estimate option appears in Poly. It needs incorrect fret numbers enabled and one unambiguous remaining written note. The position is a suggestion because Poly cannot detect your fingering.
+
+Hiding feedback leaves grading and Wait progression unchanged. If a correctly played note appears wrong or goes unrecognized, check your MIDI setup and **Practice → MIDI tolerance**.
+
+## Settings and other menus
+
+The folder opens **Scores**. The blue triangle starts or resumes practice. The button beside it resets your attempt to the beginning of the score or loop. **View** appears when a companion PDF is available.
+
+Hover over an icon to see its name. The metronome opens **Tempo**, the arrows open **Loop**, the speaker opens **Audio**, the monitor opens **Display**, the clapperboard opens **Media Sync** and the question mark opens **Help & Guide**. On smaller screens, look under **⋯ More** for any missing tools. The folder still opens Scores when its label disappears.
+
+## Practice and MIDI input tolerance
+
+In **Practice**, choose a **Main track**. For separate treble and bass tracks, open **Parts** and check the other part. The control appears when the score has another pitched part and shows the total when you select extra parts. One piano track containing both staves includes both automatically.
+
+Wait and Realtime grade the selected parts together. Play shared pitches once when they start together. Changing parts pauses practice and starts a new attempt. Choosing a different main track clears the extra choices. This browser remembers the selection by score file. The keyboard follows all selected parts. The fretboard, fingering tools and recording alignment use the main track. Fret range filtering and incorrect fret numbers resume when you return to a single track.
+
+**Audio → Play practice tracks** controls the selected parts. **Play backing tracks** controls the rest. Parts sharing a MIDI channel still share its mixer controls.
+
+The **MIDI tolerance** row shows the current preset or **Custom**. Choose **Presets…** to compare settings without expanding the individual controls. Click **Apply** under a preset to switch. **Changing presets pauses practice and clears the current results.** Opening the comparison or choosing a preset that already matches leaves your attempt alone.
+
+| Preset | Good for | Pitch settling | Held notes | Extra chord strings in Hex | Both X options in Wait | Written fret range |
+| --- | --- | --- | --- | --- | --- | --- |
+| **General** | Mixed playing and fingerstyle | 65 ms | Two | Skipped strings only | Off | Off |
+| **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Two | All unwritten strings | On | On in Hex |
+| **Soloing** | Melodies, scales and strict chord drills | 65 ms | Off | Off | Off | Off |
+
+All three leave the bend and slide settings unchanged. They filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
+
+The highlighted column matches your current settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
+
+On first use, Fishman and TriplePlay inputs in Hex Wait start with **Chords**. Other setups start with **General**. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Existing settings take priority. Brief filtering starts off with a saved duration of 30 ms. The pitch-bend range starts at ±12 semitones. Match the converter’s actual range, including ±48 for outputs that use it. [Choose a device setup](MIDI-INPUTS.md#choose-a-setup-for-your-playing)
+
+Expand **MIDI tolerance** to adjust individual settings. The controls follow your mode and input. Switching modes hides options that no longer apply and keeps your choices for next time.
+
+### Chords & strums
+
+For repeated chords, start with **Two held notes**. In Realtime, a fresh attack can replace credit for a ringing note. After a muted strum (X), release the strings cleanly so the next chord can register even if you start a little early. In Wait, very fast repeats from the pickup alone cannot use ringing notes to finish another identical chord.
+
+- **Ignore extra chord strings (Hex)** can forgive selected unwritten strings in chords. It does not supply missing required pitches.
+- **Count ringing notes before X** can give partial credit for a repeated chord just before a mute in Wait. Choose Two or Three held notes to enable it.
+- **Allow one missing note after X** applies to the first chord after a written muted strum in Wait. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait and save independently in this browser.
+
+### MIDI tracking
+
+**Allow pitch to settle** helps when a held note briefly registers one fret low or high. For example, you play fret 5 on low E and MIDI reports G♯, then A after 62 ms. With **65 ms** or **80 ms**, the trainer credits the original pick without flashing a wrong fret. A correct first pitch counts immediately. Wait for Me advances when the note resolves. Realtime uses the timing of your pick.
+
+- Choose **40 ms** for a shorter wait, **65 ms** for general playing, **80 ms** for chords or **100 ms** for a slow tracker. Longer waits can hide quick playing mistakes. **Off** disables early pitch correction. Written bend ranges and marked slides have separate rules.
+- Match **Settings → Pitch-bend range** to the converter. **Ignore bends** prevents pitch settling. In Poly, the moving pitch must be alone on its MIDI channel from the pick through the correction. If two strings ring on that channel, a shared pitch change can't identify which one moved.
+- A released wrong note still counts unless another filter forgives it. A separate pick is graded normally. A MIDI report shows a provisional pitch as `pending-off-target` and a successful correction as `pitch-corrected`.
+
+Other MIDI tracking options handle different messages.
+
+- **Filter confirmed tracking spikes (Hex)** filters specific MIDI sequences that indicate tracking artifacts.
+- **Forgive quick one-fret corrections (Hex)** starts off. Try it for strummed chords if a wrong fret flashes just before the correct one. The first note must release quickly and the stronger correct note must arrive on the same string within 25 ms. Leave it off to catch real slips that follow this pattern.
+- **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes.
+
+### Written notes
+
+- **Ignore notes outside written fret range** filters notes more than five frets outside the written shape. Open strings still count. The app cannot tell where your hand is.
+- [**Slide guitar**](#slide-guitar) lets you practice bottleneck intonation on single notes. [**Slide gauge**](#when-the-gauges-appear) also works in Standard.
+- [**Bend accuracy** and **Show live bend feedback**](#bends-pre-bends-whammy-and-vibrato) apply across presets, devices and practice modes.
+
+### Fine-tuning
+
+For quiet fingerpicking or fast melodies, keep brief filtering off initially. Soft notes can be intentional. If squeaks or short extra notes cause distracting errors, try **Ignore brief off-target notes** at **30 ms** in either Hex or Poly. It checks the duration of wrong notes and lets correct notes count immediately, even when played softly. It can hide a real quick mistake. For strict chord drills, turn off held notes, extra-string forgiveness, written-range filtering and both X options.
+
+For a more forgiving custom Hex setup, try Two held notes, Skipped strings only, tracking-spike filtering on, written-range filtering on, and brief off-target filtering on at 60 ms. This can also hide real wrong notes shorter than 60 ms. Brief filtering and duration save separately for each MIDI input. Changing a tolerance option pauses practice and clears results. If MIDI notes consistently arrive late in Realtime, adjust **Settings → MIDI input latency (ms)** for the selected device. Start at 0 ms. Changing this setting clears Realtime results.
+
+## Tempo and Loop
+
+With Loop off, you can prepare the beginning and ending measures without interrupting the take. **Enable Loop** applies the range and starts a fresh attempt. Dragging on the score still enables a loop immediately.
+
+With Loop on, drag a slider to preview new measure numbers while the current loop keeps playing. Release it to apply the new range once. The arrow keys and step buttons still adjust the loop immediately.
+
+Use **Tempo** to adjust playback speed or beats per minute (BPM). At 80% speed, a 120 BPM passage plays at 96 BPM. In Realtime the number follows written tempo changes. In Wait it shows the independent metronome pulse. Changing playback speed pauses practice and resets results.
+
+The status button keeps the BPM visible while paused and while looping. **Loop** shows the active measure range. On smaller screens, a ↻ beside the mode indicates an active loop. Open **More → Loop** to check or change the range.
+
+Use **Click volume** in Tempo to adjust the count-in even when the metronome is off. With **Recording** selected in Realtime, the metronome follows your sync points. It stays quiet during sync editing and outside the mapped music, including marked spoken breaks. **Audio → Synced media volume** affects both the click and the count-in. You can turn the synth volume all the way down and still hear them.
+
+In **Tempo → Count-in**, choose **Play** for a fresh start, including after Reset or a jump to a new position. Choose **Resume** for continuing after Pause. Both start on. To count in only at the beginning, leave **Play** checked and uncheck **Resume**. An older saved Play and Resume choice initially applies to both switches.
+
+In Realtime, **After recording breaks** adds a count before the first notes after a mapped intro or gap. The recording pauses on the downbeat and continues after the clicks. Starting directly on that downbeat gives at most one count. This option starts on. Turn it off to keep the recording playing through breaks.
+
+**Loop** remembers the last range and whether you left it on for each score. The measure numbers follow playback order, so you can return to the second pass through a repeat. Renaming a file or opening an identical copy keeps the selection. A different score gets its own loop.
+
+Reopening an enabled loop brings its start into view and waits for Play, even with Auto-scroll off. Turn Loop off to play the whole song and keep the range for later. Use **Loop → Loop Count-in** to hear a bar before each repeat. It starts off and works independently of Play and Resume. All four count-in choices are remembered across songs. Speed Trainer resets when a score loads.
+
+**Loop → Speed Trainer** gradually increases the tempo of a Realtime synth loop. Enable Loop, open Speed Trainer, set your speeds, choose **Enable speed training**, then press **Play**. The defaults play two full loops at 60%, two at 65%, and so on up to 100%. Playback continues at the target. **Loop Count-in** uses the upcoming pass’s tempo. Pause keeps your progress. Reset or changing the loop restarts training at the starting speed. End speed training to keep practicing at the current speed. Choosing a new tempo, switching modes or recordings, opening Media Sync, or disabling the loop ends training. In Wait, set the click speed in **Tempo**.
+
+The menus keep controls compact; this guide provides the detailed explanations. Input errors appear when needed. Scores actions share one row on wider screens and wrap on smaller screens.
+
+## Display and the fretboard
+
+When a track has playable pitches but no usable fretboard positions, choose **Show keyboard instead** in the instrument panel. This switches the display for the current track only. Playback and grading continue. Changing tracks or loading another score brings back your saved view. If an attached Guitar Pro part or TAB PDF supplies matching positions, the fretboard can show those instead.
+
+To make the keyboard your usual view, open the **gear on the instrument panel** and choose **Instrument → Keyboard**. If the temporary keyboard is already visible, choose **Make default**. Use **Instrument → Fretboard** to switch back. The browser remembers the choice you make in this menu.
+
+Use **×** on the instrument panel to give the score more room. Choose **Show fretboard** or **Show keyboard** at the bottom right of the score to bring the panel back with the same settings. The shortcut stays hidden while you mark PDF measures or edit recording sync. You can also switch the panel on or off under **Display → Show fretboard or keyboard**.
+
+All 88 keys from A0 to C8 fill the panel width. The beat arrows, settings gear, resize handle and **×** sit above the keys. The keyboard shows practice pitches from all selected tracks with blue outlines, correct pitches with green checks, and wrong attacks with red crosses. Purple dots show held input without a grade. Note names appear on marked keys or together along the bottom on narrow screens.
+
+Choose **Display → Appearance** for **Light** (the default white page), **Soft Light** (a very light gray page) or **Dark** (soft-white notation on charcoal). Your choice returns across visits and score loads. After updating the app, reload the browser to load the latest appearance styles; the local launcher can keep running. Practice feedback keeps the same meanings in each appearance. Printing and Save as PDF use black notation on white regardless of your screen choice.
+
+For more room to read, turn on **Display → Hide toolbar during playback**. It starts off and is saved separately from **Full screen on Play**. During count-in, Realtime, Wait or Listen playback, tap the blue **Pause** button beside fullscreen to pause and bring the toolbar back. The toolbar also returns when the piece finishes. It stays visible in the Media Sync editor.
+
+Display controls zoom, measure highlighting, auto-scroll, full screen on Play, chord diagrams, visible tracks and the instrument panel. Under **Visible tracks**, choose **Practice tracks only**, **All tracks**, or **Custom**. Every practice track stays visible. In **Custom**, practice tracks are checked and locked. Show or hide the other tracks without changing grading or audio. For example, when practicing piano you can show or hide the violin. If you practice both, both stay visible.
+
+The app remembers your viewing mode and custom choices for each song in this browser and website address, even if you rename the same file. An edited or different file is treated as another song. These choices are display preferences and are not included in library backups. Changing your practice track does not change a saved Custom selection.
+
+Some scores put all chord diagrams in a separate **Chords** track. Showing it alongside your guitar displays its own staff; it does not move diagrams onto the guitar staff. Use **Chord diagrams → Above Chord** or **Top of Score** for the existing placement choices. Friendly names such as Chords and Strumming are shown without provider markers; your original downloaded file stays unchanged.
+
+**Score display** offers Score Default, Notation + Tab, Tab Only and Notation Only. Score Default follows the file’s choice of notation and tab. A guitar tab score can also show notation using its written pitches and rhythms. Tracks without usable string/fret information keep notation instead of showing empty or guessed tab.
+
+**Display → Layout & spacing → Score layout** controls how measures wrap in notation and tab. The browser remembers your choice across scores and visits.
+
+- **Fit to window** (default) fits as many measures on each line as the available width allows.
+- **Single line** puts the whole score on one horizontal row. With **Auto-scroll during playback** on, the view stays still while the cursor moves through the measure. When playback enters a measure that reaches the edge of the view or falls outside it, the row scrolls to that measure. Turn Auto-scroll off to scroll sideways yourself.
+- **Book mode (use score line breaks)** keeps the score’s measures grouped by line. Short lines can stretch to fill the available width, and wide lines can scroll sideways. Scores without saved line breaks use Fit to window.
+
+**Display → Layout & spacing → Note spacing** adjusts horizontal spacing in notation and tab at your current zoom. Choose **Compact** for tighter passages, **Normal** for the original spacing (default), or **Roomy** for more reading space. Fit to window can fit a different number of measures per line. Book mode keeps each line’s measures together at the selected spacing. Enable Auto-scroll to follow playback at barlines and return to the start of the next line. The browser remembers your spacing choice across scores and visits.
+
+**Display → Tab rhythm & chord diagrams → Tab rhythm** controls the stems and beams that show timing on tablature. Automatic shows them when notation is absent and hides them when notation supplies the rhythm; Show and Hide override that choice. The control is unavailable while no tab is visible, but remembers your choice. Score display, tab rhythm and chord diagram placement save independently across visits and score loads.
+
+Use **Scores → PDF → Print / Save PDF…** to print the full score for the currently visible tracks, using your score display, rhythm and chord diagram choices. The clean print view leaves out practice feedback and the fretboard. Choose a printer or Save as PDF in your browser's print dialog; allow pop-ups for the app if the print view is blocked.
+
+Use the **gear on the fretboard** for Beat / Beat + Next Beat / Beat + Bar views, note/fret/finger labels, left-handed orientation and help. Finger labels need explicit fingering in the score; the app does not invent it. Left-handed display does not reverse MIDI channel mapping.
+
+The fretboard starts visible with **Beat + Bar**, note-name labels, alternate positions off, left-handed display off and automatic panel sizing. Your saved choices take precedence and return across score loads and visits, including manual sizing and choices made while the fretboard is hidden.
+
+**Beat + Bar** shows the current measure. On its last beat it also previews the next beat in gold, then shows the full new measure when you enter it. Previews follow repeats and enabled loops; an upcoming rest has no fret markers.
+
+Optional **Show alternate positions** adds faint dashed blue guides for the current target's exact pitches elsewhere on the neck. It defaults off and saves your choice. The guides help you explore other positions; they are not detected fingering, octave substitutions or extra notes to play. Written targets and grading stay unchanged, and alternate positions never invent finger numbers.
+
+Neutral fret-position dots help you locate your hand; larger double dots mark physical frets 12 and 24, and the displayed 12/24 labels are bold.
+
+On wide screens, the fretboard stays centered with its width limited by the panel height. Drag the panel taller to allow a wider neck; small screens keep horizontal scrolling.
+
+Fretboard arrows pause and browse targets while clearing the current attempt. Drag the divider to resize the panel; double-click it to restore automatic fit. Saved display choices return when you reopen the app.
+
+## Audio and recordings
+
+Open **Audio → Track sounds, volume & mute** while synth playback is paused. Each melodic track has a sound menu. Try **Grand piano** or **Electric piano 1**, or choose **Score instrument** to restore the written sounds, including instrument changes within the piece. Tracks that share MIDI channels share one row. Drum tracks keep their kit. Track settings reset when you load a score.
+
+Choose **Audio → Synth options → Synth sound bank (quality)** before opening a score or while synth playback is paused. **Standard (Sonivox)** is the default. **High quality (GeneralUser GS 2.0.3)** uses different instrument samples with the same track instrument choices. Once the bank is ready, Play continues from your paused spot. The hosted app loads the 8.7 MB bank on demand. Both banks work offline from the ZIP. Your browser remembers the choice across scores and sessions.
+
+In **Audio → Playback source**, choose **Synth audio** or **Recording**. Load the recording in **Media Sync** first. You can then switch sources from Audio with the editor closed. Switching pauses playback and starts a fresh Realtime attempt. Your sync points stay in place. The trainer remembers the two volume levels separately. The switches for practice and backing tracks control what you hear from the synth. Expand **Synth options** for the sound bank and playback pitch. On narrower screens, **More** also contains **Tempo** and **Loop**.
+
+Synth playback pitch shifts the synthesized sound only. It does not transpose the written score, tab, MIDI targets or recordings.
+
+For recording setup, source switching, timing, saving and preview controls, follow the [Media Sync walkthrough](MEDIA-SYNC.md) or consult the [recording reference](MEDIA-SYNC-REFERENCE.md).
+
+### Settings and saved choices
+
+Settings selects the MIDI input and its mode/channel/bend configuration. Device settings save separately for each input. The last selected device can return automatically when reconnected; choosing None cancels that automatic selection.
+
+Practice mode, Wait chord settings, feedback switches, display choices and master volumes are remembered in this browser. Use a consistent website address and port to keep access to those saved choices. Practice results are temporary. **Record MIDI & feedback** shows when recording is active. Recording a report leaves grading unchanged.
+
+## Open the app or run it locally
+
+### Hosted website
+
+Open the [hosted Guitar Trainer Studio](https://ztbishop.github.io/guitar-trainer-studio/) in a Web MIDI-capable browser. There is nothing to install for the browser app. Allow MIDI access when prompted, and select your input in Settings. On desktop, Chrome is a useful starting point; your guitar's driver or MIDI software may also need setup.
+
+**iPad and iPhone:** Safari can open scores and play them. For live MIDI input, use a browser that supports Web MIDI, such as MIDIWeb Browser. Connect your MIDI device to the iPad or iPhone, open the hosted trainer link above inside MIDIWeb Browser, then select your input in the trainer’s **Settings**. GitHub Pages serves the trainer directly, so you can leave your computer off. This setup has yet to be tested with Guitar Trainer Studio on a physical iPad or iPhone. [MIDIWeb Browser on the App Store](https://apps.apple.com/us/app/midiweb-browser/id6757226617)
+
+## Download for local and offline practice
+
+The included launchers use Node.js to serve the app on your computer. Node.js is needed for these launchers only; hosted use and an existing local web server such as Live Server do not require it. A local web server is needed because opening the HTML file directly is not supported.
+
+1. [Download the project ZIP from GitHub](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) and extract the whole folder. Do not run it from inside the ZIP.
+2. Install [Node.js](https://nodejs.org/) version 22 or newer if needed. Do this while you have internet access. No npm installation is needed.
+3. Open the extracted folder's **Launchers** folder:
+   - Windows: double-click **Guitar Trainer - Windows.bat**.
+   - Mac: open **Guitar Trainer - Mac.command**.
+4. The launcher starts a small server on your computer and opens `http://localhost:8081/` in your default browser. The window shows that browser address and the server IP (`127.0.0.1`, this computer only). Use the localhost address for YouTube compatibility. Press **C, then Enter** there to copy it and paste into your preferred Web MIDI browser. If automatic copying fails, select and copy the displayed address.
+5. Keep the launcher open while practicing. Windows starts it minimized. On Mac, Terminal can minimize it after the browser opens.
+6. If you close the browser, restore the launcher from the taskbar or Dock and press **Enter** to reopen the app. Press **Ctrl+C** in the launcher to stop the server.
+
+The app, score playback sounds, demo scores and this guide are bundled. You can practice offline with downloaded score files and local recordings. YouTube, linked online recordings and music download sites still need internet access. Guitar-to-MIDI software may have its own requirements.
+
+On a Mac, the downloaded `.command` file may need permission to run. If necessary, open Terminal in the extracted project folder and run:
+
+```sh
+chmod +x "Launchers/Guitar Trainer - Mac.command"
+```
+
+Then open the launcher again. You can also start the local server directly from that folder with `node local-web-server.cjs --open`. Mac security prompts may depend on how the ZIP was downloaded; only allow files you trust.
+
+If you previously used the launcher at `127.0.0.1`, your saved library and preferences remain at that address. The new localhost address has separate browser storage. Use **Backup Library** at the old address and **Import Library (Merge)** at localhost to transfer saved scores and sync profiles; choose your MIDI/display settings again.
+
+The launcher serves only this computer. It is not a Wi-Fi/tablet server. It needs no VS Code or Live Server. Opening `index.html` directly as a disk file is not supported.
+
+### Already using VS Code and Live Server?
+
+Keep using it. Open this folder, start Live Server for `index.html`, and use `localhost` with its actual port in your usual browser (for example, `http://localhost:8081/`). No build step is required. After an update, hard-refresh if the browser shows old controls.
+
+## Updating your local copy
+
+Open **Help & Guide → Downloads & releases** to visit the [GitHub Releases page](https://github.com/ztbishop/guitar-trainer-studio/releases). Choose a named release and download **Source code (zip)** for a runnable local copy with its licenses, guide, demos and launchers. Beta releases are marked **Pre-release**. The [current project ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) follows the latest work on the main branch and can include changes since a published release.
+
+Local updates are manual. The app does not check for new versions or replace your files automatically.
+
+**Updating to v1.13** adds editable text TAB to the browser library. Close other Trainer tabs before opening the new version. Earlier versions may be unable to open the updated library or import backups containing editable TAB or independent song copies. Keep your pre-update backup and local recordings. If you’re coming from before v1.12, check older Guitar Pro scores and recording alignments with the official alphaTab 1.9.0 reader. See the [backup and recovery guide](STOCK-READER.md).
+
+1. In **Scores → Library backup & restore**, choose **Backup Library** and keep the downloaded backup somewhere safe. It includes saved scores, sync profiles, saved loops and practice history. Keep your original scores and recordings too. App preferences stay in the browser.
+2. Stop your local launcher or Live Server, then download and extract the whole updated project into a separate folder. Keep your previous copy until the update works.
+3. Start the updated copy with your usual launcher or Live Server. Use the same browser profile, website address and port as before so your browser library and saved settings remain available. In particular, keep using either `localhost` or `127.0.0.1` consistently.
+4. Refresh the page; hard-refresh if old controls remain. Open a familiar score and check playback and MIDI input. If your library appears empty, check the address and browser profile first, then use **Import Library (Merge)** if needed.
+
+## Troubleshooting
+
+- **No MIDI input?** Use a Web MIDI-capable browser, allow MIDI access, check the device/software connection, then select the input in Settings. A normal guitar audio cable alone does not provide MIDI.
+- **Wrong strings or frets in Hex?** Check every string against the configured channel sequence. Left-handed orientation changes only the display. Pitch grading remains pitch-based.
+- **Wait will not move?** Check the selected practice track, tuning and required notes. Release and replay a repeated note; try One at a time for chords. Muted notes need an actual MIDI message.
+- **No sound?** Check Audio's synth/media volume, practice/backing switches, track mute and your computer output. Wait does not play score accompaniment. Start playback with the app's Play button.
+- **Saved scores disappeared?** Confirm the browser profile, hostname and port. Import your downloaded Guitar Trainer backup if needed.
+- **Launcher says Node.js is missing?** Install Node.js 22 or newer, then reopen the launcher. No npm commands are needed.
+- **Port already in use?** Close the other Guitar Trainer launcher. Advanced users can set `GTS_PORT` to another port before starting; that address has its own browser library/preferences.
+- **Guide or app will not load from disk?** Use the website, launcher or Live Server instead of double-clicking an HTML file.

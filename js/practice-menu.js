@@ -26,6 +26,7 @@ export function syncExtraPracticeTracks(state) {
 }
 
 function presetLabel(key,value) {
+  if (key==='pitchSettlingMs') return value?value+' ms':'Off';
   if (key==='heldNoteTolerance') return value==='two'?'Two notes':'Off';
   if (key==='extraStringTolerance') return {internal:'Skipped strings only',all:'All unwritten strings',off:'Off'}[value];
   return value?'On':'Off';
@@ -63,8 +64,7 @@ export function initToleranceGuide(state,onApply,doc=globalThis.document) {
 }
 
 function syncToleranceGuide(guide,matches,locked) {
-  const status=matches.length>1?'General and Chords match in Poly Realtime.':
-    matches.length?'Current preset · '+matches[0]:'Custom settings';
+  const status=matches.length?'Current preset · '+matches.join(' / '):'Custom settings';
   const current=guide.querySelector('#midi-guide-current');
   if (current.textContent===status && guide.dataset.locked===String(locked)) return;
   guide.dataset.locked=String(locked);

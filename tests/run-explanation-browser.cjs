@@ -97,23 +97,16 @@ function wav(seconds=12) {
       const section=page.locator('#lesson-import-settings'),auto=page.getByLabel('Import helper lessons automatically',{exact:true});
       assert.equal(await auto.isChecked(),true,'a fresh browser starts with automatic import on');
       assert.equal(await page.evaluate(()=>localStorage.getItem('gts.lessonImport.auto')),null,'initial default is not saved over a user preference');
-      assert.equal(await section.evaluate(details=>details.open),false,'Lesson imports starts collapsed');
       await page.locator('#btn-options').click();
-      assert.equal(await auto.isVisible(),false,'collapsed Lesson imports hides its controls');
-      const collapsed=await section.evaluate(details=>{
-        const style=getComputedStyle(details),decoration=['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce((sum,key)=>sum+parseFloat(style[key]||0),0);
-        return {height:details.getBoundingClientRect().height,summary:details.querySelector('summary').getBoundingClientRect().height,decoration};
-      });
-      assert(collapsed.height<=collapsed.summary+collapsed.decoration+2,'collapsed card uses only its summary row and normal padding');
-      await section.locator('summary').click();
-      assert.equal(await section.evaluate(details=>details.open),true);assert.equal(await auto.isVisible(),true);
-      assert((await section.boundingBox()).height>collapsed.height,'expanding the section reveals its contents in normal layout');
-      await auto.uncheck();assert.equal(await page.evaluate(()=>localStorage.getItem('gts.lessonImport.auto')),'false');
+      assert(await section.isHidden());
+      assert(await auto.isHidden());
+      await page.evaluate(()=>localStorage.setItem('gts.lessonImport.auto','false'));
+      assert.equal(await page.evaluate(()=>localStorage.getItem('gts.lessonImport.auto')),'false');
       await page.reload();await page.waitForFunction(()=>document.querySelector('#midi-input-select option[value="explanation-test"]'));
       await installHarness();
       assert.equal(await page.locator('#lesson-import-auto').isChecked(),false,'saved off choice survives reload');
       assert.equal(await section.evaluate(details=>details.open),false,'Lesson imports is collapsed again on load');
-      console.log('PASS fresh automatic import on without storage writes; Lesson imports expands normally; saved off survives reload');
+      console.log('PASS fresh automatic import on without storage writes; Lesson imports stays hidden; saved off survives reload');
     }
     const offer=await page.evaluate(payload=>deliverExplanationMessage('gts-lesson-offer',payload),payload);
     assert.equal(offer.ok,true,offer.message);
@@ -159,8 +152,8 @@ function wav(seconds=12) {
       await page.setViewportSize({width:1440,height:1000});
       await page.locator('#btn-options').click();
       assert.equal(await page.locator('#lesson-import-settings').evaluate(details=>details.open),false);
-      await page.locator('#lesson-import-settings summary').click();
-      await page.getByLabel('Import helper lessons automatically',{exact:true}).check();
+      assert(await page.locator('#lesson-import-settings').isHidden());
+      await page.evaluate(()=>localStorage.setItem('gts.lessonImport.auto','true'));
       assert.equal(await page.evaluate(()=>localStorage.getItem('gts.lessonImport.auto')),'true');
       await page.reload();
       await page.waitForFunction(()=>document.querySelector('#midi-input-select option[value="explanation-test"]'));
@@ -389,11 +382,13 @@ function wav(seconds=12) {
     await page.evaluate(()=>{
       window.beforeReset={file:s.currentScoreFile,score:s.score,src:document.querySelector('#media-audio').currentSrc};
     });
+    await page.locator('#media-load-options').click();
     await reset.click();
     await dialog.locator('button[value=cancel]').click();
     assert.deepEqual(await page.evaluate(()=>s.media.timingPlan.plan),payload.timingPlan);
     assert.equal(await page.locator('#media-profile-select').inputValue(),profile.id);
     assert.deepEqual(await page.evaluate(()=>p.practiceEvents(s).map(event=>event.startTick)),[0,3840,15360]);
+    await page.locator('#media-load-options').click();
     await reset.click();
     await dialog.locator('button[value=reset]').click();
     await page.waitForFunction(()=>s.playerReady && s.media.preview && s.media.editing && !s.media.timingPlan &&

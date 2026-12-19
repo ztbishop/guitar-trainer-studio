@@ -1,6 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {writtenMeasureAt, measureBox, expectedPdfNotes} from '../js/pdf-companion.js';
+import {planRowRepair,savedRows} from '../js/pdf-row-repair.js';
+
+test('row repair consumes available slots before moving later boxes, without editing saved data',()=>{
+  const box=(page,y)=>({page,y,x:.1,w:.8,h:.1});
+  const saved={1:box(1,.1),2:box(1,.4),4:box(2,.1),5:box(2,.4),9:box(3,.1)};
+  const row=savedRows(saved,1)[1];
+  const draft=[.1,.3,.5,.7].map(x=>({...saved[2],x,w:.2}));
+  const plan=planRowRepair(saved,row,draft,2,9);
+  assert.deepEqual(plan.moved,[{old:4,number:6,page:2},{old:5,number:7,page:2}]);
+  assert.equal(plan.boxes[1],saved[1]);
+  assert.equal(plan.boxes[9],saved[9]);
+  assert.deepEqual(Object.keys(saved),['1','2','4','5','9']);
+  assert.match(planRowRepair(saved,row,draft,1,9).error,/earlier box/);
+  assert.match(planRowRepair(saved,row,draft,2,6).error,/last score measure/);
+  assert.match(planRowRepair({...saved,8:box(1,.05)},row,draft,2,12).error,/out of order/);
+});
 import {SCORE_EXTENSIONS} from '../js/library-store.js';
 import {midiToMusicXml} from '../js/midi-score-import.js';
 import {editPageBoxes,availableVisit,replacePageBoxes,planScoreBoxes} from '../js/pdf-box-review.js';

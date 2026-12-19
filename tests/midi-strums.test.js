@@ -27,7 +27,7 @@ for(const hex of [true,false]){
 
   test(mode+' Realtime separates a released X from a chord 40 ms early at any speed',()=>{
     for(const speed of [0.5,1,1.5])for(const wrong of [true,false]){
-      const s=realtime(hex,[x,am],{latencyMs:12});
+      const s=realtime(hex,[x,am],{latencyMs:12,pitchSettlingMs:0});
       const play=(j,t,p)=>s.noteOn(on(j,t,p),(t+12)*speed,speed);
       assert.equal(play(0,0).eventId,x.id);
       for(let i=1;i<4;i++)assert.equal(play(i,i*10).type,'ignored-strum-tail');

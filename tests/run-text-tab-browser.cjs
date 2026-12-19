@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// GTS_PLAYWRIGHT_MODULE can point to an existing local Playwright installation.
+const assert = require('node:assert/strict');
+const {chromium} = require(process.env.GTS_PLAYWRIGHT_MODULE || 'playwright');
+const {createAppServer} = require('../local-web-server.cjs');
+
+const row=fret=>['e|-'+fret+'-----|',...'BGDAE'.split('').map(s=>s+'|-------|')].join('\n');
+const song='[Intro]\n'+row(0)+'\n[Chorus]\n'+row(2);
+const tab={name:'Study.TXT',mimeType:'text/plain',buffer:Buffer.from(song)};
+const midi={name:'Study.midi',mimeType:'audio/midi',
+  buffer:Buffer.from('4d546864000000060000000100604d54726b000000140090405048804000009042501880420000ff2f00','hex')};
+
+async function run(){
+  const server=createAppServer();
+  let browser;
+  try{
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
+    const page=await browser.newPage({viewport:{width:1360,height:860}});
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('dialog',async d=>{errors.push(d.message());await d.dismiss();});
+    page.setDefaultTimeout(8000);
+    await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+    await page.waitForFunction(()=>!document.body.inert);
+    await page.evaluate(async()=>{window.gs=(await import('./js/app-state.js')).AppState;});
+    const open=async()=>{
+      await page.click('#btn-scores');
+      await page.click('#text-tab-open');
+      await page.waitForSelector('#text-tab-dialog[open]');
+    };
+    const apply=async()=>{
+      const old=await page.evaluate(()=>gs.currentScoreFile?.fileName);
+      await page.click('#tab-apply');
+      await page.waitForFunction(old=>gs.playerReady && gs.currentScoreFile?.fileName!==old &&
+        !document.querySelector('#text-tab-dialog').open && document.querySelector('#pdf-view .pdf-reading-page'),old);
+      assert.equal(await page.evaluate(()=>gs.isPlaying),false);
+    };
+    const drop=async(target,files)=>{
+      await page.locator(target).evaluate((element,items)=>{
+        const dataTransfer=new DataTransfer();
+        for(const {name,mimeType,data} of items)dataTransfer.items.add(new File([Uint8Array.from(data)],name,{type:mimeType}));
+        for(const type of ['dragover','drop'])element.dispatchEvent(new DragEvent(type,{dataTransfer,bubbles:true,cancelable:true}));
+      },files.map(f=>({...f,data:[...f.buffer]})));
+    };
+
+    assert.match(await page.getAttribute('#score-file-input','accept'),/\.txt\b/);
+    await page.setInputFiles('#score-file-input',tab);
+    await page.waitForFunction(()=>document.querySelector('#tab-section').options.length===3);
+    assert.equal(await page.inputValue('#tab-text'),song);
+    await page.selectOption('#tab-section',{index:2});
+    await page.click('#tab-preview');
+    assert.match(await page.innerText('#tab-strings'),/2/);
+    assert.equal(await page.isChecked('#tab-written'),true);
+    assert.equal(await page.evaluate(()=>!!gs.score),false);
+    await apply();
+    assert.match(await page.evaluate(()=>gs.currentScoreFile.fileName),/Chorus/);
+    console.log('Open File, section preview and player with PDF passed');
+
+    await open();
+    assert.equal(await page.inputValue('#tab-text'),song);
+    await page.fill('#tab-text',song+'\n[Unsupported]\n'+row('x'));
+    await page.locator('#tab-text').evaluate(t=>t.setSelectionRange(t.value.indexOf('e|'),t.value.indexOf('[Chorus]')));
+    await page.click('#tab-lines');
+    await page.click('#tab-preview');
+    assert.match(await page.innerText('#tab-strings'),/0/);
+    await apply();
+    assert.match(await page.evaluate(()=>gs.currentScoreFile.fileName),/lines 2-7/i);
+    console.log('Reopening and isolating six lines passed');
+
+    await drop('#pdf-view',[tab,midi]);
+    await page.click('#tab-keep');
+    assert.match(await page.inputValue('#tab-text'),/Unsupported/);
+    await page.click('#tab-close');
+    await drop('#alphatab-wrapper',[midi,tab]);
+    await page.click('#tab-replace');
+    await page.waitForSelector('#tab-midi-info');
+    await page.selectOption('#tab-section',{index:2});
+    await page.click('#tab-preview');
+    assert.equal(await page.isChecked('#tab-timed'),true);
+    await apply();
+    assert.match(await page.evaluate(()=>gs.currentScoreFile.fileName),/MIDI rhythm/);
+    console.log('Score and PDF drops, keeping a draft and whole-song MIDI on a passage passed');
+
+    await open();
+    await page.click('#tab-clear');
+    await page.fill('#tab-text',row(3));
+    await drop('#tab-text',[midi]);
+    await page.waitForSelector('#tab-midi-info');
+    await page.click('#tab-preview');
+    assert.equal(await page.isDisabled('#tab-timed'),true);
+    assert.equal(await page.isDisabled('#tab-apply'),true);
+    await page.check('#tab-original');
+    await apply();
+    assert.match(await page.evaluate(()=>gs.currentScoreFile.fileName),/\.midi?$/i);
+    await page.setInputFiles('#score-file-input',[tab,midi]);
+    await page.click('#tab-replace');
+    await page.waitForFunction(()=>document.querySelector('#tab-section').options.length===3);
+    await page.selectOption('#tab-section','');
+    await page.click('#tab-preview');
+    assert.equal(await page.isChecked('#tab-timed'),true);
+    await page.click('#tab-close');
+    assert.match(await page.evaluate(()=>gs.currentScoreFile.fileName),/\.midi?$/i);
+    assert.deepEqual(errors,[]);
+    console.log('Pasting, MIDI mismatch, original MIDI and paired file picker passed');
+
+    await open();
+    await page.click('#tab-clear');
+    const lines=['Tuning: see strings','[Intro]','eb|-3b---(3)-5\\3--|',
+      ...['Bb','Gb','Db','Ab','Eb'].map(s=>s+'|---------------|'),'| (n) ghost note'];
+    await page.locator('#tab-text').evaluate((el,lines)=>{
+      el.value=lines.join('\n');
+      el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertFromPaste'}));
+    },lines);
+    assert(await page.isChecked('#tab-written'));
+    assert(await page.isDisabled('#tab-original'));
+    assert(await page.isDisabled('#tab-timed'));
+    assert.match(await page.innerText('#tab-counts'),/3 Wait targets.*\nEb Ab Db Gb Bb Eb/);
+    assert(await page.isEnabled('#tab-apply'));
+    assert(await page.isVisible('#tab-save-midi'));
+    assert.match(await page.getAttribute('#tab-save-midi','download'),/practice\.mid$/);
+    await page.fill('#tab-text','editing');
+    assert.equal(await page.getAttribute('#tab-save-midi','href'),null);
+    assert(await page.isDisabled('#tab-apply'));
+    await page.click('#tab-close');
+    await page.click('#btn-scores');
+    for(const width of [1360,390]){
+      await page.setViewportSize({width,height:840});
+      assert(await page.locator('[popovertarget="score-library-tools"]').evaluate(button=>{
+        const [text,arrow]=[...button.children].map(el=>el.getBoundingClientRect());
+        return text.width>0 && arrow.x>=text.right && Math.abs((arrow.top+arrow.bottom)-(text.top+text.bottom))<2;
+      }));
+    }
+    assert.deepEqual(errors,[]);
+    console.log('Pasted alternate tuning, generated MIDI and library arrow alignment passed');
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});
