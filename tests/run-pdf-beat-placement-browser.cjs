@@ -85,7 +85,7 @@ async function fixture(page,tie=false) {
     const menuActions=el('#score-pdf-tools button:visible');
     assert.deepEqual(await menuActions.evaluateAll(nodes=>nodes.map(b=>b.id)),[
       'pdf-start-marking','pdf-start-order','pdf-resume-positions',
-      'pdf-clear-boxes','pdf-clear-notes','pdf-forget','pdf-attach','pdf-cleanup','pdf-create-score',
+      'pdf-clear-boxes','pdf-clear-notes','pdf-forget','pdf-attach','pdf-create-score','pdf-cleanup',
       'open-pdf-recording','score-print'
     ]);
     assert.equal(await el('#score-pdf-tools #pdf-page, #pdf-marker-controls small:visible').count(),0);

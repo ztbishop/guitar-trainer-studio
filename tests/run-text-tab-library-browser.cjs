@@ -228,6 +228,7 @@ const server=createAppServer();
     assert.match(await page.innerText('#tab-ignored-list'),/Lines 8–11/);
     await page.click('#tab-restore-all');
     assert(await page.isDisabled('#tab-apply'));
+    await page.click('#tab-partial summary');
     await page.click('#tab-playable');
     await apply();
     assert.deepEqual(await readAttacks(),[28,45,28,45]);

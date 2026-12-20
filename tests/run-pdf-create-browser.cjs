@@ -18,7 +18,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     const analysis=name=>el('#pdf-analysis [data-field="'+name+'"]');
     const review=name=>el('#pdf-highlight-review [data-field="'+name+'"]');
     const openPdf=()=>el('#score-file-input').setInputFiles(pdf);
-    const create='#pdf-open-choice [value=create]';
+    const create='#pdf-analysis [data-field=use]';
     const tools=async()=>{
       if(await el('#scores-panel').isHidden())await click('#btn-scores');
       if(await el('#score-pdf-tools').isHidden())await click('[popovertarget=score-pdf-tools]');
@@ -32,6 +32,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     });
     let installed=false, posts=0, dpi=null, multiple=false;
     const data=fs.readFileSync(mxl).toString('base64');
+    await page.route('**/desktop/homr',r=>r.fulfill({status:404}));
     await page.route('**/desktop/audiveris',r=>{
       if(!installed)return r.fulfill({status:404,body:''});
       if(r.request().method()==='GET')return r.fulfill({json:{desktop:true,installed:true,pageResolution:true}});
@@ -44,14 +45,14 @@ const {createAppServer}=require('../local-web-server.cjs');
     try {
       await page.goto(url);
       await openPdf();
-      await el('#pdf-create-hint').filter({hasText:'Requires'}).waitFor();
-      assert(await el(create).isDisabled());
-      await click('#pdf-open-choice [value=cancel]');
+      await analysis('alternate').waitFor();
+      assert.equal(await analysis('engine').inputValue(),'browser');
+      await analysis('cancel').click();
       installed=true;
       await openPdf();
       assert.equal(posts,0);
       await click(create);
-      await analysis('use').waitFor();
+      await analysis('summary').waitFor();
       console.log('Scan',dpi || 'default',await analysis('summary').textContent());
       assert(await analysis('download').isVisible());
       assert(await analysis('start-page').isHidden());
@@ -125,11 +126,12 @@ const {createAppServer}=require('../local-web-server.cjs');
       await tools();
       const pick=page.waitForEvent('filechooser');
       await click('#pdf-create-score');
+      await analysis('arrange').click();
       await (await pick).setFiles(pdf);
       await el(create).waitFor();
-      assert.equal(await el('#pdf-open-choice .pdf-alternatives a').count(),3);
+      assert.equal(await el('#pdf-analysis .pdf-alternatives a').count(),4);
+      assert.match(await analysis('scanHint').textContent(),/standard notation.*replace/);
       await click(create);
-      assert.match(await el('#pdf-create-hint').textContent(),/skip measures.*Side by side/);
       await analysis('download').waitFor();
       await analysis('movements').selectOption('1');
       await analysis('use').waitFor();
@@ -140,7 +142,7 @@ const {createAppServer}=require('../local-web-server.cjs');
       assert.deepEqual(errors,[]);
       console.log('Passed PDF creation, cancellation, scan reuse, library and offline reopen.');
     } catch(e) {
-      console.error(await page.evaluate(()=>['pdf-status','pdf-analysis','pdf-attach-status','pdf-open-choice'].map(id=>document.getElementById(id)?.innerText?.slice(0,240))));
+      console.error(await page.evaluate(()=>['pdf-status','pdf-analysis','pdf-attach-status'].map(id=>document.getElementById(id)?.innerText?.slice(0,240))));
       throw e;
     }
   } finally {await browser?.close();server.close();}

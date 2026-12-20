@@ -25,7 +25,7 @@ async function run(){
     await page.waitForFunction(()=>!document.body.inert);
     await page.evaluate(async()=>{window.gs=(await import('./js/app-state.js')).AppState;});
     const open=async()=>{
-      await page.click('#btn-scores');
+      if(!await page.isVisible('#scores-panel'))await page.click('#btn-scores');
       await page.click('#text-tab-open');
       await page.waitForSelector('#text-tab-dialog[open]');
     };
@@ -51,6 +51,7 @@ async function run(){
     await page.selectOption('#tab-section',{index:2});
     await page.click('#tab-preview');
     assert.match(await page.innerText('#tab-strings'),/2/);
+    assert.equal(await page.getAttribute('#tab-level','data-level'),'automatic');
     assert.equal(await page.isChecked('#tab-written'),true);
     assert.equal(await page.evaluate(()=>!!gs.score),false);
     await apply();
@@ -133,6 +134,162 @@ async function run(){
     }
     assert.deepEqual(errors,[]);
     console.log('Pasted alternate tuning, generated MIDI and library arrow alignment passed');
+
+    await page.setViewportSize({width:1360,height:860});
+    await open();
+    await page.click('#tab-clear');
+    const uncertain=['[Verse]',row('(3)').replace('-----|','---|'),row('(3)').replace('-----|','---|'),'[Chorus]',row('5')].join('\n');
+    await page.fill('#tab-text',uncertain);
+    await page.click('#tab-preview');
+    assert(await page.isHidden('#tab-playable'));
+    await page.getByText('Play 3 on all 2 lines',{exact:true}).first().click();
+    assert.equal(await page.inputValue('#tab-text'),uncertain.replaceAll('(3)','-3-'));
+    assert(await page.isEnabled('#tab-apply'));
+    await page.click('#tab-undo-correction');
+    assert.equal(await page.inputValue('#tab-text'),uncertain);
+    assert(await page.isDisabled('#tab-apply'));
+    await page.click('#tab-partial summary');
+    await page.click('#tab-playable');
+    assert.match(await page.innerText('#tab-level'),/Excluded lines/);
+    await page.click('#tab-clear');
+    const study=['[Study]',...[...'eBGDAE'].map((s,i)=>s+'|'+
+      (i===0?'--4---':i===1?'-29---':'------')+'|'+(i?'-'.repeat(72):'4h6-'.repeat(18))+'|')].join('\n');
+    await page.fill('#tab-text',study);
+    await page.selectOption('#tab-section',{index:1});
+    await page.click('#tab-preview');
+    assert.match(await page.innerText('#tab-problem-list'),/Line 3, column 4.*29/);
+    assert.equal(await page.getAttribute('#tab-level','data-level'),'required');
+    await page.locator('#tab-problem-list button').filter({hasText:'Edit'}).click();
+    assert.equal(await page.locator('#tab-text').evaluate(t=>t.value.slice(t.selectionStart,t.selectionEnd)),'29');
+    await page.keyboard.type('10');
+    assert(await page.isHidden('#tab-level'));
+    assert(await page.isDisabled('#tab-apply'));
+    await page.click('#tab-preview');
+    assert(await page.isEnabled('#tab-apply'));
+    assert.equal(await page.inputValue('#tab-section'),'0:7');
+    assert.match(await page.innerText('#tab-counts'),/3 measures · 37 Wait targets · 38 notes.*chord.*Split/s);
+    await page.click('#tab-adjustment-count');
+    const adjustments=page.locator('#tab-adjustment-list');
+    assert.equal(await page.getAttribute('#tab-level','data-level'),'warning');
+    assert.match(await adjustments.locator('div').first().innerText(),/^Check ·/);
+    assert.match(await adjustments.innerText(),/Lines 2–7 · Line 2, column 5.*fret 10.*line 3/s);
+    assert.match(await adjustments.innerText(),/Started a new practice measure/);
+    assert.equal(await adjustments.getByText('Ignore').count(),0);
+    const selection=()=>page.locator('#tab-text').evaluate(t=>t.value.slice(t.selectionStart,t.selectionEnd));
+    await adjustments.getByText('Show').first().click();
+    assert.equal(await selection(),study.replace('29','10').split('\n').slice(1).join('\n'));
+    await adjustments.getByText('Edit').first().click();
+    assert.equal(await selection(),'4');
+    assert(await page.isEnabled('#tab-apply'));
+    for(let i=0;i<2;i++){
+      await page.click('#tab-next');
+      assert.equal((await page.innerText('#tab-strings')).split('\n')[0],'e|'+'4h6-'.repeat(9)+'|');
+    }
+    assert.equal(await page.inputValue('#tab-text'),study.replace('29','10'));
+    await apply();
+    assert.equal(await page.evaluate(()=>gs.playbackTimeline.events.flatMap(e=>
+      (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly)).length),38);
+    assert.deepEqual(errors,[]);
+    console.log('Direct fret correction, chord alignment, split previews and player notes passed');
+
+    await open();
+    await page.click('#tab-clear');
+    await page.fill('#tab-title','Unison');
+    const pair=[...[...'eBGDAE'].map((s,i)=>s+'|'+
+      (i===0?'-0-x---x--':i===1?'-5--------':'----------')+'|'),'| x deadnote'].join('\n');
+    await page.fill('#tab-text',pair);
+    await page.click('#tab-preview');
+    if(!await adjustments.isVisible())await page.click('#tab-adjustment-count');
+    await page.setViewportSize({width:390,height:850});
+    assert(await adjustments.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    await page.click('#tab-notation-count');
+    const muted=page.locator('#tab-notation-list div').filter({hasText:'Skipped a dead note'});
+    await muted.locator('select').selectOption({index:1});
+    await muted.getByText('Edit').click();
+    assert.equal(await selection(),'x');
+    assert.equal(await page.locator('#tab-text').evaluate(t=>t.selectionStart),pair.lastIndexOf('x--'));
+    await page.keyboard.type('-');
+    assert(await page.isHidden('#tab-adjustments'));
+    await page.click('#tab-preview');
+    assert.equal(await muted.locator('select').count(),0);
+    await page.setViewportSize({width:1360,height:860});
+    await apply();
+    const pitches=await page.evaluate(()=>gs.playbackTimeline.events.flatMap(e=>
+      (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly).map(n=>n.midi)));
+    assert.deepEqual(pitches,[64,64]);
+    assert.deepEqual(errors,[]);
+    console.log('Review, individual edits, narrow layout and written unison passed');
+
+    await open();
+    await page.click('#tab-clear');
+    await page.fill('#tab-title','Long study');
+    const system=[...'eBGDAE'].map((s,i)=>s+'|'+Array(6).fill(i?'---':'-2-').join('|')+'|').join('\n');
+    await page.fill('#tab-text',Array(26).fill(system).join('\n'));
+    await page.click('#tab-preview');
+    await apply();
+    assert.equal(await page.evaluate(()=>gs.score.masterBars.length),156);
+    assert.equal(await page.evaluate(()=>gs.playbackTimeline.events.filter(e=>
+      e.notes?.some(n=>n.attack&&!n.playbackOnly)).length),156);
+    assert.deepEqual(errors,[]);
+    console.log('All 156 measures reached the player with their attacks');
+
+    await open();
+    await page.click('#tab-clear');
+    await page.fill('#tab-title','Short strums');
+    const strums=[...'DAFCGC'].map((s,i)=>s+'|'+(['-000-','-222-'][i]||'-----')+'|').join('\n');
+    await page.fill('#tab-text',strums);
+    await page.click('#tab-preview');
+    if(!await adjustments.isVisible())await page.click('#tab-adjustment-count');
+    const compact=adjustments.locator('div').filter({hasText:'Read adjacent digits'});
+    await compact.locator('select').selectOption({index:1});
+    await compact.getByText('Edit').click();
+    assert.equal(await selection(),'222');
+    assert.equal(await page.inputValue('#tab-text'),strums);
+    await apply();
+    assert.deepEqual(await page.evaluate(()=>gs.playbackTimeline.events.flatMap(e=>
+      (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly).map(n=>n.midi)).sort()),[59,59,59,62,62,62]);
+    assert.deepEqual(errors,[]);
+    console.log('Drop C compact chord review and three separate player attacks passed');
+
+    await open();
+    await page.click('#tab-clear');
+    await page.fill('#tab-title','Repeat instructions');
+    const annotated=[...'eBGDAE'].map((s,i)=>s+'|'+(i?'---':'-2-')+'I'+
+      (i?'---':'-3-')+'|'+(i===2?' Play 3 times':'')).join('\n');
+    await page.fill('#tab-text',annotated);
+    await page.click('#tab-preview');
+    if(!await adjustments.isVisible())await page.click('#tab-adjustment-count');
+    const dividers=adjustments.locator('div').filter({hasText:'capital I'});
+    await dividers.getByText('Edit').click();
+    assert.equal(await selection(),'I');
+    await page.click('#tab-next');
+    assert.equal((await page.innerText('#tab-strings')).split('\n')[0],'e|-3-|');
+    assert.equal(await page.inputValue('#tab-text'),annotated);
+    await apply();
+    assert.equal(await page.evaluate(()=>gs.score.masterBars.length),2);
+    assert.deepEqual(await page.evaluate(()=>gs.playbackTimeline.events.flatMap(e=>
+      (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly).map(n=>n.midi))),[66,67]);
+    assert.deepEqual(errors,[]);
+    console.log('Barline review, source preservation and repeat counts excluded from playback passed');
+
+    await open();
+    await page.click('#tab-clear');
+    await page.fill('#tab-title','Two guitars');
+    const guitars='G1--open-D--DADF#AD (low to high)\nG2--standard tuning\nG1\n'+
+      row(0).replaceAll('|-','--')+'\nG2\n'+row(0);
+    await page.fill('#tab-text',guitars);
+    await page.click('#tab-preview');
+    assert.match(await page.innerText('#tab-counts'),/Two guitar parts/);
+    assert.equal((await page.innerText('#tab-strings')).split('\n')[0],'e|-0-----|');
+    if(!await adjustments.isVisible())await page.click('#tab-adjustment-count');
+    await adjustments.locator('div').filter({hasText:'Adjusted frets'}).getByText('Edit').click();
+    assert.equal(await selection(),'e|-0-----|');
+    assert.equal(await page.inputValue('#tab-text'),guitars);
+    await apply();
+    assert.deepEqual(await page.evaluate(()=>gs.playbackTimeline.events.flatMap(e=>
+      (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly).map(n=>n.midi))),[62,64]);
+    assert.deepEqual(errors,[]);
+    console.log('Two guitar setups, original editable lines and shared player tuning passed');
   } finally {
     await browser?.close();
     server.close();

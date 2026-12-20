@@ -12,7 +12,7 @@ import {highlightReview} from './pdf-highlight-review.js';
 import {guitarBeatRows} from './pdf-beat-mapping.js';
 import {offerScorePositions, scorePrint, scanGapReader} from './pdf-score-positions.js';
 import {matchingScan} from './pdf-practice-score.js';
-import {desktopAnalysis} from './pdf-desktop-analysis.js';
+import {desktopAnalysis,desktopSetup} from './pdf-desktop-analysis.js';
 import {printedMeasure} from './printed-measure.js';
 import {midiToNoteName} from './note-utils.js';
 import {readPdfRaster, notationAboveTab} from './pdf-measure-detection.js';
@@ -279,7 +279,16 @@ export function initPdfPositions(state, reader, context) {
       },
       review:({rows,summary})=>show(rows,number,false,0,summary)
     });
+    const session=setupSession;
+    const mask=el('mask-scan');
+    mask.checked=false;
+    mask.parentElement.hidden=el('analyze').hidden=el('setup-audiveris').hidden=true;
     setup.showModal();
+    desktopSetup().then(result=>{
+      if (!setup.open || setupSession!==session || !result) return;
+      mask.parentElement.hidden=el('analyze').hidden=result.installed!==true;
+      el('setup-audiveris').hidden=!!result.installed;
+    });
   };
   el('cursor-close').onclick=()=>setup.close();
   let selection;
@@ -296,9 +305,23 @@ export function initPdfPositions(state, reader, context) {
       if (setup.open && error.name!=='AbortError') setupStatus('Could not import note positions. '+error.message);
     });
   };
-  el('analyze').onclick=()=>{
-    const {file,pdf}=context.current();
-    desktop.start(file,beginImport(),pdf);
+  el('analyze').onclick=async()=>{
+    const {file,pdf,generation}=context.current();
+    const session=setupSession,open=beginImport();
+    let input=file;
+    if (el('mask-scan').checked) {
+      el('mask-scan').checked=false;
+      try {
+        const {arrangeExcerpts}=await import('./score-excerpts.js');
+        input=await arrangeExcerpts([file],{exclude:true});
+      } catch(error) {
+        setupStatus('Could not prepare the scan. '+error.message);
+        return;
+      }
+      if (!input || !setup.open || session!==setupSession || generation!==context.current().generation) return;
+    }
+    // A recognition copy has identical page dimensions to the open PDF.
+    desktop.start(input,open,{pdfDocument:pdf});
   };
   async function reuse(result) {
     if (!scan) return;
@@ -341,9 +364,10 @@ export function initPdfPositions(state, reader, context) {
     }
   }
   return {sync,refresh,reset,cursor,savedHead,hasAny,anchors:()=>usable,reuse,markForReview,
-    create(pdf,open,isolateTab){
+    offerFiles:desktop.offerFiles,offerScore:desktop.offerScore,
+    create(pdf,open,options){
       context.pause();
-      desktop.start(pdf,open,null,{replacing:!!state.currentScoreFile,isolateTab});
+      return desktop.start(pdf,open,{...options,createScore:true,replacing:!!state.currentScoreFile});
     },
     block(value){blocked=value;controls();},
     data(){

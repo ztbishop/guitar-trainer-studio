@@ -1,5 +1,183 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Cached startup after the PDF update
+
+With scripts and styles cached from main at `93aff4f`, the new page ran an old bootstrap that queried the removed PDF choice dialog. Chrome stopped before the toolbar was usable. The [upgrade test](../tests/run-cache-upgrade-browser.cjs) reproduced that failure before the change. With the revised URLs it passed the previous, returning and fresh visits under a site subdirectory. It checks the fretboard, PDF chooser, recording editor and changed asset requests, and verifies that an unchanged module is still served from cache on return. No player data needs clearing.
+
+## Layout and notation comparison
+
+For repeat tests run `node tests/run-text-tab-offline.mjs`. The private fixture folder is `Documents/ChatGPT/Guitar Trainer/Text TAB tests/layout-200` under the owner's home directory. An alternate local folder can be passed as the first argument. It holds the 200 texts, 100 reference MIDIs, manifest and comparison results outside Git. The runner checks file hashes and reports preview and note count differences. It does not repeat the separate converter or playback checks. Stop on missing data. Do not batch request Ultimate Guitar for retests or new draws.
+
+Compared the previous draw of 100 public Ultimate Guitar text versions with the same files on `cc5f9ed`. All prior preview levels reproduced. Ultimate Guitar rate-limited new listings. For a separate draw, shuffled eligible [ClassTab](https://www.classtab.org/) text files with matching MIDI filenames, excluding the earlier ClassTab sample (Python seed 9377). The styles differ. The second sample tests generalization to classical arrangements. Both builds used the full text without selections, edits, exclusions or input MIDI.
+
+| Sample | Before | Now | Automatic | Warnings | Required | Wait targets | Note starts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous Ultimate Guitar | 39 | 55 | 33 | 22 | 45 | 10,626 | 16,032 |
+| Fresh ClassTab | 28 | 28 | 24 | 4 | 72 | 6,071 | 8,039 |
+
+Side-by-side strings, margins, repeat directions and corroborated ornaments recovered 16 whole imports. The 67 retained scores kept identical exercise notes, MusicXML and practice MIDI. One initial ClassTab gain joined two versions of Bach BWV 846 with different setups. Added a version boundary check and repeated both sets. That file now requires a selection. Headless Chrome checked all preview levels and all 83 accepted scores through the final measure, including practice events, generated MIDI, PDF counts and review ranges. Physical input remains pending.
+
+| Reader | Ultimate Guitar opened / screened | ClassTab opened / screened | ClassTab ≥90% MIDI | Both ClassTab checks | Exact pitch groups |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Trainer | 55 / 55 | 28 / 28 | 20 | 20 | 9 |
+| [tab2gp5](https://github.com/woody6402/tab2gp5/tree/7e72e550035b9d2d4bb288cdfe2034be90bcaf03) | 91 / 35 | 84 / 33 | 24 | 17 | 6 |
+| [Stan15 TAB2XML](https://github.com/Stan15/TAB2XML/tree/16e869b901247f16d4383711d885674374f4a3c4) | 88 / 13 | 88 / 7 | 2 | 0 | 1 |
+| [alborzdev TAB2XML](https://github.com/alborzdev/TAB2XML/tree/0c56dd12b1cb19b71a68343ea316cad32701b425) | 17 / 2 | 0 / 0 | 0 | 0 | 0 |
+
+Used the Python CLI with PyGuitarPro 0.11 and Java guitar readers and writers headlessly, adapting Stan15 GUI severity and resource paths. All passed a control. Counted native renders with pitched practice events. The basic screen checks clear isolated frets in order per string, a loose digit-count ceiling and available Ultimate Guitar tuning and capo. Ordered non-percussion MIDI pitch groups use twice the longest common subsequence divided by combined lengths. Repeats and arrangements can differ, timing is excluded and a pass cannot establish every note. Four blocked pieces passed both checks via tab2gp5. Investigate those patterns separately before considering opt-in repair previews. No third-party code or song files bundled.
+
+The offline replay reproduced all 200 levels and counts. Node passed 1,626 tests with five skipped. Isolated Chrome passed the guides and text TAB workflow. The library check missed the timed radio selection once after restore while running alongside the importer test. It passed twice in isolation. Watch for recurrence.
+
+## Whole song text TAB review
+
+The previous 100 public Ultimate Guitar text versions reproduced all 100 preview levels on `b16ebd7`. The new draw used PowerShell seed 901220 on 479 public candidates from pages 30, 32 and 34–41, excluding prior IDs and normalized titles from the 95 and three 100-song samples and the original pasted example. Kept both importer versions fixed for that comparison. Each saw identical text, including available catalog setup. No edits, selections, excluded lines, outside converters or supplied MIDI contributed to the counts.
+
+| Set | Whole before | Whole now | Automatic | With warnings | Required | Wait targets | Note starts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous 100 | 33 | 47 | 29 | 18 | 53 | 9,578 | 15,790 |
+| Fresh 100 | 38 | 39 | 32 | 7 | 61 | 6,700 | 10,274 |
+
+Fifteen previous failures opened. Light My Fire now asks for a manual tuning because the author requests a lower setup without specifying an unambiguous interval. The fresh gain was Deathmetal, with capo on the first fret. All 70 retained whole scores preserved exercise notes, MusicXML and practice MIDI. Reported groups changed from 529 to 474 and from 452 to 470 respectively. The separate coverage check can flag additional rows on already blocked sheets.
+
+Headless Chrome matched all 200 preview levels. For the 86 whole scores, checked native rendering through the last measure, string, fret and pitch groups in practice, MIDI attacks, PDF measure counts and adjustment bounds. A separate scan of the included source rows matched 26,064 ordered note starts per string under the assumed tuning, capo and interpretations of repeated digits, holds, harmonics and bend destinations. The checks cannot establish every passage, technique, intended repeat or performance timing. The 45 synthetic margin cases covered guitar and both bass string counts. Check the before/after choices and pitch response on the owner's browser and Fishman. No source sheets were added to the distribution.
+
+## PDF practice sheets and recognition
+
+Ported the [Piano workflow at 91e75c7](https://github.com/ztbishop/piano-trainer-studio/tree/91e75c7) on December 20, 2026. **Open PDF or images…** precedes cleanup. Attach appears only with a score. Pairing and **PDF + recording** are separate choices. Local engine detection covers new scores, retries and Audiveris positions. The standard-notation converters share the prepared pages and return to Guitar’s part, pitch, tuning and playback preview. Only Audiveris supplies reusable layout. See [architecture](ARCHITECTURE.md#creating-a-practice-score-from-a-pdf) and [practice sheet checks](HOMR-DISTRIBUTION.md#practice-sheet-checks).
+
+- Node 24 ran 1,621 tests with 1,616 passing, five private-fixture skips and no failures. Guide and scan-cleanup checks passed. Chrome covered the guide and demo downloads, image drops and paste, whole-book selection and suggestions, undo, page breaks, 320–1280 px layouts, recent list eviction, independent zoom, multi-page masking, cursor setup recovery, canceled matching selection, exact pairing and library backup. A 264-page synthetic book needed 297,459 bytes to reach the last page.
+- The bundled First notes PDF produced four measures and 15 attacks with browser homr, installed official homr 1.0.0 and Audiveris. Desktop retries received identical masked copies. The saved PDF matched the input hash. Browser tests used a simulated HTTPS subdirectory, cancellation, cache reuse, corruption and removal. A private guitar lesson also opened with 20 measures using partial model downloads. Counts alone do not establish transcription accuracy.
+- With a private Bach PDF and existing Audiveris export, matching found 561 of 561 attacks, including after score creation and review. The original first page had 206 text items containing digits and the new sheet had none. Keep the original for embedded frets. Suggestions found five passages there and grouped synthetic five-line, six-line and paired examples correctly.
+- Chrome regressions checked Wait and Realtime cursors, suggestion acceptance, saved positions and offline reopen, recording sync, sparse taps, repeat mapping, loops, companion save and restore. Physical devices, fresh installs and live hosting remain [pending](TODO.md#pdf-practice-sheets-and-recognition-on-dev). No personal music is included.
+
+## Text TAB notation retest
+
+Re-fetched the 100 previous fresh public Ultimate Guitar TAB versions by ID. The baseline from `8ea01f7` reproduced all 100 preview levels with 47 whole scores and 493 problem groups. The same inputs, without manual edits or exclusions, now produced 77 whole scores (44 Automatic and 33 Playable with warnings), 17 additional playable selections and six with no verified six-line passage. Problem groups fell to 209. The earlier 47 retained identical exercise notes, MusicXML and practice MIDI. The new rules recovered the following sheets, grouped by their first previous error.
+
+| Previous blocker | Whole scores recovered | Previously blocked |
+| --- | ---: | ---: |
+| Symbols and techniques | 20 | 28 |
+| Tuning or capo | 3 | 10 |
+| Number of strings | 3 | 6 |
+| Layout | 2 | 6 |
+| Fret spacing | 2 | 3 |
+
+The basic check rose from 46 to 73. Four scores needed a closer look because of packed strums, repaired separators, adjacent passages or bends across dividers. A second source scan matched all 36,260 note starts by ordered string, fret and pitch using the stated readings of repeats, ties, bends, harmonics and tuning. The 77 scores have 21,144 Wait targets. Checks included native rendering, practice notes, MIDI attack groups, PDF highlight counts, adjustment bounds, isolated headless Chrome previews and five Show and Edit selections. This does not verify timing or musical intent by ear. Check dense passages, capo settings and harmonic targets on the owner's browser and Fishman.
+
+For a separate test, shuffled public Ultimate Guitar text TAB listings from pages 9, 13, 17, 21, 25, 29, 31 and 33 with PowerShell seed 831220. Excluded prior titles and IDs from the 95 and both previous 100-song draws, plus the initial pasted example. Passed over unavailable entries. The same frozen importer and baseline both opened the same 33 whole sheets with identical generated scores and practice MIDI. The current previews showed 28 Automatic and five Playable with warnings. An additional 54 allowed an isolated passage and 13 had no verified passage. No new whole imports were demonstrated on this draw.
+
+On the fresh 100, problem groups fell from 631 to 529 across eight sheets. Four gained practice targets through Use playable rows, including Slither (919 to 1,007) and Samba Pa Ti (now 385). This option explicitly skips flagged groups. Of the 67 blocked sheets, 53 generated a score with that option and 18 had just one problem group. First problems on the baseline were notation (34), tuning or capo (11), string count (9), layout (7) and fret spacing (6).
+
+Both versions passed 31 basic source checks on fresh sheets. The direct scan matched 11,905 written starts on all 33, using standard tuning where no clear setting was detected. **Light My Fire needs a tuning check.** Its author asks for a lower tuning in prose on lines 43, 581 and 840. The importer uses standard tuning. A fret match under that assumption leaves the intended pitch unresolved. The checks also cannot establish performance timing, repeats, or whether a written bend should be picked again. No song text or external converter code is in the repository.
+
+## Text TAB source review
+
+The same 100 Ultimate Guitar versions and source byte counts reproduced 73 whole scores on `299ed58`. After the changes, 90 opened whole (43 Automatic and 47 Playable with warnings) with 23,603 Wait targets. Nine of the remaining ten opened a selected six-line passage. Blind has extra strings. All 73 previous whole imports still opened. For 72, the practice events and exported MusicXML and practice MIDI were unchanged. In Angeles, three reference charts had contributed 66 extra notes. They now stay on the PDF with a warning.
+
+The original basic source check rose from 64 to 77. It looks for at least one clear fret, checks the order of those frets per string, compares total notes against a rough source count and checks the catalog tuning and capo. The 13 flags include all nine previously flagged songs. A separate line-by-line reconstruction checked the ordered string, fret and pitch for each of those nine (3,815 note starts) and the four additional flags (5,212 starts). All matched the stated interpretations. This required distinguishing chord shapes, held frets, packed strums and adjacent systems, adjusting the capo mid-song and using two printed tunings that differ from the catalog. The author of Timro Maya questions a fret on line 48. Its warning remains. These are interpretations of written attacks, without an independent recording or timing reference.
+
+The fresh draw used 100 distinct public Ultimate Guitar text TAB titles on catalog pages 7, 11, 15, 19, 23 and 27, shuffled with PowerShell seed 581220. Excluded the previous 195 titles and versions and the original pasted example. One unavailable entry was passed over. The importer stayed fixed during evaluation.
+
+| Sample of 100 | Whole on `299ed58` | Whole now | Automatic | With warnings | Passed basic check now | Passage only | No verified passage |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 73 | 90 | 43 | 47 | 77 | 9 | 1 |
+| Fresh | 47 | 47 | 42 | 5 | 46 | 41 | 12 |
+
+The fresh set retained the same whole scores, MusicXML, practice MIDI and 46 basic passes. An independent per-string scan matched the 20,903 written starts on all 47, using the catalog tuning, capo, marked ghost notes and the starting pitch of each bend. The basic counter missed the final chord after a repeat in All The Small Things. In Happy Birthday, the shorter version omits the author's optional note. The preview describes that as a continuation. A check of written starts cannot distinguish a hold from an omitted optional attack.
+
+Seven fresh songs had fewer problem groups (564 to 493 in total). Misery Business accounts for 60 of the 71 fewer groups. No fresh whole-song improvement was demonstrated. First blockers were symbols or techniques (28), tuning or capo (10), string count (6), layout (6) and fret spacing (3). Eleven sheets had just one problem group. For the next comparison keep a new sample separate from songs used to develop rules.
+
+Checked the preview state and available actions for all 200 in isolated headless Chrome. Show and Edit selected original chart, strum, optional and questioned marks in three songs. Loaded and rendered whole MusicXML scores and the sampled passages with bundled alphaTab. Compared practice string, fret, pitch, MIDI attack groups, PDF measure and highlight counts, and checked whole-score adjustment bounds. Check timing, dense rows and warning edits with a Fishman. No outside converter or fallback runs during import.
+
+## Text TAB review and 100-song retest
+
+Retested the [converter comparison](#text-tab-converter-comparison) sample by version ID with the same source byte counts and no manual corrections or exclusions. The importer from `0362393` reproduced the 42 whole imports. Those 42 retained identical exercise notes, MusicXML and practice MIDI bytes. The revised importer opened 73 whole sheets with 14,986 practice targets. Of the other 27, 26 produced a playable six-line passage when selected separately. No More Tears still needed editing even for a passage.
+
+| Preview | Whole imports | Passed basic source checks |
+| --- | ---: | ---: |
+| Automatic | 43 | 43 |
+| Playable with warnings | 30 | 21 |
+| Correction required | 0 | 0 |
+
+Isolated headless Chrome matched all 100 preview states and checked counts and button availability. Native rendering and ordered practice notes including string and fret, MIDI attacks, PDF measure and highlight counts and review offsets were checked on whole scores. The source comparison reused the original note ceilings and metadata and rescanned unambiguous frets. Seven sheets had slightly more checkable frets in this scan. All earlier whole imports still passed. Nine new whole scores need review. Two used alternate tunings, one shifted capo, five exceeded the estimated note count and one had no independently readable group. These flags can reflect limitations of the comparison itself, including gaps between passages, corrected opening bars and compact chords.
+
+Adopted more tolerant handling of layout, repeated digits and labelled ornaments while retaining original source locations and explicit failures. No external converter code or song data was added. This is a development sample. The checks cannot establish faithful timing, technique or coverage of every passage. Some dense measures triggered compression warnings at 900 pixels. Check readability, warning edits and capo changes on the owner's browser and Fishman.
+
+## Text TAB converter comparison
+
+On development build `55d3221`, a separate sample used 100 public Ultimate Guitar text TAB titles from catalog pages 6, 8, …, 28. The draw used PowerShell Get-Random seed 551220 and excluded previously tested titles and versions. One multi-song collection was replaced by the next eligible individual song. All four tools received the same unedited visible text with tuning, key and capo fields where available. The earlier 95 were development examples and their pass rate did not carry over to fresh material.
+
+| Converter | Opened in practice out of 100 | Passed basic source checks out of 100 | Exact synthetic controls out of 16 | Separate ClassTab sample at ≥90% MIDI agreement out of 100 |
+| --- | ---: | ---: | ---: | ---: |
+| Guitar Trainer | 42 | 42 | 15 | 18 |
+| [tab2gp5](https://github.com/woody6402/tab2gp5/tree/7e72e550035b9d2d4bb288cdfe2034be90bcaf03) | 87 | 21 | 2 | 22 |
+| [Stan15 TAB2XML](https://github.com/Stan15/TAB2XML/tree/16e869b901247f16d4383711d885674374f4a3c4) | 89 | 14 | 9 | 4 |
+| [alborzdev TAB2XML](https://github.com/alborzdev/TAB2XML/tree/0c56dd12b1cb19b71a68343ea316cad32701b425) | 12 | 2 | 7 | 0 |
+
+Opened required a file that loaded, rendered and produced pitched practice targets in the bundled alphaTab engine. External tests used default Python CLI settings with PyGuitarPro 0.11 and local headless Java drivers in guitar mode with the projects’ own parsers and writers. The basic check required unambiguous dash- or bar-delimited frets to appear in order on their strings, no more note starts than printed digits could explain, and agreement with displayed tuning and capo. One sheet had no checkable six-string groups. Repeats, optional passages and tuning interpretations can cause false alarms. Missing ornaments and timing errors can go undetected.
+
+All 42 whole trainer imports passed score, PDF and MIDI checks across 7,074 targets. Isolated Chrome previews agreed on all 100. Another 46 sheets yielded at least one playable group when tested separately. Only the trainer passed on 26 sheets. At least one outside tool passed on 10 that the trainer blocked. Investigate the differences before adopting any fallback. For instance, on Despacito the two alternatives that passed disagreed on attack count. On 53 sheets tab2gp5 exceeded the estimated printed note count. It can write separate attacks when splitting a duration. Stan15 missed clear frets on 67 sheets. Synthetic tests confirmed extra attacks and a missing section. Reviewing comments and dash spacing on copies recovered two blocked titles in an exploratory trial.
+
+The independent [ClassTab archive](https://www.classtab.org/) sample used 100 distinct titles with matching MIDI filenames. Compare ordered groups of simultaneous pitches, excluding MIDI percussion. Agreement was twice the length of the longest common subsequence divided by the sum of the two sequence lengths. This comparison is sensitive to repeats and arrangement and ignores duration. One Stan15 playback attempt hit a memory limit. Of 25 whole trainer imports, 18 reached 90% versus 15 for tab2gp5 on those same 25. The latter reached 90% on seven additional pieces. Trials on copies with labelled grace notes and sustained bars recovered six pieces, five above 90%. In eight exact pitch matches, using column spacing between known first and last attack times per measure reduced mean absolute placement error from 2.17% to 0.13% of that span across 901 interior attacks. This small test did not estimate tempo or measure boundaries.
+
+No third-party converter or source sheets were added to the trainer. These results describe automated checks. Actual playing, interpretation and timing still need musician review.
+
+## Text TAB retest of 95 versions
+
+The same public text and header for each of 95 previously sampled Ultimate Guitar versions went through the importer before and after these changes. On `2225783`, 69 opened in full, 22 had a playable passage and four needed review throughout. All 95 now produce Written TAB without manual exclusions. All 69 previous successes retained their target counts. No source sheets are distributed with the tests.
+
+Checks covered 2,275 groups of strings, 4,482 practice measures, 38,846 targets and 56,560 written notes. The bundled alphaTab renderer opened the generated MusicXML. The playback timeline and practice MIDI pitches agreed with the parser, PDF highlight counts matched targets, and a separate scan checked for unmapped string rows. This measures internal consistency on a known sample. Timing, part choices, repeats and techniques still need musical review.
+
+All 95 previews enabled Open practice score in isolated headless Chrome. Synthetic checks covered editing original lines, opening the score, verifying both guitar pitches in playback and saving and reopening editable sources. Node passed 1,586 tests with five optional skips. The original pasted example also parsed all 11 string groups with 225 targets.
+
+The fixes cover damaged labels, dividers, staggered notes, repeated shorthand, performance directions, chord references and guitar setups. Review the two-part assignments in *Even Flow* and *No Surprises* in particular. The parts play in sequence. Check the sounding pitches for natural harmonics and the base notes for artificial harmonics. Physical MIDI acceptance remains open.
+
+## Text TAB priorities and test history
+
+The owner prioritized recurring import issues and deferred the three review levels in the [checklist](TODO.md#native-text-tab-import). Earlier checks of 95 distinct versions across three builds totaled 57 full scores, 31 partial imports and seven with no playable passage found. Those totals are historical.
+
+The parser now restores one missing internal barline over a dash or space when every other boundary agrees. A single space can separate frets, and a slide between labelled muted marks adds no pitch. Synthetic tests checked the original source, review locations, PDF positions and MIDI attacks. Node passed 1,576 tests with five optional skips. Syntax, isolated Chrome import and guide checks passed. Physical MIDI checks remain open.
+
+## Text TAB comments and whole-passage review
+
+The importer now uses the shared closing bar to separate trailing prose from music. Recognized repeat instructions and hold counts stay on the PDF without adding pitches. Aligned capital I dividers, shared open row endings, muted strings in chords, labelled palm mutes and ghost techniques have synthetic coverage. The importer still requires all selected groups to pass. An unresolved mark blocks the whole passage unless the player edits or excludes it. Practice grading is unchanged.
+
+Selected 20 new titles randomly from 178 eligible public text versions on catalog pages 9–12. Excluded all 75 earlier titles. Both 28442ab and the first pass produced nine complete scores, seven with playable passages and four needing review throughout. After using the new sample to refine trailing comments, repeated zeros and capo metadata, the same versions produced 13 complete, five partial and two requiring review throughout. This second result is specific to the development sample. The nine previous complete scores retained their target counts. All 4,338 targets across the 13 final whole scores matched the automated playback and position checks.
+
+Node passed 1,574 tests with five optional skips. Syntax checks and isolated Chrome import, library and guide checks passed. The browser test selected the original capital I for editing, retained the source text and confirmed a repeat count added no attacks. Musical interpretation, listening and physical MIDI checks remain open.
+
+## Compact strums and a fresh text TAB sample
+
+Used small synthetic examples of the previous warning patterns for development. The importer separates supported adjacent frets, keeps each attack in its printed column and lists the source digits in automatic adjustments. Added Drop C, Low C and two Open D choices. The parser now distinguishes parenthesized bend destinations from ghost notes, reads additional repeat and ghost markings, and accepts a prose mention of a capo alongside a numbered instruction. Conflicting pitches and uncertain numbers still need review.
+
+Compared eb3df15 with the update on 20 new public text versions randomly drawn from 192 eligible titles on catalog pages 5–8. Excluded earlier titles and deferred all 55 earlier song retests. Full written imports rose from five to six, with 2,092 matching practice targets. The other 14 each had at least one independently playable passage. One previously blocked sheet gained four of five named sections through Drop C. Six partial imports had one flagged group. Six songs had row-ending warnings. Check comments and repeat instructions in and after the strings in a future pass, including the case where a letter in prose gets reported as a bend. No external song text is stored in the project.
+
+Node passed 1,567 tests with five optional skips. Syntax, isolated Chrome import, library and guide checks passed. The editor selected the original compact digits, and the player received three Drop C chord attacks. Listening and physical MIDI checks remain open. These tests check score and practice consistency. Transcription accuracy remains unverified.
+
+## Long text TAB passages and common notation
+
+Removed the 128-measure cutoff. Practice MIDI still limits a passage to 12,000 attack times and 24,000 distinct note starts. Double barlines, repeat counts, muted stacks, corroborated tuning labels and several common bend and continuation forms now have automated coverage. The text and PDF retain the original marks. Ambiguous releases, grouped frets and conflicting capos still need a decision.
+
+Replayed the same 35 public text versions against ed011db and this change. Full written imports rose from 18 to 30, passage-only results fell from 11 to four and six requiring review throughout fell to one. All five original versions still passed. On a separate random sample of 20 other versions, full imports rose from seven to eight. Eight more had playable passages and four needed review throughout. Repeated problems included tuning labels, compact fret numbers, bends and parentheses. Keep testing new samples separately from the examples used to make fixes.
+
+For whole sheets, the background checks compared native score rendering and practice pitches to the parsed notes, counted PDF boxes, highlights and practice MIDI starts, and checked source coverage. Separate passages needed a loadable score with matching practice target counts. These checks cannot establish the intended musical interpretation. No third-party songs are included in the repository.
+
+Node passed 1,561 tests with five optional skips. Syntax checks and isolated Chrome import, library and guide tests passed. The player loaded 156 measures, a 320-measure conversion retained its last PDF highlight and MIDI attack, and the MIDI limits passed at the exact boundary. Listening and physical MIDI checks across measure 128 are pending.
+
+## Reviewing automatic text TAB adjustments
+
+Practice preview lists the affected string groups and lets the player select an occurrence by line and column. Show selects the whole group. Edit selects the source mark. Routine notation has a separate list. The source and PDF keep the original frets.
+
+Five randomly sampled text versions from the Ultimate Guitar Tab catalog all needed review on the initial paste. Testing the patterns separately covered middle-dot header separators, isolated spaces, labelled slides, compact dead-note legends, same-string holds across barlines and explicit unisons. No third-party song files were added. The original five full sheets were not rerun against the final code.
+
+Node 24 passed 1,555 tests with five optional skips. Background Chrome checks covered narrow screens, individual edits, unison positions, library restore and the supplied paste. Its six main review entries include the repeated bend and the split run. All 225 saved highlights and 333 notes still matched. Listening and physical MIDI checks remain open.
+
+## Automatic text TAB corrections and pinpoint editing
+
+Recovered flattened symbol keys, right-aligned chords, alternating repeated bends and runs longer than 32 targets. The editor reports adjustments and offers **Edit** for remaining problems. **Show** and **Ignore** still act on whole groups. The practice score uses one attack per bend chain and keeps the original notation in the editable sheet and PDF.
+
+In isolated Chrome the supplied two-line paste opened all 11 groups as 12 practice measures. The loaded score matched the manually corrected copy across all 225 targets and 333 notes. The saved PDF had all 225 highlights and the restored editable source retained the original fret columns. Synthetic tests cover rejected overlaps, bad frets, missing legends, MIDI and split measure positions. Node 24 passed 1,552 tests with five optional skips. Physical MIDI and listening checks remain open.
+
 ## Stable v1.13 preparation · 2026-12-19
 
 The owner approved all pending dev changes for main and requested the next stable release as Latest. The [release notes](releases/v1.13.md) cover printed music, automatic markers, editable text TAB, Media Sync, library transfers, practice feedback and layout. Close older tabs and keep a full backup before opening library schema 7.

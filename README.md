@@ -98,15 +98,25 @@ Choose **Scores → Open File** for Guitar Pro, MusicXML, compressed MusicXML (M
 
 ### Practice from text TAB
 
+Text TAB import is **experimental**. Check the generated notes against the original, especially bends, repeats and timing. If the file contains several arrangements, select one complete version with its tuning and capo.
+
 **Whole text** is the default for a new song. Under **Instrument**, select **Guitar · 6 strings**, **Bass · 4 strings** or **Bass · 5 strings**. Use the highest string first in the text. Standard bass tuning runs E A D G or B E A D G from low to high. Check the detected tuning and capo. Bass practice uses the lower sounding pitches.
 
 Keep the tuning and symbol legend when pasting. The editor can restore complete groups of named strings if line breaks were lost. Lyrics, chords and comments can stay on the sheet. Only written fret rows become notes.
 
-**Review problems** lists suspect lines when a preview fails. Click **Show** to highlight them in the original text. Fix the rows or choose **Ignore** for a block you want to leave out. **Use playable rows** marks all flagged blocks as non-music when readable music remains. Review the list first, since a flagged block may contain music you want to play.
+In **Review problems**, **Show** selects the strings and **Edit** jumps to the problem. After typing a correction, click **Preview TAB**. For some marks, choose whether to play the fret or add **No attack**. Check the listed lines before applying a choice to several places. **Undo last TAB correction** restores the previous draft immediately after a choice.
+
+For the complete song, keep **Whole text** and resolve all music warnings before practice. **Other ways to open the whole song** lists file and conversion options. **Ignore** skips one group. **Practice an incomplete score → Use playable rows** skips every flagged group, including any music in it.
 
 To exclude other text, highlight it and click **Mark as non-music**. This applies to entire lines. Expand the non-music list to **Restore** one range or **Restore all lines**. Excluded lines stay in the editable text and full PDF, including lines outside the chosen passage. Only included music gets practice targets. Changing an excluded line can return it to practice, so preview after editing.
 
-With a bend and release legend, play the starting fret once. The practice score skips the bend destination and return. Repeat counts and fade instructions stay on the page.
+**Practice preview** shows one of three results for the selected passage.
+
+- **Automatic** means you can start practice. Expand **Review automatic adjustments** when available to inspect repairs.
+- **Playable with warnings** means you can play now. Expand **Review adjustments** and check the marked lines first, especially fret groupings, tuning and capo changes.
+- **Correction required** means Written TAB needs an edit, a settings change or a smaller selection. You can still read the PDF.
+
+Choose a location if a change occurs several times. **Show** selects the string group and **Edit** jumps to the original mark. After editing, click **Preview TAB**. Check **Other notation** for skipped notes and slides. The PDF keeps the printed notation.
 
 1. Choose **Scores → Import text TAB** and paste the song. The preview runs automatically. **Written TAB** creates a playable score without a MIDI file. You can also use **Open File** or drop one UTF-8 `.txt` file onto the score or PDF. Add an optional `.mid` or `.midi` with the text or use **Add MIDI…**. A MIDI file opened alone goes straight to the regular MIDI player.
 2. Choose **Whole text** or a heading such as **Chorus** under **Practice passage**. For an unlabelled passage, highlight one or more complete groups of strings and click **Use selected lines**. Keep the high string first and line up the vertical barlines.
@@ -125,7 +135,15 @@ Opening the saved song normally goes straight to the playable score. Library bac
 
 **Download practice MIDI** saves the selected passage with the same note starts as the generated score. Timing is estimated when no printed beat grid or matched MIDI is available. The two MIDI choices in the preview require a supplied file.
 
-The importer reads frets 0–24. With an unclear tuning header, consistent alternate string labels such as Eb Ab Db Gb Bb Eb can identify the tuning. Confirm it before playing. Play both printed ends of a slide and the starting fret of a bend. Holds and vibrato are simplified. Ghost and dead notes identified in the sheet’s legend are skipped. Chord names alone don’t specify fingering or rhythm. Limits are 120 KB of text, 150 columns per TAB line (longer prose wraps on the PDF), 3,600 lines, 128 measures per passage and 12 MB of MIDI.
+The importer reads frets 0–24. Confirm the tuning and capo before playing, especially when the string labels suggest an alternate tuning. Play both printed ends of a slide and the starting fret of a bend. Recognized chord shape tables and repeat instructions such as `Play 3 times` stay on the PDF. Written TAB plays each measure once. Chord names alone don’t specify fingering or rhythm.
+
+Keep the song’s symbol key when pasting. It can tell the importer whether a mark means a rest, a bend or another note. Check any tuning instructions in the song itself, including prose that may be missing from the preview.
+
+Expand **Review automatic adjustments** to see repairs. For **Playable with warnings**, open **Review adjustments** and check the lines marked **Check** first. Click **Show** to find a passage or **Edit** to select the original mark. Preview again after editing. Check repeated digits, held notes, staggered frets and harmonics. For a marked natural harmonic the score can show the sounding pitch at a higher fret. For an artificial harmonic with no specified overtone, practice the written base fret.
+
+If the preview identifies two guitar setups, the parts play one after the other in written order. Use the tuning and capo in the preview and follow the frets in the generated score. The PDF keeps the original positions. Check any inferred guitar assignments. To practice one part as printed, select its lines and set its tuning and capo manually.
+
+Long songs can go past 128 measures. A passage can contain up to 12,000 practice targets and 24,000 MIDI notes. The file limits are 120 KB of text, 3,600 lines, 150 columns per TAB line and 12 MB of MIDI. Longer prose wraps on the PDF.
 
 ### Where to find music
 
@@ -137,7 +155,7 @@ Read your original sheet music while the trainer follows the beat. You can mark 
 
 **Try it with First notes.** Download the [one-page PDF](docs/examples/First-notes.pdf). If GitHub shows a preview, use **Download raw file**. Open **Scores → Demo Scores → First notes**, then choose **Scores → PDF → Attach PDF or images…** and select the download. The score supplies the pitches and timing. The PDF supplies the page you read.
 
-For your own music, you can start with **Scores → Open File** and select the PDF. Choose **Open matching digital score…** for a Guitar Pro, MusicXML or MIDI file, or **Attach to current score** if the right score is open. This pairing supports **Wait for Me** and MIDI grading. [Have a PDF without a matching score?](#if-you-only-have-a-pdf)
+For your own music, you can start with **Scores → Open File** and select the PDF. Choose **Open digital score…** for a Guitar Pro, MusicXML or MIDI file, or **Attach to current score** if the right score is open. This pairing supports **Wait for Me** and MIDI grading. [Have a PDF without a matching score?](#if-you-only-have-a-pdf)
 
 ### Mark measures and follow the beat
 
@@ -156,15 +174,19 @@ Choose **Scores → Save to Library** with the PDF attached to reopen both files
 
 ### If you only have a PDF
 
+Choose **Scores → PDF → Open PDF or images…**. Open a book, pick a recent PDF, or paste screenshots with **Ctrl+V** or **⌘V**. Choose **Select and arrange excerpts…** to make a shorter [practice sheet](docs/PLAYER-REFERENCE.md#make-a-practice-sheet). Use the original digital PDF for matching printed TAB frets.
+
 For an ungraded play-along, choose **PDF + recording** when you open the PDF. Check the boxes under **Mark measures**, choose **Open audio or video…** and press Play. Click **Tap measure start** on the first beat of measure 1. Select measure 3 and tap again on its first beat. The trainer estimates the start of measure 2, and you can loop the first two bars. [Set up loops, repeats and breaks](docs/PLAYER-REFERENCE.md#practice-with-a-printed-pdf)
 
-If you need grading and have no matching score, [compare conversion options](docs/PLAYER-REFERENCE.md#if-you-only-have-a-pdf). Check the notes and repeats before practicing.
+For grading without a matching score, try **Create practice score (experimental)** on standard notation. **homr in this browser** runs on your device. Its first scan downloads about 190 MB. Check the notes, sounding octave and repeats. [Compare conversion options](docs/PLAYER-REFERENCE.md#if-you-only-have-a-pdf) · [Browser homr licenses and source](assets/vendor/web-homr/credits.html)
 
 ### Photos and scans
 
 With a score open, choose **Scores → PDF → Attach PDF or images…** for photos. For a tilted or faint scan, use **Clean up scanned PDF…**. Check the page order, crop and rotation before choosing **Use PDF**. [Prepare photos and scans](docs/PLAYER-REFERENCE.md#photos-and-scans)
 
 ### Optional desktop PDF analysis
+
+With the [included launcher](#download-for-local-and-offline-practice), try **Official homr** first for printed notes. If you already installed it with Piano Trainer, Guitar can use that copy. To install or update a separate copy, open **Set up homr** in **Launchers**. [Setup and converter choices](docs/PLAYER-REFERENCE.md#create-practice-score-from-pdf-experimental)
 
 [Audiveris](https://github.com/Audiveris/audiveris) can help create a practice score from printed standard notation or locate notes on the page. Install it separately and restart the bundled launcher for local analysis. With a matching score, choose **Scores → PDF → Add note positions… → Audiveris options**. On the website you can import an Audiveris MXL there. [Setup, import and correction steps](docs/PLAYER-REFERENCE.md#optional-desktop-pdf-analysis)
 

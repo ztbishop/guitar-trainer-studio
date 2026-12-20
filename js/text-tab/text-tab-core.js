@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Guitar Trainer conversion for pasted, opened and transferred text. No DOM, storage or network.
+import {readRuns} from './text-tab-runs.js';
+
 // Keep every printed column in place. An explicit fret on either side of a
 // slide is a target. Repeat punctuation and an inline ending label are not.
 export function practiceLine(line){
@@ -13,7 +15,7 @@ const lengths=new Map([[1,'32nd'],[2,'16th'],[3,'16th'],[4,'eighth'],[6,'eighth'
 // Accept the complete main score or stay on the explicitly even Wait grid.
 // A fret's first digit gives its start. Its centre is used only for the PDF.
 export function beatGrid(text,layout,stringCount=6){
-  if(!/\btime:\s*3\/8\s*$/im.test(text))return;
+  if(layout.some(b=>b.split)||!/\btime:\s*3\/8\s*$/im.test(text))return;
   const lines=text.split(/\r?\n/),bars=[];
   let step;
   for(const {line,left,width,columns} of layout){
@@ -45,55 +47,151 @@ export function beatGrid(text,layout,stringCount=6){
   return {bars,tempo:bpm>=40&&bpm<=480?bpm/2:undefined};
 }
 
-export function readSystem(rows,line,open){
+export function readSystem(rows,line,open,adjust=()=>{},spill,pairs){
   const parts=rows.map(r=>r[2].split('|'));
-  if(parts.some(row=>row.length!==parts[0].length)||parts[0].length>16)return;
+  // Use the majority to find an outlier even on the highest string.
+  function mismatch(values,reason){
+    const common=values.find(v=>values.filter(n=>n===v).length>values.length/2);
+    const index=values.findIndex(v=>v!==(common??values[0]));
+    if(index<0)return;
+    return {line:line+index,reason:reason(values[index],common??values[0])+
+      (common===undefined?' Compare with line '+(line+1)+'.':'')};
+  }
+  const count=mismatch(parts.map(r=>r.length),(n,want)=>
+    'Found '+(n+1)+' barlines. Align all '+(want+1)+' vertical bars (|) across the strings.');
+  if(count)return count;
+  if(parts[0].filter(s=>s.trim()).length>16)return {line,reason:'More than 16 bars on one row. Start a new group of strings at a barline.'};
+  const opening=mismatch(rows.map(r=>r[1].length),(_,want)=>
+    'Adjust spacing before the opening | to align it at column '+(want+1)+'.');
+  if(opening)return {...opening,column:rows[opening.line-line][1].length};
   let left=rows[0][1].length+.5;
   const geometry=[];
   const system=[];
+  let aligned=0;
   for(const [j,part] of parts[0].entries()){
     const width=part.length+1;
-    // A printed gap between adjacent TAB passages (sometimes marked x4)
-    // takes horizontal space on every string but no time in the score.
-    if(/^ +$/.test(part)){
-      if(!j||j===parts[0].length-1||!parts.every(row=>row[j]===part))return;
+    const start=left+.5;
+    const strings=parts.map(row=>row[j]);
+    const unequal=mismatch(strings.map(s=>s.length),(n,want)=>
+      'Barline out of place. '+(n<want?'Add ':'Remove ')+Math.abs(n-want)+
+      (Math.abs(n-want)===1?' dash':' dashes')+' to line it up at column '+(start+want+1)+'.');
+    if(unequal)return {...unequal,column:start+strings[unequal.line-line].length};
+    // An aligned double bar is one boundary. Preserve its extra column
+    // in the printed copy without inventing a silent measure.
+    if(!part.length){
       left+=width;
       continue;
     }
-    const notes=readBar(parts.map(row=>row[j]),open,columns=>{
-      geometry.push({line,left,width,columns});
-    });
-    if(!notes)return;
+    // A printed gap between adjacent TAB passages (sometimes marked x4)
+    // takes horizontal space on every string but no time in the score.
+    if(strings.some(s=>/^ +$/.test(s))){
+      if(!j||j===parts[0].length-1||!strings.every(s=>s===part))
+        return {line:line+strings.findIndex(s=>/^ +$/.test(s)),column:start,reason:'Align the gap between passages on every string. Use dashes for a rest.'};
+      adjust(line,start,part.length,'Read adjacent passages once in printed order. Check for chord diagrams or repeats.','warning');
+      left+=width;
+      continue;
+    }
+    // A digit printed over a shared divider still belongs to its fret.
+    // Restore it after checking widths so later PDF positions stay fixed.
+    if(spill?.bar===j)strings[spill.row]+=spill.digit;
+    const bar=readBar(strings,open,line,start,adjust,pairs,rows);
+    if(bar.reason)return bar;
+    aligned+=bar.aligned;
+    // Divide dense runs into balanced practice measures. Keep each chord
+    // together and cut the PDF box just before the next note's first digit.
+    const {notes,columns}=bar;
+    const pieces=Math.max(1,Math.ceil(notes.length/32));
+    for(let k=0;k<pieces;k++){
+      const a=Math.floor(k*notes.length/pieces),b=Math.floor((k+1)*notes.length/pieces);
+      const from=k?Math.floor(columns[a])-.5:0;
+      const to=k+1<pieces?Math.floor(columns[b])-.5:width;
+      if(k){
+        const note=notes[a][0],x=Math.floor(columns[a])-1;
+        const offset=/\d/.test(strings[note.string-1][x])?0:1;
+        adjust(line+note.string-1,start+x+offset,String(note.fret).length,
+          'Started a new practice measure here to keep the full run.');
+      }
+      geometry.push({line,left:left+from,width:to-from,columns:columns.slice(a,b).map(x=>x-from),
+        ...(pieces>1&&{split:true,first:k===0,last:k===pieces-1})});
+      system.push(notes.slice(a,b));
+    }
     left+=width;
-    system.push(notes);
   }
-  return {system,geometry};
+  if(!system.length)return {line,reason:'No music between barlines. Write frets or dashes for a rest.'};
+  return {system,geometry,aligned};
 }
 
-function readBar(rows,open,place){
-  if(!rows[0].length||rows.some(row=>row.length!==rows[0].length))return;
-  if(rows.every(row=>/^-+$/.test(row))){
-    place([]);
-    return [];
-  }
+function readBar(rows,open,line,start,adjust,pairs,source){
   const events=new Map();
-  for(const [index,row] of rows.entries()){
-    for(const match of row.matchAll(/\d+/g)){
-      const fret=Number(match[0]),x=match.index;
-      if(fret>24||String(fret)!==match[0])return;
-      if(!events.has(x))events.set(x,[]);
-      const notes=events.get(x),midi=open[open.length-1-index]+fret;
-      if(notes.some(n=>n.midi===midi))return;
-      notes.push({string:index+1,fret,midi});
+  const tokens=readRuns(rows,line,start,adjust,pairs,source);
+  let aligned=0;
+  for(const {row,x,digits,compact} of tokens){
+    if(compact)adjust(line+row,start+x,digits.length,
+      'Read adjacent digits as separate frets, one per column. Check the attacks.','warning');
+    else if(digits.length>2)return {line:line+row,column:start+x,length:digits.length,
+      reason:'Fret sequence “'+digits+'” is unclear. Insert a dash between each attack, keeping the strings aligned. Use frets 0–24.'};
+    else if(+digits>24||String(+digits)!==digits)return {line:line+row,column:start+x,length:digits.length,
+      reason:'Fret “'+digits+'” is invalid. Use 0–24 without leading zeros. Separate successive frets with a dash.'};
+    for(const [offset,token] of (compact?[...digits]:[digits]).entries()){
+      const fret=Number(token),midi=open[open.length-1-row]+fret;
+      if(!events.has(x+offset))events.set(x+offset,[]);
+      events.get(x+offset).push({string:row+1,fret,midi});
     }
   }
-  const columns=[...events.keys()].sort((a,b)=>a-b);
-  if(!columns.length||columns.length>32)return;
-  for(const [i,x] of columns.entries()){
-    if(columns[i+1]===x+1&&events.get(x).some(n=>n.fret>=10))return;
+  if(!events.size&&!rows.every(row=>/^-+$/.test(row)))
+    return {line,reason:'No frets in this bar. Add a fret or use only dashes on every string for a rest.'};
+  const columns=[],notes=[];
+  // Three or more successive two-digit starts make a staggered run.
+  // Preserve the first-digit order instead of combining them into chords.
+  const wideAt=x=>events.get(x)?.some(n=>n.fret>=10);
+  for(const x of [...events.keys()].sort((a,b)=>a-b)){
+    const chord=events.get(x);
+    if(!chord)continue;
+    const wide=chord.some(n=>n.fret>=10);
+    const next=events.get(x+1);
+    const separate=wide&&next&&(wideAt(x+1)&&(wideAt(x-1)||wideAt(x+2)||chord.length>1||events.size>=4)||
+      chord.length>1&&next.some(n=>chord.some(o=>n.midi===o.midi)));
+    if(separate){
+      for(const n of next)adjust(line+n.string-1,start+x+1,String(n.fret).length,
+        'Kept the staggered fret as a separate attack. Check the timing.','warning');
+    }else if(wide&&next){
+      const overlap=next.find(n=>n.fret>=10);
+      if(overlap)return {line:line+overlap.string-1,column:start+x+1,length:2,
+        reason:'Two-digit frets overlap. Line up their first digits for a chord or separate them for successive notes.'};
+      const anchor=chord.find(n=>n.fret>=10);
+      for(const n of next)adjust(line+n.string-1,start+x+1,1,
+        'Grouped with fret '+anchor.fret+' on line '+(line+anchor.string)+' as one chord.','warning');
+      // A single digit printed above either digit of a wide fret belongs
+      // to the same attack. Retain the original string order and pitches.
+      chord.push(...next);
+      chord.sort((a,b)=>a.string-b.string);
+      events.delete(x+1);
+      aligned++;
+    }
+    for(const n of chord){
+      // Resolve octave and fifth harmonics after grouping by printed
+      // digit width. Their sounding frets can take an extra column.
+      const fret=source[n.string-1].harmonics?.get(start+x+(next?.includes(n)?1:0));
+      if(fret!==undefined){
+        n.midi+=fret-n.fret;
+        n.fret=fret;
+      }
+    }
+    for(const [i,n] of chord.entries()){
+      const other=chord.findIndex(note=>note.midi===n.midi);
+      if(other===i)continue;
+      // Preserve explicit unisons on distinct strings. Never infer one
+      // from staggered frets, which could be two separate attacks.
+      if(next?.includes(n)!==next?.includes(chord[other]))return {
+        line:line+n.string-1,column:start+x+(next.includes(n)?1:0),length:String(n.fret).length,
+        reason:'Offset frets have the same pitch. Align their first digits for a unison or separate the attacks.'};
+      adjust(line+n.string-1,start+x+(next?.includes(n)?1:0),String(n.fret).length,
+        'Same pitch as line '+(line+chord[other].string)+'. Both strings stay in the score and count as one pitch.');
+    }
+    columns.push(x+1+(wide ? .5 : 0));
+    notes.push(chord);
   }
-  place(columns.map(x=>x+1+(events.get(x).some(n=>n.fret>=10) ? .5 : 0)));
-  return columns.map(x=>events.get(x));
+  return {columns,notes,aligned};
 }
 
 function pitch(midi,prefix=''){

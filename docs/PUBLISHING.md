@@ -13,6 +13,8 @@ The [GitHub rule for main](https://github.com/ztbishop/guitar-trainer-studio/rul
 3. Use a pull request from `dev` into `main`. Check both branch tips and the proposed changes again before merging. If the scope changed, obtain fresh approval. Merge the reviewed head with a merge commit. Keep `dev` and leave auto-merge off.
 4. Verify the merged commit and Pages build. Fetch the result and fast-forward the clean `dev` branch to the merge commit if possible, then push only `dev`. If the branches have diverged, preserve both histories and review the differences. Leave the local folder on `dev`.
 
+For browser updates, review changed modules against [the import map](ARCHITECTURE.md#browser-cache-across-deployments). Include changed dependencies and update the revision on the map loader, affected stylesheet links and recording frame URL together. Before promotion, run `node tests/run-cache-upgrade-browser.cjs <previous-site-directory>` with an unpacked copy of the previous main and Chrome with Playwright available.
+
 ## License on GitHub
 
 The root `LICENSE` contains the standard GNU AGPL v3 text. README and [LICENSING.md](LICENSING.md) explicitly grant AGPL-3.0-or-later for original application content and identify exceptions. GitHub detects the root file automatically; there is no additional license setting to enable. Its label may say AGPL-3.0 even though our application grant permits later versions.

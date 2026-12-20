@@ -19,11 +19,47 @@ When you switch scores, the current score stays open until the replacement has r
 
 ### Text TAB and optional MIDI
 
+Text TAB import is **experimental**. Check the first and last notes of each section against the original. Side-by-side groups with matching string labels can play in written order. Review the highlighted joins, holds and repeat marks. If **Multiple arrangements** appears, highlight one complete version including its setup, choose **Use selected lines** and check the tuning and capo again.
+
 **Whole text** is selected for new songs. Choose the instrument for six-string guitar or four- or five-string bass. Enter strings from highest to lowest. If a paste loses its line breaks, the editor can restore complete groups of named strings. Include the legend to identify numbered bends and releases. Check **Practice preview** for the reason a score is unavailable. **Written TAB** works without MIDI. Each printed passage plays once, including repeated sections written out again.
 
 If you receive a text TAB draft, review the passage and any attached MIDI before choosing **Open practice score**.
 
-**Review problems** lists suspect lines when a preview fails. Click **Show** to highlight them in the original text. Fix the rows or choose **Ignore** for a block you want to leave out. **Use playable rows** marks all flagged blocks as non-music when readable music remains. Review the list first, since a flagged block may contain music you want to play.
+**Review problems** gives a reason for each flagged group of strings. Choose **Edit** to jump to the problem in **TAB text**. When the importer can identify a specific fret or symbol, it selects it for replacement. For example, if you meant fret 2 followed by fret 9 instead of `29`, type `2-9` and remove one nearby dash to keep the barlines aligned. Click **Preview TAB** to check again. **Show** selects the whole group. **Ignore** leaves that group out of practice.
+
+For a mark such as `(7)`, the editor may offer **Play 7** or **No attack**. Choose one line or check the list and apply the same interpretation to matching problems in that section. These buttons edit the draft and preview it again. Use **Undo last TAB correction** immediately to reverse that change. Further edits or settings changes clear that undo. Check the tuning and capo against the author's directions, especially when a part uses a different setup.
+
+**Other ways to open the whole song** lists alternatives. Open an existing Guitar Pro or MusicXML score directly when available. Guitar Pro 8 and TablEdit are paid editors. The links never send your text. Review a site's privacy terms before choosing to upload anything. Check a converted score for missing passages, extra notes, tuning and rhythm.
+
+**Automatic** means Written TAB is available. Expand **Review automatic adjustments** to inspect repairs. **Playable with warnings** puts decisions that may affect the music first under **Review adjustments**, marked **Check**. **Correction required** blocks Written TAB for the current selection. A valid **Original MIDI** can still play separately.
+
+**Show** highlights all the strings in the group. When a change occurs several times, choose the line and column in the list before clicking **Edit**. This selects the original mark for correction. Click **Preview TAB** again to refresh the list. Routine details such as skipped muted notes appear in **Other notation**, or **Review notation** when there are no other changes.
+
+Check the number of strums when digits run together. For example, `22` alone means fret 22, but `22` over `44` can mean two strums. To make two strums explicit, write `2-2` over `4-4` and keep all the barlines aligned. A question mark after a fret prompts you to check the pitch.
+
+Recognized tables of named chord shapes stay on the PDF and add no practice notes. If you meant to play those shapes in sequence, write the frets as a passage under a section heading such as **Verse** and preview again.
+
+An explicit switch to a higher capo can be played with the original capo in place. For example, a move from capo 1 to capo 3 raises later score frets by two. The PDF keeps the printed frets. Follow the score if you keep the original capo. Check the tuning and capo before playing.
+
+A single-digit fret lined up with either digit of a two-digit fret forms a chord. To play them separately, move one fret clear of the other using dashes. Two strings explicitly playing the same pitch together stay in the score and count as one pitch. A bar with more than 32 targets becomes shorter practice measures with separate highlights on the same printed row.
+
+Keep the symbol key even if the paste puts it all on one line. With a `b Bend` legend, a chain such as `7b9b7b9b7` takes one attack at fret 7. With a hold legend, a matching parenthesized fret at the next barline takes no new attack. The PDF keeps the original marks.
+
+With a matching symbol key, `5b(1/4)` starts at fret 5 and `2=2` over a shared barline can hold a single note into the next measure. Paired dots beside a double bar indicate a repeat. Use the digit `0` for an open string. Check **Review adjustments** when a muted strum, bend release or harmonic might change what you need to play.
+
+If a web copy spells a symbol as `&lt;` or `&gt;`, the measure preview and PDF display the angle bracket. **Edit** selects the original text. When the tuning list, printed strings or written instructions disagree, check the **Tuning** choice before practice. The choices include Double Drop D, Open Db and DADGAC. Read any tuning changes written in prose, even if a score opens.
+
+Check the adjustments when a repeated fret or a matching chord in parentheses is read as a hold. To play it again, replace the parentheses with dashes and preview. Two stacked `x` marks or one `x` aligned with at least two frets can indicate muted strings. A palm-muted fret marked `PM` with a legend still has a pitch target.
+
+Put repeat counts after the closing barline, for example `|x4` or `| Play 3 times`. The instruction stays on the PDF and the written music plays once. A double barline adds no rest. The importer can recognize capital `I` marks aligned across the strings and close a final measure when all strings end together.
+
+Check **Review automatic adjustments** for a single missing barline restored from the other strings or a space between frets read as a dash. A slide between two explicitly muted notes adds no pitch target. One unresolved group blocks the whole selected passage. For partial practice, **Practice an incomplete score → Use playable rows** skips every flagged group, including any music in it. Check **Excluded lines** and restore any music you want to correct.
+
+When you see `000` stacked above `222`, the importer reads three strums. A lone `22` still means fret 22. In `1010-10`, the nearby 10 supports three attacks on fret 10. A lone `1010` needs an edit. Check **Review adjustments** for digits read as separate notes. Choose **Edit** to select the original digits. To make successive notes explicit, put dashes between them and keep all barlines aligned. With a bend legend, `7b(9)r(7)` has one attack at fret 7.
+
+If two parts give different capo instructions, select the part you want and set its capo manually. Compare the pitches shown in **Tuning** with your guitar. **Low C** lowers only the sixth string. **Drop C** lowers the other strings too. **Open D** and **Open D variant** have different top two strings. The importer also recognizes **Drop Db** and **Open Eb** (Open D#).
+
+A long passage can span more than 128 measures. If it exceeds 12,000 targets or 24,000 MIDI notes, select a shorter passage. Each chord counts as one target and can contain several pitches.
 
 To exclude other text, highlight it and click **Mark as non-music**. This applies to entire lines. Expand the non-music list to **Restore** one range or **Restore all lines**. Excluded lines stay in the editable text and full PDF, including lines outside the chosen passage. Only included music gets practice targets. Changing an excluded line can return it to practice, so preview after editing.
 
@@ -41,9 +77,22 @@ A Trainer File or backup includes the full text and any source MIDI, including m
 
 ## If you only have a PDF
 
-When opening a PDF, choose **Open matching digital score…** to pair it with a score for grading. If the right score is already open, choose **Attach to current score**.
+When opening a PDF, choose **Open digital score…** to pair it with a score for grading. If the right score is already open, choose **Attach to current score**.
 
-For **Wait mode or pitch grading**, use a digital score that tells the trainer which notes to expect and when. First check whether the publisher offers the same arrangement as Guitar Pro, MusicXML or MIDI. If the PDF is your only copy and has standard notation, you can try **Create practice score (experimental)** in the [desktop launcher](#optional-desktop-pdf-analysis). The Open PDF dialog lists **Other PDF converters**. Some services may upload your PDF. Check their terms before sharing music.
+For **Wait mode or pitch grading**, use a digital score that tells the trainer which notes to expect and when. First check whether the publisher offers the same arrangement as Guitar Pro, MusicXML or MIDI. If the PDF has printed standard notation, try [Create practice score (experimental)](#create-practice-score-from-pdf-experimental). You can select an exercise first and compare converters without uploading your book.
+
+### Make a practice sheet
+
+1. Choose **Scores → PDF → Open PDF or images…**. Choose files, **Start a blank sheet**, or paste a screenshot with **Ctrl+V** or **⌘V**. For photos, review the pages or choose **Arrange original images…**. To fix a tilt or faint print after opening a PDF, use **Clean up scanned pages…**.
+2. For a book, choose **Select and arrange excerpts…**. Enter a page number. Drag around the music, including clefs, key signatures and both ends of the staff. Each selection appears in the preview. Move it or drag its edges on the source. Try **Suggest passages** to pick complete systems. On small screens switch between **Source** and **Preview**.
+3. Turn pages, paste more screenshots or use **Add images…**. Zoom in before taking a screenshot for more detail. The sheet fits it automatically. Select a passage to change **Size**, move it up or down or start a **New page**. Adjust **Spacing** or try **Match staves** for different scales.
+4. **Download PDF** saves a copy. **Use PDF** lets you pair it with a score, open **PDF + recording** or try recognition. A new sheet contains images. Keep the original digital PDF if you want to match embedded TAB fret numbers.
+
+The picker keeps five recent PDFs and your starred **Favorites** in this browser. Select a title to resume selecting at the last page and zoom. **Forget** removes the local copy. Limited storage can restrict a copy to this tab. These books are separate from library backups. Save the assembled sheet or the paired score to keep your work.
+
+### Other PDF converters
+
+Expand **Other PDF converters**. For scanned notation we recommend [Soundslice](https://www.soundslice.com/sheet-music-scanner/). MusicXML export requires a paid plan. Choose **Download this PDF**, upload it yourself if you want to use the service, then return to **Open digital score…** with the result. Guitar Trainer sends nothing to these sites.
 
 - For **guitar TAB with standard notation above it**, try TabOtter first. It reads strings and frets from the TAB and rhythm from the notation staff. Review any measures it flags for fitted rhythm, then download the Guitar Pro (`.gp5`) file. [TabOtter PDF to Guitar Pro](https://tabotter.com/pdf-to-guitar-pro/)
 - For **standard notation exported from notation software**, try Pianomi for a MusicXML export. It is designed for piano scores. If you use it for guitar, check the sounding octave against a known note. [Pianomi PDF to MusicXML](https://pianomi.app/tools/pdf-to-musicxml/)
@@ -74,7 +123,7 @@ To return to the digital score, choose **Scores → PDF → Detach PDF or images
 
 ### Photos and scans
 
-1. Open the matching digital score. Under **Scores → PDF**, choose **Attach PDF or images…** and select one or more PNG, JPEG or WebP pages. You can also paste a screenshot or drop images onto the score. If you open images first, choose a matching score after review or use the desktop recognition option.
+1. Open the matching digital score. Under **Scores → PDF**, choose **Attach PDF or images…** and select one or more PNG, JPEG or WebP pages. You can also paste a screenshot or drop images onto the score. If you open images first, choose a matching score after review or try recognition.
 2. For a tilted or faint PDF, choose **Scores → PDF → Clean up scanned PDF…**. This reviews the attached file or opens a picker when there is no attachment. Open a clean digital PDF normally to keep its embedded music and text.
 3. Compare **Original** and **PDF preview**. Drag the four corners onto the paper edges or use the arrow keys. Adjust rotation and **Boost contrast** as needed. **Reset to original** turns off corrections for that page. **Auto cleanup** tries them again. Drag pages into order or use **Up** and **Down**. Pages you skip get automatic cleanup.
 4. Choose **Use PDF**. Canceling leaves the attachment alone. If nothing changed, the original PDF and its markings stay in use. Changes create an image-only copy. Confirm replacement, then mark measures, note positions and repeats on the new pages. For **PDF + recording**, tap the downbeats again. A prepared image has no embedded fret numbers for the TAB fingering tool.
@@ -83,7 +132,7 @@ Processing stays in the browser. Automatic leveling looks for staff lines within
 
 ## Practice with a printed PDF
 
-Open a PDF with **Scores → Open File** or drop it on the empty score. Choose **PDF + recording** for ungraded play-along, **Open matching digital score…** to pick a Guitar Pro, MusicXML or MIDI file and attach the PDF, or **Attach to current score** when a score is ready. Choose **Create practice score (experimental)** for local recognition. Opening a PDF never starts recognition automatically.
+Open a PDF with **Scores → Open File** or drop it on the empty score. Choose **PDF + recording** for ungraded play-along, **Open digital score…** to pick a Guitar Pro, MusicXML or MIDI file and attach the PDF, or **Attach to current score** when a score is ready. Choose **Create practice score (experimental)** for on-device recognition. Opening a PDF never starts recognition automatically.
 
 1. Choose **PDF + recording**. The trainer finds the printed measure boxes across its pages. Use **Mark measures** to check the result. To mark just an excerpt in a new PDF, open **Scores → PDF → PDF + recording…**, clear **Find measure boxes on open** before choosing the file, then use **Find in selected area**. You can also draw individual boxes by hand.
 2. Choose **Open audio or video…** and play the recording. Click **Tap measure start** on a downbeat. The measure selector advances after each tap. To skip from measure 1 to measure 5, choose 5 and tap when you hear it. The trainer estimates measures 2–4 between those taps.
@@ -188,7 +237,7 @@ When a matching score is open, the review uses its pitches and timing to check t
 
 Open the matching digital score and PDF, choose your part in **Practice** and check the measure numbering and repeats. Choose **Scores → PDF → Add note positions… → Audiveris options**. If you already saved marks, start with **Edit note positions…**.
 
-- **Analyze PDF with Audiveris** runs on your computer. Install [Audiveris](https://github.com/Audiveris/audiveris) separately and restart Guitar Trainer with its included launcher. The launcher processes the whole PDF (up to 100 MB), even if you marked an excerpt. You can follow progress, cancel or choose a movement if prompted. If automatic setup fails, set the GTS_AUDIVERIS environment variable to the executable path before starting the launcher.
+- **Analyze PDF with Audiveris** runs on your computer. Install [Audiveris](https://github.com/Audiveris/audiveris) separately and restart Guitar Trainer with its included launcher. The launcher processes every page (up to 100 MB). Choose **Exclude non-music areas** before analysis to hide text or graphics from the scan. Measure boxes alone do not limit recognition. You can follow progress, cancel or choose a movement if prompted. If automatic setup fails, set the GTS_AUDIVERIS environment variable to the executable path before starting the launcher.
 - **Import Audiveris MXL…** also works on the website and Live Server. Open the same PDF in Audiveris, transcribe and export the book as compressed MusicXML (.mxl) with page layout. Import that export (up to 32 MB) here. An ordinary score export may lack the printed coordinates.
 
 In **Edit note positions**, compare the selected chord with the print. Click its position to move the vertical line. Use **Next missing** for gaps. **Auto-advance after filling a gap** moves to the next missing position when you fill a gap by clicking the print or choosing **Use suggestion**. Moving an existing mark, using the slider and filling the final gap keep the selection in place. A confirmation above **Save positions** shows which attack changed and how many gaps remain. With **Show suggestions automatically** also on, the next suggestion appears if one is available. Both start off. Check the alignment even where a line is already present. Place notes from left to right. If a position would cross another line, the editor keeps the previous position and shows which attack conflicts. You can clear an uncertain spot and save with gaps. **Save positions** accepts the draft. Cancel discards it. Return with **Scores → PDF → Edit note positions… → Review saved positions** without running recognition again.
@@ -206,17 +255,21 @@ These highlight tools leave the open score's notes, timing and repeats alone.
 
 ### Create practice score from PDF (experimental)
 
-Use this when you have a PDF with **standard notation** and no matching digital score. Install Audiveris and use the desktop launcher as described above. The website and Live Server still support pairing a digital score and PDF, or playing along with a recording.
+Choose **Scores → PDF → Open PDF or images…**. On **Use this PDF**, choose a converter. The readers attempt standard notation. They cannot recover accurate string choices or muted X notes from TAB alone.
 
-1. Open the PDF and choose **Create practice score (experimental)**, or use **Scores → PDF → Create practice score (experimental)…**. On clearly paired pages the trainer hides six-line TAB in a temporary copy for recognition. The original PDF stays intact. To scan the whole page, clear **Ignore paired TAB during recognition**.
+- **homr in this browser** runs on supported HTTPS or localhost pages, including Live Server. The first scan downloads about 190 MB, including 160 MB of cached models. Start with a short passage. **Remove cached models** frees that model storage. [Licenses and source](../assets/vendor/web-homr/credits.html)
+- **Official homr** is the first choice with the local launcher. The trainer checks for a Guitar installation, then the one installed by Piano Trainer and other available installations. To install or update Guitar’s copy, install Python 3.12 and Node.js 22 or newer. Open **Launchers → Set up homr.bat** on Windows or **Set up homr.command** on Mac. Choose 1 for the tested 1.0.0 package or 2 for the latest compatible stable release. Allow the model download to finish. Reopen the PDF with the Guitar Trainer launcher. For a custom installation, set GTS_HOMR to its absolute executable path and update it separately.
+- Try **Audiveris** if notes or rhythms are missing, or if you want to reuse print positions. [Install Audiveris](#optional-desktop-pdf-analysis) separately. Desktop options appear only when the local launcher detects them. You can still import an existing Audiveris MXL for positions on the website.
+
+1. Choose **Create practice score (experimental)**. **Ignore paired TAB during recognition** masks consistently paired six-line TAB automatically. If detection is uncertain, the reader gets both staves. Use **Exclude non-music areas** to draw over headers, diagrams or TAB by hand, then choose **Start recognition**. Only the temporary scan changes.
 2. Choose the movement and its starting PDF page if prompted. Pick the notation part you play. Check the first sounding notes. Guitar normally sounds one octave below written treble notation. Choose **As recognized** if the scan already has the correct octave.
-3. Check written measures, playback visits including repeats, and warnings about timing or unfinished octave markings. Use **Save Audiveris MXL** to keep the original export for corrections. Cancel leaves your current score in place.
+3. Check written measures, playback visits including repeats, and warnings about timing or unfinished octave markings. In **Practice score ready**, use **Download MusicXML** or **Download MXL** to keep the export before using **Try another converter**. Retrying replaces the result using the same prepared pages. **Close** leaves the current score in place. If recognition fails, use **Back to PDF** to revise your selection.
 4. For digital six-line TAB with readable fret numbers, optionally choose **Standard tuning** or **Drop D** under **Match printed TAB**. This adds matching string and fret positions to the fretboard. This PDF matching tool alone cannot supply the practice score or repair missed notes, rhythms or repeats.
-5. Choose **Open practice score** to load the selected part and attach the original print. Review and save the cursor positions. If needed, mark the measures around your part and choose **Use existing scan** in the note cursor setup dialog. **Save to Library** keeps the generated score with its PDF for later use without another scan.
+5. Choose **Open practice score** to load the selected part and attach the original print. For homr, mark measures and use **Find notes automatically** or **Place manually…**. For Audiveris, review and save the cursor positions. If needed, mark the measures around your part and choose **Use existing scan** in the note cursor setup dialog. **Save to Library** keeps the generated score with its PDF for later use without another scan.
 
 If an octave marking has no end, the trainer can ignore it in the practice copy and flag the affected measures. Check the pitches there. If the scan layout fails, the trainer can use boxes detected on the original page when measure numbers, widths and page breaks agree. Skipped numbers can indicate missing music. The trainer keeps those gaps and asks you to mark boxes manually if the alignment is uncertain.
 
-When you create a practice score or choose **Use existing scan**, the trainer looks for printed noteheads to fill gaps in the review. It keeps existing positions and leaves uncertain matches open for you to check. Review the draft before saving. A filled gap does not correct the pitch or rhythm in the transcription.
+When you create a practice score with Audiveris or choose **Use existing scan**, the trainer looks for printed noteheads to fill gaps in the review. It keeps existing positions and leaves uncertain matches open for you to check. Review the draft before saving. A filled gap does not correct the pitch or rhythm in the transcription.
 
 Follow the **digital score** for Wait mode and grading. Use **View → Side by side** to compare it with the PDF. Check for skipped measures and errors in pitches, rhythm and repeats, especially with multiple voices and sustained bass. A cursor line can match the scan even when the music is wrong. For errors in the music, correct the export in a score editor and open the corrected digital file.
 

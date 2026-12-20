@@ -52,7 +52,9 @@ export function mountPdfEditor(view, companion=false) {
             <button id="pdf-reuse" type="button" hidden>Use existing scan</button>
             <details id="pdf-audiveris-options">
               <summary>Audiveris options</summary>
-              <button id="pdf-analyze" type="button">Analyze PDF with Audiveris</button>
+              <a id="pdf-setup-audiveris" href="README.html#optional-desktop-pdf-analysis" target="_blank" rel="noopener" hidden>Set up Audiveris</a>
+              <label hidden><input id="pdf-mask-scan" type="checkbox"> Exclude non-music areas</label>
+              <button hidden id="pdf-analyze" type="button">Analyze PDF with Audiveris</button>
               <button id="pdf-import-positions" type="button">Import Audiveris MXL…</button>
               <input id="pdf-position-file" type="file" accept=".mxl" hidden>
             </details>
@@ -62,8 +64,42 @@ export function mountPdfEditor(view, companion=false) {
           <dialog id="pdf-analysis" aria-labelledby="pdf-analysis-heading">
             <h2 id="pdf-analysis-heading">Analyze PDF with Audiveris</h2>
             <p data-field="progress" role="status"></p>
-            <progress data-field="pages" aria-label="Pages processed by Audiveris" hidden></progress>
+            <p data-field="pasteHint" hidden>Paste a screenshot here with <kbd>Ctrl+V</kbd> or <kbd>⌘V</kbd>.</p>
+            <progress data-field="pages" aria-label="Pages processed" hidden></progress>
             <span data-field="elapsed" hidden></span>
+            <div data-field="prepare" hidden>
+              <button type="button" data-field="arrange"></button>
+              <button type="button" data-field="cleanup"></button>
+            </div>
+            <section data-field="recent" aria-label="Recent PDFs" hidden></section>
+            <section data-field="pairing" class="pdf-option" hidden>
+              <h3>Have a matching score?</h3>
+              <p data-field="pairHint"></p>
+              <div class="pdf-pair-actions">
+                <button type="button" data-field="alternate"></button>
+                <button type="button" data-field="matching" hidden>Open digital score…</button>
+              </div>
+            </section>
+            <div data-field="recording" class="pdf-option" hidden>
+              <button type="button" data-field="playAlong">PDF + recording</button>
+              <small>Play along without grading.</small>
+            </div>
+            <section data-field="converters" class="pdf-option" hidden>
+              <h3>Create a score from the PDF</h3>
+              <label>Converter <select data-field="engine" aria-describedby="pdf-engine-tip"></select></label>
+              <p id="pdf-engine-tip" data-field="tip"></p>
+              <div data-field="webInfo" hidden>
+                <a href="assets/vendor/web-homr/credits.html" target="_blank" rel="noopener">homr licenses and source</a>
+                <button type="button" data-field="removeModels" hidden>Remove cached models</button>
+              </div>
+              <label><input id="pdf-isolate-tab" type="checkbox" checked> Ignore paired TAB during recognition</label>
+              <div class="pdf-exclusion">
+                <label><input type="checkbox" data-field="exclude" aria-describedby="pdf-exclusion-hint"> Exclude non-music areas</label>
+                <small id="pdf-exclusion-hint">Text and graphics can cause scan errors.</small>
+              </div>
+              <p data-field="scanHint"></p>
+            </section>
+            <p data-field="requirements" hidden></p>
             <label hidden>Movement <select data-field="movements"></select></label>
             <fieldset data-field="practice" hidden>
               <legend>Experimental guitar transcription</legend>
@@ -86,7 +122,22 @@ export function mountPdfEditor(view, companion=false) {
             <button type="button" data-field="use" hidden>Review movement</button>
             <a data-field="setup" href="README.html#optional-desktop-pdf-analysis" target="_blank" rel="noopener" hidden>Desktop setup instructions</a>
             <a data-field="download" hidden>Save Audiveris MXL</a>
+            <details hidden class="pdf-alternatives">
+              <summary>Other PDF converters</summary>
+              <p hidden data-field="handoff"><button type="button" data-field="savePdf">Download this PDF</button>
+                Keep this dialog open. Choose the downloaded PDF in the converter, then return here and choose <strong>Open digital score…</strong> with the resulting MusicXML.</p>
+              <p>We recommend <a href="https://www.soundslice.com/sheet-music-scanner/" target="_blank" rel="noopener noreferrer">Soundslice</a> for scanned music. MusicXML export requires a paid plan.</p>
+              <p>Other options include <a href="https://pianomi.app/tools/pdf-to-musicxml/" target="_blank" rel="noopener noreferrer">Pianomi</a> for piano, <a href="https://musescore.org/" target="_blank" rel="noopener noreferrer">MuseScore Studio</a> for editing and <a href="https://tabotter.com/pdf-to-guitar-pro/" target="_blank" rel="noopener noreferrer">TabOtter</a> for guitar TAB.</p>
+              <p>Guitar Trainer sends nothing to these sites. Some converters ask you to upload your PDF, especially for scans and image-only sheets. Check the notes and rhythm before practicing.</p>
+            </details>
+            <button type="button" data-field="backToPdf" hidden>Back to PDF</button>
             <button type="button" data-field="cancel">Cancel</button>
+            <details data-field="retryOptions" hidden>
+              <summary>Try another converter</summary>
+              <p data-field="retryHint">Download this result first if you want to keep it. A new scan replaces it using the same pages and exclusions.</p>
+              <button type="button" data-field="retry" hidden></button>
+              <button type="button" data-field="retrySecond" hidden></button>
+            </details>
           </dialog>
           <dialog id="pdf-highlight-review" aria-labelledby="pdf-highlight-heading">
             <div class="pdf-review-scroll">

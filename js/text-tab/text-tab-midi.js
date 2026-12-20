@@ -20,9 +20,11 @@ export function practiceMidi({bars,rhythm,open}){
     event(0xff,6,marker.length,...marker);
     if(!bar.length)gap+=division*4;
     for(const [i,chord] of bar.entries()){
-      for(const note of chord)event(0x90,note.midi,88);
+      // A written unison has two string positions but one MIDI key.
+      const pitches=new Set(chord.map(note=>note.midi));
+      for(const pitch of pitches)event(0x90,pitch,88);
       gap=grid?grid.durations[i]*division/(rhythm.midi?16:8):division/2;
-      for(const note of chord)event(0x80,note.midi,0);
+      for(const pitch of pitches)event(0x80,pitch,0);
     }
   }
   event(0xff,0x2f,0);
@@ -139,7 +141,7 @@ export function midiRhythm(exercise,text,bytes){
     for(const [k,chord] of notes.entries()){
       const [tick,keys]=entries[pos];
       check(chord.every(n=>keys.includes(n.midi)));
-      if(keys.length!==chord.length){
+      if(keys.length!==new Set(chord.map(n=>n.midi)).size){
         const extra=keys.filter(key=>!chord.some(n=>n.midi===key));
         const measure=lines[line-1]?.trim().split(/\s+/)[0];
         const grace=chord.map(n=>[measure,n.string,extra[0],n.fret].join('/')).find(key=>graces.has(key));

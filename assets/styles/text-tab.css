@@ -36,7 +36,11 @@
 #text-tab-dialog .tab-settings { display:grid; grid-template-columns:minmax(0,1fr) 106px; gap:10px; }
 #tab-clear { margin-left:auto; }
 #text-tab-dialog .tab-source-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(155px,40%); gap:10px; }
-#tab-review,#tab-exclusions { border:1px solid var(--border-strong); background:var(--control-bg); padding:10px; border-radius:10px; }
+#tab-review,#tab-exclusions,#tab-adjustments { border:1px solid var(--border-strong); background:var(--control-bg); padding:10px; border-radius:10px; }
+#tab-adjustments { border-left:4px solid #1265af; }
+#tab-adjustments[open] summary { margin-bottom:6px; }
+#text-tab-dialog #tab-adjustments select { width:auto; max-width:100%; font-size:13px; min-height:32px; margin:0; padding:4px 34px 4px 9px; }
+#text-tab-dialog #tab-adjustment-list { max-height:min(32vh,300px); }
 #tab-review { display:grid; gap:8px; border-left:4px solid #c68b30; }
 #text-tab-dialog summary { font-size:14px; font-weight:bold; cursor:pointer; }
 #text-tab-dialog .tab-ranges { display:grid; gap:6px; max-height:206px; overflow:auto; margin:8px 0; }
@@ -53,6 +57,9 @@
 #tab-sample .tab-tools { justify-content:space-between; margin-bottom:8px; }
 #tab-measure { font-size:13px; }
 #tab-counts { white-space:pre-line; }
+#tab-level { font-size:14px; font-weight:650; border-left:4px solid #22866d; padding:6px 10px; background:var(--control-bg); border-radius:4px; }
+#tab-level[data-level="warning"],#text-tab-dialog .tab-ranges div.tab-warning { border-left:4px solid #c68b30; }
+#tab-level[data-level="required"],#tab-review { border-left-color:#bd5050; }
 #tab-options { display:grid; gap:6px; padding:0; margin:0; border:0; min-width:0; }
 #tab-options legend { padding:0; margin:0 0 4px; }
 #tab-options label { padding:8px; border:1px solid var(--border); border-radius:9px; cursor:pointer; }

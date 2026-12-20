@@ -9,3 +9,4 @@ Thumbs.db
 tools/alphatab/.work/
 tools/alphatab/.backups/
 tests/.media-fixtures/
+!assets/vendor/web-homr/lib/onnxruntime-web@*/dist/

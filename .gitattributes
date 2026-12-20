@@ -36,3 +36,7 @@ assets/vendor/pdfjs/** -text -whitespace
 assets/vendor/webmscore/** -text -whitespace
 assets/vendor/mediabunny/mediabunny.min.mjs -text -whitespace
 assets/vendor/mediabunny/LICENSE -text -whitespace
+
+# Retain exact upstream browser reader, model and license bytes.
+assets/vendor/web-homr/** -text -whitespace
+assets/vendor/web-homr/**/*.onnx binary

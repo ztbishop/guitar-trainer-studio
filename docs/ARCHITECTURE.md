@@ -1,12 +1,54 @@
 # Guitar Trainer Studio architecture
 
+## Browser cache across deployments
+
+The main page and PDF + recording load `js/asset-revision.js` before their first module. Its import map uses the script URL to resolve paths under the site directory and applies its revision query to changed modules, including nested imports. Each module has one URL per document. Unchanged files and browser homr model storage remain reusable. See [publishing checks](PUBLISHING.md#development-and-the-live-site).
+
 ## v1.13 distribution
 
 `version.json` identifies the release. The browser and both local launchers serve the same static modules. [Text TAB sources](#saved-tab-sources) use the existing library with an updated schema. The companion PDF editor and PDF + recording share controls, but direct row splitting and joining belong to the companion editor. Its layout rules must respect the controls’ hidden state during recording setup and area selection.
 
 ## Native text TAB
 
+The experimental importer checks for multiple numbered versions with a new setup between groups before assigning a common tuning. A selection can isolate one arrangement. The row reader joins matching labels across a shared gap and extends silent margins around a final fret without shifting notes. The notation reader looks for corroboration in the legend, neighbouring strings or written examples before interpreting compact runs, repeat counts, holds and ornaments. These interpretations use the existing source review. No external converter is in the practice path.
+
+`text-tab-review.js` scans the selected source for likely strings separately from the strict reader, including text after a legend. It can restore the outside margins of a complete named block without shifting digits. The coverage check compares those runs with parsed rows, recognized diagrams and reported problems. The attack check verifies pitch against the active open strings, reconstructs simple single-digit chord columns and checks ordered frets on plain rows. More complex notation still depends on the technique and run readers. This is a safeguard against omissions, not a proof of musical intent.
+
+Setup instructions supplement the existing header, part and string evidence. Explicit manual settings take priority. The editor proposes fixed-width draft changes for certain unresolved marks, grouped by identical token and section. It reruns the importer after each choice and keeps one undo snapshot until the next edit or preview. Confirmed choices save as edited source. Automatic interpretations leave the source intact. Excerpts and exclusions are labelled separately. External options are passive help links with no automatic conversion or transfer.
+
+`text-tab-directions.js` checks marks across strings before reading individual frets. Vertical labels, free-time dividers, held chords, boxed repeat counts, rhythm guides and tuning diagrams need supporting layout or legend evidence. `text-tab-bends.js` handles bend destinations and releases. `text-tab-notation.js` collects sheet-level evidence and interprets ornaments, including marked rests, named bend sizes and harmonic touches. Uncertain attacks carry a warning. Conflicting frets and incomplete groups can still require correction.
+
+The importer keeps original lines for storage and selection. It converts only literal `&lt;` and `&gt;` to single characters in the plain text used for parsing, the measure excerpt and the PDF. Column maps translate both problems and adjustments back to the source after parsing. A flat or sharp label must belong to a complete known tuning before its opening delimiter can be repaired. Alternate setups use the existing tuning choices and the same MIDI and pitch checks.
+
+`importTextTab` returns a `reviewLevel` for Written TAB. A failed parse stays `required` even when an independent MIDI file is available. A successful parse is `warning` if any adjustment needs checking, otherwise `automatic`. The editor groups changes by string group, severity and reason, sorts warnings first and keeps individual source selections. Editing invalidates the status until the next preview. The status is recomputed on import and has no effect on grading.
+
+The importer uses the printed column layout for review, including repeated high frets, side-by-side passages and labelled octave touches. Empty gaps take no time. A higher explicit capo switch after written music is represented by increasing the subsequent score frets and pitches on the initial setup. Check the physical fret limit and keep original PDF positions. Conflicting headers still require a choice unless a specific tuning and the complete set of printed labels corroborate each other.
+
+The [converter comparison](DEV-NOTES.md#text-tab-converter-comparison) used external tools only in an isolated test directory. They add no runtime dependencies. Keep file generation, native playback, source coverage and musical agreement as distinct checks. A practice timeline can be internally consistent even if a converter omitted a passage.
+
+`js/text-tab/text-tab-rows.js` prepares a copy of each complete string group before per-string parsing. It checks aligned dividers, shared right edges and recognizable verbal instructions. A single missing internal divider can replace a dash or space when all other boundaries agree. Internal replacements preserve fret columns and record original positions for review. Source lines remain available to the PDF and editor. An unresolved group still blocks the selected passage until the user edits or excludes it. Grading and MIDI matching are independent of these formatting rules.
+
+`text-tab-runs.js` checks overlapping digits before the bar reader forms chords. Aligned stacks, consistent changes between single and double digits, muted strum columns, matching figures and labelled trills can identify individual attacks. Standalone legal fret numbers keep their original meaning. Inferred splits carry review warnings. The original run remains selectable, and the separate starts feed score, MIDI and PDF highlights. Unsupported sequences still block Written TAB.
+
+An offset per string maps edits back to the source after removing a duplicated label or aligning an indented string. Verified tables of named shapes under a chord heading and aligned fingering examples embedded in prose stay on the PDF with a review warning. Shape cells must contain at most one position per string. An unreadable group cannot be dropped to obtain a whole score. No song IDs, external services or secondary decoder enter this path.
+
+Labelled bends are checked before ghost-note removal so a parenthesized destination or return cannot hide a mismatch. Tuning choices supply the importer, editor and saved source validation. Low C and Drop C have distinct open pitches, as do the two Open D choices.
+
+Text TAB shares the MIDI reader’s ceilings of 12,000 attack times and 24,000 note starts. The parser counts each chord once and its distinct pitches separately across the selected passage. Printed measure count no longer limits the passage. Aligned double barlines consume PDF columns without adding time. The per-row and source size checks remain in place.
+
+The importer checks vertical marks across the string group before interpreting individual strings. It recognizes stacked mutes, paired repeat dots with a diagram and a parenthesized continuation matching the previous chord. Bend handling keeps the starting attack and validates numbered returns. A named alternate tuning can override a standard header in automatic mode when the explicit pitch list and printed strings agree.
+
+`text-tab-rows.js` also checks complete sets of labels, missing opening bars, chord tables and digits crossing a common divider. Each repair points back to the source. `text-tab-notation.js` collects evidence from legends and repeated patterns. Optional passages and alternate endings are included once. A printed natural harmonic marked with + at 5, 7 or 12 uses its sounding fret after grouping by printed width. An unspecified artificial harmonic uses the base fret. These are practice approximations.
+
+With both controls on automatic, `text-tab-parts.js` can recognize two numbered guitars with separate setups. It associates groups with part labels and flags inferred assignments in the adjustment list. The score uses one declared setup low enough for both parts. Convert each pitch back to a fret on its original string, checking the physical fret limit. Parts follow source order. The source, preview excerpt and PDF keep the printed positions. Unresolved capo conflicts still need a manual choice.
+
 The native importer restores complete named string groups before section selection, PDF layout and score generation. Saved passages use those same line numbers. Legend-backed bend destinations and matching releases take no additional attack. Aligned repeat gaps between adjacent blocks take horizontal space only.
+
+The reader recognizes a flattened symbol key without inserting lines. An alternating bend chain between the same two frets keeps only its starting attack. Single-digit frets sharing the second column of a two-digit fret join its chord. Overlapping two-digit frets and offset unisons require review. Explicit unisons retain both MusicXML positions and share one key in generated MIDI and matching. The existing pitch grading is unchanged. Bars over 32 attacks split into balanced practice measures at attack boundaries. Each measure carries its own PDF box and relative points on the original line. The preview adds visual barlines only. Printed 3/8 timing requires unsplit bars, while MIDI matching still checks the full attack sequence.
+
+The parser records practice adjustments only for accepted systems and interpreted headers. It keeps the original group, line, column and span for each occurrence. The editor groups them by system and reason, with routine notation in a separate list. Locations are recomputed on preview and never stored in library attachments. A hold legend permits matching continuations on the same string across a printed barline. An isolated space beside a dash preserves one column.
+
+Review keeps the whole string group as the exclusion range. A separate zero-based line, expanded column and optional length direct **Edit** to the source characters. **Show** retains the whole-group selection. A text change invalidates the previous generated files until the next preview.
 
 `js/app-bootstrap.js` routes a text file with optional MIDI from Open File or `js/score-drop.js` into `js/text-tab-dialog.js`. The same editor handles pasted text and [reviewed draft offers](LESSON-BRIDGE.md#text-tab-drafts). Raw text is an editor input. The library, PDF matching picker and player still receive a supported score file.
 
@@ -227,11 +269,13 @@ Required pitches take priority. In Wait, an optional pitch belongs to the curren
 
 ## Creating a practice score from a PDF
 
-The open dialog keeps recording, pairing and local transcription separate. Creation uses the same launcher, progress, cancellation and oversized-page DPI check as highlight analysis. Only this route may use `js/pdf-notation-scan.js`. It requires consistent five-line and six-line pairs on every page, masks TAB and joining barlines in a temporary grayscale PDF at the scan resolution, and falls back to the original when unsure. The original supplies the fingerprint, display, click geometry and fret numbers.
+The Scores menu, Open File, paste and drag paths meet in `js/app-bootstrap.js`. The picker and results share the analysis dialog in `pdf-desktop-analysis.js`. PDF + recording still uses its dedicated frame. Original PDF bytes remain available for embedded fret extraction. `pdf-recent-books.js` keeps starred and five recent unstarred sources, page and zoom in a separate browser database. The Library and backup schema are unchanged.
 
-`js/pdf-practice-score.js` extracts a chosen movement and isolates one pitched notation part. It applies the selected MusicXML octave and asks the host for a separate playback preview before loading anything. Confirmation goes through the normal native score loader. Once ready, the pending attachment opens the PDF, optionally runs the existing TAB matcher and opens the cursor review. Track selection, pitch grading and repeat visits come from the generated score. A TAB match is a display aid.
+`score-excerpts.js` owns selection, undo and sheet state. Its view, layout and render modules handle accessible controls, normalized rectangles, system suggestions and raster output. `score-images.js` supports local PDF.js range reads, photo review and PDF writing. The sheet is image-only. Exclusions retain page dimensions. Optional paired-TAB isolation uses `pdf-notation-scan.js` after manual masks. Retries share the prepared input. Only the original selected sheet supplies attachment bytes and identity.
 
-A versioned XML comment records the original PDF hash, layout type and movement page. The selected part carries its own print coordinates through Library and backup. Scan reuse requires the same PDF bytes. Separate instrumental parts require manual boxes. For paired pages the importer can recover a missing row break at a numbering gap when widths overflow the right margin and the original system counts agree. This affects placement only. No measures or notes are synthesized.
+`pdf-browser-homr.js` runs the same-origin reader in a disposable CPU worker. `pdf-homr-pages.js` checks page structure and assembles MusicXML. A blocked page gets one retry at lower resolution. See [distribution, attribution and updates](HOMR-DISTRIBUTION.md). The loopback launcher shares one cancellable job between Audiveris and official homr. Desktop actions require a successful capability probe. Installing or updating the Python CLI does not update the browser package.
+
+`pdf-practice-score.js` previews a single pitched part, octave and tuning before normal alphaTab loading. Only Audiveris practice exports carry the versioned layout comment keyed to the original PDF. Its positions can be reused after save or restore. Browser and official homr use normal measure placement and cursor tools. TAB matching remains a display aid.
 
 ## Vertical cursor from the digital score
 

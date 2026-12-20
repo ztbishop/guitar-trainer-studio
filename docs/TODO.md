@@ -1,5 +1,11 @@
 # Guitar Trainer Studio status and to-do
 
+## PDF practice sheets and recognition on dev
+
+- [x] Bring over the [Piano handoff](https://github.com/ztbishop/piano-trainer-studio/blob/91e75c7/docs/AUDIVERIS_GUITAR_HANDOFF.md) for PDF menus, pasted images, excerpts, five recent books and favorites, masks, browser homr and installed converters. Keep original TAB, recording-only practice, score pairing, scan reuse and native playback. See [test evidence](DEV-NOTES.md#pdf-practice-sheets-and-recognition).
+- [ ] Check a personal multi-track arrangement with saved markings, Fishman input and recording sync. Try the picker, paste and a short scan on physical iPad and Android devices. Chrome touch emulation covers layout and gestures only.
+- [ ] Before a public release, verify the hosted reader, download sizes, [matching source and license files](HOMR-DISTRIBUTION.md) and desktop setup on a clean Mac and Windows profile. Revisit GPU acceleration separately after cross-device tests. Keep uncertain TAB and muted X recognition under manual review.
+
 ## Stable v1.13, December 19, 2026
 
 [Release notes](releases/v1.13.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.13)
@@ -8,6 +14,41 @@
 - [ ] Check a personal TAB passage with a Fishman, follow the beat on a marked PDF and listen through a recording break on the usual setup.
 
 ## Native text TAB import
+
+- [x] [Compare the layout and notation changes with three converters](DEV-NOTES.md#layout-and-notation-comparison). Keep ASCII experimental. Preserve the existing review levels and require explicit decisions for ambiguous notes.
+- [ ] Examine the four additional ClassTab cases where tab2gp5 passed both checks. Before offering assisted drafts, require visible differences, explicit confirmation and evidence of whole-score gains on unseen songs. Use local files only for song tests (`node tests/run-text-tab-offline.mjs`). Do not batch request Ultimate Guitar.
+
+- [ ] **First priority** — Keep improving recurring import problems across songs. Preserve editable source marks and avoid guessing pitches or silently dropping music.
+- [x] Revisit the same 95 previously sampled TAB versions together. Whole written imports improved from 69 to 95 in the common-build comparison. See the [test notes](DEV-NOTES.md#text-tab-retest-of-95-versions).
+- [ ] Review inferred guitar parts and harmonic pitches with a Fishman. Check the printed source against the generated score in Wait for Me.
+- [x] [Compare three independent converters](DEV-NOTES.md#text-tab-converter-comparison) on a separate 100-title Ultimate Guitar sample, paired ClassTab references and known pitch sequences.
+- [x] Check trailing prose, short blank strings, closing dividers and repeat marks on the [same 100 versions](DEV-NOTES.md#text-tab-review-and-100-song-retest). 73 whole imports, 64 passing the independent source checks.
+- [x] Review the nine flagged whole imports and 27 blocked sheets. The [follow-up](DEV-NOTES.md#text-tab-source-review) recovered 17 whole scores and removed chord charts from practice in one existing score.
+- [x] Check a fresh 100 without tuning the rules to those songs. Both builds opened the same 47 whole scores. Seven sheets had fewer problem groups.
+- [x] [Retest the previous 53 blocked sheets](DEV-NOTES.md#text-tab-notation-retest). Recovered 20 of 28 notation cases and ten other whole scores. Verify sustained notes, muted strokes and tapped harmonics on hardware.
+- [ ] Check setup instructions written in prose, unusual pitch lists, missing strings and alternate guitar parts. Explicitly flag ambiguous tuning changes even when the rest of a score is readable. Keep individual corrections editable.
+- [x] [Compare complete written imports](DEV-NOTES.md#whole-song-text-tab-review) on the previous and a fresh 100. Keep partial scores and assisted edits out of the whole-song rate. The new sample gained one whole score.
+- [x] Offer voluntary whole-song alternatives under **Correction required**. Identify paid editors and leave all transfers to the player.
+- [ ] Prioritize recurring row endings and symbol ambiguity. Check section-local keys, multipart setups, repeated corrections, and full coverage on an unseen sample. Confirm the new choices and sounding pitches with a Fishman.
+- [ ] Investigate sustained measures and labelled grace notes with independent MIDI. Test optional spacing-based timing against measures with known rhythm and keep the printed positions editable.
+- [x] Distinguish three levels in the Written TAB preview and put decisions needing review first.
+  - **Automatic** — Apply a clear interpretation and show the affected lines.
+  - **Playable with warnings** — Allow practice with reviewable assumptions and make the affected notes easy to edit.
+  - **Correction required** — Identify unreadable or conflicting music and explain how to correct it.
+
+- [x] Handle common performance directions, aligned alternate barlines, muted strings in chords and marked ghost techniques. Compare another independent sample of 20 titles.
+- [ ] With a Fishman, check a mixed muted chord and the last note before a repeat instruction in Wait for Me.
+
+- [x] Handle compact repeated strums, parenthesized bends, spaced ghost legends, alternate tuning labels and prose around numbered capo instructions. Check a fresh random sample separately.
+- [ ] In Wait for Me, confirm three attacks on a compact strum and one attack on a bend with a printed return using physical MIDI.
+
+- [x] Replace the 128-measure cutoff with the practice MIDI limits. Read common repeat markings, bends, tuning descriptions and chord continuations. Retest the same 35 text versions and check 20 more independently.
+- [ ] With a Fishman in Wait for Me, play across measures 128–129 and check the last PDF highlight. Listen for extra attacks on bends and held chords.
+
+- [x] Show affected groups and individual locations for automatic adjustments. Keep routine notation details separate. Check common pasted headers, single spaces, labelled slides, held notes and written unisons.
+
+- [x] Import offset chords, repeated bends with a legend and dense rows. Point to unreadable frets and marks with **Edit** in **Review problems**.
+- [ ] Try the original pasted guitar sheet with a Fishman in Wait for Me. Check the grouped chords, single bend attacks and the transition between the last two practice measures.
 
 - [x] Keep conversion in Guitar Trainer. Default to Whole text, review suspicious lines, retain ignored lines on the PDF and save exclusions and the guitar or bass choice.
 - [ ] Check four- and five-string bass with physical MIDI and verify the pitches and cursor by ear and eye.
@@ -170,6 +211,8 @@
 - [x] Keep the current pass and beat when pausing synthesized playback, including in a loop on a later pass. Verify Resume and retained grades with the [repeat regression](DEV-NOTES.md#pausing-on-a-repeat-december-16-2026).
 
 ### Launcher startup
+
+- [x] Prevent stale modules from breaking startup when the PDF dialog changes. Verified an upgrade from the previous published site and a fresh visit in Chrome. See [cached startup](DEV-NOTES.md#cached-startup-after-the-pdf-update).
 
 - [x] Check that a failed module load offers a retry and the menus work after reloading, even with MIDI permission pending. See [startup checks](DEV-NOTES.md#launcher-startup-december-16-2026).
 
