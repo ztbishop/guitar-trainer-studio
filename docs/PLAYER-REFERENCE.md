@@ -39,6 +39,10 @@ A single-digit fret lined up with either digit of a two-digit fret forms a chord
 
 Keep the symbol key even if the paste puts it all on one line. With a `b Bend` legend, a chain such as `7b9b7b9b7` takes one attack at fret 7. With a hold legend, a matching parenthesized fret at the next barline takes no new attack. The PDF keeps the original marks.
 
+With a matching symbol key, `5b(1/4)` starts at fret 5 and `2=2` over a shared barline can hold a single note into the next measure. Paired dots beside a double bar indicate a repeat. Use the digit `0` for an open string. Check **Review adjustments** when a muted strum, bend release or harmonic might change what you need to play.
+
+If a web copy spells a symbol as `&lt;` or `&gt;`, the measure preview and PDF display the angle bracket. **Edit** selects the original text. When the tuning list, printed strings or written instructions disagree, check the **Tuning** choice before practice. The choices include Double Drop D, Open Db and DADGAC. Read any tuning changes written in prose, even if a score opens.
+
 Check the adjustments when a repeated fret or a matching chord in parentheses is read as a hold. To play it again, replace the parentheses with dashes and preview. Two stacked `x` marks or one `x` aligned with at least two frets can indicate muted strings. A palm-muted fret marked `PM` with a legend still has a pitch target.
 
 Put repeat counts after the closing barline, for example `|x4` or `| Play 3 times`. The instruction stays on the PDF and the written music plays once. A double barline adds no rest. The importer can recognize capital `I` marks aligned across the strings and close a final measure when all strings end together.

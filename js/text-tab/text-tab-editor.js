@@ -271,7 +271,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     get('tab-prev').disabled=measure===0;
     get('tab-next').disabled=measure===layout.length-1;
     const a=split&&!first?left:left+.5,b=split&&!last?left+width:left+width-.5;
-    get('tab-strings').textContent=result.lines.slice(line,line+result.exercise.open.length).map(s=>{
+    get('tab-strings').textContent=result.printed.slice(line,line+result.exercise.open.length).map(s=>{
       // A restored opening bar precedes the first printed divider.
       // Do not repeat the entire first measure as the string label.
       const row=s.replace(/^([a-g])(\d{1,2})-(?=-)/i,'$1|$2').replace(/^([a-g])-/i,'$1|');

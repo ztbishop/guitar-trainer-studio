@@ -6,6 +6,10 @@
 
 ## Native text TAB
 
+`text-tab-directions.js` checks marks across strings before reading individual frets. Vertical labels, free-time dividers, held chords, boxed repeat counts, rhythm guides and tuning diagrams need supporting layout or legend evidence. `text-tab-bends.js` handles bend destinations and releases. `text-tab-notation.js` collects sheet-level evidence and interprets ornaments, including marked rests, named bend sizes and harmonic touches. Uncertain attacks carry a warning. Conflicting frets and incomplete groups can still require correction.
+
+The importer keeps original lines for storage and selection. It converts only literal `&lt;` and `&gt;` to single characters in the plain text used for parsing, the measure excerpt and the PDF. Column maps translate both problems and adjustments back to the source after parsing. A flat or sharp label must belong to a complete known tuning before its opening delimiter can be repaired. Alternate setups use the existing tuning choices and the same MIDI and pitch checks.
+
 `importTextTab` returns a `reviewLevel` for Written TAB. A failed parse stays `required` even when an independent MIDI file is available. A successful parse is `warning` if any adjustment needs checking, otherwise `automatic`. The editor groups changes by string group, severity and reason, sorts warnings first and keeps individual source selections. Editing invalidates the status until the next preview. The status is recomputed on import and has no effect on grading.
 
 The importer uses the printed column layout for review, including repeated high frets, side-by-side passages and labelled octave touches. Empty gaps take no time. A higher explicit capo switch after written music is represented by increasing the subsequent score frets and pitches on the initial setup. Check the physical fret limit and keep original PDF positions. Conflicting headers still require a choice unless a specific tuning and the complete set of printed labels corroborate each other.

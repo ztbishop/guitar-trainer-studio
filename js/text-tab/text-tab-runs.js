@@ -126,6 +126,13 @@ export function readRuns(rows,line,start,adjust,pairs,source){
     }
   }
   const tokens=runs.flatMap(t=>{
+    // Two equal low digits before a pull-off, e.g. 55p4, cannot be a
+    // single legal fret. Keep 11 and 22 intact.
+    const pull=rows[t.row].slice(t.end).match(/^p(\d)(?!\d)/i);
+    if(pull&&/^([3-9])\1$/.test(t.digits)&&+pull[1]<+t.digits[0]){
+      adjust(line+t.row,start+t.x,2,'Separated the repeated fret before the pull-off. Check the attacks.','warning');
+      return [...t.digits].map((digits,i)=>({row:t.row,x:t.x+i,end:t.x+i+1,digits}));
+    }
     // Repeated open strings followed without spacing by a hammer-on.
     // Require both the open pattern and the starting fret elsewhere
     // on this row, so an isolated leading zero still needs correction.
@@ -151,7 +158,10 @@ export function readRuns(rows,line,start,adjust,pairs,source){
     // stride for long ambiguous runs of 1s. Require the entire span.
     const stride=t.digits.length>=8&&rows.some((row,i)=>i!==t.row&&
       /^(?:(?:\d-)+|(?:-\d)+)$/.test(row.slice(t.x,t.end)));
-    if(!nearby&&!pattern&&!stride&&!transitions.has(t)&&
+    const repeatedStack=varied.some(u=>u!==t&&u.digits===t.digits&&u.row===t.row&&
+      runs.some(v=>v.row===t.row&&v.digits===fret))&&
+      doubled.some(u=>u.row!==t.row&&u.x===t.x&&u.end===t.end);
+    if(!nearby&&!pattern&&!stride&&!transitions.has(t)&&!repeatedStack&&
         !varied.some(u=>u!==t&&u.x===t.x&&u.end===t.end))return t;
     if(runs.some(u=>u!==t&&u.x<t.end&&u.end>t.x&&u.digits.length>1&&
         (!doubled.includes(u)||u.x!==t.x||u.end!==t.end)))return t;

@@ -3,7 +3,7 @@
 // offsets so the editor can still point at the original mark.
 // Work from complete sets of named strings. A damaged label on its own
 // is never evidence that a string can be discarded or invented.
-export function identifyGroups(lines,standard,record){
+export function identifyGroups(lines,standard,record,knownTuning){
   const starts=new Set();
   const expected=standard.split(' ').reverse();
   const count=expected.length;
@@ -19,6 +19,22 @@ export function identifyGroups(lines,standard,record){
     }
     if(!/^[a-g][#b]?[-: |\d]/i.test(lines[start]))continue;
     const rows=lines.slice(start,start+count);
+    // Flat or sharp names sometimes use a dash as their opening bar.
+    // A misplaced accidental can also appear just after the bar. Require
+    // a known complete tuning and exactly aligned right edges.
+    const labelsWithAccidentals=rows.map(s=>s.match(/^([a-g])(?:([#b])[|-]|\|([#b])(?=-))/i));
+    if(labelsWithAccidentals.every(Boolean)&&rows.some(s=>s[2]!=='|')&&
+        rows.every(s=>s.lastIndexOf('|')>2&&s.lastIndexOf('|')===rows[0].lastIndexOf('|'))&&
+        knownTuning?.(labelsWithAccidentals.map(m=>m[1]+(m[2]||m[3])).reverse().join(' '))){
+      labelsWithAccidentals.forEach(([token,name,accidental,after],i)=>{
+        if(token[2]==='|')return;
+        record(start,i,0,3,'Aligned the accidental and opening bar with the full tuning. Check the string name.','warning');
+        lines[start+i]=name+(accidental||after)+'|'+rows[i].slice(3);
+      });
+      starts.add(start);
+      start+=count-1;
+      continue;
+    }
     const labels=rows.map(s=>s.match(/^([A-H][#b]?|\d)(?=[-: |\d])/i)?.[1].toUpperCase());
     const wrong=labels.flatMap((v,i)=>v===expected[i]?[]:[i]);
     if(wrong.length>1||labels.includes(undefined)||rows.some(s=>!s.includes('|')))continue;
@@ -60,6 +76,16 @@ export function identifyGroups(lines,standard,record){
 export function chordTable(lines,start,count,diagrams){
   const top=lines[start];
   if(start+count>lines.length)return false;
+  // An inline Chords label and one aligned column per chord name.
+  if(/^\s*chords:\s+[a-g][#b]?\|/i.test(top)){
+    const labels=lines[start-1]?.trim().split(/\s+/);
+    if(!labels||labels.length<2||!labels.every(s=>/^[a-g][b#]?(?:m|maj|sus)?\d*$/i.test(s)))return false;
+    const positions=s=>Array.from(s.matchAll(/\d+|x/gi),m=>m.index);
+    const columns=positions(top);
+    return columns.length===labels.length&&lines.slice(start,start+count).every((s,i)=>
+      /^[a-g][b#]?\|[-x\d]+\|$/i.test((i?s:s.replace(/^\s*chords:/i,'')).trim())&&
+      positions(s).join()===columns.join());
+  }
   // Some charts put the names above a row of individual shapes.
   // Require an explicit chart heading (or a preceding verified chart),
   // one name per cell and the same aligned columns on every string.
@@ -108,7 +134,10 @@ function trailingComment(tail){
   // Only after a shared closing bar. A leading repeat count can introduce
   // a comment, but leave any other numbers or TAB-like marks for review.
   if(!/^\s/.test(tail))return false;
-  const words=tail.trim().replace(/^(?:x\d+|\d+x)\s+/i,'');
+  const words=tail.trim().replace(/^(?:\(x\d+\)|x\d+|\d+x)\s+/i,'');
+  if(/^(?:<< means slide|~ *= *vibrato\??|[a-z]+'[a-z]+|part)$/i.test(words))return true;
+  if(/^(?:---this \d+(?:st|nd|rd|th) variation of|riff \d+ is played every|\d+(?:st|nd|rd|th) repetition\.)$/i.test(words))return true;
+  if(/^\*? *(?:the first time only|otherwise the|hold) [a-g][#b]?5 [a-z ]+(?:beat \d+)?\.?$/i.test(words))return true;
   if(/^(?:variation|the [a-g][#b]?m?\d+(?:th)? is)$/i.test(words))return true;
   if(/^(?:[a-g][#b]?\* |the first \d+ chords? )[a-z ]+$/i.test(words))return true;
   if(/^\*\s*=\s*[a-z ]+$/i.test(words))return true;
@@ -246,6 +275,15 @@ export function alignLabels(strings,record){
 
 export function prepareRows(strings,record,marks){
   strings=edgeDirections(strings,record);
+  // Some exports use a colon as a free-time barline. A repeat colon
+  // next to a pipe is already handled by practiceLine.
+  for(const {index:x} of strings[0].matchAll(/:/g)){
+    if(x<=strings[0].indexOf('|')||!strings.every(s=>s[x]===':'&&s[x-1]!=='|'&&s[x+1]!=='|'))continue;
+    strings.forEach((s,i)=>{
+      record(i,x,1,'Used the shared colon as a barline. Check the free timing.','warning');
+      strings[i]=s.slice(0,x)+'|'+s.slice(x+1);
+    });
+  }
   strings=strings.map((s,i)=>s.replace(/[–—‒]/g,(mark,x)=>{
     if(x<s.indexOf('|')||x>s.lastIndexOf('|'))return mark;
     record(i,x,1,'Read a typographic dash as one TAB column.');

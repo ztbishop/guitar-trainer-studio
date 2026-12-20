@@ -135,6 +135,96 @@ test('an optional open string must align with a complete wide fret and agree wit
   assert.deepEqual(ghost.exercise.bars.at(-1)[0].map(n=>n.fret),[10]);
 });
 
+test('repeat dots and vertical letters need the surrounding strings',()=>{
+  const signs=group('|-3-4-5-').replace(/([BA])\|\|-/g,'$1||o');
+  assert.equal(importTextTab({text:signs}).targets,3);
+  assert.match(importTextTab({text:signs.replace('o','-')}).issues.written,/repeat dot/);
+  const label=group('|---0-').replace('B||--','B||-T').replace('G||--','G||-A').replace('D||--','D||-B');
+  assert.equal(importTextTab({text:label}).targets,1);
+  assert.ok(importTextTab({text:label.replace('T','3')}).issues.written);
+  const hold=group('3-|-------').split('\n');
+  for(const [i,word] of ['HOLD','LAST','CHORD'].entries())hold[i+1]=hold[i+1].replace('-------',word.padEnd(7,'-'));
+  const r=importTextTab({text:hold.join('\n')});
+  assert.deepEqual(r.exercise.bars.map(b=>b.length),[1,0]);
+  assert.equal(r.reviewLevel,'warning');
+  assert.ok(importTextTab({text:hold.join('\n').replace('LAST','5---')}).issues.written);
+});
+
+test('triplet guides stay above complete music, including a vertical tuning instruction',()=>{
+  const staff=['D#','A#','F#','C#','G#','C#'];
+  const chart=staff.map((s,i)=>s+'|--'+(['','Tune all strings','down one half step.',
+    'Then tune low E down','to match the D string.',''][i]).padEnd(25,'-')+'|').join('\n');
+  const music=staff.map(s=>s+'|--2---|').join('\n');
+  const text='Tuning: Drop Db\n'+chart+'\n\n  |-3-| |-3-|\n  E E E E E E\n'+music;
+  const r=importTextTab({text});
+  assert.equal(r.reviewLevel,'warning');
+  assert.equal(r.notes,6);
+  assert.equal(r.exercise.layout[0].line,10);
+  assert.ok(importTextTab({text:text.replace('Tune all','Tune 2ll')}).issues.written);
+  assert.ok(importTextTab({text:'  |-3-|\n'+music}).issues.written);
+});
+
+test('bend sizes, releases and repeated pull-offs preserve only intended attacks',()=>{
+  const legend='\n| fb Bend string up\n| hb Half string bend up\n| r Release bend\n| b Bend\n| p Pull-off';
+  const tab=group('4fb-|r4--7hbr7-5b(1/4)p2-8p(6)-8p(6)')+legend;
+  const r=importTextTab({text:tab});
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),[4,7,5,2,8,6,8,6]);
+  assert.equal(r.reviewLevel,'warning');
+  for(const invalid of [tab.replace('r4','r3'),tab.replace('r7','r6'),group('8p(6)')+legend,
+    group('3b5^r4b6')+legend,group('3b5--(4)r3')+legend,group('4b6r-5')+legend])
+    assert.ok(importTextTab({text:invalid}).issues.written);
+  assert.deepEqual(importTextTab({text:group('3b5^r3b4-5b5.5-7b9--(9)r7')+legend})
+    .exercise.bars.flat(2).map(n=>n.fret),[3,5,7]);
+});
+
+test('tied notes keep each printed measure and reject mismatched frets',()=>{
+  const tied=group('2-|-2-').replace('2-|-2','-2=2-')+'\n| = Tie note to next measure';
+  const read=text=>importTextTab({text});
+  assert.deepEqual(read(tied).exercise.bars.map(b=>b.length),[1,0]);
+  assert.ok(read(tied.replace('=2','=4')).issues.written);
+  const long=group('7--|(7)-|(7)-|--9-')+'\n(n) Hold note over bar line';
+  assert.deepEqual(read(long).exercise.bars.map(b=>b.length),[1,0,0,1]);
+  assert.ok(read(long.replace('(7)','(6)')).issues.written);
+});
+
+test('decoded delimiters retain review offsets, including blocked harmonics',()=>{
+  const plain=group('3>--7?-')+'\n> = play string then slide down';
+  const text=plain.replaceAll('>','&gt;');
+  const r=importTextTab({text});
+  assert.equal(r.lines.join('\n'),text);
+  assert.equal(r.printed.join('\n'),plain);
+  const marks=r.adjustments.filter(a=>a.line===0).map(a=>text.slice(a.column,a.column+a.length));
+  assert.ok(marks.includes('&gt;')&&marks.includes('?'));
+  const bad=importTextTab({text:group('-<4>-').replace('<4>','&lt;4&gt;')});
+  assert.equal(bad.problems[0].length,9);
+  assert.match(bad.issues.written,/harmonic/);
+});
+
+test('declared tunings and complete flat labels keep sounding pitches',()=>{
+  const labels=['Eb','Bb','Gb','Db','Ab','Eb'];
+  const tab=labels.map(s=>s+'--0-|').join('\n');
+  const r=importTextTab({text:tab});
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.midi),[63,58,54,49,44,39]);
+  assert.equal(r.reviewLevel,'warning');
+  const fixed=importTextTab({text:tab.replaceAll('--0-|','|-0-|').replace('Eb|','E|b')});
+  assert.deepEqual(fixed.exercise.bars,r.exercise.bars);
+  const down=importTextTab({text:'Tuning: 1 step down\n'+group('0-')});
+  assert.equal(down.exercise.bars[0][0][0].midi,62);
+  assert.ok(importTextTab({text:'Tuning: Open Db\nTuning: Double Drop D\n'+group('0-')}).issues.written);
+  const harmonic=importTextTab({text:"Gtr I (D A D G A C) - 'Lead'\n"+group('0(12)-0(19)|-(0(19))--')+
+    '\nn(n) - tapped harmonic\n+ - note tied to previous'});
+  assert.deepEqual(harmonic.exercise.bars.flat(2).map(n=>n.midi),[72,79]);
+});
+
+test('a count between passages is separate from a dead note and a played fret',()=>{
+  const sheet=group('5-|----|3-').replace('G|--|----','G|--|-x3-')+'\nx Dead note';
+  const r=importTextTab({text:sheet});
+  assert.equal(r.targets,2);
+  assert.equal(r.exercise.bars.length,2);
+  assert.equal(r.reviewLevel,'warning');
+  assert.equal(importTextTab({text:group('-x3-')+'\nx Dead note'}).notes,1);
+});
+
 test('preview separates automatic repairs, playable assumptions and blocked music',()=>{
   const clean=group('-3---').replace('B|-----','B|----');
   const r=importTextTab({text:clean});

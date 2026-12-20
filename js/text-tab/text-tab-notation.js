@@ -2,7 +2,7 @@
 // Evidence for shorthand comes from the sheet, never a title or artist.
 export function notationKey(lines){
   const key=lines.filter(s=>!s.includes('---')).join('\n');
-  const music=lines.filter(s=>s.length<=150&&/^\s*(?:[a-h][#b]?)?\|.*\d.*\|/i.test(s));
+  const music=lines.filter(s=>s.length<=150&&/^\s*(?:[a-h][#b]?)?\|.*\d.*(?:\||:\s*$)/i.test(s));
   const pairs=new Map(),slideStarts=new Set();
   const bends=new Map();
   let repeatedGroups=0,mutedStrums=0;
@@ -18,7 +18,39 @@ export function notationKey(lines){
     for(const [pair] of s.matchAll(/(?<!\d)[3-9]\d(?!\d)/g))
       pairs.set(pair,(pairs.get(pair)||0)+1);
   }
+  const matchedReturns=music.filter(s=>/(?<!\d)(\d{1,2})b\d{1,2}r\1(?!\d)/i.test(s)).length;
+  const pullOffs=new Map();
+  if(/^\s*\|?\s*p\s*[-=: ]\s*pull[- ]off\b/im.test(key)){
+    for(const s of music)for(const [token,a,b] of s.matchAll(/(?<!\d)(\d{1,2})p\((\d{1,2})\)/gi)){
+      if(+a>+b&&+a<=24)pullOffs.set(token,(pullOffs.get(token)||0)+1);
+    }
+  }
   return {
+    pullOffs,
+    fingeringD:/^\s*d\s*=\s*digita[cç][aã]o\b/im.test(key),
+    implicitReturns:matchedReturns>=3&&bends.size>=2,
+    restHash:/^\s*#\s*[-=:]\s*rest\b/im.test(key),
+    numberedPrebend:/^\s*\|?\s*pb\s+pre-?bend\b/im.test(key),
+    bendStarts:new Set([...bends.keys()].map(s=>s.split('b')[0])),
+    repeatedTriples:new Set(music.flatMap(s=>Array.from(s.matchAll(/(?<!\d)([3-9])\1\1(?!\d)/g),m=>m[0]))).size>=3,
+    sustainKey:/^\s*=\s*[-:]\s*hold note\b/im.test(key),
+    arrowSlide:/<<\s+means slide\b/i.test(lines.join('\n')),
+    tappedKey:/^\s*n\(n\)\s*-\s*tapped harmonic\b/im.test(key),
+    pinchKey:/^\s*\|?\s*\[n\]\s+(?:-\s*)?art[i]?ficial harmonic\b/im.test(key),
+    quarterBends:new Set(music.flatMap(s=>Array.from(s.matchAll(/(?<!\d)(\d{1,2})b\(1\/4\)/gi),m=>m[1]))),
+    mutedSlash:/^\s*x\s*-\s*on rhythm slash represents muted slash/im.test(key),
+    barTie:/^\s*\|?\s*=\s+tie note to (?:the )?next measure\b/im.test(key),
+    exampleBend:/^\s*\|?\s*\d{1,2}b(?:\d{1,2}|\(\d{1,2}\))?\s*=\s*(?:full )?bend\b/im.test(key),
+    whammyDip:/whammy dip \(WD\)\s*=\s*dive bomb/i.test(key),
+    nh:/^\s*NH\s*=\s*natural harmonic\b/im.test(key),
+    trailingSlide:/^\s*(?:&gt;|>)\s*=\s*play string.*slide\b/im.test(key),
+    tiedRhythm:/^\s*\+\s*-\s*note tied to previous/im.test(key),
+    sizedBends:new Set(Array.from(key.matchAll(/^[ \t]*\|?[ \t]*(fhb|fb|hb)[ \t]+[^\n]*\bbend\b/gim),m=>m[1].toLowerCase())),
+    damped:/^\s*\|?\s*x\s+play ['"]?note['"]? with heavy damping\b/im.test(key),
+    bendAbbreviations:music.filter(s=>/\dfb~*fr/i.test(s)).length>=2&&music.some(s=>/\dhb/i.test(s)),
+    muteRuns:lines.filter(s=>/^[a-g][|-].*xx.*\|/i.test(s)).length>=3&&
+      lines.some(s=>/^[a-g][|-].*xx\d.*\|/i.test(s)),
+    repeatKey:/^\s*\|\|o\s*-\s*repeat start\b/im.test(key)&&/^\s*o\|\|\s*-\s*repeat end\b/im.test(key),
     repeatedBends:new Set([...bends].filter(([,n])=>n>=3||n>=2&&[...bends.values()].some(count=>count>=3)).map(([s])=>s)),
     bendVibrato:music.filter(s=>/\db~+r(?=-|$)/i.test(s)).length>=2,
     repeatedPickup:music.filter(s=>/\((\d{1,2})\)-+\1b(?=-)/i.test(s)).length>=2,
@@ -55,7 +87,7 @@ export function notationKey(lines){
     harmonic:/^\s*\|?\s*\+\s+(?:natural )?harmonic/im.test(key),
     naturalStar:/^\s*\*\s+is natural harmonic/im.test(key),
     returns:new Set(music.flatMap(s=>Array.from(s.matchAll(/pbr(\d+p\d+)/gi),m=>m[1].toLowerCase()))),
-    vibratoV:/^\s*\|?\s*v\s+vibrato/im.test(key),
+    vibratoV:/^\s*\|?\s*(?:v\s+|\d+v\s*=\s*)vibrato/im.test(key),
     releaseKey:/^\s*r\s+is release/im.test(key),
     impliedBends:/^\s*\|?\s*pb\s+pre-?bend/im.test(key)&&music.some(s=>/(\d+)b\d+r\1(?!\d)/i.test(s)),
     repeatedGroups:repeatedGroups>1,
@@ -74,6 +106,88 @@ export function readDecorations(body,marks,change,label){
     });
   }
   const frets=s=>s.replace(/[^\d]/g,'-');
+  if(!marks.ghost&&!marks.hold&&!marks.tappedKey)body=body.replace(/(?<!\d)\d{1,2}p\(\d{1,2}\)/gi,(s,x)=>{
+    if(!(marks.pullOffs.get(s)>=2))return s;
+    change(x,s,'Included the lower fret of the repeated pull-off. Check whether it should sound.','warning');
+    return frets(s);
+  });
+  // Releases printed on the next line can be a parenthesized copy
+  // of the previous attack. Require both a ghost and a release key,
+  // plus the same bend start, before skipping its release punctuation.
+  if(marks.bend&&marks.ghost&&marks.release){
+    body=body.replace(/\((\d{1,2})\)b(\d{1,2})=+\(\1\)r(?![\d(])/gi,(s,a,b,x)=>{
+      if(+b<=+a||+b>24||String(+b)!==b)return s;
+      change(x,s,'Skipped the bend and matching release between ghost marks. Check the sustained pitch.','warning');
+      return '-'.repeat(s.length);
+    });
+    body=body.replace(/(?<![br])\((\d{1,2})\)r(?:\(\1\))?[\\/]?(?![\d(])/gi,(s,fret,x)=>{
+      if(!marks.bendStarts.has(fret))return s;
+      change(x,s,'Released a marked ghost without a new attack. Check the preceding bend.','warning');
+      return '-'.repeat(s.length);
+    });
+    body=body.replace(/(?<![\db])(\d{1,2})r(?:\(\1\)(?=p\d)|(?=[=|\\/]|-+\1b|-+(?![-\d(])|$))/gi,(s,fret,x)=>{
+      if(!marks.bendStarts.has(fret))return s;
+      change(x,s,'Kept the printed fret before a release. Check whether to pick it again.','warning');
+      return fret+'-'.repeat(s.length-fret.length);
+    });
+  }
+  if(marks.restHash)replace(/(?<![a-g])#(?=-|\||$)/gi,'Read the rest indicated by the symbol key.',frets);
+  if(marks.arrowSlide)replace(/<{1,2}|>>/g,'Kept the slide indicated by the arrows. Check the frets.',frets,'warning');
+  if(marks.pinchKey){
+    if(marks.bend&&marks.release)body=body.replace(/\[(\d{1,2})\](\d{1,2})r\1(?:b\2-+\(\2\)r\1)?(?!\d)/gi,(s,a,b,x)=>{
+      if(+b<=+a||+b>24||String(+b)!==b)return s;
+      change(x,s,'Read the harmonic and matching release as a bend. Check the base fret.','warning');
+      marks.bent=true;
+      return '-'+a+'-'.repeat(s.length-a.length-1);
+    });
+    replace(/\[(?:\d|1\d|2[0-4])\](?!\d)/g,
+      'Used the printed base fret for the pinch harmonic. Check the overtone.',frets,'warning');
+  }
+  if(marks.tappedKey&&marks.tiedRhythm)body=body.replace(/(?<!\d)(\d{1,2}\(\d{2}\))(-*\|-*)(\(\1\))/g,(s,n,gap,tie,x)=>{
+    change(x+n.length+gap.length,tie,'Held the same tapped harmonic over the divider. Check the duration.','warning');
+    return n+gap+'-'.repeat(tie.length);
+  });
+  if(marks.mutedSlash)replace(/(?<=-)x(?=-)/gi,'Read the marked muted stroke without a pitch. Check the rhythm.',frets,'warning');
+  replace(/(?<=-)faint:(?=-)/gi,'Kept the volume instruction without adding attacks.',frets);
+  if(marks.trailingSlide)replace(/(?<=\d~*)(?:&gt;|>)/g,'Kept the slide off the printed fret.',frets);
+  if(marks.whammyDip)replace(/Whammy-Dips?|(?<=\d)WD/gi,
+    'Kept the printed fret before the whammy dip. Check the pitch movement.',frets,'warning');
+  if(marks.nh)replace(/(?<!\d)(?:5|7|12)NH/gi,
+    'Used the sounding pitch for the marked natural harmonic. Check the overtone.',frets,'warning');
+  if(marks.bend){
+    body=body.replace(/(?<!\d)(\d{1,2})\(1\/4\)(?=p\d)/gi,(s,fret,x)=>{
+      if(!marks.quarterBends.has(fret))return s;
+      change(x,s,'Matched the quarter bend on this fret elsewhere on the sheet. Check the pitch.','warning');
+      return fret+'-'.repeat(s.length-fret.length);
+    });
+    replace(/(?<=\d)b\((?:1\/[24]|3\/4)\)/gi,'Kept the starting fret of the fractional bend.',s=>'-'.repeat(s.length));
+    replace(/(?<!\d)(\d{1,2})b\1\.5(?!\d)/gi,'Played the starting fret once for the half-step bend.',
+      s=>s.replace(/b.*/i,v=>'-'.repeat(v.length)),'warning');
+  }
+  if(marks.bendAbbreviations)replace(/(?<=\d)(?:fb(?:~*fr)?|hb)(?=-|~|$|\|)/gi,
+    'Read the repeated fb and hb marks as bends. Check the starting fret and release.',frets,'warning');
+  replace(/(?<=\d-+)s+(?=\d)|(?<=\d)s{2,}(?=\d)/gi,
+    'Read the s between frets as a slide. Check both attacks.',frets,'warning');
+  replace(/\((?:ritardando(?: \*?slow down\*?)?(?: on last time)?|amplifier feedback here|guitar|banjo)\)?(?=-|$)/gi,
+    'Kept the performance direction on the sheet without adding notes.',frets,'warning');
+  if(marks.muteRuns&&!marks.dead){
+    replace(/x{2,}|(?<=-)x(?=-)/gi,'Read the repeated x marks as unpitched strums. Check the rhythm.',frets,'warning');
+    for(const [,fret] of body.matchAll(/(?<!\d)(\d)-+x\1(?!\d)/gi)){
+      const pattern=new RegExp('(?<=-)x(?='+fret+'(?!\\d))','gi');
+      replace(pattern,'Kept the repeated fret after a muted strum. Check the attack.',frets,'warning');
+    }
+  }
+  if(marks.damped)replace(/x+/gi,'Skipped heavily damped notes as indicated by the key. Check the rhythm.',frets,'warning');
+  // A size suffix qualifies the preceding fret. Consume a release only
+  // if the key defines it and it returns to that same complete fret.
+  if(marks.sizedBends.size)body=body.replace(/(?<!\d)(\d{1,2})(fhb|fb|hb)(?:[~-]*\|?[~-]*r(\d+)(fhb|fb|hb)?)?(?!\d)/gi,
+    (all,fret,size,back,again,x)=>{
+      if(!marks.sizedBends.has(size.toLowerCase())||back&&(!marks.release||back!==fret)||
+          again&&!marks.sizedBends.has(again.toLowerCase()))return all;
+      marks.bent=true;
+      change(x,all,'Used the starting fret for the marked bend. Check the bend and release.','warning');
+      return fret+all.slice(fret.length).replace(/[^|]/g,'-');
+    });
   if(marks.explainedRest)replace(/(?<=[-)])R(?=-)/g,'Kept the printed rest without an attack. Check the timing.',frets,'warning');
   replace(/\((?:4th|8th|16th|32nd)-rest\)/gi,'Kept the rest on the sheet. Written TAB uses approximate timing.',
     s=>'-'.repeat(s.length),'warning');

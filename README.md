@@ -133,6 +133,8 @@ Opening the saved song normally goes straight to the playable score. Library bac
 
 The importer reads frets 0–24. Confirm the tuning and capo before playing, especially when the string labels suggest an alternate tuning. Play both printed ends of a slide and the starting fret of a bend. Recognized chord shape tables and repeat instructions such as `Play 3 times` stay on the PDF. Written TAB plays each measure once. Chord names alone don’t specify fingering or rhythm.
 
+Keep the song’s symbol key when pasting. It can tell the importer whether a mark means a rest, a bend or another note. Check any tuning instructions in the song itself, including prose that may be missing from the preview.
+
 Expand **Review automatic adjustments** to see repairs. For **Playable with warnings**, open **Review adjustments** and check the lines marked **Check** first. Click **Show** to find a passage or **Edit** to select the original mark. Preview again after editing. Check repeated digits, held notes, staggered frets and harmonics. For a marked natural harmonic the score can show the sounding pitch at a higher fret. For an artificial harmonic with no specified overtone, practice the written base fret.
 
 If the preview identifies two guitar setups, the parts play one after the other in written order. Use the tuning and capo in the preview and follow the frets in the generated score. The PDF keeps the original positions. Check any inferred guitar assignments. To practice one part as printed, select its lines and set its tuning and capo manually.

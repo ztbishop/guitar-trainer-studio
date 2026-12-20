@@ -1,5 +1,25 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Text TAB notation retest
+
+Re-fetched the 100 previous fresh public Ultimate Guitar TAB versions by ID. The baseline from `8ea01f7` reproduced all 100 preview levels with 47 whole scores and 493 problem groups. The same inputs, without manual edits or exclusions, now produced 77 whole scores (44 Automatic and 33 Playable with warnings), 17 additional playable selections and six with no verified six-line passage. Problem groups fell to 209. The earlier 47 retained identical exercise notes, MusicXML and practice MIDI. The new rules recovered the following sheets, grouped by their first previous error.
+
+| Previous blocker | Whole scores recovered | Previously blocked |
+| --- | ---: | ---: |
+| Symbols and techniques | 20 | 28 |
+| Tuning or capo | 3 | 10 |
+| Number of strings | 3 | 6 |
+| Layout | 2 | 6 |
+| Fret spacing | 2 | 3 |
+
+The basic check rose from 46 to 73. Four scores needed a closer look because of packed strums, repaired separators, adjacent passages or bends across dividers. A second source scan matched all 36,260 note starts by ordered string, fret and pitch using the stated readings of repeats, ties, bends, harmonics and tuning. The 77 scores have 21,144 Wait targets. Checks included native rendering, practice notes, MIDI attack groups, PDF highlight counts, adjustment bounds, isolated headless Chrome previews and five Show and Edit selections. This does not verify timing or musical intent by ear. Check dense passages, capo settings and harmonic targets on the owner's browser and Fishman.
+
+For a separate test, shuffled public Ultimate Guitar text TAB listings from pages 9, 13, 17, 21, 25, 29, 31 and 33 with PowerShell seed 831220. Excluded prior titles and IDs from the 95 and both previous 100-song draws, plus the initial pasted example. Passed over unavailable entries. The same frozen importer and baseline both opened the same 33 whole sheets with identical generated scores and practice MIDI. The current previews showed 28 Automatic and five Playable with warnings. An additional 54 allowed an isolated passage and 13 had no verified passage. No new whole imports were demonstrated on this draw.
+
+On the fresh 100, problem groups fell from 631 to 529 across eight sheets. Four gained practice targets through Use playable rows, including Slither (919 to 1,007) and Samba Pa Ti (now 385). This option explicitly skips flagged groups. Of the 67 blocked sheets, 53 generated a score with that option and 18 had just one problem group. First problems on the baseline were notation (34), tuning or capo (11), string count (9), layout (7) and fret spacing (6).
+
+Both versions passed 31 basic source checks on fresh sheets. The direct scan matched 11,905 written starts on all 33, using standard tuning where no clear setting was detected. **Light My Fire needs a tuning check.** Its author asks for a lower tuning in prose on lines 43, 581 and 840. The importer uses standard tuning. A fret match under that assumption leaves the intended pitch unresolved. The checks also cannot establish performance timing, repeats, or whether a written bend should be picked again. No song text or external converter code is in the repository.
+
 ## Text TAB source review
 
 The same 100 Ultimate Guitar versions and source byte counts reproduced 73 whole scores on `299ed58`. After the changes, 90 opened whole (43 Automatic and 47 Playable with warnings) with 23,603 Wait targets. Nine of the remaining ten opened a selected six-line passage. Blind has extra strings. All 73 previous whole imports still opened. For 72, the practice events and exported MusicXML and practice MIDI were unchanged. In Angeles, three reference charts had contributed 66 extra notes. They now stay on the PDF with a warning.
