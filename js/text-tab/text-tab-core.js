@@ -45,7 +45,7 @@ export function beatGrid(text,layout,stringCount=6){
   return {bars,tempo:bpm>=40&&bpm<=480?bpm/2:undefined};
 }
 
-export function readSystem(rows,line,open){
+export function readSystem(rows,line,open,adjust=()=>{}){
   const parts=rows.map(r=>r[2].split('|'));
   // Use the majority to find an outlier even on the highest string.
   function mismatch(values,reason){
@@ -83,7 +83,7 @@ export function readSystem(rows,line,open){
       left+=width;
       continue;
     }
-    const bar=readBar(strings,open,line,start);
+    const bar=readBar(strings,open,line,start,adjust);
     if(bar.reason)return bar;
     aligned+=bar.aligned;
     // Divide dense runs into balanced practice measures. Keep each chord
@@ -94,6 +94,12 @@ export function readSystem(rows,line,open){
       const a=Math.floor(k*notes.length/pieces),b=Math.floor((k+1)*notes.length/pieces);
       const from=k?Math.floor(columns[a])-.5:0;
       const to=k+1<pieces?Math.floor(columns[b])-.5:width;
+      if(k){
+        const note=notes[a][0],x=Math.floor(columns[a])-1;
+        const offset=/\d/.test(strings[note.string-1][x])?0:1;
+        adjust(line+note.string-1,start+x+offset,String(note.fret).length,
+          'Started a new practice measure here to keep the full run.');
+      }
       geometry.push({line,left:left+from,width:to-from,columns:columns.slice(a,b).map(x=>x-from),
         ...(pieces>1&&{split:true,first:k===0,last:k===pieces-1})});
       system.push(notes.slice(a,b));
@@ -103,7 +109,7 @@ export function readSystem(rows,line,open){
   return {system,geometry,aligned};
 }
 
-function readBar(rows,open,line,start){
+function readBar(rows,open,line,start,adjust){
   const events=new Map();
   let aligned=0;
   for(const [index,row] of rows.entries()){
@@ -128,6 +134,9 @@ function readBar(rows,open,line,start){
       const overlap=next.find(n=>n.fret>=10);
       if(overlap)return {line:line+overlap.string-1,column:start+x+1,length:2,
         reason:'Two-digit frets overlap. Line up their first digits for a chord or separate them for successive notes.'};
+      const anchor=chord.find(n=>n.fret>=10);
+      for(const n of next)adjust(line+n.string-1,start+x+1,1,
+        'Grouped with fret '+anchor.fret+' on line '+(line+anchor.string)+' as one chord.');
       // A single digit printed above either digit of a wide fret belongs
       // to the same attack. Retain the original string order and pitches.
       chord.push(...next);
@@ -137,8 +146,14 @@ function readBar(rows,open,line,start){
     }
     for(const [i,n] of chord.entries()){
       const other=chord.findIndex(note=>note.midi===n.midi);
-      if(other!==i)return {line:line+n.string-1,column:start+x+(next?.includes(n)?1:0),length:String(n.fret).length,
-        reason:'Strings '+chord[other].string+' and '+n.string+' play the same pitch together. Keep one fret or separate the attacks.'};
+      if(other===i)continue;
+      // Preserve explicit unisons on distinct strings. Never infer one
+      // from staggered frets, which could be two separate attacks.
+      if(next?.includes(n)!==next?.includes(chord[other]))return {
+        line:line+n.string-1,column:start+x+(next.includes(n)?1:0),length:String(n.fret).length,
+        reason:'Offset frets have the same pitch. Align their first digits for a unison or separate the attacks.'};
+      adjust(line+n.string-1,start+x+(next?.includes(n)?1:0),String(n.fret).length,
+        'Same pitch as line '+(line+chord[other].string)+'. Both strings stay in the score and count as one pitch.');
     }
     columns.push(x+1+(wide ? .5 : 0));
     notes.push(chord);

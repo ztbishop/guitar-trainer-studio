@@ -36,7 +36,11 @@
 #text-tab-dialog .tab-settings { display:grid; grid-template-columns:minmax(0,1fr) 106px; gap:10px; }
 #tab-clear { margin-left:auto; }
 #text-tab-dialog .tab-source-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(155px,40%); gap:10px; }
-#tab-review,#tab-exclusions { border:1px solid var(--border-strong); background:var(--control-bg); padding:10px; border-radius:10px; }
+#tab-review,#tab-exclusions,#tab-adjustments { border:1px solid var(--border-strong); background:var(--control-bg); padding:10px; border-radius:10px; }
+#tab-adjustments { border-left:4px solid #1265af; }
+#tab-adjustments[open] summary { margin-bottom:6px; }
+#text-tab-dialog #tab-adjustments select { width:auto; max-width:100%; font-size:13px; min-height:32px; margin:0; padding:4px 34px 4px 9px; }
+#text-tab-dialog #tab-adjustment-list { max-height:min(32vh,300px); }
 #tab-review { display:grid; gap:8px; border-left:4px solid #c68b30; }
 #text-tab-dialog summary { font-size:14px; font-weight:bold; cursor:pointer; }
 #text-tab-dialog .tab-ranges { display:grid; gap:6px; max-height:206px; overflow:auto; margin:8px 0; }

@@ -106,7 +106,7 @@ In **Review problems**, choose **Edit** to jump to the issue in **TAB text**. Ty
 
 To exclude other text, highlight it and click **Mark as non-music**. This applies to entire lines. Expand the non-music list to **Restore** one range or **Restore all lines**. Excluded lines stay in the editable text and full PDF, including lines outside the chosen passage. Only included music gets practice targets. Changing an excluded line can return it to practice, so preview after editing.
 
-Check automatic adjustments in **Practice preview**. A single digit over either digit of a two-digit fret counts as part of the chord. Long runs split into shorter practice measures. With a bend legend, play the starting fret once, even for repeated bends back to that fret. The PDF keeps the printed notation.
+Expand **Review automatic adjustments** in **Practice preview** to see the affected lines. Choose a location if a change occurs several times. **Show** selects the string group and **Edit** jumps to the original mark. After editing, click **Preview TAB**. Check **Other notation** for skipped notes and slides. The PDF keeps the printed notation.
 
 1. Choose **Scores → Import text TAB** and paste the song. The preview runs automatically. **Written TAB** creates a playable score without a MIDI file. You can also use **Open File** or drop one UTF-8 `.txt` file onto the score or PDF. Add an optional `.mid` or `.midi` with the text or use **Add MIDI…**. A MIDI file opened alone goes straight to the regular MIDI player.
 2. Choose **Whole text** or a heading such as **Chorus** under **Practice passage**. For an unlabelled passage, highlight one or more complete groups of strings and click **Use selected lines**. Keep the high string first and line up the vertical barlines.

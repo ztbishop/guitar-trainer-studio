@@ -73,13 +73,18 @@ export function restoreTabLines(text,instrument='guitar'){
   return restored!==text&&restored.length<=120000&&new TextEncoder().encode(restored).length<=120000?restored:text;
 }
 
-function settings(lines,tuning,capo,choices,locations){
+function settings(lines,tuning,capo,choices,locations,adjustments){
   const headers=new Set(),capos=new Set(),tuningLines=[],capoLines=[];
   for(let [i,line] of lines.entries()){
     // Pasted tuner links are plain text. Read the visible label only.
-    if(/^\s*tuning\s*[:=]/i.test(line))line=line
-      .replace(/\[([a-g#b ,\-]+)\]\(https?:\/\/[^)\s]+\)/i,'$1')
-      .replace(/(?<=\S)(?=capo\s*:)/i,' ');
+    if(/^\s*tuning\s*[:=]/i.test(line)){
+      const original=line;
+      line=line.replace(/·(?=\s*(?:key|capo|time|bpm|difficulty)\s*:)/gi,' ')
+        .replace(/\[([a-g#b ,\-]+)\]\(https?:\/\/[^)\s]+\)/i,'$1')
+        .replace(/(?<=\S)(?=capo\s*:)/i,' ');
+      if(original!==line)adjustments.push({start:i,end:i+1,line:i,column:0,length:0,notation:true,
+        reason:'Read the tuning and capo fields separately from the pasted header.'});
+    }
     const header=line.match(/^\s*tuning\s*[:=]\s*(.+?)(?=\s*(?:key|capo|difficulty|time|author|bpm)\s*:|\s{2,}\w+:|$)/i);
     if(header){
       tuningLines.push(i);
@@ -109,7 +114,7 @@ function settings(lines,tuning,capo,choices,locations){
 
 // Only simplify marks with a clear fret target. Blanking in place keeps
 // chord columns, slide endpoints and the original PDF coordinates intact.
-function fretRow(line,marks){
+function fretRow(line,marks,record){
   const row=practiceLine(line.trimEnd()).match(/^(\s*(?:[a-g][b#]?)?\s*)\|(.+?)\|\|?(?:\s+(?:D\.C\.|(?:x\s*\d+|\d+\s*x),?|\((?:x\s*\d+|\d+\s*x|repeat and fade)\)))?$/i);
   if(!row){
     if(!/^\s*(?:[a-g][b#]?\s*)?\|/i.test(line))return {reason:'Add an opening | before the frets.'};
@@ -118,27 +123,51 @@ function fretRow(line,marks){
     return {reason:'Check the ending. Close the row with | and put comments on a separate line. A repeat can follow as x2.',column:end+1};
   }
   const blank=s=>'-'.repeat(s.length);
+  const change=(column,token,reason,notation)=>record(row[1].length+1+column,token.length,reason,notation);
+  for(const match of line.matchAll(/(?<=\d)s(?=\d)/gi))record(match.index,1,'Kept both frets of the slide.',true);
   // A labelled bend targets the starting fret only. A matching release
   // may be printed in the next bar on the same string. Keep that barline.
   let body=row[2];
   if(marks.bend)body=body.replace(/(\d+)((?:b\d+)+(?:[~-]*(?:\|[~-]*)?r(\d+))?)/gi,
-    (all,start,tail,release)=>{
+    (all,start,tail,release,offset)=>{
       const steps=Array.from(tail.matchAll(/b(\d+)/gi),m=>m[1]);
       const target=steps[0];
       if(+target<=+start||+target>24||target!==String(+target)||
         steps.some((step,i)=>step!==(i%2?start:target))||
         release&&(!marks.release||release!==start||steps.length%2===0))return all;
       marks.bent=true;
+      change(offset,all,'Play the starting fret once for the bend.');
       return start+tail.replace(/[^|]/g,'-');
     });
+  // A labelled hold is a continuation only if the preceding bar on
+  // this same string ends on that fret. Leave mismatches for review.
+  if(marks.hold&&!marks.ghost)body=body.replace(/\|(-*)\((\d{1,2})\)/g,(all,gap,fret,offset)=>{
+    if(body.slice(0,offset).match(/(\d+)b?[-~]*$/i)?.[1]!==fret)return all;
+    change(offset+1+gap.length,'('+fret+')','Held the preceding fret across the barline without another attack.');
+    return '|'+blank(all.slice(1));
+  });
+  let offset=-1;
   const cleaned=body.split('|').map(bar=>{
+    const base=offset+1;
+    offset=base+bar.length;
     if(/^ +(?:x\d+,? *)?$/i.test(bar))return ' '.repeat(bar.length);
-    if(marks.ghost)bar=bar.replace(/\(\d{1,2}\)/g,s=>{marks.muted=true;return blank(s);});
-    if(marks.dead)bar=bar.replace(/x/gi,()=>{marks.muted=true;return '-';});
+    function simplify(pattern,reason,kind='notation'){
+      bar=bar.replace(pattern,(s,x)=>{
+        if(kind==='muted')marks.muted=true;
+        change(base+x,s,reason,kind!=='adjustment');
+        return blank(s);
+      });
+    }
+    if(marks.ghost)simplify(/\(\d{1,2}\)/g,'Skipped a ghost note marked in the legend.','muted');
+    if(marks.dead)simplify(/x/gi,'Skipped a dead note marked in the legend.','muted');
+    simplify(/(?<=[\d-]) (?=-)|(?<=-) (?=\d)/g,'Read a single space as a dash. Fret positions stay in place.','adjustment');
+    if(marks.slide)simplify(/(?<=\d-*)s(?=-*\d)/gi,'Kept both frets of the slide.','adjustment');
     // Do not treat a bend destination such as 7b9 as a second attack.
-    if(/\d/.test(bar))bar=bar.replace(/(?<=\d)(?:h?-*b)(?!\d)/gi,blank)
-      .replace(/(?<=-)(?:full|hold)(?=-)/gi,blank)
-      .replace(/[~\\/]/g,'-');
+    if(/\d/.test(bar)){
+      simplify(/(?<=\d)(?:h?-*b)(?!\d)/gi,'Play the starting fret once for the bend.','adjustment');
+      simplify(/(?<=-)(?:full|hold)(?=-)/gi,'Kept the fret without adding an attack for the instruction.');
+      simplify(/[~\\/]+/g,'Kept the written frets without adding attacks for slide or vibrato marks.');
+    }
     return bar;
   }).join('|');
   const invalid=cleaned.replace(/(^|\|) +(?=\||$)/g,blank).match(/[^0-9=hp*|\-]/i);
@@ -148,6 +177,7 @@ function fretRow(line,marks){
     if(symbol===' ')reason='Space inside a bar. Use dashes between frets to keep the columns aligned.';
     if(symbol==='x')reason='Unlabelled x. Add “x Dead note” on its own line if these notes are muted.';
     if(symbol==='(')reason=marks.ghost?'Check the ghost note. Write the fret in parentheses, for example (7).':
+      marks.hold?'Check the held note against the last fret on this string before the barline.':
       'Parenthesized fret. Add “(n) Ghost note” on its own line to skip ghost notes, or write the fret to play.';
     if(symbol==='b'||symbol==='r')reason=!marks.bend?'Numbered bend. Add “b Bend” on its own line if b means bend.':
       !marks.release&&/r\d/i.test(body)?'Add “r Release” on its own line if r means release.':
@@ -168,7 +198,8 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   const problem=(start,end,issue)=>report.problems.push({start,end,...(typeof issue==='string'?{reason:issue}:issue)});
   const settingsLines=[];
   let config;
-  try{config=settings(main,tuning,capo,choices,settingsLines);}
+  const adjustments=report.adjustments=[];
+  try{config=settings(main,tuning,capo,choices,settingsLines,adjustments);}
   catch(error){
     for(const i of settingsLines)problem(i,i+1,error.message);
     throw error;
@@ -176,9 +207,11 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   const {selected,fret,unclear}=config;
   // Some clipboards flatten the entire symbol key into one line. Read
   // entries in place so saved selections and ignored lines do not move.
-  const key=lines.filter(l=>/^\s*\|?\s*(?:\(n\)|[xbhrp~\/\\])\s+[a-z]/i.test(l));
+  const key=lines.filter(l=>/^\s*\|?\s*(?:\(n\)|[sxbhrp~\/\\])\s+[a-z]/i.test(l));
   const marks={ghost:key.some(l=>/(?:^|\s|\|)\(n\)\s+ghost note\b/i.test(l)),
-    dead:key.some(l=>/(?:^|\s|\|)x\s+(?:dead|muted) note\b/i.test(l)),
+    dead:key.some(l=>/(?:^|\s|\|)x\s+(?:dead|muted)\s*note\b/i.test(l)),
+    hold:key.some(l=>/(?:^|\s|\|)\(n\)\s+hold note over bar\s*line\b/i.test(l)),
+    slide:key.some(l=>/(?:^|\s|\|)s\s+slide\b/i.test(l)),
     bend:key.some(l=>/(?:^|\s|\|)b\s+bend\b/i.test(l)),
     release:key.some(l=>/(?:^|\s|\|)r\s+release\b/i.test(l)),aligned:0};
   const bars=[],layout=[];
@@ -195,7 +228,9 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   }
   let needsTuning=false;
   function system(start){
-    const rows=main.slice(start,start+count).map(s=>fretRow(s,marks));
+    const changes=[];
+    const adjust=(line,column,length,reason,notation=false)=>changes.push({start,end:start+count,line,column,length,reason,notation});
+    const rows=main.slice(start,start+count).map((s,i)=>fretRow(s,marks,(...args)=>adjust(start+i,...args)));
     const bad=rows.findIndex(r=>r.reason);
     if(bad>=0)return {line:start+bad,...rows[bad]};
     const names=rows.map(r=>r[1].trim()).reverse();
@@ -207,8 +242,9 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     const current=used||byStrings||choices[0];
     if(byStrings&&byStrings!==current&&tuning==='auto'&&!(selected&&byStrings===choices[0]))
       return 'String labels conflict with the tuning. Choose a tuning or separate the passages.';
-    const read=readSystem(rows,start,current.open.map(m=>m+fret));
+    const read=readSystem(rows,start,current.open.map(m=>m+fret),adjust);
     if(read.reason)return read;
+    adjustments.push(...changes.sort((a,b)=>a.line-b.line||a.column-b.column));
     marks.aligned+=read.aligned;
     if(!used){used=current;assumed=!byStrings;}
     bars.push(...read.system);

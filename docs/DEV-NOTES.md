@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Reviewing automatic text TAB adjustments
+
+Practice preview lists the affected string groups and lets the player select an occurrence by line and column. Show selects the whole group. Edit selects the source mark. Routine notation has a separate list. The source and PDF keep the original frets.
+
+Five randomly sampled text versions from the Ultimate Guitar Tab catalog all needed review on the initial paste. Testing the patterns separately covered middle-dot header separators, isolated spaces, labelled slides, compact dead-note legends, same-string holds across barlines and explicit unisons. No third-party song files were added. The original five full sheets were not rerun against the final code.
+
+Node 24 passed 1,555 tests with five optional skips. Background Chrome checks covered narrow screens, individual edits, unison positions, library restore and the supplied paste. Its six main review entries include the repeated bend and the split run. All 225 saved highlights and 333 notes still matched. Listening and physical MIDI checks remain open.
+
 ## Automatic text TAB corrections and pinpoint editing
 
 Recovered flattened symbol keys, right-aligned chords, alternating repeated bends and runs longer than 32 targets. The editor reports adjustments and offers **Edit** for remaining problems. **Show** and **Ignore** still act on whole groups. The practice score uses one attack per bend chain and keeps the original notation in the editable sheet and PDF.

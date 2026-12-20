@@ -57,7 +57,7 @@ test('review identifies the offending line and column and preserves ambiguous bl
     [group('---29-'),/Fret.*29.*0–24/,0,5],
     [group('-12---','--11--'),/overlap/,1,4],
     [group('--0---','-05---'),/leading zeros/,1,3],
-    [group('--0---','--5---'),/same pitch/,1,4],
+    [group('--5---','-10---'),/same pitch/,1,3],
     [group('-2---','---?-'),/Unsupported mark.*\?/,1,5],
     [group('-3---').replace('e|-3','e|3'),/Barline.*Add 1 dash/,0,6],
     [group('-3---').replace('B|','B |'),/opening/,1,2],
@@ -73,6 +73,46 @@ test('review identifies the offending line and column and preserves ambiguous bl
     assert.match(p.reason,reason);
     assert.deepEqual([p.start,p.end,p.line,p.column],[0,6,line,column]);
   }
+});
+
+test('unisons keep both string positions but use one MIDI pitch and reject extra timing keys',()=>{
+  const song=group('--0---','--5---');
+  const r=importTextTab({text:song});
+  assert.deepEqual(r.exercise.bars[0][0].map(n=>[n.string,n.fret,n.midi]),[[1,0,64],[2,5,64]]);
+  assert.equal(r.targets,1);
+  assert.deepEqual(midiAttacks(r.options.written.practiceMidi).entries,[[0,[64]]]);
+  assert.ok(importTextTab({text:song,midi:r.options.written.practiceMidi}).options.timed);
+  const extra=importTextTab({text:group('--0---','--6---')}).options.written.practiceMidi;
+  assert.equal(importTextTab({text:song,midi:extra}).options.timed,undefined);
+  assert.match(r.adjustments[0].reason,/Same pitch/);
+});
+
+test('review positions track the pasted lines and exclude ignored, invalid and unselected systems',()=>{
+  const header='Tuning: E A D G B E·Key: C·Capo: 1st fret';
+  const music=group('--4--x--7-s-9--8b10b8---2 --','-10-------------------------');
+  const song=[header,music,group('-29-x-'),music,'| x deadnote','| s Slide','| b Bend'].join('\n');
+  const bad=importTextTab({text:song});
+  assert.equal(bad.problems.length,1);
+  assert.ok(bad.adjustments.length>1);
+  assert.ok(bad.adjustments.every(a=>a.end<=7||a.start>=13));
+  const r=importTextTab({text:song,range:{start:1,end:7}});
+  assert.equal(r.exercise.capo,1);
+  const spots=r.adjustments.map(a=>r.lines[a.line].slice(a.column,a.column+a.length));
+  assert.deepEqual(spots,['','4','x','s','8b10b8',' ']);
+  assert.ok(r.adjustments.slice(1).every(a=>a.start===1&&a.end===7&&a.line===1));
+  assert.equal(r.lines.join('\n'),song);
+  const skip=importTextTab({text:song,ignored:Array.from({length:12},(_,i)=>i+1)});
+  assert.ok(skip.adjustments.slice(1).every(a=>a.start===13));
+  assert.match(importTextTab({text:music+'\nx Dead note\nb Bend'}).issues.written,/Unsupported mark/);
+});
+
+test('hold legends only remove matching continuations on the same string',()=>{
+  const song=group('---0-|(0)---3-','--11b|(11)----')+'\n| (n) Hold note over bar line';
+  const r=importTextTab({text:song});
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),[0,11,3]);
+  assert.deepEqual(r.adjustments.filter(a=>a.reason.includes('Held')).map(a=>[a.line,a.column,a.length]),[[0,8,3],[1,8,4]]);
+  assert.match(importTextTab({text:song.replace('(11)','(12)')}).issues.written,/held note/);
+  assert.equal(importTextTab({text:song.split('\n').slice(0,6).join('\n')}).options.written,undefined);
 });
 
 test('clipboard rows recover sections, linked tuning and capo while retaining all printed symbols',()=>{

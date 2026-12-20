@@ -151,6 +151,17 @@ async function run(){
     assert(await page.isEnabled('#tab-apply'));
     assert.equal(await page.inputValue('#tab-section'),'0:7');
     assert.match(await page.innerText('#tab-counts'),/3 measures · 37 Wait targets · 38 notes.*chord.*Split/s);
+    await page.click('#tab-adjustment-count');
+    const adjustments=page.locator('#tab-adjustment-list');
+    assert.match(await adjustments.innerText(),/Lines 2–7 · Line 2, column 5.*fret 10.*line 3/s);
+    assert.match(await adjustments.innerText(),/Started a new practice measure/);
+    assert.equal(await adjustments.getByText('Ignore').count(),0);
+    const selection=()=>page.locator('#tab-text').evaluate(t=>t.value.slice(t.selectionStart,t.selectionEnd));
+    await adjustments.getByText('Show').first().click();
+    assert.equal(await selection(),study.replace('29','10').split('\n').slice(1).join('\n'));
+    await adjustments.getByText('Edit').first().click();
+    assert.equal(await selection(),'4');
+    assert(await page.isEnabled('#tab-apply'));
     for(let i=0;i<2;i++){
       await page.click('#tab-next');
       assert.equal((await page.innerText('#tab-strings')).split('\n')[0],'e|'+'4h6-'.repeat(9)+'|');
@@ -161,6 +172,34 @@ async function run(){
       (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly)).length),38);
     assert.deepEqual(errors,[]);
     console.log('Direct fret correction, chord alignment, split previews and player notes passed');
+
+    await open();
+    await page.click('#tab-clear');
+    await page.fill('#tab-title','Unison');
+    const pair=[...[...'eBGDAE'].map((s,i)=>s+'|'+
+      (i===0?'-0-x---x--':i===1?'-5--------':'----------')+'|'),'| x deadnote'].join('\n');
+    await page.fill('#tab-text',pair);
+    await page.click('#tab-preview');
+    if(!await adjustments.isVisible())await page.click('#tab-adjustment-count');
+    await page.setViewportSize({width:390,height:850});
+    assert(await adjustments.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    await page.click('#tab-notation-count');
+    const muted=page.locator('#tab-notation-list div').filter({hasText:'Skipped a dead note'});
+    await muted.locator('select').selectOption({index:1});
+    await muted.getByText('Edit').click();
+    assert.equal(await selection(),'x');
+    assert.equal(await page.locator('#tab-text').evaluate(t=>t.selectionStart),pair.lastIndexOf('x--'));
+    await page.keyboard.type('-');
+    assert(await page.isHidden('#tab-adjustments'));
+    await page.click('#tab-preview');
+    assert.equal(await muted.locator('select').count(),0);
+    await page.setViewportSize({width:1360,height:860});
+    await apply();
+    const pitches=await page.evaluate(()=>gs.playbackTimeline.events.flatMap(e=>
+      (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly).map(n=>n.midi)));
+    assert.deepEqual(pitches,[64,64]);
+    assert.deepEqual(errors,[]);
+    console.log('Review, individual edits, narrow layout and written unison passed');
   } finally {
     await browser?.close();
     server.close();

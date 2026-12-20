@@ -116,10 +116,23 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       const {start,end,reason}=range;
       const row=document.createElement('div'),label=document.createElement('span');
       const name=start+1===end?'Line '+end:'Lines '+(start+1)+'–'+end;
-      const where=range.line===undefined?'':' · Line '+(range.line+1)+
-        (range.column===undefined?'':', column '+(range.column+1));
+      const location=spot=>'Line '+(spot.line+1)+(spot.column===undefined?'':', column '+(spot.column+1));
+      const multiple=range.spots?.length>1;
+      const where=multiple?' · '+range.spots.length+' places':
+        range.line===undefined||start+1===end?'':' · '+location(range);
       label.textContent=name+where+(reason?' · '+reason:'');
       row.append(label);
+      let target=range;
+      if(multiple){
+        const picker=document.createElement('select');
+        picker.setAttribute('aria-label','Choose adjustment in '+name.toLowerCase());
+        for(const spot of range.spots){
+          const token=result.lines[spot.line].slice(spot.column,spot.column+spot.length);
+          picker.add(new Option(location(spot)+(token.trim()?' · '+token:'')));
+        }
+        picker.onchange=()=>{target=range.spots[picker.selectedIndex];};
+        row.append(picker);
+      }
       function action(text,fn){
         const button=document.createElement('button');
         button.type='button';button.textContent=text;button.onclick=fn;
@@ -134,10 +147,37 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
         input.scrollIntoView({block:'nearest'});
         revealLine(start);
       });
-      if(!restore)action('Edit',()=>editProblem(range));
-      action(restore?'Restore':'Ignore',()=>mark([range],restore));
+      if(!restore)action('Edit',()=>editProblem(target));
+      if(!range.spots)action(restore?'Restore':'Ignore',()=>mark([range],restore));
       list.append(row);
     }
+  }
+  function drawAdjustments(changes){
+    const panel=get('tab-adjustments');
+    if(!changes?.length)return;
+    panel.hidden=false;
+    // Keep repeated marks in the same string group together. Each occurrence
+    // remains selectable without rendering a button for every muted note.
+    const groups=new Map(),notation=new Map();
+    for(const spot of changes){
+      const key=spot.start+'/'+spot.reason;
+      const list=spot.notation?notation:groups;
+      if(!list.has(key))list.set(key,{...spot,spots:[]});
+      list.get(key).spots.push(spot);
+    }
+    const extra=get('tab-notation');
+    extra.hidden=!groups.size||!notation.size;
+    get('tab-adjustment-count').textContent=groups.size?'Review automatic adjustments ('+groups.size+')':
+      'Review notation ('+notation.size+')';
+    get('tab-notation-count').textContent='Other notation ('+notation.size+')';
+    const render=()=>{
+      if(panel.open&&!get('tab-adjustment-list').childElementCount)
+        drawRanges('tab-adjustment-list',(groups.size?groups:notation).values(),false);
+      if(panel.open&&!extra.hidden&&extra.open&&!get('tab-notation-list').childElementCount)
+        drawRanges('tab-notation-list',notation.values(),false);
+    };
+    panel.ontoggle=extra.ontoggle=render;
+    render();
   }
   function drawIgnored(){
     const ranges=[];
@@ -199,6 +239,10 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     clearChoice();
     result=null;measure=0;message.textContent='';
     get('tab-review').hidden=true;
+    get('tab-adjustments').hidden=true;
+    get('tab-adjustments').ontoggle=get('tab-notation').ontoggle=null;
+    get('tab-adjustment-list').replaceChildren();
+    get('tab-notation-list').replaceChildren();
     drawIgnored();
     sample.hidden=true;counts.textContent=hint;
     for(const radio of radios){
@@ -272,6 +316,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       const name=range?(title.value.trim()||title.placeholder).slice(0,100-suffix.length)+suffix:title.value;
       result=importTextTab({text:input.value,title:name.trim()||title.placeholder,instrument:instrument.value,ignored:exclusions(),tuning:tuning.value,capo:capo.value,midi:bytes,range});
       const {exercise,options,issues}=result;
+      drawAdjustments(result.adjustments);
       if(exercise){
         counts.textContent=exercise.bars.length+(exercise.bars.length===1?' measure':' measures')+' · '+
           result.targets+(result.targets===1?' Wait target':' Wait targets')+' · '+result.notes+(result.notes===1?' note':' notes')+'\n'+
