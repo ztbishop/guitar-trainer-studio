@@ -129,11 +129,15 @@ function compactFrets(tokens){
     if(stack.length>1){
       if(!stack.every(o=>/^(\d)\1+$/.test(o.digits)))continue;
     }else{
-      if(digits.length!==2)continue;
       const sameRow=pairs.some(o=>o.row===t.row&&o!==t);
       const neighbour=tokens.some(o=>o.row===t.row&&o.digits.length===1&&digits.includes(o.digits)&&
         (Math.abs(o.end-x)<=2||Math.abs(o.x-end)<=2));
-      if(!sameRow&&!neighbour&&digits!=='00')continue;
+      // A run of zeros can only be open strings. Other long runs need
+      // a matching neighbour. Even pairs of 11 or 22 remain ambiguous.
+      if(!/^0+$/.test(digits)){
+        if(digits.length>2&&(!neighbour||/^(?:11|22){2,}$/.test(digits)))continue;
+        if(!sameRow&&!neighbour)continue;
+      }
     }
     split.add(x);
   }

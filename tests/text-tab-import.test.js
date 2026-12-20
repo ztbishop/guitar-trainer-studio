@@ -13,6 +13,102 @@ const pdfText=bytes=>Array.from(decode(bytes).matchAll(/<([a-f0-9]*)> Tj/gi),
 const group=(first,second)=>[...'eBGDAE'].map((name,i)=>
   name+'|'+([first,second][i]??first.replace(/[^|]/g,'-'))+'|').join('\n');
 
+test('play and repeat instructions stay in the source without adding attacks',()=>{
+  for(const suffix of [' Play 2X',' Play 3 times',' play twice','Repeat throughout',' Repeat',
+    ' to transition to the next chord.',' then continue with the verse']){
+    const sheet=group('-2-|-3-').replace('\n',suffix+'\n');
+    const r=importTextTab({text:sheet});
+    assert.equal(r.targets,2,suffix);
+    assert.deepEqual(r.exercise.layout.map(b=>b.left),[1.5,5.5]);
+    assert.equal(r.lines.join('\n'),sheet);
+    assert.match(pdfText(r.pdf),/e\|-2-\|-3-\|/);
+    const spot=r.adjustments[0];
+    assert.equal(r.lines[spot.line].slice(spot.column,spot.column+spot.length),suffix);
+  }
+  for(const suffix of [' Play 3',' Play fret 4',' Repeat 3-5',' repeat |--9--|',' 7h9']){
+    assert.equal(importTextTab({text:group('2--').replace('\n',suffix+'\n')}).options.written,undefined,suffix);
+  }
+});
+
+test('a shared closing bar separates prose from notes without swallowing extra frets',()=>{
+  const sheet=group('-3-|-7-').split('\n').map((s,i)=>s+[
+    ' Notice the slide in the',' last bar.',' x6 to fade',' x3 (with tremolo picking)',
+    ' (with tremolo picking)',' [Repeat]'][i]).join('\n');
+  const r=importTextTab({text:sheet});
+  assert.equal(r.targets,2);
+  assert.equal(r.adjustments.length,6);
+  assert.equal(r.lines.join('\n'),sheet);
+  assert.ok(pdfText(r.pdf).includes('Notice the slide'));
+  for(const suffix of [' x3 with 2 notes',' use 7h9',' 5--7',' notes / slides',' 3x 7']){
+    assert.equal(importTextTab({text:sheet.replace(' last bar.',suffix)}).options.written,undefined,suffix);
+  }
+  assert.equal(importTextTab({text:sheet.replace('7-| Notice','7--| Notice')}).options.written,undefined);
+});
+
+test('recognize no-capo tuning labels and ignore capo comparison headings only',()=>{
+  const none='Tuning: Standard    NO CAPO\n';
+  assert.equal(importTextTab({text:none+text}).exercise.capo,0);
+  assert.match(importTextTab({text:none+'Capo 4\n'+text}).issues.written,/Conflicting/);
+  const labels='Open strings (without capo):    Open strings (with capo):\n';
+  assert.equal(importTextTab({text:'Capo on the 3rd fret\n'+labels+text}).exercise.capo,3);
+  assert.match(importTextTab({text:'Capo: 2\nCapo on the 3rd fret\n'+labels+text}).issues.written,/Conflicting/);
+  assert.deepEqual(importTextTab({text:group('000-6')}).exercise.bars.flat(2).map(n=>n.fret),[0,0,0,6]);
+});
+
+test('instructions inside music preserve fret positions and barlines, including held beats',()=>{
+  for(const phrase of ['-3--repeat as necessary----2-',' ON THIRD TIME THROUGH---3-2-',
+    '-3(hold for 4 beats)---2-','--3--  Play 2X---2-']){
+    const r=importTextTab({text:group(phrase)});
+    assert.deepEqual(r.exercise?.bars.flat(2).map(n=>n.fret),[3,2],phrase);
+    assert.deepEqual(r.exercise.layout[0].columns,[phrase.indexOf('3')+1,phrase.lastIndexOf('2')+1]);
+    assert.equal(midiAttacks(r.options.written.practiceMidi).entries.length,2);
+  }
+  const over=group('3(hold for 4---').replace('\n',' beats)\n');
+  assert.equal(importTextTab({text:over}).targets,1);
+  const unknown=importTextTab({text:group('2--repeat fret 5--')});
+  assert.match(unknown.issues.written,/instruction/);
+  assert.equal(unknown.problems[0].length,6);
+});
+
+test('only shared dividers and aligned open right edges are repaired',()=>{
+  const original=group('-3-|-5-');
+  const letters=original.replaceAll('-|-','-I-');
+  const gap=original.replace(/\|$/gm,'');
+  for(const sheet of [letters,gap,letters.replace('I','|')]){
+    const r=importTextTab({text:sheet});
+    assert.deepEqual(r.exercise?.bars.flat(2).map(n=>n.fret),[3,5]);
+    assert.equal(r.options.written.positions.measureCount,2);
+    assert.equal(r.lines.join('\n'),sheet);
+    assert.ok(r.adjustments.length>=5);
+  }
+  assert.equal(importTextTab({text:original.replace('3','I')}).options.written,undefined);
+  assert.equal(importTextTab({text:gap.slice(0,-1)}).options.written,undefined);
+  assert.equal(importTextTab({text:original.slice(0,-1)}).options.written,undefined);
+});
+
+test('context distinguishes muted strings in strums from isolated marks and possible counts',()=>{
+  const chord=group('-3---','-4---').replace('D|-----','D|-X---');
+  const r=importTextTab({text:chord});
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),[3,4]);
+  assert.deepEqual([r.adjustments[0].line,r.adjustments[0].column],[3,3]);
+  assert.equal(importTextTab({text:group('x-5','X--')}).targets,1);
+  assert.equal(importTextTab({text:group('x-5')+'\n|x   Mute'}).targets,1);
+  assert.match(importTextTab({text:group('-x-5')}).issues.written,/Unlabelled/);
+  assert.match(importTextTab({text:chord.replace('X-','x4')}).issues.written,/repeat count/);
+});
+
+test('palm mutes keep their pitch, ghost techniques require a key and rapid frets need context',()=>{
+  const phrase=group('5PM-(3p2p0)-(1b)-7');
+  const key='\n| PM   Palm Mute\n|(n) Ghost note';
+  const r=importTextTab({text:phrase+key});
+  assert.deepEqual(r.exercise?.bars.flat(2).map(n=>n.fret),[5,7]);
+  assert.equal(importTextTab({text:phrase}).options.written,undefined);
+  assert.equal(importTextTab({text:phrase.replace('3p2p0','3p29')+key}).options.written,undefined);
+  assert.equal(importTextTab({text:group('2--222-3')}).targets,5);
+  assert.equal(importTextTab({text:group('3--222-3')}).options.written,undefined);
+  assert.equal(importTextTab({text:group('2--2222-3')}).options.written,undefined);
+});
+
 test('compact strums share attack columns without changing a standalone two-digit fret',()=>{
   const sheet=group('-000-00-22-','-222-22----');
   const r=importTextTab({text:sheet});

@@ -9,6 +9,9 @@
 
 ## Native text TAB import
 
+- [x] Handle common performance directions, aligned alternate barlines, muted strings in chords and marked ghost techniques. Compare another independent sample of 20 titles.
+- [ ] With a Fishman, check a mixed muted chord and the last note before a repeat instruction in Wait for Me.
+
 - [x] Handle compact repeated strums, parenthesized bends, spaced ghost legends, alternate tuning labels and prose around numbered capo instructions. Check a fresh random sample separately.
 - [ ] In Wait for Me, confirm three attacks on a compact strum and one attack on a bend with a printed return using physical MIDI.
 

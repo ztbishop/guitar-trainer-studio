@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Text TAB comments and whole-passage review
+
+The importer now uses the shared closing bar to separate trailing prose from music. Recognized repeat instructions and hold counts stay on the PDF without adding pitches. Aligned capital I dividers, shared open row endings, muted strings in chords, labelled palm mutes and ghost techniques have synthetic coverage. The importer still requires all selected groups to pass. An unresolved mark blocks the whole passage unless the player edits or excludes it. Practice grading is unchanged.
+
+Selected 20 new titles randomly from 178 eligible public text versions on catalog pages 9–12. Excluded all 75 earlier titles. Both 28442ab and the first pass produced nine complete scores, seven with playable passages and four needing review throughout. After using the new sample to refine trailing comments, repeated zeros and capo metadata, the same versions produced 13 complete, five partial and two requiring review throughout. This second result is specific to the development sample. The nine previous complete scores retained their target counts. All 4,338 targets across the 13 final whole scores matched the automated playback and position checks.
+
+Node passed 1,574 tests with five optional skips. Syntax checks and isolated Chrome import, library and guide checks passed. The browser test selected the original capital I for editing, retained the source text and confirmed a repeat count added no attacks. Musical interpretation, listening and physical MIDI checks remain open.
+
 ## Compact strums and a fresh text TAB sample
 
 Used small synthetic examples of the previous warning patterns for development. The importer separates supported adjacent frets, keeps each attack in its printed column and lists the source digits in automatic adjustments. Added Drop C, Low C and two Open D choices. The parser now distinguishes parenthesized bend destinations from ghost notes, reads additional repeat and ghost markings, and accepts a prose mention of a capo alongside a numbered instruction. Conflicting pitches and uncertain numbers still need review.

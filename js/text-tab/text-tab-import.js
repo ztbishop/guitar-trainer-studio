@@ -4,6 +4,7 @@
 import {beatGrid,printableLines,practiceLine,readSystem,tabXml,positionedTabPdf,textPdf} from './text-tab-core.js';
 import {midiRhythm,practiceMidi} from './text-tab-midi.js';
 import {validateMidi,maxMidiAttacks,maxMidiNotes} from './midi-attacks.js';
+import {prepareRows} from './text-tab-rows.js';
 
 export const tunings=[
   {name:'Standard',notes:'E A D G B E',open:[40,45,50,55,59,64]},
@@ -88,6 +89,7 @@ function settings(lines,tuning,capo,choices,locations,adjustments){
       const original=line;
       line=line.replace(/·(?=\s*(?:key|capo|time|bpm|difficulty)\s*:)/gi,' ')
         .replace(/\[([a-g#b ,\-]+)\]\(https?:\/\/[^)\s]+\)/i,'$1')
+        .replace(/([a-z#)])\s+no capo\s*$/i,'$1  Capo: None')
         .replace(/(?<=\S)(?=capo\s*:)/i,' ');
       if(original!==line)adjustments.push({start:i,end:i+1,line:i,column:0,length:0,notation:true,
         reason:'Read the tuning and capo fields separately from the pasted header.'});
@@ -112,7 +114,8 @@ function settings(lines,tuning,capo,choices,locations,adjustments){
       tuningLines.push(i);
       headers.add(tuningFor(header[1],choices)||tuningFor(header[1].replace(/\s*\([^()]*\)\s*$/,''),choices));
     }
-    const raw=line.replace(/\bda\s+capo\b/ig,'');
+    // Comparison headings describe string labels, not capo settings.
+    const raw=line.replace(/\bda\s+capo\b/ig,'').replace(/\((?:with|without) (?:a )?capo\)\s*:/ig,'');
     if(/^\s*(?:no\s+)?capo\b|\bcapo\s*[:=\d]|\b(?:use|with)\s+(?:a\s+)?capo\b/i.test(raw)){
       // A passing mention in prose does not contradict a numbered capo.
       if(/\bwith a capo[.! ]*$/i.test(raw)&&!/\bcapo\b.*\bcapo\b/i.test(raw)){
@@ -120,7 +123,7 @@ function settings(lines,tuning,capo,choices,locations,adjustments){
         continue;
       }
       capoLines.push(i);
-      const n=raw.match(/\bcapo\b\s*[:=]?\s*(?:on\s+)?(?:fret\s+)?(\d+)(?:st|nd|rd|th)?\b/i);
+      const n=raw.match(/\bcapo\b\s*[:=]?\s*(?:on\s+)?(?:the\s+)?(?:fret\s+)?(\d+)(?:st|nd|rd|th)?\b/i);
       capos.add(n?Number(n[1]):/\bno capo\b|\bcapo\s*:\s*none\b/i.test(raw)?0:NaN);
     }
   }
@@ -221,11 +224,7 @@ function readBends(body,marks,change){
 }
 
 function fretRow(line,marks,record){
-  // Only recognize repeat counts and grouping punctuation outside the
-  // closing bar. Never turn the count into a fret or strip arbitrary text.
-  const ending=line.trimEnd().match(/(?<=\|)\s*(?:;|D\.C\.|(?:x\s*\d+|\d+\s*x),?|\((?:x\s*\d+|\d+\s*x|repeat(?: and fade| as needed)?|\d+(?:\s*-\s*\d+)*\s+reps?)\)|\s+[\]\/])$/i);
-  if(ending)record(ending.index,ending[0].length,'Kept the ending instruction on the sheet. Play the written part once.',true);
-  const row=practiceLine(ending?line.slice(0,ending.index):line.trimEnd()).match(/^(\s*(?:[a-g][b#]?)?\s*)\|(.+?)\|\|?$/i);
+  const row=practiceLine(line).match(/^(\s*(?:[a-g][b#]?)?\s*)\|(.+?)\|\|?$/i);
   if(!row){
     if(!/^\s*(?:[a-g][b#]?\s*)?\|/i.test(line))return {reason:'Add an opening | before the frets.'};
     const end=line.lastIndexOf('|');
@@ -266,7 +265,10 @@ function fretRow(line,marks,record){
       simplify(/(?<![br])\([\\/]?\d{1,2}\)/gi,'Skipped a ghost note marked in the legend.','muted');
       simplify(/(?<![br])\((?:(\d)\1{2,}|\d(?:-\d)+)\)/gi,
         'Skipped grouped ghost notes marked in the legend.','adjustment');
+      simplify(/(?<![br])\((?:[0-9]|1\d|2[0-4])(?:b|(?:[hp](?:[0-9]|1\d|2[0-4]))+)\)/gi,
+        'Skipped the parenthesized technique marked as a ghost note.','adjustment');
     }
+    if(marks.palm)simplify(/(?<=\d)PM(?=-|$)/gi,'Kept the pitch of the palm-muted fret.');
     if(marks.scrape)simplify(/x\\+/gi,'Skipped a pick scrape marked in the legend.','muted');
     if(marks.dead)simplify(/x/gi,'Skipped a dead note marked in the legend.','muted');
     simplify(/(?<=[\d-]) (?=-)|(?<=-) (?=\d)/g,'Read a single space as a dash. Fret positions stay in place.','adjustment');
@@ -287,7 +289,9 @@ function fretRow(line,marks,record){
     const symbol=invalid[0].toLowerCase();
     let reason='Unsupported mark “'+invalid[0]+'”. Replace it with a dash or write the fret to play.';
     if(symbol===' ')reason='Space inside a bar. Use dashes between frets to keep the columns aligned.';
-    if(symbol==='x')reason='Unlabelled x. Add “x Dead note” on its own line if these notes are muted.';
+    if(symbol==='x')reason=/^x\d/i.test(cleaned.slice(invalid.index))?
+      'Is this a repeat count? Move it after the closing | for a repeat, or add “x Dead note” on its own line for a mute followed by a fret.':
+      'Unlabelled x. Add “x Dead note” on its own line if these notes are muted.';
     if(symbol==='(')reason=/^\(\d+(?:-+\d+)+\)/.test(cleaned.slice(invalid.index))?
       'Several frets are grouped in parentheses. Replace the parentheses with dashes to play the frets, or replace the entire group with dashes to skip it.':
       marks.ghost?'Check the ghost note. Write the fret in parentheses, for example (7).':
@@ -297,6 +301,9 @@ function fretRow(line,marks,record){
       !marks.release&&/r\d/i.test(body)?'Add “r Release” on its own line if r means release.':
       symbol==='r'?'Release without a matching bend. Check the starting fret on this string or write the note to play.':
       'Check the bend. Bend up to a higher fret (up to 24) and return to the starting fret, or write only the starting note.';
+    const instruction=cleaned.slice(invalid.index).match(/^(?:repeat|play|beat|time|hold|palm)\b/i);
+    if(instruction)return {reason:'Move the instruction onto a separate line. Replace its letters and spaces with dashes to keep the frets aligned.',
+      column:row[1].length+1+invalid.index,length:instruction[0].length};
     return {reason,column:row[1].length+1+invalid.index};
   }
   if(cleaned!==row[2])marks.simplified=true;
@@ -340,8 +347,8 @@ function readSharedMarks(strings,marks,record,previousChord){
       blank(i+1,y,5,'Kept the “no music” instruction as a gap.');
     }
   }
-  // Look for vertical stacks. A lone x or letter O could mean something
-  // else and must still be reviewed without an explicit legend.
+  // A chord or stack of mutes gives an x context. Keep isolated marks
+  // and possible counts such as x4 available for review.
   for(let x=0;x<strings[0].length;x++){
     const symbols=strings.map(s=>s[x]);
     if(marks.ghost&&symbols.filter(c=>c==='(').length>=2&&strings.every(s=>['()','--'].includes(s.slice(x,x+2)))){
@@ -351,8 +358,13 @@ function readSharedMarks(strings,marks,record,previousChord){
       strings.every(s=>s[x-1]==='|'||s[x+1]==='|')){
       symbols.forEach((c,i)=>{if(c==='O')blank(i,x,1,'Read paired dots as a repeat sign. Play the written part once.');});
     }
-    if(!marks.dead&&symbols.every(c=>c==='-'||c==='x'||c==='X')&&symbols.filter(c=>c!=='-').length>=3){
-      symbols.forEach((c,i)=>{if(c!=='-')blank(i,x,1,'Read stacked x marks as a muted strum with no pitch target.');});
+    if(!marks.dead&&symbols.every(c=>/^[xX\d-]$/.test(c))){
+      const mutes=symbols.filter(c=>/^x$/i.test(c)).length;
+      const frets=symbols.filter(c=>/\d/.test(c)).length;
+      if(mutes>=2||mutes&&frets>=2)symbols.forEach((c,i)=>{
+        if(/^x$/i.test(c)&&!/\d/.test(strings[i][x+1]))
+          blank(i,x,1,'Read the x in this strum as a muted string with no pitch target.');
+      });
     }
   }
 }
@@ -379,7 +391,8 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     .replace(/^\s*\|?\s*(\(n?\)|x\\+|br|[stxbhrp~\/\\])(?:\s*[-:=]\s*|\s+)(?=[a-z])/i,'$1 '))
     .filter(l=>/^(?:\(n?\)|x\\+|br|[stxbhrp~\/\\]) [a-z]/i.test(l));
   const marks={ghost:key.some(l=>/(?:^|\s|\|)\(n?\)\s+ghost note\b/i.test(l)),
-    dead:key.some(l=>/(?:^|\s|\|)x\s+(?:dead|muted)\s*(?:note|string)\b/i.test(l)),
+    dead:key.some(l=>/(?:^|\s|\|)x\s+(?:(?:dead|muted)\s*(?:note|string)\b|mute[d]?\s*$)/i.test(l)),
+    palm:lines.some(l=>/^\s*\|?\s*pm\s+Palm[- ]mut(?:e|ing)\b/i.test(l)),
     scrape:key.some(l=>/^x\\+ pick scrape\b/i.test(l)),
     tap:key.some(l=>/^t tap\b/i.test(l)),
     vibrato:key.some(l=>/^~ vibrato\b/i.test(l)),
@@ -413,8 +426,9 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   function system(start){
     const changes=[];
     const adjust=(line,column,length,reason,notation=false)=>changes.push({start,end:start+count,line,column,length,reason,notation});
-    const strings=main.slice(start,start+count);
-    readSharedMarks(strings,marks,(i,...args)=>adjust(start+i,...args),previousChord);
+    const record=(i,...args)=>adjust(start+i,...args);
+    const strings=prepareRows(main.slice(start,start+count),record);
+    readSharedMarks(strings,marks,record,previousChord);
     previousChord=undefined;
     const rows=strings.map((s,i)=>fretRow(s,marks,(...args)=>adjust(start+i,...args)));
     const bad=rows.findIndex(r=>r.reason);

@@ -31,7 +31,9 @@ A single-digit fret lined up with either digit of a two-digit fret forms a chord
 
 Keep the symbol key even if the paste puts it all on one line. With a `b Bend` legend, a chain such as `7b9b7b9b7` takes one attack at fret 7. With a hold legend, a matching parenthesized fret at the next barline takes no new attack. The PDF keeps the original marks.
 
-Check **Review automatic adjustments** when a repeated fret or a matching chord in parentheses is read as a hold. To play it again, replace the parentheses with dashes and preview. Three or more stacked `x` marks among dashes can indicate a muted strum with no pitch target. A double barline adds no rest. A repeat count such as `|x4` stays on the PDF and the written music plays once.
+Check **Review automatic adjustments** when a repeated fret or a matching chord in parentheses is read as a hold. To play it again, replace the parentheses with dashes and preview. Two stacked `x` marks or one `x` aligned with at least two frets can indicate muted strings. A palm-muted fret marked `PM` with a legend still has a pitch target.
+
+Put repeat counts after the closing barline, for example `|x4` or `| Play 3 times`. The instruction stays on the PDF and the written music plays once. A double barline adds no rest. The importer can recognize capital `I` marks aligned across the strings and close a final measure when all strings end together. One unresolved group blocks the whole selected passage. To practice the rest, check which lines **Use playable rows** will skip before choosing it.
 
 When you see `000` stacked above `222`, the importer reads three strums. A lone `22` still means fret 22. Check **Review automatic adjustments** for digits read as separate notes. Choose **Edit** to select the original digits. To make successive notes explicit, put dashes between them and keep all six barlines aligned. With a bend legend, `7b(9)r(7)` has one attack at fret 7.
 

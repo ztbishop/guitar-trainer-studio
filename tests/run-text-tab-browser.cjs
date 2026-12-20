@@ -231,6 +231,27 @@ async function run(){
       (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly).map(n=>n.midi)).sort()),[59,59,59,62,62,62]);
     assert.deepEqual(errors,[]);
     console.log('Drop C compact chord review and three separate player attacks passed');
+
+    await open();
+    await page.click('#tab-clear');
+    await page.fill('#tab-title','Repeat instructions');
+    const annotated=[...'eBGDAE'].map((s,i)=>s+'|'+(i?'---':'-2-')+'I'+
+      (i?'---':'-3-')+'|'+(i===2?' Play 3 times':'')).join('\n');
+    await page.fill('#tab-text',annotated);
+    await page.click('#tab-preview');
+    if(!await adjustments.isVisible())await page.click('#tab-adjustment-count');
+    const dividers=adjustments.locator('div').filter({hasText:'capital I'});
+    await dividers.getByText('Edit').click();
+    assert.equal(await selection(),'I');
+    await page.click('#tab-next');
+    assert.equal((await page.innerText('#tab-strings')).split('\n')[0],'e|-3-|');
+    assert.equal(await page.inputValue('#tab-text'),annotated);
+    await apply();
+    assert.equal(await page.evaluate(()=>gs.score.masterBars.length),2);
+    assert.deepEqual(await page.evaluate(()=>gs.playbackTimeline.events.flatMap(e=>
+      (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly).map(n=>n.midi))),[66,67]);
+    assert.deepEqual(errors,[]);
+    console.log('Barline review, source preservation and repeat counts excluded from playback passed');
   } finally {
     await browser?.close();
     server.close();
