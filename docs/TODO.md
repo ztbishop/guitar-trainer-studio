@@ -24,8 +24,9 @@
 - [x] Check a fresh 100 without tuning the rules to those songs. Both builds opened the same 47 whole scores. Seven sheets had fewer problem groups.
 - [x] [Retest the previous 53 blocked sheets](DEV-NOTES.md#text-tab-notation-retest). Recovered 20 of 28 notation cases and ten other whole scores. Verify sustained notes, muted strokes and tapped harmonics on hardware.
 - [ ] Check setup instructions written in prose, unusual pitch lists, missing strings and alternate guitar parts. Explicitly flag ambiguous tuning changes even when the rest of a score is readable. Keep individual corrections editable.
-- [ ] Measure how much music is recovered per sheet alongside whole imports. The latest independent 100 kept 33 whole scores, with eight sheets reporting fewer problems. Review the 18 single-problem sheets and test recurring patterns on separate titles before adding more exceptions.
-- [ ] Consider a small **Other conversion options** link under **Correction required** after the local editing and passage options. Explain missing or extra notes and third-party privacy before users leave. Keep any external conversion voluntary and never send TAB automatically.
+- [x] [Compare complete written imports](DEV-NOTES.md#whole-song-text-tab-review) on the previous and a fresh 100. Keep partial scores and assisted edits out of the whole-song rate. The new sample gained one whole score.
+- [x] Offer voluntary whole-song alternatives under **Correction required**. Identify paid editors and leave all transfers to the player.
+- [ ] Prioritize recurring row endings and symbol ambiguity. Check section-local keys, multipart setups, repeated corrections, and full coverage on an unseen sample. Confirm the new choices and sounding pitches with a Fishman.
 - [ ] Investigate sustained measures and labelled grace notes with independent MIDI. Test optional spacing-based timing against measures with known rhythm and keep the printed positions editable.
 - [x] Distinguish three levels in the Written TAB preview and put decisions needing review first.
   - **Automatic** — Apply a clear interpretation and show the affected lines.

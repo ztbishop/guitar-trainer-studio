@@ -34,6 +34,12 @@ export function readBends(body,marks,change){
     return blank(all);
   });
   if(!marks.bend)return body;
+  if(marks.release)body=body.replace(/(?<!\d)(\d{1,2})(?:b(\d{1,2})r\1)b\2r\1(?!\d)/gi,(s,a,b,x)=>{
+    if(+b<=+a||+b>24||String(+b)!==b)return s;
+    marks.bent=true;
+    change(x,s,'Used one starting pitch for the repeated bend and release. Check for a second pick.','warning');
+    return a+blank(s.slice(a.length));
+  });
   if(marks.numberedPrebend)body=body.replace(/(?<!\d)(\d{1,2})pb(\d{1,2})(?=-|=|$|\|)/gi,
     (s,a,b,x)=>{
       if(+b<=+a||+b>24||String(+b)!==b||/^[=-]*r/i.test(body.slice(x+s.length)))return s;

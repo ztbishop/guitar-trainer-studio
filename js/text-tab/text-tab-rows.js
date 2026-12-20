@@ -121,6 +121,7 @@ export function chordTable(lines,start,count,diagrams){
 }
 
 function endingInstruction(s){
+  if(/^(?:\d+\s+times?|x\d+\.5|\(x\d+ and fade around the last \d+\)|PM)$/i.test(s))return true;
   if(/^(?:B\(full\)|\(shake slide\)|verse starts with riff #\d+,?)$/i.test(s))return true;
   if(/^\((?:let ring\b[a-z ]*|play \d+ times?|don't play [a-z# ']+)\)$/i.test(s))return true;
   if(/^(?:overlapping|in verse \d+,?|x? *\*fig\d+|~+)$/i.test(s))return true;
@@ -135,6 +136,7 @@ function trailingComment(tail){
   // a comment, but leave any other numbers or TAB-like marks for review.
   if(!/^\s/.test(tail))return false;
   const words=tail.trim().replace(/^(?:\(x\d+\)|x\d+|\d+x)\s+/i,'');
+  if(/^(?:<[- ]*palm mute|[_]+)$/i.test(words))return true;
   if(/^(?:<< means slide|~ *= *vibrato\??|[a-z]+'[a-z]+|part)$/i.test(words))return true;
   if(/^(?:---this \d+(?:st|nd|rd|th) variation of|riff \d+ is played every|\d+(?:st|nd|rd|th) repetition\.)$/i.test(words))return true;
   if(/^\*? *(?:the first time only|otherwise the|hold) [a-g][#b]?5 [a-z ]+(?:beat \d+)?\.?$/i.test(words))return true;
@@ -274,6 +276,18 @@ export function alignLabels(strings,record){
 }
 
 export function prepareRows(strings,record,marks){
+  // A parenthetical stage direction can wrap down the right margin.
+  // Require a shared last bar and an entire balanced, word-only sentence.
+  const edge=strings[0].lastIndexOf('|');
+  if(edge>strings[0].indexOf('|')&&strings.every(s=>s.lastIndexOf('|')===edge)){
+    const tails=strings.map(s=>s.slice(edge+1).trim());
+    if(/^\([a-z][a-z ,.'!?-]*\)$/i.test(tails.join(' ').trim())&&tails.filter(Boolean).length>1){
+      strings=strings.map((s,i)=>{
+        if(tails[i])record(i,edge+1,s.length-edge-1,'Kept the wrapped comment after the shared barline. Check the directions.','warning');
+        return s.slice(0,edge+1);
+      });
+    }
+  }
   strings=edgeDirections(strings,record);
   // Some exports use a colon as a free-time barline. A repeat colon
   // next to a pipe is already handled by practiceLine.

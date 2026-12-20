@@ -75,6 +75,7 @@
           <div class="tab-tools"><h3>Practice preview</h3><button id="tab-preview" type="button">Preview TAB</button></div>
           <p id="tab-message" role="status"></p>
           <p id="tab-level" role="status" hidden></p>
+          <button id="tab-undo-correction" type="button" hidden>Undo last TAB correction</button>
           <p id="tab-counts" role="status">Preview TAB creates a playable score. No MIDI file needed.</p>
           <div id="tab-review" hidden>
             <small>Choose Edit to correct the text, then Preview TAB. Show selects the whole group. Ignore skips it in practice.</small>
@@ -82,8 +83,19 @@
               <summary id="tab-problem-count">Review problems</summary>
               <div class="tab-ranges" id="tab-problem-list"></div>
             </details>
-            <small id="tab-skip-note"></small>
-            <button id="tab-playable" type="button">Use playable rows</button>
+            <details id="tab-partial" hidden>
+              <summary>Practice an incomplete score</summary>
+              <small id="tab-skip-note"></small>
+              <button id="tab-playable" type="button">Use playable rows</button>
+            </details>
+            <details>
+              <summary>Other ways to open the whole song</summary>
+              <small>Check the instrument, tuning and capo first. If you have a Guitar Pro or MusicXML version, use Scores → Open File.
+              You can also import ASCII in <a href="https://www.guitar-pro.com/docs/gp8/import-export/import/import-ascii" target="_blank" rel="noreferrer">Guitar Pro 8</a> or
+              <a href="https://tabledit.com/help/english/import_ascii.shtml" target="_blank" rel="noreferrer">TablEdit</a> (both paid), or try
+              <a href="https://www.note2tabs.com/features/guitar-tab-import-export" target="_blank" rel="noreferrer">Note2Tabs</a> in a browser.
+              Check for missing passages, changed fingerings and rhythm before opening the saved file here. These links send no TAB text.</small>
+            </details>
           </div>
           <details id="tab-adjustments" hidden>
             <summary id="tab-adjustment-count"></summary>

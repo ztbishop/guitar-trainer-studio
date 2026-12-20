@@ -1,5 +1,18 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Whole song text TAB review
+
+The previous 100 public Ultimate Guitar text versions reproduced all 100 preview levels on `b16ebd7`. The new draw used PowerShell seed 901220 on 479 public candidates from pages 30, 32 and 34–41, excluding prior IDs and normalized titles from the 95 and three 100-song samples and the original pasted example. Kept both importer versions fixed for that comparison. Each saw identical text, including available catalog setup. No edits, selections, excluded lines, outside converters or supplied MIDI contributed to the counts.
+
+| Set | Whole before | Whole now | Automatic | With warnings | Required | Wait targets | Note starts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous 100 | 33 | 47 | 29 | 18 | 53 | 9,578 | 15,790 |
+| Fresh 100 | 38 | 39 | 32 | 7 | 61 | 6,700 | 10,274 |
+
+Fifteen previous failures opened. Light My Fire now asks for a manual tuning because the author requests a lower setup without specifying an unambiguous interval. The fresh gain was Deathmetal, with capo on the first fret. All 70 retained whole scores preserved exercise notes, MusicXML and practice MIDI. Reported groups changed from 529 to 474 and from 452 to 470 respectively. The separate coverage check can flag additional rows on already blocked sheets.
+
+Headless Chrome matched all 200 preview levels. For the 86 whole scores, checked native rendering through the last measure, string, fret and pitch groups in practice, MIDI attacks, PDF measure counts and adjustment bounds. A separate scan of the included source rows matched 26,064 ordered note starts per string under the assumed tuning, capo and interpretations of repeated digits, holds, harmonics and bend destinations. The checks cannot establish every passage, technique, intended repeat or performance timing. The 45 synthetic margin cases covered guitar and both bass string counts. Check the before/after choices and pitch response on the owner's browser and Fishman. No source sheets were added to the distribution.
+
 ## PDF practice sheets and recognition
 
 Ported the [Piano workflow at 91e75c7](https://github.com/ztbishop/piano-trainer-studio/tree/91e75c7) on December 20, 2026. **Open PDF or images…** precedes cleanup. Attach appears only with a score. Pairing and **PDF + recording** are separate choices. Local engine detection covers new scores, retries and Audiveris positions. The standard-notation converters share the prepared pages and return to Guitar’s part, pitch, tuning and playback preview. Only Audiveris supplies reusable layout. See [architecture](ARCHITECTURE.md#creating-a-practice-score-from-a-pdf) and [practice sheet checks](HOMR-DISTRIBUTION.md#practice-sheet-checks).

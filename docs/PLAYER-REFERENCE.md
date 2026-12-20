@@ -23,7 +23,11 @@ When you switch scores, the current score stays open until the replacement has r
 
 If you receive a text TAB draft, review the passage and any attached MIDI before choosing **Open practice score**.
 
-**Review problems** gives a reason for each flagged group of strings. Choose **Edit** to jump to the problem in **TAB text**. When the importer can identify a specific fret or symbol, it selects it for replacement. For example, if you meant fret 2 followed by fret 9 instead of `29`, type `2-9` and remove one nearby dash to keep the barlines aligned. Click **Preview TAB** to check again. **Show** selects the whole group. **Ignore** leaves that group out of practice. **Use playable rows** skips every flagged group, including any music in it.
+**Review problems** gives a reason for each flagged group of strings. Choose **Edit** to jump to the problem in **TAB text**. When the importer can identify a specific fret or symbol, it selects it for replacement. For example, if you meant fret 2 followed by fret 9 instead of `29`, type `2-9` and remove one nearby dash to keep the barlines aligned. Click **Preview TAB** to check again. **Show** selects the whole group. **Ignore** leaves that group out of practice.
+
+For a mark such as `(7)`, the editor may offer **Play 7** or **No attack**. Choose one line or check the list and apply the same interpretation to matching problems in that section. These buttons edit the draft and preview it again. Use **Undo last TAB correction** immediately to reverse that change. Further edits or settings changes clear that undo. Check the tuning and capo against the author's directions, especially when a part uses a different setup.
+
+**Other ways to open the whole song** lists alternatives. Open an existing Guitar Pro or MusicXML score directly when available. Guitar Pro 8 and TablEdit are paid editors. The links never send your text. Review a site's privacy terms before choosing to upload anything. Check a converted score for missing passages, extra notes, tuning and rhythm.
 
 **Automatic** means Written TAB is available. Expand **Review automatic adjustments** to inspect repairs. **Playable with warnings** puts decisions that may affect the music first under **Review adjustments**, marked **Check**. **Correction required** blocks Written TAB for the current selection. A valid **Original MIDI** can still play separately.
 
@@ -47,7 +51,7 @@ Check the adjustments when a repeated fret or a matching chord in parentheses is
 
 Put repeat counts after the closing barline, for example `|x4` or `| Play 3 times`. The instruction stays on the PDF and the written music plays once. A double barline adds no rest. The importer can recognize capital `I` marks aligned across the strings and close a final measure when all strings end together.
 
-Check **Review automatic adjustments** for a single missing barline restored from the other strings or a space between frets read as a dash. A slide between two explicitly muted notes adds no pitch target. One unresolved group blocks the whole selected passage. To practice the rest, check which lines **Use playable rows** will skip before choosing it.
+Check **Review automatic adjustments** for a single missing barline restored from the other strings or a space between frets read as a dash. A slide between two explicitly muted notes adds no pitch target. One unresolved group blocks the whole selected passage. For partial practice, **Practice an incomplete score → Use playable rows** skips every flagged group, including any music in it. Check **Excluded lines** and restore any music you want to correct.
 
 When you see `000` stacked above `222`, the importer reads three strums. A lone `22` still means fret 22. In `1010-10`, the nearby 10 supports three attacks on fret 10. A lone `1010` needs an edit. Check **Review adjustments** for digits read as separate notes. Choose **Edit** to select the original digits. To make successive notes explicit, put dashes between them and keep all barlines aligned. With a bend legend, `7b(9)r(7)` has one attack at fret 7.
 

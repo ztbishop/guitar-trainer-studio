@@ -102,7 +102,9 @@ Choose **Scores → Open File** for Guitar Pro, MusicXML, compressed MusicXML (M
 
 Keep the tuning and symbol legend when pasting. The editor can restore complete groups of named strings if line breaks were lost. Lyrics, chords and comments can stay on the sheet. Only written fret rows become notes.
 
-In **Review problems**, choose **Edit** to jump to the issue in **TAB text**. Type the correction and click **Preview TAB**. **Show** selects the whole group of strings. **Ignore** skips that group in practice. **Use playable rows** skips every flagged group, so check the list first.
+In **Review problems**, **Show** selects the strings and **Edit** jumps to the problem. After typing a correction, click **Preview TAB**. For some marks, choose whether to play the fret or add **No attack**. Check the listed lines before applying a choice to several places. **Undo last TAB correction** restores the previous draft immediately after a choice.
+
+For the complete song, keep **Whole text** and resolve all music warnings before practice. **Other ways to open the whole song** lists file and conversion options. **Ignore** skips one group. **Practice an incomplete score → Use playable rows** skips every flagged group, including any music in it.
 
 To exclude other text, highlight it and click **Mark as non-music**. This applies to entire lines. Expand the non-music list to **Restore** one range or **Restore all lines**. Excluded lines stay in the editable text and full PDF, including lines outside the chosen passage. Only included music gets practice targets. Changing an excluded line can return it to practice, so preview after editing.
 

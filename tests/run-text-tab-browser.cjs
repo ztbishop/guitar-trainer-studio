@@ -138,6 +138,20 @@ async function run(){
     await page.setViewportSize({width:1360,height:860});
     await open();
     await page.click('#tab-clear');
+    const uncertain=['[Verse]',row('(3)').replace('-----|','---|'),row('(3)').replace('-----|','---|'),'[Chorus]',row('5')].join('\n');
+    await page.fill('#tab-text',uncertain);
+    await page.click('#tab-preview');
+    assert(await page.isHidden('#tab-playable'));
+    await page.getByText('Play 3 on all 2 lines',{exact:true}).first().click();
+    assert.equal(await page.inputValue('#tab-text'),uncertain.replaceAll('(3)','-3-'));
+    assert(await page.isEnabled('#tab-apply'));
+    await page.click('#tab-undo-correction');
+    assert.equal(await page.inputValue('#tab-text'),uncertain);
+    assert(await page.isDisabled('#tab-apply'));
+    await page.click('#tab-partial summary');
+    await page.click('#tab-playable');
+    assert.match(await page.innerText('#tab-level'),/Excluded lines/);
+    await page.click('#tab-clear');
     const study=['[Study]',...[...'eBGDAE'].map((s,i)=>s+'|'+
       (i===0?'--4---':i===1?'-29---':'------')+'|'+(i?'-'.repeat(72):'4h6-'.repeat(18))+'|')].join('\n');
     await page.fill('#tab-text',study);

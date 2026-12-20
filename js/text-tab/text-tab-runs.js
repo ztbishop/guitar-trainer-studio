@@ -58,6 +58,13 @@ function compactFrets(tokens,repeated){
       // A run of zeros can only be open strings. Other long runs need
       // a matching neighbour. Even pairs of 11 or 22 remain ambiguous.
       if(!/^0+$/.test(digits)){
+        // A repeated single-digit rhythm has a unique legal reading
+        // when the same figure is written with separators in this bar.
+        if(/^([3-9])\1{2,}$/.test(digits)&&tokens.some(o=>o.row===t.row&&o!==t&&o.digits===digits)&&
+            tokens.filter(o=>o.row===t.row&&o.digits===digits[0]).length>=digits.length){
+          split.add(x);
+          continue;
+        }
         if(digits.length>2&&(!neighbour||/^(?:11|22){2,}$/.test(digits)))continue;
         if(!sameRow&&!neighbour&&!repeated?.has(digits))continue;
       }
@@ -161,7 +168,15 @@ export function readRuns(rows,line,start,adjust,pairs,source){
     const repeatedStack=varied.some(u=>u!==t&&u.digits===t.digits&&u.row===t.row&&
       runs.some(v=>v.row===t.row&&v.digits===fret))&&
       doubled.some(u=>u.row!==t.row&&u.x===t.x&&u.end===t.end);
-    if(!nearby&&!pattern&&!stride&&!transitions.has(t)&&!repeatedStack&&
+    // Compare 10,10 with 1,0,1,0 against a neighbouring string. Require
+    // the same repeated chord twice with one partner per two columns.
+    const partner=varied.includes(t)&&rows.some((row,i)=>{
+      if(i===t.row)return false;
+      const shape=row.slice(t.x,t.end);
+      return /^(?:(\d)-(?:\1-)+|-(\d)(?:-\2)+)$/.test(shape)&&
+        varied.some(u=>u!==t&&u.row===t.row&&u.digits===t.digits&&row.slice(u.x,u.end)===shape);
+    });
+    if(!nearby&&!pattern&&!stride&&!partner&&!transitions.has(t)&&!repeatedStack&&
         !varied.some(u=>u!==t&&u.x===t.x&&u.end===t.end))return t;
     if(runs.some(u=>u!==t&&u.x<t.end&&u.end>t.x&&u.digits.length>1&&
         (!doubled.includes(u)||u.x!==t.x||u.end!==t.end)))return t;
