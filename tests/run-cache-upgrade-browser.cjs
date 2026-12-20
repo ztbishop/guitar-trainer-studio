@@ -52,6 +52,11 @@ async function run() {
         const harmonic = ['e|-<7>---|', ...'BGDAE'.split('').map(s => s + '|-------|')].join('\n');
         await page.fill('#tab-text', harmonic);
         await page.click('#tab-preview');
+        await page.click('#tab-repairs > summary');
+        await page.locator('#tab-repair-groups select').selectOption('1');
+        assert.match(await page.innerText('#tab-repair-outcome'), /Written TAB available/);
+        await page.click('#tab-repair-cancel');
+        assert.equal(await page.inputValue('#tab-text'), harmonic);
         await page.getByRole('button', {name:'Harmonic pitch 19'}).click();
         assert.equal(await page.inputValue('#tab-text'), harmonic.replace('<7>', '-19'));
         await page.click('#tab-undo-correction');
@@ -64,6 +69,7 @@ async function run() {
         for (const file of ['js/app-bootstrap.js','js/pdf-companion.js','js/pdf-editor-layout.js',
           'js/text-tab/text-tab-editor.js','js/text-tab/text-tab-import.js',
           'js/text-tab/text-tab-directions.js','js/text-tab/text-tab-review.js',
+          'js/text-tab/text-tab-repair.js',
           'style.css','assets/styles/text-tab.css']) {
           assert.ok(hits.some(hit => hit.startsWith('/' + file + '?')), file);
         }

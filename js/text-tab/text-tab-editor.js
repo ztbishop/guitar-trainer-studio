@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {importTextTab,restoreTabLines,sectionHeading,tuningChoices} from './text-tab-import.js';
 import {applyCorrection} from './text-tab-review.js';
+import {planRepairs,previewRepairs} from './text-tab-repair.js';
 
 const labels={written:'Written TAB',timed:'TAB with MIDI rhythm',original:'Original MIDI'};
 export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
@@ -231,9 +232,104 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     get('tab-ignored-count').textContent=ignored.size+' line'+(ignored.size===1?'':'s')+' marked as non-music · kept in PDF';
     drawRanges('tab-ignored-list',ranges,true);
   }
-  function review({problems,playable}){
+  const repairs=get('tab-repairs'),groupsPanel=get('tab-repair-groups');
+  const outcome=get('tab-repair-outcome'),applyDraft=get('tab-repair-apply');
+  function resetRepairs(){
+    repairs.ontoggle=null;
+    repairs.open=false;
+    repairs.hidden=true;
+    groupsPanel.replaceChildren();
+    applyDraft.disabled=true;
+    applyDraft.onclick=null;
+    outcome.textContent='';
+  }
+  get('tab-repair-cancel').onclick=()=>{
+    repairs.open=false;
+    get('tab-problems').open=true;
+    repairs.querySelector('summary').focus();
+  };
+  function offerRepairs(request){
+    const groups=planRepairs(request,result);
+    if(!groups.length)return;
+    repairs.hidden=false;
+    const original=result;
+    repairs.ontoggle=()=>{
+      groupsPanel.replaceChildren();
+      applyDraft.disabled=true;
+      applyDraft.onclick=null;
+      if(!repairs.open||original!==result)return;
+      get('tab-problems').open=false;
+      const picks=groups.map(group=>group.recommend?0:-1);
+      function checkDraft(){
+        applyDraft.disabled=true;
+        applyDraft.onclick=null;
+        try{
+          const {text,count,result:next}=previewRepairs(request,groups,picks);
+          if(!next){
+            outcome.textContent='Choose an edit above to preview the whole song.';
+            return;
+          }
+          const unresolved=groups.filter((g,i)=>!g.recommend&&picks[i]<0).length;
+          const summary=count+' line'+(count===1?'':'s')+' changed · ';
+          outcome.textContent=summary+(next.exercise?
+            'Written TAB available'+(next.reviewLevel==='warning'?' with warnings':'')+
+            '\n'+next.targets+' Wait targets · '+next.notes+' notes · '+next.exercise.tuning+' · capo '+next.exercise.capo+
+            '\nCheck tuning, repeats and timing before practice.':
+            'Written TAB still blocked\n'+next.issues.written+
+            (unresolved?'\n'+unresolved+' unselected choice group'+(unresolved===1?'':'s')+'.':''));
+          applyDraft.textContent=next.exercise?'Apply repairs to draft':'Apply edits and keep reviewing';
+          applyDraft.disabled=false;
+          applyDraft.onclick=()=>{
+            if(result!==original||!repairs.open||input.value!==request.text)return;
+            replaceDraft(text);
+            priorText=request.text;
+            undo.hidden=false;
+            const level=get('tab-level');
+            if(result?.exercise){
+              level.dataset.level='warning';
+              level.textContent='Assisted draft · '+count+' line'+(count===1?'':'s')+' changed. Check the notes, tuning and repeat order.';
+            }
+            undo.focus();
+          };
+        }catch(error){outcome.textContent=error.message;}
+      }
+      groups.forEach(({title,hint,options},i)=>{
+        const card=document.createElement('section'),label=document.createElement('label');
+        const picker=document.createElement('select'),help=document.createElement('small');
+        const details=document.createElement('details'),summary=document.createElement('summary');
+        const diff=document.createElement('pre');
+        label.textContent=title+' · line '+(options[0].changes[0].line+1);
+        picker.add(new Option('Keep original','-1'));
+        options.forEach(({label},j)=>picker.add(new Option(label,String(j))));
+        picker.value=String(picks[i]);
+        label.append(picker);
+        help.textContent=hint;
+        diff.tabIndex=0;
+        details.append(summary,diff);
+        function showLines(){
+          const index=picks[i],changes=options[Math.max(0,index)].changes;
+          summary.textContent=changes.length+' line'+(changes.length===1?'':'s')+
+            (index<0?' · unchanged':' · before and after');
+          diff.textContent=changes.map(({line,before,after})=>'Line '+(line+1)+'\n'+
+            (index<0?'  '+before:'− '+before+'\n+ '+after)).join('\n\n');
+        }
+        picker.onchange=()=>{
+          picks[i]=Number(picker.value);
+          showLines();
+          details.open=true;
+          checkDraft();
+        };
+        showLines();
+        card.append(label,help,details);
+        groupsPanel.append(card);
+      });
+      checkDraft();
+    };
+  }
+  function review({problems,playable},request){
     if(!problems.length)return;
     get('tab-review').hidden=false;
+    offerRepairs(request);
     get('tab-problems').open=true;
     const actions=problems.filter(p=>p.correction).length;
     get('tab-problem-count').textContent='Review problems ('+problems.length+')'+
@@ -282,6 +378,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     get('tab-exports').hidden=true;
   }
   function invalidate(){
+    resetRepairs();
     priorText=undefined;
     undo.hidden=true;
     clearChoice();
@@ -380,7 +477,8 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       const heading=range&&section.selectedOptions[0].dataset.heading;
       const suffix=(heading?' - '+heading.slice(0,32):'')+' - lines '+(start+1)+'-'+end;
       const name=range?(title.value.trim()||title.placeholder).slice(0,100-suffix.length)+suffix:title.value;
-      result=importTextTab({text:input.value,title:name.trim()||title.placeholder,instrument:instrument.value,ignored:exclusions(),tuning:tuning.value,capo:capo.value,midi:bytes,range});
+      const request={text:input.value,title:name.trim()||title.placeholder,instrument:instrument.value,ignored:exclusions(),tuning:tuning.value,capo:capo.value,midi:bytes,range};
+      result=importTextTab(request);
       const {exercise,options,issues}=result;
       showLevel(result.reviewLevel);
       if(exercise&&(range||ignored.size)){
@@ -402,7 +500,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
         showMeasure();
       }else{
         counts.textContent='Reference PDF only. '+issues.written;
-        review(result);
+        review(result,request);
         if(!result.problems.length&&!midi&&section.options.length>1)message.textContent='Try one section under Practice passage, then click Preview TAB.';
       }
       for(const radio of radios){

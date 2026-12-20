@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {importTextTab} from '../js/text-tab/text-tab-import.js';
+import {planRepairs,previewRepairs} from '../js/text-tab/text-tab-repair.js';
 
 const folder=process.argv[2]||join(homedir(),'Documents','ChatGPT','Guitar Trainer','Text TAB tests','layout-200');
 const files=JSON.parse(readFileSync(join(folder,'manifest.json'),'utf8'));
@@ -22,15 +23,29 @@ for(const {id,title,file,sha256,midiSha256,level,targets,notes} of files){
   assert.match(file,/^(Ultimate Guitar\/\d+|ClassTab\/c\d+)\.txt$/);
   const source=file.split('/')[0];
   if(source==='ClassTab')checked(file.slice(0,-4)+'.mid',midiSha256);
-  const r=importTextTab({title,text:checked(file,sha256).toString('utf8')});
-  const counts=totals[source]??={automatic:0,warning:0,required:0};
+  const request={title,text:checked(file,sha256).toString('utf8')};
+  const r=importTextTab(request);
+  const counts=totals[source]??={automatic:0,warning:0,required:0,assisted:0,remaining:0};
   assert(Object.hasOwn(counts,r.reviewLevel));
   counts[r.reviewLevel]++;
+  if(!r.exercise){
+    const groups=planRepairs(request,r);
+    // Simulate approval of the proposed defaults only. Never choose an
+    // ambiguous pitch or use a MIDI reference to select a better result.
+    const draft=previewRepairs(request,groups,groups.map(g=>g.recommend?0:-1));
+    if(draft.result?.exercise){
+      counts.assisted++;
+      assert.ok(draft.result.options.written);
+      assert.equal(draft.result.problems.length,0);
+      console.log('Assisted',id,draft.count,'lines',draft.result.targets,'targets');
+    }else counts.remaining++;
+  }
   if(r.reviewLevel!==level||r.targets!==targets||r.notes!==notes){
     console.log(id,title,level,'→',r.reviewLevel,'targets',targets,'→',r.targets,'notes',notes,'→',r.notes);
     if(level!=='required'&&!r.exercise)losses++;
   }
 }
+console.log('Assisted and remaining subdivide required. Assisted counts playable drafts, not verified performances.');
 console.table(totals);
 assert.equal(totals.ClassTab.automatic+totals.ClassTab.warning+totals.ClassTab.required,100);
 assert.equal(losses,0,'Previously playable scores now require correction');

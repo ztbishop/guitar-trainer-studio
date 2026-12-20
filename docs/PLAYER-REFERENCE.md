@@ -25,6 +25,13 @@ Text TAB import is **experimental**. Check the first and last notes of each sect
 
 If you receive a text TAB draft, review the passage and any attached MIDI before choosing **Open practice score**.
 
+**Preview whole-song repairs** appears when the full text is blocked and the editor finds changes it can propose. Choose **Whole text** and restore excluded lines first. Some files still need direct editing, especially those containing multiple arrangements.
+
+1. Open the repair preview. Check each group and expand its line count to see every original and replacement line. Choose **Keep original** to leave a group out. Some changes, such as choosing a fret or reversing strings, require an explicit choice.
+2. Check the proposed tuning, capo, targets and notes. Verify that repeated sections and simultaneous parts will play in the order you want. A playable preview can still differ from a recording. **Cancel** discards the suggestions.
+3. Choose **Apply repairs to draft** to update the editor. If more problems remain, **Apply edits and keep reviewing** changes only the draft. Continue with the first remaining issue. **Undo last TAB correction** reverses the entire last batch immediately.
+4. Check **Written TAB** and the marked lines before opening the practice score. Saved scores use the edited draft. Keep a copy of the original text for later comparison.
+
 **Review problems** gives a reason for each flagged group of strings. Choose **Edit** to jump to the problem in **TAB text**. When the importer can identify a specific fret or symbol, it selects it for replacement. For example, if you meant fret 2 followed by fret 9 instead of `29`, type `2-9` and remove one nearby dash to keep the barlines aligned. Click **Preview TAB** to check again. **Show** selects the whole group. **Ignore** leaves that group out of practice.
 
 **Quick edits** are optional. Each button changes the draft and previews it again. Use **Undo last TAB correction** immediately to reverse that change. Further edits or settings changes clear that undo. Check the tuning and capo against the author's directions, especially when a part uses a different setup.

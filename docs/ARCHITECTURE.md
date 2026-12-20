@@ -2,13 +2,15 @@
 
 ## Browser cache across deployments
 
-The main page and PDF + recording load `js/asset-revision.js` before their first module. Its import map uses the script URL to resolve paths under the site directory and applies its revision query to changed modules, including nested imports. The text TAB editor, importer, directions and review modules share the revision so the available corrections match the editor instructions. Each module has one URL per document. Unchanged files and browser homr model storage remain reusable. See [publishing checks](PUBLISHING.md#development-and-the-live-site).
+The main page and PDF + recording load `js/asset-revision.js` before their first module. Its import map uses the script URL to resolve paths under the site directory and applies its revision query to changed modules, including nested imports. The text TAB editor, importer, directions, review and repair modules share the revision so the available corrections match the editor instructions. Each module has one URL per document. Unchanged files and browser homr model storage remain reusable. See [publishing checks](PUBLISHING.md#development-and-the-live-site).
 
 ## v1.13 distribution
 
 `version.json` identifies the release. The browser and both local launchers serve the same static modules. [Text TAB sources](#saved-tab-sources) use the existing library with an updated schema. The companion PDF editor and PDF + recording share controls, but direct row splitting and joining belong to the companion editor. Its layout rules must respect the controls’ hidden state during recording setup and area selection.
 
 ## Native text TAB
+
+For a blocked full document, `text-tab-repair.js` proposes nonoverlapping changes to whole source lines. It groups matching layout repairs and offers explicit decisions for uncertain marks within sections. Excerpts, exclusions and known competing arrangements are ineligible. Each trial starts from the same source, checks the original lines and passes the proposed text through `importTextTab`. Trial results stay separate from practice, grading, downloads and storage. Approval edits the draft in one undoable operation and reruns the editor preview. The normal exercise remains the single input for MusicXML, practice MIDI and PDF positions. Manual changes or new previews clear the undo snapshot.
 
 The three outcomes share one parser. Clear notation is automatic. Supported interpretations with musical consequences are reviewable warnings. Conflicts require correction. The editor offers optional draft replacements for some unresolved symbols, including an open string, bracketed pitches, gaps and adjacent frets with a spare dash. The same parser checks the edited text before enabling Written TAB. There is no permissive playback or grading mode.
 

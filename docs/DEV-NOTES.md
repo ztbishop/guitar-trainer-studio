@@ -1,5 +1,21 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Offline whole-song repairs
+
+Tested the same 200 private local files with `node tests/run-text-tab-offline.mjs`. Applied the preselected groups once to a temporary draft of each blocked sheet. No reference MIDI, manual pitch choices, exclusions or passages influenced these results. This is a development sample and simulates approval. Player confirmation and an unseen local sample remain pending.
+
+| Files | Automatic | Warnings only | Added by recommended edits | Total opened | Still blocked |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar | 33 | 22 | 4 | 59 | 41 |
+| ClassTab | 21 | 13 | 23 | 57 | 43 |
+| Combined | 54 | 35 | 27 | 116 | 84 |
+
+The 89 unedited scores preserved exercise notes, MusicXML and practice MIDI hashes. For all 116 checked native rendering to the final measure, Wait events, string, fret and pitch, generated MIDI, PDF counts and adjustment ranges. For the 27 additions, independently compared 9,360 starts in order per string across 301 written systems, interpreting repeated digits and natural harmonic pitches. Timing, chord grouping and intended repeats remain separate concerns. Four additional files could open with explicit choices. They remain in the blocked count.
+
+Of the 23 assisted ClassTab drafts, ten reached 90% ordered pitch-group agreement with local MIDI, including five exact matches. In four more, all written pitch groups appeared in order with extra groups in the MIDI. The other nine need closer comparison. See [the metric](#layout-and-notation-comparison). The four new Ultimate Guitar scores have no reference MIDI. An apparent duet gain was excluded because sequential parts can misrepresent simultaneous playing.
+
+Headless Chrome checked the 200 previews and applied and undid all 27 additions. The cache upgrade test exercised the repair selector and cancellation from `1bb3b0e`. The source files and personal reports remain outside Git.
+
 ## Cached startup after the PDF update
 
 With scripts and styles cached from main at `93aff4f`, the new page ran an old bootstrap that queried the removed PDF choice dialog. Chrome stopped before the toolbar was usable. The [upgrade test](../tests/run-cache-upgrade-browser.cjs) reproduced that failure before the change. With the revised URLs it passed the previous, returning and fresh visits under a site subdirectory. It checks the fretboard, PDF chooser, recording editor and changed asset requests, and verifies that an unchanged module is still served from cache on return. No player data needs clearing.
