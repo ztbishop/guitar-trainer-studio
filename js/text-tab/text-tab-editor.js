@@ -4,6 +4,21 @@ import {applyCorrection} from './text-tab-review.js';
 import {planRepairs,previewRepairs} from './text-tab-repair.js';
 
 const labels={written:'Written TAB',timed:'TAB with MIDI rhythm',original:'Original MIDI'};
+// Report only paired repeat dots inside the playable systems. A legend
+// can contain the same diagram, and a single star can mark a harmonic.
+export function repeatNotice({exercise,lines}){
+  if(exercise?.open.length!==6)return '';
+  const hits=[];
+  for(const i of new Set(exercise.layout.map(b=>b.line))){
+    const top=lines[i+2],bottom=lines[i+3];
+    const paired=[...top.matchAll(/[*o]-?\|/g)].some(m=>bottom.startsWith(m[0],m.index));
+    if(paired)hits.push(i+3);
+  }
+  if(!hits.length)return '';
+  return '\nCheck repeat signs on '+(hits.length===1?'line ':'lines ')+hits.slice(0,5).join(', ')+
+    (hits.length>5?' and '+(hits.length-5)+' more':'')+'. Written TAB plays each section once. Write out repeats to hear them.';
+}
+
 export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   const input=get('tab-text'),title=get('tab-title'),panel=get('tab-import');
   const message=get('tab-message'),preview=get('tab-preview'),counts=get('tab-counts');
@@ -274,7 +289,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
           outcome.textContent=summary+(next.exercise?
             'Written TAB available'+(next.reviewLevel==='warning'?' with warnings':'')+
             '\n'+next.targets+' Wait targets · '+next.notes+' notes · '+next.exercise.tuning+' · capo '+next.exercise.capo+
-            '\nCheck tuning, repeats and timing before practice.':
+            (repeatNotice(next)||'\nCheck tuning, repeats and timing before practice.'):
             'Written TAB still blocked\n'+next.issues.written+
             (unresolved?'\n'+unresolved+' unselected choice group'+(unresolved===1?'':'s')+'.':''));
           applyDraft.textContent=next.exercise?'Apply repairs to draft':'Apply edits and keep reviewing';
@@ -496,7 +511,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
           (exercise.aligned?'\nAligned '+exercise.aligned+(exercise.aligned===1?' chord':' chords')+' with two-digit frets. Check the timing.':'')+
           (exercise.layout.some(b=>b.split)?'\nSplit long runs into shorter practice measures. All targets are included.':'')+
           (exercise.bent?'\nPlay each bend at its starting fret once, including repeated bends.':'')+
-          (exercise.muted?'\nSkipped marked ghost or dead notes.':'');
+          (exercise.muted?'\nSkipped marked ghost or dead notes.':'')+repeatNotice(result);
         showMeasure();
       }else{
         counts.textContent='Reference PDF only. '+issues.written;

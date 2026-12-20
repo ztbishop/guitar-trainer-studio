@@ -190,7 +190,8 @@ export function readBends(body,marks,change){
         steps.some((step,i)=>step!==(i%2?start:target))||
         release&&(!marks.release||release!==start||steps.length%2===0))return all;
       marks.bent=true;
-      change(offset,all,'Play the starting fret once for the bend.');
+      if(target===start)change(offset,all,'The same fret appears on both sides of b. Used one attack. If picked twice, replace b with a dash.','warning');
+      else change(offset,all,'Play the starting fret once for the bend.');
       return start+tail.replace(/[^|]/g,'-');
     });
 }

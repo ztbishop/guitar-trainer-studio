@@ -31,7 +31,9 @@ export const tunings=[
   {name:'Open G with raised bass',notes:'G G D G B D',open:[43,43,50,55,59,62]},
   {name:'Open Db',notes:'Db Ab Db F Ab Db',open:[37,44,49,53,56,61],aliases:['Open Db Major','Open C#','C# G# C# F G# C#']},
   {name:'Double Drop D',notes:'D A D G B D',open:[38,45,50,55,59,62]},
-  {name:'DADGAC',notes:'D A D G A C',open:[38,45,50,55,57,60]}
+  {name:'DADGAC',notes:'D A D G A C',open:[38,45,50,55,57,60]},
+  {name:'Third string down a half step',notes:'E A D F# B E',open:[40,45,50,54,59,64]},
+  {name:'Sixth string up a half step',notes:'F A D G B E',open:[41,45,50,55,59,64]}
 ];
 
 const bass4=[
@@ -276,6 +278,26 @@ function fretRow(line,marks,record,continued){
   const change=(column,token,reason,notation)=>record(row[1].length+1+column,token.length,reason,notation);
   for(const match of line.matchAll(/(?<=\d)s(?=\d)/gi))record(match.index,1,'Kept both frets of the slide.',true);
   let body=readDecorations(row[2],marks,change,row[1].trim());
+  // Use only a labelled touch exactly one octave above its fretted
+  // base. Keep the base width until the chord columns have been read.
+  if(marks.artificialPairs.size)body=body.replace(/(?<!\d)(\d{1,2})<(\d{2})>/g,(token,base,touch,x)=>{
+    if(!marks.artificialPairs.has(token))return token;
+    (row.harmonics??=new Map()).set(row[1].length+1+x,+touch);
+    change(x,token,'Used the labelled artificial harmonic one octave above the base fret. Check the sounding pitch.','warning');
+    return base+blank(token.slice(base.length));
+  });
+  if(marks.tieL)body=body.replace(/(?<=\d(?:-+|-*\|-*))L(?=[-|]|$)/g,(s,x)=>{
+    change(x,s,'Held the previous note through the L in the key. Check the duration.','warning');
+    return '-';
+  });
+  if(marks.quietG)body=body.replace(/(?<=\d)g(?=[-|]|$)/g,(s,x)=>{
+    change(x,s,'Kept the note marked g because the key asks for a quiet attack.','warning');
+    return '-';
+  });
+  body=body.replace(/\{pizz\.{2,}(?:\|\.+)?\}/gi,(s,x)=>{
+    change(x,s,'Kept the pizzicato direction on the sheet. Check the articulation.','warning');
+    return s.replace(/[^|]/g,'-');
+  });
   row.writtenRuns=marks.writtenRuns;
   if(marks.diveD)body=body.replace(/(?<=\d-*)\(D\)/g,(s,x)=>{
     change(x,s,'Kept the labelled dive bomb on the sheet. Check the pitch effect after the attack.','warning');
@@ -325,6 +347,16 @@ function fretRow(line,marks,record,continued){
     change(x,s,'Kept the space before the parenthesized fret in its printed column.');
     return '-';
   });
+  if(marks.slightBend)body=body.replace(/(?<=\d)sb(?=-|\||$)/gi,(s,x)=>{
+    marks.bent=true;
+    change(x,s,'Kept the attack of a labelled slight bend. Check the pitch effect.','warning');
+    return '--';
+  });
+  if(marks.bend)body=body.replace(/(?<![\db])(\d{1,2})b(?:\1b){2,}(?=[-|]|$)/gi,(s,fret,x)=>{
+    marks.bent=true;
+    change(x,s,'Kept each repeated bend on the same fret. Check the number of attacks.','warning');
+    return s.replace(/b/gi,'-');
+  });
   body=readBends(body,marks,change);
   if(marks.slide)body=body.replace(/(?<=\d)s (?=\d)/gi,(s,x)=>{
     change(x,s,'Kept the two written slide frets in their original columns.','warning');
@@ -356,7 +388,8 @@ function fretRow(line,marks,record,continued){
     if(/^ +(?:x\d+,? *)?$/i.test(bar))return ' '.repeat(bar.length);
     if(/^=+-*$/.test(bar)&&
         (marks.sustainKey&&base>0&&/\d=+$/.test(body.slice(0,base-1))||
-        marks.heldKey&&(/\d=+(?:\|=+)*\|$/.test(body.slice(0,base))||
+        (marks.heldKey||marks.chordHold===base)&&(/\d=+(?:\|=+)*\|$/.test(body.slice(0,base))||
+          row.harmonics?.size&&/<(?:5|7|12)>=+(?:\|=+)*\|$/.test(row[2].slice(0,base))||
           continued&&/^(?:=+\|)*$/.test(body.slice(0,base))))){
       change(base,bar,'Continued the preceding note without another attack. Check the duration.','warning');
       return blank(bar);
@@ -686,6 +719,14 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
       reason:'Kept the named chord shapes on the PDF as a fingering chart. Check the following TAB for the rhythm.'});
   }
   Object.assign(marks,notationKey(lines));
+  marks.tieL=lines.some(s=>/^\s*L\s*[-:=]\s*tied note\b/.test(s));
+  marks.slightBend=marks.bend&&lines.some(s=>/^\s*\|?\s*sb\s+slight(?: bend)?\s*$/i.test(s));
+  marks.quietG=lines.some(s=>/^\s*\(?(?:the )?g(?: after some notes means| *[-:=]) "?ghost"? notes?,? (?:please )?play (?:them )?quietly\)?\s*$/i.test(s));
+  marks.artificialPairs=new Set();
+  for(const s of lines){
+    const key=s.match(/^\s*((\d|1[0-2])<(\d{2})>)\s*[-:=]\s*artificial harmonic\b/i);
+    if(key&&+key[2]+12===+key[3])marks.artificialPairs.add(key[1]);
+  }
   marks.vKey=lines.some(s=>/^\s*\|?\s*v\s*[-:=]?\s*vibrato\b/i.test(s));
   marks.possibleVibrato=!lines.some(s=>/^\s*\|?\s*v\b/i.test(s))&&
     main.filter(s=>s.includes('|')&&/\dv[-|]/.test(s)).length>=2;
@@ -759,6 +800,10 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     }
     marks.groupRepeat=source.some(s=>/\|\s*x\s*[2-9]$/i.test(s));
     const strings=prepareRows(source.map((s,i)=>s.slice(offsets[i])),record,marks);
+    // A final sustained chord can be written without a key. Require
+    // two matching continuations and still check each string separately.
+    const tails=strings.map(s=>s.slice(s.indexOf('|')+1).match(/(?<=\d>?={2,}\|)={2,}\|+$/)).filter(Boolean);
+    marks.chordHold=tails.length>=2&&tails.every(t=>t.index===tails[0].index)?tails[0].index:null;
     readSharedMarks(strings,marks,record,previousChord);
     previousChord=undefined;
     const rows=strings.map((s,i)=>fretRow(s,marks,(...args)=>adjust(start+i,...args),

@@ -1,5 +1,21 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Repeat order and whole-song retest
+
+Ran `node tests/run-text-tab-offline.mjs` on the same 200 local texts and verified the stored hashes, including the 100 companion MIDI files. No song downloads. The approval column simulates accepting the suggested edits once. It excludes four additional drafts that need explicit decisions. This is a development sample.
+
+| Source | Automatic | Warnings only | Added with approval | Whole written scores | Blocked |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar | 33 | 24 | 5 | 62 | 38 |
+| ClassTab | 22 | 14 | 39 | 75 | 25 |
+| Combined | 55 | 38 | 44 | 137 | 63 |
+
+All 116 previous exercise, MusicXML and practice MIDI hashes matched. The 21 gains include four unedited imports and 17 assisted drafts. Checked 8,939 note starts against source rows across 406 new systems, accounting for marked ghost notes, harmonic pitches, measure numbers in jump instructions and the one-attack interpretation of a repeated bend fret. That check verifies the chosen reading. It cannot confirm a second pick, timing or the intended sound.
+
+Of the 13 previously flagged assisted ClassTab songs, four matched the MIDI pitch groups exactly and six more reached 90% or higher after separately simulating likely printed repeats and returns. One starting repeat was inferred. Three remained below 90%, with differences in bass entries, octaves and chord grouping. Of the 18 new ClassTab gains, nine reached 90% in written order (three exact). Six of the other nine reached 90% under candidate repeat orders. The three new Ultimate Guitar gains have no reference MIDI. See [the metric](#layout-and-notation-comparison). These comparisons did not change the imports.
+
+For all 137 playable results checked final measure rendering, Wait events, string, fret, pitch, practice MIDI, PDF positions and adjustment ranges. Headless Chrome checked all 200 previews and applied and undid all 44 assisted drafts. Tested the cached upgrade from `95caed0`. Listening, physical Fishman checks and testing new local material remain pending.
+
 ## Offline whole-song repairs
 
 Tested the same 200 private local files with `node tests/run-text-tab-offline.mjs`. Applied the preselected groups once to a temporary draft of each blocked sheet. No reference MIDI, manual pitch choices, exclusions or passages influenced these results. This is a development sample and simulates approval. Player confirmation and an unseen local sample remain pending.

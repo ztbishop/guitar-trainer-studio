@@ -7,6 +7,28 @@ import {applyCorrection} from './text-tab-review.js';
 const labelled=s=>/^\s*[a-g][#b]?\s*\|.*\|/i.test(s);
 const bars=s=>[...s.matchAll(/\|/g)].map(m=>m.index).join(',');
 const directions='Play the written music once. Write out repeats for performance order.';
+function tupletKey(row){
+  const key=row.match(/^\s*\|-([56])-\| +- +(?:(?:quintuplet|sextuplet) - +)?\1 notes played in the time of 4 notes\s*$/i);
+  return key?.[1];
+}
+
+// A performance instruction sometimes fills a column between two
+// systems or a trailing box. Require all six boundaries and a complete
+// known instruction. Never treat arbitrary words or numbers as silence.
+function directionBox(block){
+  const top=block[0];
+  for(const m of top.matchAll(/\|([ -]{5,})\|/g)){
+    const x=m.index+1,end=x+m[1].length;
+    if(!block.every(row=>row[x-1]==='|'&&row[end]==='|'))continue;
+    const words=block.map(row=>row.slice(x,end)).join(' ').replace(/[- ()]+/g,' ').trim();
+    const jump=/^dal segno al coda$/i.test(words);
+    if(!jump&&!/^(?:repeat last (?:two|three|four) bars|repeat from measure \d+ to \d+ then jump to measure \d+|D\.C\. (?:Da Capo|al Fine) return to (?:the )?start and end at Fine measure \d+)$/i.test(words))continue;
+    if(jump&&block.every(row=>row.slice(end+1).includes('|')&&row[x-2]==='|'))
+      return {words,rows:block.map(row=>row.slice(0,x)+' '.repeat(end-x)+row.slice(end))};
+    if(!jump&&block.every(row=>/^\|+\s*$/.test(row.slice(end))&&row.slice(0,x-1).includes('|')))
+      return {words,rows:block.map(row=>row.slice(0,x))};
+  }
+}
 
 export function planRepairs(request,result){
   const {text,instrument,range,ignored}=request;
@@ -45,15 +67,40 @@ export function planRepairs(request,result){
   const unclear=result.problems.some(p=>/tuning header is unclear/.test(p.reason));
   const standard=tuningChoices(instrument)[0].notes;
   const highFirst=standard.split(' ').reverse().join('');
+  const automaticTuning=count===6&&(!request.tuning||request.tuning==='auto');
+  const tieKey=lines.some(s=>/^\s*L\s*[-:=]\s*tied note\b/.test(s));
+  const plain=row=>/^\s*[-\d][-\d|=hpg*\/\\~L<>]+(?:\||\|\|--)\s*$/.test((row||'').replace(/(?<=\d)S-(?=\d)/g,'--'))&&
+    (tieKey||!row.includes('L'));
+  const tuplets=new Set(lines.map(tupletKey).filter(Boolean));
+  const rhythmRow=row=>/^\s*\|[ .|,]*\|\s*$/.test(row);
+  // Replace a conflicting catalogue header only if both the author and
+  // repeated complete string sets identify the same alternate tuning.
+  if(automaticTuning&&result.problems.some(p=>/^String labels indicate/.test(p.reason))){
+    const explicit=lines.some(s=>/^\s*\**Drop[- ]D tuning\**\s*$/i.test(s))?'D A D G B E':
+      lines.some(s=>/^\s*D Tuning \(one whole step down\)\s*\(DGCFAD\)\s*$/i.test(s))?'D G C F A D':'';
+    const names=lines.map(s=>s.match(/^\s*([a-g][b#]?)\s*\|/i)?.[1]?.toUpperCase()).filter(Boolean);
+    if(explicit&&names.length>=12&&names.length%6===0&&names.every((v,j)=>v===explicit.split(' ')[5-j%6])){
+      for(let j=0;j<lines.length;j++){
+        const header=lines[j].match(/^Tuning: [A-G](?: [A-G]){5}(?=·|$)/i);
+        if(!header)continue;
+        const change=suggest('Match the printed tuning','Check '+explicit+' from low to high against the author’s instructions and every string label.',
+          j,[lines[j].replace(header[0],'Tuning: '+explicit)]);
+        if(change)change.tuning=explicit;
+      }
+    }
+  }
   for(let i=0;i<lines.length;i++){
     const s=lines[i];
-    if(count===6&&(!request.tuning||request.tuning==='auto')&&
-        /^\s*(?:tune (?:the )?6th(?: string)? to d|(?:guitar )?tuning\s*-\s*d a d g b e(?: \(re la re sol si mi\))?)\s*$/i.test(s)){
+    if(automaticTuning&&
+        /^\s*(?:low D tuning|tune (?:the )?6th(?: string)? to d|(?:guitar )?tuning\s*-\s*d a d g b e(?: \(re la re sol si mi\))?)\s*$/i.test(s)){
       const group=suggest('Confirm Drop D','Check that the sixth string is tuned to D for this whole arrangement.',i,['Tuning: D A D G B E']);
       if(group)group.tuning='D A D G B E';
     }
     if(/^={2,}\s*-\s*note duration\s*$/i.test(s)&&lines.some(row=>/\|=+\|/.test(row)))
       suggest('Recognize held notes','Check that the equals signs extend the previous note on the same string.',i,[s.replace(/note duration/i,'note held')]);
+    if(/^-{3,}\s*-\s*note held, length of note\s*$/i.test(s)&&lines.some(row=>/\d={3,}\|$/.test(row))&&
+        lines.some(row=>labelled(row)&&/\|={3,}\|/.test(row)))
+      suggest('Confirm the hold symbol','The key shows dashes but the notes extend with equals signs. Check the held notes across bars.',i,[s.replace(/^-+/,'===')]);
     // Express an author's explicit harmonic key in the reader's vocabulary.
     // A bare <7> without supporting evidence is a player decision.
     if(harmony){
@@ -66,12 +113,43 @@ export function planRepairs(request,result){
         }
       }
     }
-    if(!flagged.has(i)||locked.has(i))continue;
+    const block=lines.slice(i,i+count);
+    if(locked.has(i)||!block.some((_,j)=>flagged.has(i+j)))continue;
+    if(block.length===count&&block.every(row=>row.length<=150)){
+      const padded=block.map(row=>row.match(/^([a-g](?:-|[#b]))\|/i));
+      if(padded.every(Boolean)&&padded.some(m=>m[1].includes('-'))&&padded.some(m=>m[1].includes('#'))){
+        const pitches=padded.map(m=>m[1].replace('-','').toUpperCase()).reverse().join(' ');
+        const rows=block.map(row=>row.replace(/^([a-g])-\|/i,'$1 |'));
+        const missing=rows.filter(row=>/={2,}-=$/.test(row));
+        const fix=missing.length===1&&rows.every(row=>row.length===s.length&&(row===missing[0]||row.endsWith('|')));
+        const aligned=fix?rows.map(row=>row.replace(/=$/,'|')):rows;
+        if(aligned.every(row=>bars(row)===bars(aligned[0]))&&tuningChoices(instrument).some(t=>t.notes===pitches))
+          suggest(fix?'Restore the final barline and align labels':'Align padded string labels',
+            'Keep the sharp and replace label padding with spaces. Check '+pitches+'.'+(fix?' Confirm the final = closes the bar.':''),i,aligned);
+      }
+      // A short row may have lost its left margin. Only offer a shift
+      // when every attack lands on the printed rhythm after the change.
+      const guide=lines[i-1]||'';
+      if(/^\d+ +E(?: +E)+\s*$/.test(guide)&&block.every(plain)&&!plain(lines[i+count])&&
+          block.every(row=>/^[-\d|]+$/.test(row)&&!/\d\d/.test(row))&&block.filter(row=>row.length===s.length-1).length===1){
+        const rows=block.map(row=>row.length===s.length-1?'-'+row:row);
+        if(rows.every(row=>bars(row)===bars(s)&&[...row.matchAll(/\d/g)].every(m=>guide[m.index]==='E'))&&
+            block.some(row=>[...row.matchAll(/\d/g)].some(m=>guide[m.index]!=='E')))
+          suggest('Align with the eighth notes','One string is short. Confirm the added dash lines up each note with the rhythm above it.',i,rows.map(row=>'|'+row));
+      }
+      if(rhythmRow(lines[i-1])&&block.every(row=>/^ -[-\dhp]+-$/.test(row)&&row.length===s.length)&&
+          block.some(row=>/\d/.test(row))&&!/^ -[-\dhp]+-$/.test(lines[i+count]||''))
+        suggest('Restore the outside margins','Confirm that this beat guide belongs to these aligned strings. Check the bar boundaries.',i,
+          block.map(row=>'|'+row.slice(1,-1)+'|'));
+    }
+    if(locked.has(i)||!flagged.has(i)&&!plain(s))continue;
+    if(tupletKey(s))
+      suggest('Identify the rhythm key below the score','Check the printed tuplet definition.',i,['Rhythm key   '+s]);
     if(/^\s*E\s*-\s*8th\s*$/i.test(s)&&/^\s*S\s*-\s*16th\s*$/i.test(lines[i+1])){
       suggest('Identify the rhythm key','These abbreviations describe note lengths below the music.',i,['Eighth note (E)','Sixteenth note (S)']);
     }
-    if(/^\s*\|\s*\|-+3-+\|\s+triplets?\s*$/i.test(s)){
-      suggest('Identify the triplet key','Keep this symbol definition separate from the fret rows.',i,['Rhythm key   '+s]);
+    if(/^\s*(?:\|\s*\|-+3-+\|\s+triplets?|\|-n-\| +- +n-tuplets)\s*$/i.test(s)){
+      suggest('Identify the tuplet key','Keep this symbol definition separate from the fret rows.',i,['Rhythm key   '+s]);
     }
     if(unclear&&/^\s*tuning\s*:/i.test(s)){
       const field=s.match(/^(\s*tuning\s*:\s*)([a-g ]+?)\s{2,}(signature\s+\d+\/\d+|(?:key|time)\s*:.*)$/i);
@@ -84,29 +162,45 @@ export function planRepairs(request,result){
           suggest('Read the tuning low to high','The printed header runs in the same order as the string rows. Check the lowest string.',i,[field[1]+standard+'  '+field[3]]);
       }
     }
-    // Numbered beat guides can contain bracketed threes. Keep the guide
-    // visible on the sheet and require a complete named system below it.
-    if(/\|-+3-+\|/.test(s)&&/^\s*(?:\d+\s+)?[| .,\d-]+$/.test(s)&&
-        !s.replace(/\|-+3-+\|/g,'').replace(/^\s*\d+\s+/,'').match(/[\d-]/)&&
-        i+count<lines.length&&lines.slice(i+1,i+1+count).every(labelled)){
+    // Only classify a bracketed three as rhythm above a complete system.
+    const beat=/^\d+ +\|[ .|]+$/.test(lines[i+1]);
+    const start=i+(beat?2:1);
+    const below=lines.slice(start,start+count);
+    if(tuplets.size&&below.length===count&&below.every(labelled)&&/\|-+[56]-+\|/.test(s)&&
+        (beat||/^\d+ +\|/.test(s))&&/^[ |.]+$/.test(s.replace(/^\d+ /,'').replace(/\s+\$\s*$/,'')
+          .replace(/\|-+([56])-+\|/g,(token,n)=>tuplets.has(n)?' ':token)))
+      suggest('Identify tuplet guides','Check the rhythm against the key below the music.',i,['Rhythm guide   '+s]);
+    if(/\|-+3-+\|/.test(s)&&/^[ .|,]*$/.test(s.replace(/\|-+3-+\|/g,'').replace(/^\s*\d+\s+/,'').replace(/ 1_+ +2_+\s*$/,''))&&
+        below.length===count&&(below.every(labelled)||beat&&below.every(row=>/^[a-g][-#]\|/i.test(row))||
+          /^\s*\d+ +\|/.test(s)&&below.every(plain)&&!plain(lines[start+count]))){
       suggest('Identify triplet guides','Check that the threes indicate rhythm above the strings. No fret 3 is added.',i,['Rhythm guide   '+s]);
     }
-    const block=lines.slice(i,i+count);
     if(block.length<count||block.some(row=>row.length>150))continue;
     // A repeat key has no frets and two mirrored pairs of stars.
     if(block.every(row=>/^\s*\|(?:\*-+ +-+\*|-+ +-+)\|[^|]*$/.test(row))&&
         block.filter(row=>/^\s*\|\*-+ +-+\*\|/.test(row)).length===2&&
-        /^repeat the section(?: 1_+ +only play the first time 2_+ +play on repeat instead of 1_+)?$/i.test(
+        /^repeat the section(?: 1_+ +(?:only play the first time 2_+ +play on repeat instead of 1_+|play 1st time 2_+ +play on repeat))?$/i.test(
           block.map(row=>row.split('|')[2].trim()).filter(Boolean).join(' '))){
+      suggest('Label the repeat diagram',directions,i,block.map(row=>'Repeat guide   '+row));
+      continue;
+    }
+    if(count===6&&block.every(row=>/^\s*\|[- *|]+\|\s*$/.test(row)&&bars(row)===bars(s))&&
+        block.every((row,j)=>j===2||j===3?row.includes('|*')&&row.includes('*|'):!row.includes('*'))&&
+        block[2]===block[3]&&/^repeat the section +1_+ +play the 1st time +2_+ +play on repeat\s*$/i.test(lines[i-1])){
       suggest('Label the repeat diagram',directions,i,block.map(row=>'Repeat guide   '+row));
       continue;
     }
     // An unlabelled system must have matching existing barlines, a
     // common margin and exactly one full set of contiguous strings.
-    const bare=row=>/^\s*[-\d][-\d|=hpg*\/\\~]+\|\s*$/i.test(row||'');
-    if(block.every(bare)&&!bare(lines[i-1])&&!bare(lines[i+count])&&
+    if(block.every(plain)&&!plain(lines[i-1])&&!plain(lines[i+count])&&
+        block.every(row=>row.trimEnd().endsWith('|')===s.trimEnd().endsWith('|'))&&
         block.some(row=>/\d/.test(row))&&block.every(row=>bars(row)===bars(s)&&row.search(/\S/)===s.search(/\S/))){
-      const newRows=block.map(row=>row.replace(/^(\s*)/,'$1|'));
+      const newRows=block.map(row=>row.replace(/^(\s*)/,'$1|').replace(/\|\|--(\s*)$/,'||$1'));
+      if(newRows.some(row=>/\dS-\d/.test(row))){
+        suggest('Keep both slide frets','Check that S joins two written pitches. The draft preserves both positions without the slide effect.',i,
+          newRows.map(row=>row.replace(/(?<=\d)S-(?=\d)/g,'--')));
+        continue;
+      }
       // A silent bar can end with paired repeat dots. Only their exact
       // vertical shape plus an earlier opening pair confirms the sign.
       const first=block.map(row=>row.split('|')[0]);
@@ -132,6 +226,11 @@ export function planRepairs(request,result){
       suggest('Restore a missing string label','Check the five printed labels against standard tuning.',i+missing,[highFirst[missing]+block[missing].slice(1)]);
     }
     if(!block.every(labelled))continue;
+    const box=directionBox(block);
+    if(box){
+      suggest('Separate the direction “'+box.words+'”',directions,i,box.rows);
+      continue;
+    }
     const last=s.lastIndexOf('|');
     const tail=block.map(row=>row.slice(last+1).trim()).filter(Boolean).join(' ').replaceAll('_',' ');
     if(/^D\.C\. go to start$/i.test(tail)){

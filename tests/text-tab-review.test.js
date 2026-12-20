@@ -9,6 +9,36 @@ function group(top,second,labels='eBGDAE'){
 }
 const frets=r=>r.exercise?.bars.flat(2).map(n=>n.fret);
 
+test('labelled articulations preserve the attack columns and require their keys',()=>{
+  const read=(top,key='')=>importTextTab({text:group(top)+'\n'+key});
+  assert.deepEqual(frets(read('-6b6b6b6b--','b Bend')),[6,6,6,6]);
+  assert.deepEqual(frets(read('-6sb---','sb slight\nb Bend')),[6]);
+  assert.equal(read('-6sb---').exercise,undefined);
+  assert.equal(read('-6b6--','b Bend').reviewLevel,'warning');
+  assert.deepEqual(frets(read('-3---|--L---5-','L - tied note')),[3,5]);
+  assert.equal(read('-----|--L---5-','L - tied note').exercise,undefined);
+  assert.deepEqual(frets(read('-3-{pizz...|...}--5--')),[3,5]);
+  assert.equal(read('-3-{pizz.4.}--5--').exercise,undefined);
+});
+test('only a matching octave touch uses the sounding pitch at the base column',()=>{
+  const read=(n,key)=>importTextTab({text:group('-3<'+n+'>--','-0------')+'\n'+key+' - artificial harmonic'});
+  const r=read(15,'3<15>');
+  assert.deepEqual(frets(r),[15,0]);
+  assert.equal(r.targets,1);
+  assert.equal(r.reviewLevel,'warning');
+  assert.equal(read(14,'3<14>').exercise,undefined);
+  assert.equal(read(15,'4<16>').exercise,undefined);
+});
+test('a final chord held through a whole bar needs matching continuations',()=>{
+  const read=second=>importTextTab({text:group('-3===|====',second)});
+  const r=read('-2===|====');
+  assert.equal(r.targets,1);
+  assert.equal(r.exercise.bars.length,2);
+  assert.equal(r.reviewLevel,'warning');
+  assert.equal(read('-----|----').exercise,undefined);
+  assert.equal(read('-----|====').exercise,undefined);
+});
+
 test('all 45 combinations of chorus margins and string counts retain both sections',()=>{
   for(const [instrument,labels] of [['guitar','eBGDAE'],['bass4','GDAE'],['bass5','GDAEB']]){
     for(const n of [1,2,3]){

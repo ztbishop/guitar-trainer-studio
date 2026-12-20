@@ -106,6 +106,8 @@ Keep the tuning and symbol legend when pasting. The editor can restore complete 
 
 If **Preview whole-song repairs** appears, open it to review suggested fixes together. Expand each group to compare the lines, check the tuning and choose any uncertain notes. **Apply repairs to draft** uses the selected edits. **Cancel** keeps the original. **Undo last TAB correction** immediately reverses a batch.
 
+**Written TAB** plays the rows once in order. If the preview lists repeat signs, check those lines against the song. For a second pass or a different ending, write out the sections in the order you want to play them.
+
 Under **Review problems**, **Show** selects the strings and **Edit** jumps to a problem. Click **Preview TAB** after typing. Quick edits preview immediately. For example, if `29` means two notes, choose **Split as 2-9** when offered. Check the other strings for alignment.
 
 For the complete song, keep **Whole text** and resolve all music warnings before practice. **Other ways to open the whole song** lists file and conversion options. **Ignore** skips one group. **Practice an incomplete score → Use playable rows** skips every flagged group, including any music in it.

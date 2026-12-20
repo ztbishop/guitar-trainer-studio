@@ -32,6 +32,10 @@ If you receive a text TAB draft, review the passage and any attached MIDI before
 3. Choose **Apply repairs to draft** to update the editor. If more problems remain, **Apply edits and keep reviewing** changes only the draft. Continue with the first remaining issue. **Undo last TAB correction** reverses the entire last batch immediately.
 4. Check **Written TAB** and the marked lines before opening the practice score. Saved scores use the edited draft. Keep a copy of the original text for later comparison.
 
+The preview can point to paired repeat dots on the middle guitar strings. It lists the upper dot’s line number for up to five groups. Check the original for first and second endings, **D.C.** (return to the start) and **D.S.** (return to the sign). **Written TAB** plays each written row once. If you want those returns, copy the complete groups in playing order before saving.
+
+When reviewing suggestions, check that a number above the strings marks rhythm, that any added dash aligns the notes with the beat, and that the lowest string matches the printed tuning. A held note should have one attack. If you see the same fret on both sides of a bend mark, such as `6b6`, the preview uses one attack. Change it to `6-6` for two plain picks.
+
 **Review problems** gives a reason for each flagged group of strings. Choose **Edit** to jump to the problem in **TAB text**. When the importer can identify a specific fret or symbol, it selects it for replacement. For example, if you meant fret 2 followed by fret 9 instead of `29`, type `2-9` and remove one nearby dash to keep the barlines aligned. Click **Preview TAB** to check again. **Show** selects the whole group. **Ignore** leaves that group out of practice.
 
 **Quick edits** are optional. Each button changes the draft and previews it again. Use **Undo last TAB correction** immediately to reverse that change. Further edits or settings changes clear that undo. Check the tuning and capo against the author's directions, especially when a part uses a different setup.
