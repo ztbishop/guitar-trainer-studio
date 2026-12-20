@@ -94,6 +94,21 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   };
   get('tab-playable').onclick=()=>mark(result.problems);
   get('tab-restore-all').onclick=()=>{ignored.clear();previewTab();};
+  function editProblem({start,line=start,column=0,length=column?1:0}){
+    const lines=input.value.split('\n');
+    const base=line?lines.slice(0,line).join('\n').length+1:0;
+    // The parser expands tabs to eight-column stops. Select the original
+    // characters in the textarea, without rewriting the user's spacing.
+    let i=0,x=0;
+    while(i<lines[line].length&&x<column)x+=lines[line][i++]==='\t'?8-x%8:1;
+    input.focus();
+    input.setSelectionRange(base+i,base+Math.min(i+length,lines[line].length));
+    input.scrollIntoView({block:'nearest'});
+    revealLine(line);
+    const ctx=document.createElement('canvas').getContext('2d');
+    ctx.font=getComputedStyle(input).font;
+    input.scrollLeft=Math.max(0,column*ctx.measureText('0').width-input.clientWidth/2);
+  }
   function drawRanges(id,ranges,restore){
     const list=get(id);
     list.replaceChildren();
@@ -101,7 +116,9 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       const {start,end,reason}=range;
       const row=document.createElement('div'),label=document.createElement('span');
       const name=start+1===end?'Line '+end:'Lines '+(start+1)+'–'+end;
-      label.textContent=name+(reason?' · '+reason:'');
+      const where=range.line===undefined?'':' · Line '+(range.line+1)+
+        (range.column===undefined?'':', column '+(range.column+1));
+      label.textContent=name+where+(reason?' · '+reason:'');
       row.append(label);
       function action(text,fn){
         const button=document.createElement('button');
@@ -117,6 +134,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
         input.scrollIntoView({block:'nearest'});
         revealLine(start);
       });
+      if(!restore)action('Edit',()=>editProblem(range));
       action(restore?'Restore':'Ignore',()=>mark([range],restore));
       list.append(row);
     }
@@ -195,15 +213,16 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   }
   function showMeasure(){
     const {layout,bars}=result.exercise;
-    const {line,left,width}=layout[measure];
+    const {line,left,width,split,first,last}=layout[measure];
     const targets=bars[measure].length;
     get('tab-measure').textContent='Measure '+(measure+1)+' of '+layout.length+' · '+
       (targets?targets+(targets===1?' target':' targets'):'Rest');
     revealLine(line);
     get('tab-prev').disabled=measure===0;
     get('tab-next').disabled=measure===layout.length-1;
+    const a=split&&!first?left:left+.5,b=split&&!last?left+width:left+width-.5;
     get('tab-strings').textContent=result.lines.slice(line,line+result.exercise.open.length).map(s=>
-      s.slice(0,s.indexOf('|'))+s.slice(left-.5,left+width+.5)).join('\n');
+      s.slice(0,s.indexOf('|'))+'|'+s.slice(a,b)+'|').join('\n');
     sample.hidden=false;
   }
   get('tab-prev').onclick=()=>{measure--;showMeasure();};
@@ -258,7 +277,10 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
           result.targets+(result.targets===1?' Wait target':' Wait targets')+' · '+result.notes+(result.notes===1?' note':' notes')+'\n'+
           exercise.tuning+(exercise.assumed?' (assumed)':exercise.fromLabels?' (from string labels)':'')+' · '+(exercise.capo?'Capo '+exercise.capo:'No capo')+
           (restored?'\nRestored line breaks. Check the strings before playing.':'')+
-          (exercise.simplified?'\nPlay bends at the starting fret. Bend destinations, releases and marked ghost or dead notes are skipped.':'');
+          (exercise.aligned?'\nAligned '+exercise.aligned+(exercise.aligned===1?' chord':' chords')+' with two-digit frets. Check the timing.':'')+
+          (exercise.layout.some(b=>b.split)?'\nSplit long runs into shorter practice measures. All targets are included.':'')+
+          (exercise.bent?'\nPlay each bend at its starting fret once, including repeated bends.':'')+
+          (exercise.muted?'\nSkipped marked ghost or dead notes.':'');
         showMeasure();
       }else{
         counts.textContent='Reference PDF only. '+issues.written;

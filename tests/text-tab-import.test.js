@@ -10,6 +10,71 @@ const decode=b=>new TextDecoder().decode(b);
 const pdfText=bytes=>Array.from(decode(bytes).matchAll(/<([a-f0-9]*)> Tj/gi),
   m=>Buffer.from(m[1],'hex').toString('latin1')).join('\n');
 
+const group=(first,second)=>[...'eBGDAE'].map((name,i)=>
+  name+'|'+([first,second][i]??first.replace(/[^|]/g,'-'))+'|').join('\n');
+
+test('recover offset chords and repeated bends from a flattened sheet without editing the source',()=>{
+  const phrase=group('--4----6-','-10---12-');
+  const bend=group('-x-(4)-8b10b8b10b8--5-');
+  const key='h Hammer on p Pull off / Slide b Bend (n) Ghost note x Dead note';
+  const paste=[phrase,bend,'******',key].join(' ').replaceAll('\n',' ');
+  const result=importTextTab({text:paste});
+  assert.deepEqual(result.problems,[]);
+  assert.equal(result.exercise.aligned,2);
+  assert.deepEqual(result.exercise.bars.flat().map(chord=>chord.map(n=>n.fret)),[[4,10],[6,12],[8],[5]]);
+  assert.equal(result.exercise.bent,true);
+  assert.equal(result.exercise.muted,true);
+  assert.equal(result.lines.join('\n').replace(/\s/g,''),paste.replace(/\s/g,''));
+  assert.ok(pdfText(result.pdf).includes('8b10b8b10b8'));
+  assert.equal(result.options.written.positions.boxes[1].highlights.points[0].x,2.5/10);
+  assert.equal(importTextTab({text:paste,ignored:[result.lines.indexOf(key)]}).options.written,undefined);
+  for(const bad of ['8b10b7','8b10b8b11','8b25b8','8b08b8'])
+    assert.match(importTextTab({text:group(bad)+'\nb Bend'}).problems[0].reason,/bend/i);
+});
+
+test('dense bars share the printed row while keeping every target, MIDI attack and PDF column',()=>{
+  const run='4h6-'.repeat(18);
+  const song=group('-2-|'+run+'|-3-','---|'+'7---'.repeat(18)+'|---');
+  const r=importTextTab({text:song});
+  assert.deepEqual(r.exercise.bars.map(b=>b.length),[1,18,18,1]);
+  assert.equal(r.notes,56);
+  assert.equal(r.targets,38);
+  assert.equal(r.lines.join('\n'),song);
+  const {boxes}=r.options.written.positions;
+  assert.ok(Math.abs(boxes[2].x+boxes[2].w-boxes[3].x)<1e-9);
+  assert.equal(boxes[2].y,boxes[3].y);
+  assert.ok(Math.abs(boxes[3].x+boxes[3].w-boxes[4].x)<1e-9);
+  const points=[boxes[2],boxes[3]].flatMap(b=>b.highlights.points.map(p=>b.x+p.x*b.w));
+  for(const [i,x] of points.entries())assert.ok(Math.abs((x-boxes[2].x)/(boxes[2].w+boxes[3].w)-(1+2*i)/73)<1e-9);
+  assert.equal(midiAttacks(r.options.written.practiceMidi).entries.length,38);
+  assert.ok(importTextTab({text:song,midi:r.options.written.practiceMidi}).options.timed);
+  assert.equal(importTextTab({text:group('1-'.repeat(32))}).exercise.bars.length,1);
+  assert.deepEqual(importTextTab({text:group('12-'.repeat(33))}).exercise.bars.map(b=>b.length),[16,17]);
+});
+
+test('review identifies the offending line and column and preserves ambiguous blocks for editing',()=>{
+  for(const [sheet,reason,line,column] of [
+    [group('---29-'),/Fret.*29.*0–24/,0,5],
+    [group('-12---','--11--'),/overlap/,1,4],
+    [group('--0---','-05---'),/leading zeros/,1,3],
+    [group('--0---','--5---'),/same pitch/,1,4],
+    [group('-2---','---?-'),/Unsupported mark.*\?/,1,5],
+    [group('-3---').replace('e|-3','e|3'),/Barline.*Add 1 dash/,0,6],
+    [group('-3---').replace('B|','B |'),/opening/,1,2],
+    [group('-x---'),/x Dead note/,0,3],
+    [group('7b9--'),/b Bend/,0,3],
+    [group('7b9r7')+'\nb Bend',/r Release/,0,3],
+    [group('-(5)-'),/Ghost note/,0,3],
+    [group('-3---').slice(0,-1),/closing/,5,7]
+  ]){
+    const r=importTextTab({text:sheet});
+    assert.equal(r.options.written,undefined);
+    const p=r.problems[0];
+    assert.match(p.reason,reason);
+    assert.deepEqual([p.start,p.end,p.line,p.column],[0,6,line,column]);
+  }
+});
+
 test('clipboard rows recover sections, linked tuning and capo while retaining all printed symbols',()=>{
   const single=rows.map((s,i)=>s+(i===2?' x12':'')).join(' ');
   const paste='Tuning: [E A D G B E](https://example.test/tuner)Key: EmCapo: No capo\n'+

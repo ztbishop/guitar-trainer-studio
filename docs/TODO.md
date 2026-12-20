@@ -9,6 +9,9 @@
 
 ## Native text TAB import
 
+- [x] Import offset chords, repeated bends with a legend and dense rows. Point to unreadable frets and marks with **Edit** in **Review problems**.
+- [ ] Try the original pasted guitar sheet with a Fishman in Wait for Me. Check the grouped chords, single bend attacks and the transition between the last two practice measures.
+
 - [x] Keep conversion in Guitar Trainer. Default to Whole text, review suspicious lines, retain ignored lines on the PDF and save exclusions and the guitar or bass choice.
 - [ ] Check four- and five-string bass with physical MIDI and verify the pitches and cursor by ear and eye.
 

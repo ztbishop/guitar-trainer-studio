@@ -102,11 +102,11 @@ Choose **Scores → Open File** for Guitar Pro, MusicXML, compressed MusicXML (M
 
 Keep the tuning and symbol legend when pasting. The editor can restore complete groups of named strings if line breaks were lost. Lyrics, chords and comments can stay on the sheet. Only written fret rows become notes.
 
-**Review problems** lists suspect lines when a preview fails. Click **Show** to highlight them in the original text. Fix the rows or choose **Ignore** for a block you want to leave out. **Use playable rows** marks all flagged blocks as non-music when readable music remains. Review the list first, since a flagged block may contain music you want to play.
+In **Review problems**, choose **Edit** to jump to the issue in **TAB text**. Type the correction and click **Preview TAB**. **Show** selects the whole group of strings. **Ignore** skips that group in practice. **Use playable rows** skips every flagged group, so check the list first.
 
 To exclude other text, highlight it and click **Mark as non-music**. This applies to entire lines. Expand the non-music list to **Restore** one range or **Restore all lines**. Excluded lines stay in the editable text and full PDF, including lines outside the chosen passage. Only included music gets practice targets. Changing an excluded line can return it to practice, so preview after editing.
 
-With a bend and release legend, play the starting fret once. The practice score skips the bend destination and return. Repeat counts and fade instructions stay on the page.
+Check automatic adjustments in **Practice preview**. A single digit over either digit of a two-digit fret counts as part of the chord. Long runs split into shorter practice measures. With a bend legend, play the starting fret once, even for repeated bends back to that fret. The PDF keeps the printed notation.
 
 1. Choose **Scores → Import text TAB** and paste the song. The preview runs automatically. **Written TAB** creates a playable score without a MIDI file. You can also use **Open File** or drop one UTF-8 `.txt` file onto the score or PDF. Add an optional `.mid` or `.midi` with the text or use **Add MIDI…**. A MIDI file opened alone goes straight to the regular MIDI player.
 2. Choose **Whole text** or a heading such as **Chorus** under **Practice passage**. For an unlabelled passage, highlight one or more complete groups of strings and click **Use selected lines**. Keep the high string first and line up the vertical barlines.

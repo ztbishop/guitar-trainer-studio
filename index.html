@@ -56,7 +56,7 @@
             <button type="button" id="tab-lines">Use selected lines</button>
             <button type="button" id="tab-ignore">Mark as non-music</button>
           </div>
-          <small>Highlight whole lines to practice them or mark them as non-music. Both stay in the PDF.</small>
+          <small>Edit the text here, then click Preview TAB. Highlight whole lines to practice them or mark them as non-music. Both stay in the PDF.</small>
           <details id="tab-exclusions" hidden>
             <summary id="tab-ignored-count"></summary>
             <div class="tab-ranges" id="tab-ignored-list"></div>
@@ -76,6 +76,7 @@
           <p id="tab-message" role="status"></p>
           <p id="tab-counts" role="status">Preview TAB creates a playable score. No MIDI file needed.</p>
           <div id="tab-review" hidden>
+            <small>Choose Edit to correct the text, then Preview TAB. Show selects the whole group. Ignore skips it in practice.</small>
             <details id="tab-problems">
               <summary id="tab-problem-count">Review problems</summary>
               <div class="tab-ranges" id="tab-problem-list"></div>
@@ -851,7 +852,7 @@
       <p>For grading, select a MIDI pickup or audio-to-MIDI converter in <strong>Settings</strong>. You can listen without one.</p>
       <details class="menu-section"><summary>PDFs and score layout</summary>
       <ul class="menu-help-list">
-        <li>Under Scores, choose Import text TAB for six-string guitar or four- or five-string bass. Whole text is the default. Use Review problems or Mark as non-music to exclude lines from practice and keep them on the PDF. Open or drop a .txt file with an optional matching MIDI. Choose a passage, preview the tuning and frets, then open the practice score. Choose Save to Library to keep the source. Use the saved song’s ⋯ → Edit text TAB to revise it or choose another section.</li>
+        <li>Under Scores, choose Import text TAB for six-string guitar or four- or five-string bass. Paste or drop a .txt file with an optional matching MIDI. Whole text is the default. In Review problems, choose Edit to correct the text, then Preview TAB. Ignore skips a group in practice and keeps it in the PDF. Check the tuning, frets and any automatic adjustments before opening the score. Choose Save to Library to keep the source. Use the saved song’s ⋯ → Edit text TAB to revise it or choose another section.</li>
         <li>Open, drop or paste PNG, JPEG or WebP pages. Check the order, crop and rotation in the preview, then choose <strong>Use PDF</strong> to continue.</li>
         <li>For an existing scan, choose <strong>Scores → PDF → Clean up scanned PDF</strong>. Review the attached PDF or choose a file if none is attached. The image copy needs its own measure boxes, note positions and timing. Open digital PDFs directly to keep their embedded text.</li>
         <li>For a PDF and a recording alone, open the PDF from Scores → Open File. Review the detected boxes, open your audio or video, then tap measure starts during playback. Add a tap where the highlight drifts. Select the first and last measures and choose Loop section. Tempo changes playback speed.</li>

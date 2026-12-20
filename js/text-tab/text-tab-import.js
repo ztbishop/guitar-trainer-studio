@@ -111,28 +111,49 @@ function settings(lines,tuning,capo,choices,locations){
 // chord columns, slide endpoints and the original PDF coordinates intact.
 function fretRow(line,marks){
   const row=practiceLine(line.trimEnd()).match(/^(\s*(?:[a-g][b#]?)?\s*)\|(.+?)\|\|?(?:\s+(?:D\.C\.|(?:x\s*\d+|\d+\s*x),?|\((?:x\s*\d+|\d+\s*x|repeat and fade)\)))?$/i);
-  if(!row)return;
+  if(!row){
+    if(!/^\s*(?:[a-g][b#]?\s*)?\|/i.test(line))return {reason:'Add an opening | before the frets.'};
+    const end=line.lastIndexOf('|');
+    if(end===line.indexOf('|'))return {reason:'Add a closing | after the frets.',column:line.trimEnd().length,length:0};
+    return {reason:'Check the ending. Close the row with | and put comments on a separate line. A repeat can follow as x2.',column:end+1};
+  }
   const blank=s=>'-'.repeat(s.length);
   // A labelled bend targets the starting fret only. A matching release
   // may be printed in the next bar on the same string. Keep that barline.
   let body=row[2];
-  if(marks.bend)body=body.replace(/(\d+)(b(\d+)(?:[~-]*(?:\|[~-]*)?r(\d+))?)/gi,
-    (all,start,tail,target,release)=>{
+  if(marks.bend)body=body.replace(/(\d+)((?:b\d+)+(?:[~-]*(?:\|[~-]*)?r(\d+))?)/gi,
+    (all,start,tail,release)=>{
+      const steps=Array.from(tail.matchAll(/b(\d+)/gi),m=>m[1]);
+      const target=steps[0];
       if(+target<=+start||+target>24||target!==String(+target)||
-        release&&(!marks.release||release!==start))return all;
+        steps.some((step,i)=>step!==(i%2?start:target))||
+        release&&(!marks.release||release!==start||steps.length%2===0))return all;
+      marks.bent=true;
       return start+tail.replace(/[^|]/g,'-');
     });
   const cleaned=body.split('|').map(bar=>{
     if(/^ +(?:x\d+,? *)?$/i.test(bar))return ' '.repeat(bar.length);
-    if(marks.ghost)bar=bar.replace(/\(\d{1,2}\)/g,blank);
-    if(marks.dead)bar=bar.replace(/x/gi,'-');
+    if(marks.ghost)bar=bar.replace(/\(\d{1,2}\)/g,s=>{marks.muted=true;return blank(s);});
+    if(marks.dead)bar=bar.replace(/x/gi,()=>{marks.muted=true;return '-';});
     // Do not treat a bend destination such as 7b9 as a second attack.
     if(/\d/.test(bar))bar=bar.replace(/(?<=\d)(?:h?-*b)(?!\d)/gi,blank)
       .replace(/(?<=-)(?:full|hold)(?=-)/gi,blank)
       .replace(/[~\\/]/g,'-');
     return bar;
   }).join('|');
-  if(!cleaned.split('|').every(s=>/^[0-9=hp*-]+$/i.test(s)||/^ +$/.test(s)))return;
+  const invalid=cleaned.replace(/(^|\|) +(?=\||$)/g,blank).match(/[^0-9=hp*|\-]/i);
+  if(invalid){
+    const symbol=invalid[0].toLowerCase();
+    let reason='Unsupported mark “'+invalid[0]+'”. Replace it with a dash or write the fret to play.';
+    if(symbol===' ')reason='Space inside a bar. Use dashes between frets to keep the columns aligned.';
+    if(symbol==='x')reason='Unlabelled x. Add “x Dead note” on its own line if these notes are muted.';
+    if(symbol==='(')reason=marks.ghost?'Check the ghost note. Write the fret in parentheses, for example (7).':
+      'Parenthesized fret. Add “(n) Ghost note” on its own line to skip ghost notes, or write the fret to play.';
+    if(symbol==='b'||symbol==='r')reason=!marks.bend?'Numbered bend. Add “b Bend” on its own line if b means bend.':
+      !marks.release&&/r\d/i.test(body)?'Add “r Release” on its own line if r means release.':
+      'Check the bend. Bend up to a higher fret (up to 24) and return to the starting fret, or write only the starting note.';
+    return {reason,column:row[1].length+1+invalid.index};
+  }
   if(cleaned!==row[2])marks.simplified=true;
   row[2]=cleaned;
   return row;
@@ -144,7 +165,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   const count=choices[0].open.length;
   const legend=lines.findIndex(l=>/^Notes & Legend\s*$/i.test(l));
   const main=lines.slice(0,range?.end??(legend<0?lines.length:legend));
-  const problem=(start,end,reason)=>report.problems.push({start,end,reason});
+  const problem=(start,end,issue)=>report.problems.push({start,end,...(typeof issue==='string'?{reason:issue}:issue)});
   const settingsLines=[];
   let config;
   try{config=settings(main,tuning,capo,choices,settingsLines);}
@@ -153,10 +174,13 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     throw error;
   }
   const {selected,fret,unclear}=config;
-  const marks={ghost:lines.some(l=>/^\s*\|?\s*\(n\)\s+ghost note\b/i.test(l)),
-    dead:lines.some(l=>/^\s*\|?\s*x\s+(?:dead|muted) note\b/i.test(l)),
-    bend:lines.some(l=>/^\s*\|?\s*b\s+bend\b/i.test(l)),
-    release:lines.some(l=>/^\s*\|?\s*r\s+release\b/i.test(l))};
+  // Some clipboards flatten the entire symbol key into one line. Read
+  // entries in place so saved selections and ignored lines do not move.
+  const key=lines.filter(l=>/^\s*\|?\s*(?:\(n\)|[xbhrp~\/\\])\s+[a-z]/i.test(l));
+  const marks={ghost:key.some(l=>/(?:^|\s|\|)\(n\)\s+ghost note\b/i.test(l)),
+    dead:key.some(l=>/(?:^|\s|\|)x\s+(?:dead|muted) note\b/i.test(l)),
+    bend:key.some(l=>/(?:^|\s|\|)b\s+bend\b/i.test(l)),
+    release:key.some(l=>/(?:^|\s|\|)r\s+release\b/i.test(l)),aligned:0};
   const bars=[],layout=[];
   let used=selected,assumed=false;
   // Lyrics, chord charts, headings, separators and legend prose are not
@@ -172,12 +196,11 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   let needsTuning=false;
   function system(start){
     const rows=main.slice(start,start+count).map(s=>fretRow(s,marks));
-    if(rows.some(r=>!r))return 'Check the barlines, technique marks and repeat instructions.';
+    const bad=rows.findIndex(r=>r.reason);
+    if(bad>=0)return {line:start+bad,...rows[bad]};
     const names=rows.map(r=>r[1].trim()).reverse();
-    if(names.some(Boolean)&&!names.every(Boolean))return 'Label every string or leave them all unlabelled.';
-    // A single flat or sharp can make a label wider than its neighbors.
-    // Without aligned bars there is no safe note position.
-    if(rows.some(r=>r[1].length!==rows[0][1].length))return 'Align the first barline across the strings.';
+    if(names.some(Boolean)&&!names.every(Boolean))return {line:start+rows.findIndex(r=>!r[1].trim()),
+      reason:'Missing string name. Label every string or leave them all unlabelled.'};
     const byStrings=names[0]?tuningFor(names.join(' '),choices):undefined;
     if(unclear&&(!byStrings||byStrings===choices[0]))needsTuning=true;
     if(names[0]&&!byStrings)return 'Check the string names and instrument. Put the highest string first.';
@@ -185,7 +208,8 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     if(byStrings&&byStrings!==current&&tuning==='auto'&&!(selected&&byStrings===choices[0]))
       return 'String labels conflict with the tuning. Choose a tuning or separate the passages.';
     const read=readSystem(rows,start,current.open.map(m=>m+fret));
-    if(!read)return 'Align the barlines and check the fret numbers (0–24).';
+    if(read.reason)return read;
+    marks.aligned+=read.aligned;
     if(!used){used=current;assumed=!byStrings;}
     bars.push(...read.system);
     layout.push(...read.geometry);
@@ -202,8 +226,9 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
       continue;
     }
     for(let i=start;i<line;i+=count){
-      const reason=main.slice(i,i+count).some(row=>row.length>150)?
-        'This TAB is wider than 150 columns. Split the row at a barline.':system(i);
+      const wide=main.slice(i,i+count).findIndex(row=>row.length>150);
+      const reason=wide>=0?{line:i+wide,column:150,
+        reason:'This TAB is wider than 150 columns. Split all strings at the same barline.'}:system(i);
       if(reason)problem(i,i+count,reason);
     }
   }
@@ -214,10 +239,11 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   if(report.problems.length){
     report.playable=playable?new Set(layout.map(b=>b.line)).size:0;
     const first=report.problems[0];
-    throw Error('Check line '+(first.start+1)+'. '+first.reason);
+    throw Error('Check line '+((first.line??first.start)+1)+'. '+first.reason);
   }
   if(!playable)throw Error('Paste '+count+' strings, high to low, with frets between barlines. Chord names alone are a reference.');
   return {open:used.open,tuning:used.notes,assumed,fromLabels:unclear,simplified:!!marks.simplified,
+    aligned:marks.aligned,bent:!!marks.bent,muted:!!marks.muted,
     capo:fret,bars,layout,rhythm:beatGrid(lines.join('\n'),layout,count)};
 }
 

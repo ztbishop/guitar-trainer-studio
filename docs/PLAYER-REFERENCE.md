@@ -23,7 +23,9 @@ When you switch scores, the current score stays open until the replacement has r
 
 If you receive a text TAB draft, review the passage and any attached MIDI before choosing **Open practice score**.
 
-**Review problems** lists suspect lines when a preview fails. Click **Show** to highlight them in the original text. Fix the rows or choose **Ignore** for a block you want to leave out. **Use playable rows** marks all flagged blocks as non-music when readable music remains. Review the list first, since a flagged block may contain music you want to play.
+**Review problems** gives a reason for each flagged group of strings. Choose **Edit** to jump to the problem in **TAB text**. When the importer can identify a specific fret or symbol, it selects it for replacement. For example, if you meant fret 2 followed by fret 9 instead of `29`, type `2-9` and remove one nearby dash to keep the barlines aligned. Click **Preview TAB** to check again. **Show** selects the whole group. **Ignore** leaves that group out of practice. **Use playable rows** skips every flagged group, including any music in it.
+
+The preview reports automatic adjustments. A single-digit fret lined up with either digit of a two-digit fret forms a chord. To play them separately, move one fret clear of the other using dashes. A bar with more than 32 targets becomes shorter practice measures with separate highlights on the same printed row. With a `b Bend` legend, a chain such as `7b9b7b9b7` takes one attack at fret 7. The bend motion stays on the PDF. Keep the symbol key even if the paste puts it all on one line.
 
 To exclude other text, highlight it and click **Mark as non-music**. This applies to entire lines. Expand the non-music list to **Restore** one range or **Restore all lines**. Excluded lines stay in the editable text and full PDF, including lines outside the chosen passage. Only included music gets practice targets. Changing an excluded line can return it to practice, so preview after editing.
 

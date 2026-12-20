@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Automatic text TAB corrections and pinpoint editing
+
+Recovered flattened symbol keys, right-aligned chords, alternating repeated bends and runs longer than 32 targets. The editor reports adjustments and offers **Edit** for remaining problems. **Show** and **Ignore** still act on whole groups. The practice score uses one attack per bend chain and keeps the original notation in the editable sheet and PDF.
+
+In isolated Chrome the supplied two-line paste opened all 11 groups as 12 practice measures. The loaded score matched the manually corrected copy across all 225 targets and 333 notes. The saved PDF had all 225 highlights and the restored editable source retained the original fret columns. Synthetic tests cover rejected overlaps, bad frets, missing legends, MIDI and split measure positions. Node 24 passed 1,552 tests with five optional skips. Physical MIDI and listening checks remain open.
+
 ## Stable v1.13 preparation · 2026-12-19
 
 The owner approved all pending dev changes for main and requested the next stable release as Latest. The [release notes](releases/v1.13.md) cover printed music, automatic markers, editable text TAB, Media Sync, library transfers, practice feedback and layout. Close older tabs and keep a full backup before opening library schema 7.

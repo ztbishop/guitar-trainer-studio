@@ -25,7 +25,7 @@ async function run(){
     await page.waitForFunction(()=>!document.body.inert);
     await page.evaluate(async()=>{window.gs=(await import('./js/app-state.js')).AppState;});
     const open=async()=>{
-      await page.click('#btn-scores');
+      if(!await page.isVisible('#scores-panel'))await page.click('#btn-scores');
       await page.click('#text-tab-open');
       await page.waitForSelector('#text-tab-dialog[open]');
     };
@@ -133,6 +133,34 @@ async function run(){
     }
     assert.deepEqual(errors,[]);
     console.log('Pasted alternate tuning, generated MIDI and library arrow alignment passed');
+
+    await page.setViewportSize({width:1360,height:860});
+    await open();
+    await page.click('#tab-clear');
+    const study=['[Study]',...[...'eBGDAE'].map((s,i)=>s+'|'+
+      (i===0?'--4---':i===1?'-29---':'------')+'|'+(i?'-'.repeat(72):'4h6-'.repeat(18))+'|')].join('\n');
+    await page.fill('#tab-text',study);
+    await page.selectOption('#tab-section',{index:1});
+    await page.click('#tab-preview');
+    assert.match(await page.innerText('#tab-problem-list'),/Line 3, column 4.*29/);
+    await page.locator('#tab-problem-list button').filter({hasText:'Edit'}).click();
+    assert.equal(await page.locator('#tab-text').evaluate(t=>t.value.slice(t.selectionStart,t.selectionEnd)),'29');
+    await page.keyboard.type('10');
+    assert(await page.isDisabled('#tab-apply'));
+    await page.click('#tab-preview');
+    assert(await page.isEnabled('#tab-apply'));
+    assert.equal(await page.inputValue('#tab-section'),'0:7');
+    assert.match(await page.innerText('#tab-counts'),/3 measures · 37 Wait targets · 38 notes.*chord.*Split/s);
+    for(let i=0;i<2;i++){
+      await page.click('#tab-next');
+      assert.equal((await page.innerText('#tab-strings')).split('\n')[0],'e|'+'4h6-'.repeat(9)+'|');
+    }
+    assert.equal(await page.inputValue('#tab-text'),study.replace('29','10'));
+    await apply();
+    assert.equal(await page.evaluate(()=>gs.playbackTimeline.events.flatMap(e=>
+      (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly)).length),38);
+    assert.deepEqual(errors,[]);
+    console.log('Direct fret correction, chord alignment, split previews and player notes passed');
   } finally {
     await browser?.close();
     server.close();

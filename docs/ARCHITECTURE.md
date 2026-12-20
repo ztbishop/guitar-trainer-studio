@@ -8,6 +8,10 @@
 
 The native importer restores complete named string groups before section selection, PDF layout and score generation. Saved passages use those same line numbers. Legend-backed bend destinations and matching releases take no additional attack. Aligned repeat gaps between adjacent blocks take horizontal space only.
 
+The reader recognizes a flattened symbol key without inserting lines. An alternating bend chain between the same two frets keeps only its starting attack. Single-digit frets sharing the second column of a two-digit fret join its chord. Overlapping two-digit frets and duplicate pitches still require review. Bars over 32 attacks split into balanced practice measures at attack boundaries. Each measure carries its own PDF box and relative points on the original line. The preview adds visual barlines only. Printed 3/8 timing requires unsplit bars, while MIDI matching still checks the full attack sequence.
+
+Review keeps the whole string group as the exclusion range. A separate zero-based line, expanded column and optional length direct **Edit** to the source characters. **Show** retains the whole-group selection. A text change invalidates the previous generated files until the next preview.
+
 `js/app-bootstrap.js` routes a text file with optional MIDI from Open File or `js/score-drop.js` into `js/text-tab-dialog.js`. The same editor handles pasted text and [reviewed draft offers](LESSON-BRIDGE.md#text-tab-drafts). Raw text is an editor input. The library, PDF matching picker and player still receive a supported score file.
 
 `js/text-tab/` owns the editor, draft validation, TAB parser, MIDI matching and MusicXML, MIDI and PDF writers. Conversion runs locally in Guitar Trainer. Lesson Bridge sends the full source and optional MIDI only. The selected instrument determines the string count, open pitches, score staff and MIDI program.
