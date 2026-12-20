@@ -213,6 +213,8 @@
 
 ### Launcher startup
 
+- [x] Verify that returning players receive the new TAB quick edits. Chrome passed harmonic repair and undo with two previous site versions cached. See [cached text TAB repairs](DEV-NOTES.md#cached-text-tab-repairs).
+
 - [x] Prevent stale modules from breaking startup when the PDF dialog changes. Verified an upgrade from the previous published site and a fresh visit in Chrome. See [cached startup](DEV-NOTES.md#cached-startup-after-the-pdf-update).
 
 - [x] Check that a failed module load offers a retry and the menus work after reloading, even with MIDI permission pending. See [startup checks](DEV-NOTES.md#launcher-startup-december-16-2026).

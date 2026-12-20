@@ -7,7 +7,8 @@
     'app-bootstrap', 'pdf-companion', 'pdf-desktop-analysis', 'pdf-editor-layout',
     'pdf-generated-scan', 'pdf-positions', 'pdf-practice-score', 'score-image-review',
     'score-images', 'text-tab/midi-attacks', 'text-tab/text-tab-core',
-    'text-tab/text-tab-editor', 'text-tab/text-tab-import', 'text-tab/text-tab-midi'
+    'text-tab/text-tab-editor', 'text-tab/text-tab-import', 'text-tab/text-tab-midi',
+    'text-tab/text-tab-directions', 'text-tab/text-tab-review'
   ];
   const imports = {};
   for (const name of modules) {

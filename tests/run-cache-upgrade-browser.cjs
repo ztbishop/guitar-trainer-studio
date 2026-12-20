@@ -46,12 +46,25 @@ async function run() {
       } else {
         // A stable module must come from cache only on the returning visit.
         assert.equal(hits.includes('/js/library-store.js'), step === 'fresh');
+        // A stale editor can still boot successfully but omit the new repair choices.
         await page.click('#btn-scores');
+        await page.click('#text-tab-open');
+        const harmonic = ['e|-<7>---|', ...'BGDAE'.split('').map(s => s + '|-------|')].join('\n');
+        await page.fill('#tab-text', harmonic);
+        await page.click('#tab-preview');
+        await page.getByRole('button', {name:'Harmonic pitch 19'}).click();
+        assert.equal(await page.inputValue('#tab-text'), harmonic.replace('<7>', '-19'));
+        await page.click('#tab-undo-correction');
+        assert.equal(await page.inputValue('#tab-text'), harmonic);
+        await page.click('#tab-close');
+        if (!await page.isVisible('#scores-panel')) await page.click('#btn-scores');
         await page.click('[popovertarget=score-pdf-tools]');
         await page.click('#pdf-create-score');
         await page.locator('#pdf-analysis [data-field=arrange]').waitFor();
         for (const file of ['js/app-bootstrap.js','js/pdf-companion.js','js/pdf-editor-layout.js',
-          'js/text-tab/text-tab-editor.js','style.css','assets/styles/text-tab.css']) {
+          'js/text-tab/text-tab-editor.js','js/text-tab/text-tab-import.js',
+          'js/text-tab/text-tab-directions.js','js/text-tab/text-tab-review.js',
+          'style.css','assets/styles/text-tab.css']) {
           assert.ok(hits.some(hit => hit.startsWith('/' + file + '?')), file);
         }
       }

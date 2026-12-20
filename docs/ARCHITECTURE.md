@@ -2,7 +2,7 @@
 
 ## Browser cache across deployments
 
-The main page and PDF + recording load `js/asset-revision.js` before their first module. Its import map uses the script URL to resolve paths under the site directory and applies its revision query to changed modules, including nested imports. Each module has one URL per document. Unchanged files and browser homr model storage remain reusable. See [publishing checks](PUBLISHING.md#development-and-the-live-site).
+The main page and PDF + recording load `js/asset-revision.js` before their first module. Its import map uses the script URL to resolve paths under the site directory and applies its revision query to changed modules, including nested imports. The text TAB editor, importer, directions and review modules share the revision so the available corrections match the editor instructions. Each module has one URL per document. Unchanged files and browser homr model storage remain reusable. See [publishing checks](PUBLISHING.md#development-and-the-live-site).
 
 ## v1.13 distribution
 

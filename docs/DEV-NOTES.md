@@ -4,6 +4,10 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 With scripts and styles cached from main at `93aff4f`, the new page ran an old bootstrap that queried the removed PDF choice dialog. Chrome stopped before the toolbar was usable. The [upgrade test](../tests/run-cache-upgrade-browser.cjs) reproduced that failure before the change. With the revised URLs it passed the previous, returning and fresh visits under a site subdirectory. It checks the fretboard, PDF chooser, recording editor and changed asset requests, and verifies that an unchanged module is still served from cache on return. No player data needs clearing.
 
+## Cached text TAB repairs
+
+A returning Chrome visitor with assets cached from `a56b36f` received the new instructions but missed the harmonic quick edit for `<7>`. The revision now includes both the directions and review dependencies. The [upgrade test](../tests/run-cache-upgrade-browser.cjs) checks the actual repair and undo, the four TAB module requests, the PDF chooser and recording setup. Chrome passed returning and fresh visits using baselines `a56b36f` and `93aff4f`. The offline sample retained 89 playable scores, including 35 with warnings.
+
 ## Offline text TAB and editor repairs
 
 Replayed all 200 private inputs against `ddd583a` with no network requests for songs, selections, exclusions or edits. Reused the saved tab2gp5 results. Applied the idea of identifying a complete system separately from surrounding guides. No converter dependency or imported code. See the [original comparison](#layout-and-notation-comparison) for the pitch-group metric.
