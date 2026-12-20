@@ -120,7 +120,8 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       const multiple=range.spots?.length>1;
       const where=multiple?' · '+range.spots.length+' places':
         range.line===undefined||start+1===end?'':' · '+location(range);
-      label.textContent=name+where+(reason?' · '+reason:'');
+      if(range.warning)row.classList.add('tab-warning');
+      label.textContent=(range.warning?'Check · ':'')+name+where+(reason?' · '+reason:'');
       row.append(label);
       let target=range;
       if(multiple){
@@ -160,19 +161,23 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     // remains selectable without rendering a button for every muted note.
     const groups=new Map(),notation=new Map();
     for(const spot of changes){
-      const key=spot.start+'/'+spot.reason;
+      const key=spot.start+'/'+!!spot.warning+'/'+spot.reason;
       const list=spot.notation?notation:groups;
       if(!list.has(key))list.set(key,{...spot,spots:[]});
       list.get(key).spots.push(spot);
     }
     const extra=get('tab-notation');
+    const ordered=[...(groups.size?groups:notation).values()];
+    const warnings=ordered.filter(item=>item.warning).length;
+    if(warnings)ordered.sort((a,b)=>Number(!!b.warning)-Number(!!a.warning));
     extra.hidden=!groups.size||!notation.size;
-    get('tab-adjustment-count').textContent=groups.size?'Review automatic adjustments ('+groups.size+')':
+    get('tab-adjustment-count').textContent=warnings?'Review adjustments ('+warnings+' to check, '+groups.size+' total)':
+      groups.size?'Review automatic adjustments ('+groups.size+')':
       'Review notation ('+notation.size+')';
     get('tab-notation-count').textContent='Other notation ('+notation.size+')';
     const render=()=>{
       if(panel.open&&!get('tab-adjustment-list').childElementCount)
-        drawRanges('tab-adjustment-list',(groups.size?groups:notation).values(),false);
+        drawRanges('tab-adjustment-list',ordered,false);
       if(panel.open&&!extra.hidden&&extra.open&&!get('tab-notation-list').childElementCount)
         drawRanges('tab-notation-list',notation.values(),false);
     };
@@ -238,6 +243,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   function invalidate(){
     clearChoice();
     result=null;measure=0;message.textContent='';
+    get('tab-level').hidden=true;
     get('tab-review').hidden=true;
     get('tab-adjustments').hidden=true;
     get('tab-adjustments').ontoggle=get('tab-notation').ontoggle=null;
@@ -306,6 +312,16 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     }
   }
   for(const radio of radios)radio.onchange=()=>use(radio.value);
+  function showLevel(status){
+    const level=get('tab-level');
+    level.dataset.level=status;
+    level.textContent={
+      automatic:'Automatic · Ready to practice',
+      warning:'Playable with warnings · Review the marked lines below',
+      required:'Correction required · Check the text for Written TAB'
+    }[status];
+    level.hidden=false;
+  }
   async function previewTab(preferred){
     invalidate();
     const token=revision;
@@ -320,6 +336,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       const name=range?(title.value.trim()||title.placeholder).slice(0,100-suffix.length)+suffix:title.value;
       result=importTextTab({text:input.value,title:name.trim()||title.placeholder,instrument:instrument.value,ignored:exclusions(),tuning:tuning.value,capo:capo.value,midi:bytes,range});
       const {exercise,options,issues}=result;
+      showLevel(result.reviewLevel);
       drawAdjustments(result.adjustments);
       if(exercise){
         counts.textContent=exercise.bars.length+(exercise.bars.length===1?' measure':' measures')+' · '+
@@ -353,6 +370,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       }else await use(midi?'timed':'written');
     }catch(error){
       if(token===revision){
+        showLevel('required');
         message.textContent=error.message;
         counts.textContent='Preview unavailable. '+error.message;
         get('tab-written-note').textContent=error.message;

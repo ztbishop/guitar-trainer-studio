@@ -13,9 +13,10 @@
 - [x] Revisit the same 95 previously sampled TAB versions together. Whole written imports improved from 69 to 95 in the common-build comparison. See the [test notes](DEV-NOTES.md#text-tab-retest-of-95-versions).
 - [ ] Review inferred guitar parts and harmonic pitches with a Fishman. Check the printed source against the generated score in Wait for Me.
 - [x] [Compare three independent converters](DEV-NOTES.md#text-tab-converter-comparison) on a separate 100-title Ultimate Guitar sample, paired ClassTab references and known pitch sequences.
-- [ ] Check trailing prose, short blank strings, closing dividers and ambiguous repeat marks against fresh cases. Keep the tuning and capo conflict checks.
+- [x] Check trailing prose, short blank strings, closing dividers and repeat marks on the [same 100 versions](DEV-NOTES.md#text-tab-review-and-100-song-retest). 73 whole imports, 64 passing the independent source checks.
+- [ ] Review the nine flagged whole imports and 27 blocked sheets. Prioritize dense runs, missing strings and inconsistent bend notation. Check new rules on a fresh sample before estimating reliability.
 - [ ] Investigate sustained measures and labelled grace notes with independent MIDI. Test optional spacing-based timing against measures with known rhythm and keep the printed positions editable.
-- [ ] **Later** — Distinguish three levels in the import preview. Keep this work deferred while common fixes take priority.
+- [x] Distinguish three levels in the Written TAB preview and put decisions needing review first.
   - **Automatic** — Apply a clear interpretation and show the affected lines.
   - **Playable with warnings** — Allow practice with reviewable assumptions and make the affected notes easy to edit.
   - **Correction required** — Identify unreadable or conflicting music and explain how to correct it.

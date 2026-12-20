@@ -6,6 +6,10 @@
 
 ## Native text TAB
 
+`importTextTab` returns a `reviewLevel` for Written TAB. A failed parse stays `required` even when an independent MIDI file is available. A successful parse is `warning` if any adjustment needs checking, otherwise `automatic`. The editor groups changes by string group, severity and reason, sorts warnings first and keeps individual source selections. Editing invalidates the status until the next preview. The status is recomputed on import and has no effect on grading.
+
+The importer uses the printed column layout for review, including repeated high frets, side-by-side passages and labelled octave touches. Empty gaps take no time. A higher explicit capo switch after written music is represented by increasing the subsequent score frets and pitches on the initial setup. Check the physical fret limit and keep original PDF positions. Conflicting headers still require a choice unless a specific tuning and the complete set of printed labels corroborate each other.
+
 The [converter comparison](DEV-NOTES.md#text-tab-converter-comparison) used external tools only in an isolated test directory. They add no runtime dependencies. Keep file generation, native playback, source coverage and musical agreement as distinct checks. A practice timeline can be internally consistent even if a converter omitted a passage.
 
 `js/text-tab/text-tab-rows.js` prepares a copy of each complete string group before per-string parsing. It checks aligned dividers, shared right edges and recognizable verbal instructions. A single missing internal divider can replace a dash or space when all other boundaries agree. Internal replacements preserve fret columns and record original positions for review. Source lines remain available to the PDF and editor. An unresolved group still blocks the selected passage until the user edits or excludes it. Grading and MIDI matching are independent of these formatting rules.

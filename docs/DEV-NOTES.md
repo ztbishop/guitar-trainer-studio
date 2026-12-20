@@ -1,5 +1,19 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Text TAB review and 100-song retest
+
+Retested the [converter comparison](#text-tab-converter-comparison) sample by version ID with the same source byte counts and no manual corrections or exclusions. The importer from `0362393` reproduced the 42 whole imports. Those 42 retained identical exercise notes, MusicXML and practice MIDI bytes. The revised importer opened 73 whole sheets with 14,986 practice targets. Of the other 27, 26 produced a playable six-line passage when selected separately. No More Tears still needed editing even for a passage.
+
+| Preview | Whole imports | Passed basic source checks |
+| --- | ---: | ---: |
+| Automatic | 43 | 43 |
+| Playable with warnings | 30 | 21 |
+| Correction required | 0 | 0 |
+
+Isolated headless Chrome matched all 100 preview states and checked counts and button availability. Native rendering and ordered practice notes including string and fret, MIDI attacks, PDF measure and highlight counts and review offsets were checked on whole scores. The source comparison reused the original note ceilings and metadata and rescanned unambiguous frets. Seven sheets had slightly more checkable frets in this scan. All earlier whole imports still passed. Nine new whole scores need review. Two used alternate tunings, one shifted capo, five exceeded the estimated note count and one had no independently readable group. These flags can reflect limitations of the comparison itself, including gaps between passages, corrected opening bars and compact chords.
+
+Adopted more tolerant handling of layout, repeated digits and labelled ornaments while retaining original source locations and explicit failures. No external converter code or song data was added. This is a development sample. The checks cannot establish faithful timing, technique or coverage of every passage. Some dense measures triggered compression warnings at 900 pixels. Check readability, warning edits and capo changes on the owner's browser and Fishman.
+
 ## Text TAB converter comparison
 
 On development build `55d3221`, a separate sample used 100 public Ultimate Guitar text TAB titles from catalog pages 6, 8, …, 28. The draw used PowerShell Get-Random seed 551220 and excluded previously tested titles and versions. One multi-song collection was replaced by the next eligible individual song. All four tools received the same unedited visible text with tuning, key and capo fields where available. The earlier 95 were development examples and their pass rate did not carry over to fresh material.

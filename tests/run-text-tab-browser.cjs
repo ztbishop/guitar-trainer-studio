@@ -51,6 +51,7 @@ async function run(){
     await page.selectOption('#tab-section',{index:2});
     await page.click('#tab-preview');
     assert.match(await page.innerText('#tab-strings'),/2/);
+    assert.equal(await page.getAttribute('#tab-level','data-level'),'automatic');
     assert.equal(await page.isChecked('#tab-written'),true);
     assert.equal(await page.evaluate(()=>!!gs.score),false);
     await apply();
@@ -143,9 +144,11 @@ async function run(){
     await page.selectOption('#tab-section',{index:1});
     await page.click('#tab-preview');
     assert.match(await page.innerText('#tab-problem-list'),/Line 3, column 4.*29/);
+    assert.equal(await page.getAttribute('#tab-level','data-level'),'required');
     await page.locator('#tab-problem-list button').filter({hasText:'Edit'}).click();
     assert.equal(await page.locator('#tab-text').evaluate(t=>t.value.slice(t.selectionStart,t.selectionEnd)),'29');
     await page.keyboard.type('10');
+    assert(await page.isHidden('#tab-level'));
     assert(await page.isDisabled('#tab-apply'));
     await page.click('#tab-preview');
     assert(await page.isEnabled('#tab-apply'));
@@ -153,6 +156,8 @@ async function run(){
     assert.match(await page.innerText('#tab-counts'),/3 measures · 37 Wait targets · 38 notes.*chord.*Split/s);
     await page.click('#tab-adjustment-count');
     const adjustments=page.locator('#tab-adjustment-list');
+    assert.equal(await page.getAttribute('#tab-level','data-level'),'warning');
+    assert.match(await adjustments.locator('div').first().innerText(),/^Check ·/);
     assert.match(await adjustments.innerText(),/Lines 2–7 · Line 2, column 5.*fret 10.*line 3/s);
     assert.match(await adjustments.innerText(),/Started a new practice measure/);
     assert.equal(await adjustments.getByText('Ignore').count(),0);

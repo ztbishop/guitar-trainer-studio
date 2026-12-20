@@ -17,16 +17,16 @@ export function identifyGroups(lines,standard,record){
       start+=count-1;
       continue;
     }
-    if(!/^[a-g][#b]?[-|\d]/i.test(lines[start]))continue;
+    if(!/^[a-g][#b]?[-: |\d]/i.test(lines[start]))continue;
     const rows=lines.slice(start,start+count);
-    const labels=rows.map(s=>s.match(/^([A-H][#b]?|\d)(?=[-|\d])/i)?.[1].toUpperCase());
+    const labels=rows.map(s=>s.match(/^([A-H][#b]?|\d)(?=[-: |\d])/i)?.[1].toUpperCase());
     const wrong=labels.flatMap((v,i)=>v===expected[i]?[]:[i]);
     if(wrong.length>1||labels.includes(undefined)||rows.some(s=>!s.includes('|')))continue;
     const first=rows[0].indexOf('|'),last=rows[0].lastIndexOf('|');
     const change=(i,x,n,replacement,reason)=>{
       const s=rows[i];
       rows[i]=s.slice(0,x)+replacement+s.slice(x+n);
-      record(start,i,x,n,reason);
+      record(start,i,x,n,reason,/\d/.test(s.slice(x,x+n))?'warning':false);
     };
     if(wrong.length){
       const i=wrong[0],label=labels[i];
@@ -37,7 +37,9 @@ export function identifyGroups(lines,standard,record){
         change(i,0,1,expected[i],'Used the string position and the other five labels to read this as '+expected[i]+'. Check the tuning.');
       }else continue;
     }
-    if(rows.every(s=>s[1]==='-'&&s.lastIndexOf('|')===last)&&last>2){
+    // Interpret mixed separators only with matching labels and edges.
+    if(rows.every(s=>/^.[-: ]\S/.test(s)&&s.lastIndexOf('|')===last)&&last>2&&
+        rows.some(s=>/\d/.test(s))){
       for(let i=0;i<count;i++)change(i,1,1,'|','Restored the opening barline after the string name.');
     }else if(rows.filter(s=>s[1]==='|').length===count-1&&rows.every(s=>s.lastIndexOf('|')===last)){
       const i=rows.findIndex(s=>s[1]!=='|');
@@ -66,6 +68,9 @@ export function chordTable(lines,start,count){
 }
 
 function endingInstruction(s){
+  if(/^\((?:let ring\b[a-z ]*|play \d+ times?|don't play [a-z# ']+)\)$/i.test(s))return true;
+  if(/^(?:overlapping|in verse \d+,?|x? *\*fig\d+|~+)$/i.test(s))return true;
+  if(/^(?:let ring|strum|end[.!]?|\{(?:distorted|clean)\}|\(repeat x\d+\))$/i.test(s))return true;
   if(/^(?:;|D\.C\.|(?:x\s*\d+|\d+\s*x),?|\((?:x\s*\d+|\d+\s*x|repeat(?: and fade| as needed)?|\d+(?:\s*-\s*\d+)*\s+reps?)\))$/i.test(s))return true;
   if(/^(?:play|repeat)(?:\s+(?:once|twice|thrice|\d+\s*(?:x|times?)|x\s*\d+|throughout|as (?:needed|necessary)|until fade))?[.!]?$/i.test(s))return true;
   return /^\[repeat\]$/i.test(s);
@@ -76,6 +81,9 @@ function trailingComment(tail){
   // a comment, but leave any other numbers or TAB-like marks for review.
   if(!/^\s/.test(tail))return false;
   const words=tail.trim().replace(/^(?:x\d+|\d+x)\s+/i,'');
+  if(/^(?:variation|the [a-g][#b]?m?\d+(?:th)? is)$/i.test(words))return true;
+  if(/^(?:[a-g][#b]?\* |the first \d+ chords? )[a-z ]+$/i.test(words))return true;
+  if(/^\*\s*=\s*[a-z ]+$/i.test(words))return true;
   return /^[a-z (),.'!?]+$/i.test(words)&&/[a-z]{2,}/i.test(words)&&
     (/\s/.test(words)||/[.!?]$/.test(words));
 }
@@ -99,7 +107,7 @@ function instructions(line,sharedEnd,record){
     record(x,token.length,'Read the repeat count after the barline.');
     return '-'.repeat(token.length);
   });
-  return s.replace(/(?<=[-|]) *(?:repeat as (?:necessary|needed)|on (?:the )?(?:first|second|third|fourth) time through|play (?:twice|\d+\s*(?:x|times?))) *(?=[-|])/gi,
+  return s.replace(/(?<=[-|]) *(?:two-times|repeat as (?:necessary|needed)|on (?:the )?(?:first|second|third|fourth) time through|play (?:twice|\d+\s*(?:x|times?))) *(?=[-|])/gi,
     (token,x)=>{
       record(x,token.length,'Kept the performance instruction on the sheet without adding notes.');
       return (s[x-1]==='|'&&s[x+token.length]==='|'?' ':'-').repeat(token.length);
@@ -152,10 +160,17 @@ export function alignParsedRows(rows,record){
   // Shorter empty strings at a final double bar can be extended with
   // silence. Never stretch a fretted row or move an internal barline.
   const width=Math.max(...rows.map(r=>r[2].length));
-  if(rows.every(r=>r[0].endsWith('||')&&!r[2].includes('|'))){
+  if(rows.every(r=>!r[2].includes('|'))&&rows.filter(r=>r[2].length===width-1).length===rows.length-1){
+    const i=rows.findIndex(r=>r[2].length===width);
+    if(rows[i][2].endsWith('---')){
+      record(i,rows[i][1].length+width,1,'Aligned the extra trailing dash with the other strings. Check the final beat.','warning');
+      rows[i][2]=rows[i][2].slice(0,-1);
+    }
+  }else if(rows.every(r=>!r[2].includes('|'))&&
+      (rows.every(r=>r[0].endsWith('||'))||rows.filter(r=>r[2].length===width).length===rows.length-1)){
     rows.forEach((r,i)=>{
       if(r[2].length>=width||!/^-+$/.test(r[2]))return;
-      record(i,r[1].length+1+r[2].length,2,'Extended the empty string to the final double bar.');
+      record(i,r[1].length+1+r[2].length,r[0].endsWith('||')?2:1,'Extended the empty string to the shared final bar.');
       r[2]=r[2].padEnd(width,'-');
     });
   }
@@ -166,6 +181,11 @@ export function alignParsedRows(rows,record){
 }
 
 export function prepareRows(strings,record){
+  strings=strings.map((s,i)=>s.replace(/[–—‒]/g,(mark,x)=>{
+    if(x<s.indexOf('|')||x>s.lastIndexOf('|'))return mark;
+    record(i,x,1,'Read a typographic dash as one TAB column.');
+    return '-';
+  }));
   // Some authors use a capital I as a divider on every string. Require
   // the full stack so letters in prose cannot introduce extra measures.
   for(let x=strings[0].indexOf('|')+1;x<strings[0].length;x++){
@@ -179,6 +199,20 @@ export function prepareRows(strings,record){
   const last=strings[0].lastIndexOf('|');
   const sharedEnd=strings.every(s=>s.lastIndexOf('|')===last);
   const rows=strings.map((s,i)=>instructions(s,sharedEnd,(...args)=>record(i,...args)));
+  // Two labelled systems can share a line. Verify the gap and the
+  // repeated string names on every row before removing the second label.
+  for(const m of rows[0].matchAll(/\|( +(?:x\d+ *)?[a-g][#b]?)(?=\|)/gi)){
+    const x=m.index+1,n=m[1].length;
+    if(!rows.every(s=>{
+      const label=s.match(/^\s*([a-g][#b]?)\s*\|/i)?.[1];
+      const repeated=s.slice(x,x+n).match(/^ +(?:x\d+ *)?([a-g][#b]?)$/i)?.[1];
+      return label&&label===repeated&&s[x-1]==='|'&&s[x+n]==='|';
+    }))continue;
+    rows.forEach((s,i)=>{
+      record(i,x,n,'Read the repeated string name at the next passage.');
+      rows[i]=s.slice(0,x)+' '.repeat(n)+s.slice(x+n);
+    });
+  }
   // Parentheses spanning the whole staff delimit an optional passage.
   // Keep its frets, including those on otherwise empty strings.
   for(const {0:pair,index:x} of rows[0].matchAll(/\([^()]+\)/g)){
@@ -193,7 +227,7 @@ export function prepareRows(strings,record){
   // have the same width and the final segment contains actual music.
   const end=rows[0].lastIndexOf('|'),width=rows[0].length;
   if(end>=0&&end<width-1&&rows.every(s=>s.length===width&&s.lastIndexOf('|')===end&&
-    /^[\d-]+$/.test(s.slice(end+1)))&&rows.some(s=>/\d/.test(s.slice(end+1)))&&
+    /^[\d~hpb^()\\/=x-]+$/i.test(s.slice(end+1)))&&rows.some(s=>/\d/.test(s.slice(end+1)))&&
     rows.some(s=>s.slice(end+1).includes('--'))){
     rows.forEach((s,i)=>{
       record(i,width,0,'Closed the final measure at the shared end of the strings.');

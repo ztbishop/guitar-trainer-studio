@@ -13,6 +13,102 @@ const pdfText=bytes=>Array.from(decode(bytes).matchAll(/<([a-f0-9]*)> Tj/gi),
 const group=(first,second)=>[...'eBGDAE'].map((name,i)=>
   name+'|'+([first,second][i]??first.replace(/[^|]/g,'-'))+'|').join('\n');
 
+test('preview separates automatic repairs, playable assumptions and blocked music',()=>{
+  const clean=group('-3---').replace('B|-----','B|----');
+  const r=importTextTab({text:clean});
+  assert.equal(r.reviewLevel,'automatic');
+  assert.equal(r.lines.join('\n'),clean);
+  assert.equal(r.adjustments[0].line,1);
+  const warning=importTextTab({text:group('-7?--')});
+  assert.equal(warning.reviewLevel,'warning');
+  assert.equal(warning.targets,1);
+  assert.equal(warning.adjustments.find(a=>a.warning).column,4);
+  const bad=importTextTab({text:clean+'\n\n'+group('0235')});
+  assert.equal(bad.reviewLevel,'required');
+  assert.equal(bad.options.written,undefined);
+  assert.equal(bad.playable,1);
+  assert.match(bad.issues.written,/sequence.*0235.*dash/);
+  assert.ok(bad.pdf.length);
+});
+
+test('repeated high frets need corroboration and keep their first-digit positions',()=>{
+  const r=importTextTab({text:group('1010-10---','8-8--8----')});
+  assert.equal(r.reviewLevel,'warning');
+  assert.deepEqual(r.exercise.bars.flat().map(c=>c.map(n=>n.fret)),[[10,8],[10,8],[10,8]]);
+  assert.deepEqual(r.exercise.layout[0].columns,[1.5,3.5,6.5]);
+  assert.equal(r.adjustments[0].length,4);
+  assert.deepEqual(importTextTab({text:group('1515-1313')}).exercise.bars.flat(2).map(n=>n.fret),[15,15,13,13]);
+  assert.equal(importTextTab({text:group('434342')}).targets,6);
+  for(const run of ['1515','1111','4321','00003','1313-1313'])
+    assert.equal(importTextTab({text:group(run)}).reviewLevel,'required',run);
+});
+
+test('adjacent labelled systems retain source columns, matching repeats and ending instructions',()=>{
+  const sheet=[...'eBGDAE'].map((n,i)=>n+'|'+(i?'---':'-2-')+'|'+(i===2?' x2  ':'     ')+n+'|'+
+    (i?'---':'-4-')+'|'+(i===3?' (Play 2 times)':'')).join('\n');
+  const r=importTextTab({text:sheet});
+  assert.deepEqual(r.exercise.bars.map(b=>b[0][0].fret),[2,4]);
+  assert.equal(r.exercise.layout[1].left,sheet.indexOf('e|',1)+1.5);
+  assert.equal(r.lines.join('\n'),sheet);
+  assert.ok(importTextTab({text:sheet.replace(' x2  G',' x2  B')}).issues.written);
+  assert.equal(importTextTab({text:group('2---|x2')}).targets,1);
+  assert.equal(importTextTab({text:group('2-x2-')}).reviewLevel,'required');
+  assert.equal(importTextTab({text:group('2-x2-')+'\n'+group('-3--')+'(x2)'}).targets,2);
+  const dots=group('---||-3-').replace(/([GD])\|---\|\|-/g,'$1|---||o');
+  assert.equal(importTextTab({text:dots}).targets,1);
+  assert.ok(importTextTab({text:dots.replace('o','-')}).issues.written);
+});
+
+test('explicit capo switch preserves pitches on one setup and warns on each affected group',()=>{
+  const sheet='Tuning: Standard Capo on 1st fret\n'+group('-2--')+'\nswitch to Capo 3\n'+group('-2--');
+  const r=importTextTab({text:sheet});
+  assert.equal(r.reviewLevel,'warning');
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>[n.fret,n.midi]),[[2,67],[4,69]]);
+  assert.equal(r.adjustments.find(a=>a.warning).line,8);
+  assert.equal(r.exercise.capo,1);
+  assert.equal(importTextTab({text:sheet,range:{start:8,end:14}}).exercise.bars[0][0][0].midi,69);
+  assert.ok(importTextTab({text:sheet.replace('switch to ','')}).issues.written);
+  assert.ok(importTextTab({text:sheet.replaceAll('-2--','-22-')}).issues.written);
+});
+
+test('alternate tuning requires a complete set of matching labels to override Standard',()=>{
+  const header='Tuning: Standard\nTuning: E A D E B E\n';
+  const sheet=header+group('2--').replace('G|','E|');
+  const r=importTextTab({text:sheet});
+  assert.equal(r.exercise.tuning,'E A D E B E');
+  assert.equal(r.reviewLevel,'warning');
+  assert.ok(importTextTab({text:header+group('2--')}).issues.written);
+  assert.ok(importTextTab({text:sheet+'\n'+group('2--')}).issues.written);
+  assert.equal(importTextTab({text:'Tuning: Half-Step Down and Drop D\n'+group('2--')}).exercise.open[0],37);
+});
+
+test('annotated bends, releases, octave touches and slides keep attacks and reject inconsistent targets',()=>{
+  const key='\nb Bend\nrb Release bend\nsl Slide\n^ Bend\nr Release';
+  for(const [run,expected] of [['7b(9)rb7b(9)rb7-5sl 7',[7,5,7]],['9^(1 1/2)-7^(whole)',[9,7]],
+    ['7^9rb7-5(p.o)3',[7,5,3]],['8b10--6r---6h8',[8,6,6,8]]]){
+    const r=importTextTab({text:group(run)+key});
+    assert.deepEqual(r.exercise?.bars.flat(2).map(n=>n.fret),expected,run);
+  }
+  for(const run of ['7b(9)rb6','7^9rb8','7b(9)rb7b(8)rb6','7r---','9^(unknown)'])
+    assert.equal(importTextTab({text:group(run)+key}).reviewLevel,'required',run);
+  const legend='\n| n(n) A.H. (Lower Fret(Higher Fret))';
+  const r=importTextTab({text:group('7(19)-7(19--')+legend});
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),[19,19]);
+  assert.equal(r.reviewLevel,'warning');
+  for(const run of ['7(20)','7(19--','13(25)'])assert.ok(importTextTab({text:group(run)+legend}).issues.written);
+});
+
+test('mixed opening markers and colon labels before double bars keep every passage',()=>{
+  const a=group('3---').replace(/^(\w)\|/gm,'$1:').replace('e:','e-');
+  const b=group('-7--').replace(/^(\w)\|/gm,'$1:|');
+  const r=importTextTab({text:a+'\n\n'+b});
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),[3,7]);
+  assert.deepEqual(r.exercise.layout.map(m=>m.line),[0,7]);
+  const incomplete=importTextTab({text:a+'\n\n'+b.split('\n').slice(0,4).join('\n')});
+  assert.equal(incomplete.reviewLevel,'required');
+  assert.equal(incomplete.playable,1);
+});
+
 test('repair missing opening bars, a damaged label and unnamed rows without editing the sheet',()=>{
   const basic=group('-2---|-3---');
   for(const sheet of [basic.replace(/^(\w)\|/gm,'$1-'),basic.replace('B|','H|'),

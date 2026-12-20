@@ -58,7 +58,7 @@ export function readSystem(rows,line,open,adjust=()=>{},spill,pairs){
   const count=mismatch(parts.map(r=>r.length),(n,want)=>
     'Found '+(n+1)+' barlines. Align all '+(want+1)+' vertical bars (|) across the strings.');
   if(count)return count;
-  if(parts[0].length>16)return {line,reason:'More than 16 bars on one row. Start a new group of strings at a barline.'};
+  if(parts[0].filter(s=>s.trim()).length>16)return {line,reason:'More than 16 bars on one row. Start a new group of strings at a barline.'};
   const opening=mismatch(rows.map(r=>r[1].length),(_,want)=>
     'Adjust spacing before the opening | to align it at column '+(want+1)+'.');
   if(opening)return {...opening,column:rows[opening.line-line][1].length};
@@ -85,6 +85,7 @@ export function readSystem(rows,line,open,adjust=()=>{},spill,pairs){
     if(strings.some(s=>/^ +$/.test(s))){
       if(!j||j===parts[0].length-1||!strings.every(s=>s===part))
         return {line:line+strings.findIndex(s=>/^ +$/.test(s)),column:start,reason:'Align the gap between passages on every string. Use dashes for a rest.'};
+      adjust(line,start,part.length,'Read adjacent passages once in printed order. Check for chord diagrams or repeats.','warning');
       left+=width;
       continue;
     }
@@ -126,6 +127,13 @@ function compactFrets(tokens,repeated){
   const pairs=tokens.filter(t=>/^[03-9]\d$/.test(t.digits));
   for(const t of tokens){
     const {x,end,digits}=t;
+    // A changing run such as 434342 has exactly one legal reading
+    // within 0–24. Don't extend that inference to isolated pairs.
+    if(digits.length>=4&&!digits.startsWith('0')&&!/^(\d)\1+$/.test(digits)&&!/1\d|2[0-4]/.test(digits)&&
+        !tokens.some(o=>o!==t&&o.x<end&&o.end>x)){
+      split.add(x);
+      continue;
+    }
     if(split.has(x)||!(/^[03-9]\d$/.test(digits)||/^(\d)\1{2,}$/.test(digits)))continue;
     const stack=tokens.filter(other=>other.x<end&&other.end>x);
     if(stack.some(o=>o.x!==x||o.end!==end))continue;
@@ -149,14 +157,34 @@ function compactFrets(tokens,repeated){
 
 function readBar(rows,open,line,start,adjust,pairs,source){
   const events=new Map();
-  const tokens=rows.flatMap((s,row)=>Array.from(s.matchAll(/\d+/g),m=>
+  const runs=rows.flatMap((s,row)=>Array.from(s.matchAll(/\d+/g),m=>
     ({row,x:m.index,end:m.index+m[0].length,digits:m[0]})));
+  // Keep the original first-digit positions of repeated high frets.
+  // An isolated 1010, or a stack of identical single digits, is
+  // insufficient evidence. Look for a matching neighbour or pattern.
+  const doubled=runs.filter(t=>/^(1\d|2[0-4])\1+$/.test(t.digits));
+  const varied=doubled.filter(t=>t.digits[0]!==t.digits[1]);
+  const pattern=new Set(varied.map(t=>t.digits.slice(0,2))).size>=2;
+  const tokens=runs.flatMap(t=>{
+    if(!doubled.includes(t))return t;
+    const fret=t.digits.slice(0,2);
+    const nearby=runs.some(u=>u.row===t.row&&u.digits===fret&&
+      (Math.abs(t.x-u.end)<=2||Math.abs(u.x-t.end)<=2));
+    if(!nearby&&!pattern&&
+        !varied.some(u=>u!==t&&u.x===t.x&&u.end===t.end))return t;
+    if(runs.some(u=>u!==t&&u.x<t.end&&u.end>t.x&&u.digits.length>1&&
+        (!doubled.includes(u)||u.x!==t.x||u.end!==t.end)))return t;
+    adjust(line+t.row,start+t.x,t.digits.length,'Read repeated pairs as fret '+fret+'. Check the number of attacks.','warning');
+    return Array.from({length:t.digits.length/2},(_,i)=>({row:t.row,x:t.x+i*2,end:t.x+i*2+2,digits:fret}));
+  });
   const split=compactFrets(tokens,pairs);
   let aligned=0;
   for(const {row,x,digits} of tokens){
     const compact=split.has(x);
     if(compact)adjust(line+row,start+x,digits.length,
-      'Read adjacent digits as separate frets, one per column. Check the attacks.');
+      'Read adjacent digits as separate frets, one per column. Check the attacks.','warning');
+    else if(digits.length>2)return {line:line+row,column:start+x,length:digits.length,
+      reason:'Fret sequence “'+digits+'” is unclear. Insert a dash between each attack, keeping the strings aligned. Use frets 0–24.'};
     else if(+digits>24||String(+digits)!==digits)return {line:line+row,column:start+x,length:digits.length,
       reason:'Fret “'+digits+'” is invalid. Use 0–24 without leading zeros. Separate successive frets with a dash.'};
     for(const [offset,token] of (compact?[...digits]:[digits]).entries()){
@@ -176,18 +204,18 @@ function readBar(rows,open,line,start,adjust,pairs,source){
     if(!chord)continue;
     const wide=chord.some(n=>n.fret>=10);
     const next=events.get(x+1);
-    const separate=wide&&next&&(wideAt(x+1)&&(wideAt(x-1)||wideAt(x+2)||chord.length>1)||
+    const separate=wide&&next&&(wideAt(x+1)&&(wideAt(x-1)||wideAt(x+2)||chord.length>1||events.size>=4)||
       chord.length>1&&next.some(n=>chord.some(o=>n.midi===o.midi)));
     if(separate){
       for(const n of next)adjust(line+n.string-1,start+x+1,String(n.fret).length,
-        'Kept the staggered fret as a separate attack. Check the timing.');
+        'Kept the staggered fret as a separate attack. Check the timing.','warning');
     }else if(wide&&next){
       const overlap=next.find(n=>n.fret>=10);
       if(overlap)return {line:line+overlap.string-1,column:start+x+1,length:2,
         reason:'Two-digit frets overlap. Line up their first digits for a chord or separate them for successive notes.'};
       const anchor=chord.find(n=>n.fret>=10);
       for(const n of next)adjust(line+n.string-1,start+x+1,1,
-        'Grouped with fret '+anchor.fret+' on line '+(line+anchor.string)+' as one chord.');
+        'Grouped with fret '+anchor.fret+' on line '+(line+anchor.string)+' as one chord.','warning');
       // A single digit printed above either digit of a wide fret belongs
       // to the same attack. Retain the original string order and pitches.
       chord.push(...next);
@@ -198,8 +226,8 @@ function readBar(rows,open,line,start,adjust,pairs,source){
     for(const n of chord){
       // Resolve octave and fifth harmonics after grouping by printed
       // digit width. Their sounding frets can take an extra column.
-      if(source[n.string-1].harmonics?.has(start+x+(next?.includes(n)?1:0))){
-        const fret=({5:24,7:19,12:12})[n.fret];
+      const fret=source[n.string-1].harmonics?.get(start+x+(next?.includes(n)?1:0));
+      if(fret!==undefined){
         n.midi+=fret-n.fret;
         n.fret=fret;
       }

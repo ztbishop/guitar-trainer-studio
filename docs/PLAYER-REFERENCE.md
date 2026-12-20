@@ -25,19 +25,23 @@ If you receive a text TAB draft, review the passage and any attached MIDI before
 
 **Review problems** gives a reason for each flagged group of strings. Choose **Edit** to jump to the problem in **TAB text**. When the importer can identify a specific fret or symbol, it selects it for replacement. For example, if you meant fret 2 followed by fret 9 instead of `29`, type `2-9` and remove one nearby dash to keep the barlines aligned. Click **Preview TAB** to check again. **Show** selects the whole group. **Ignore** leaves that group out of practice. **Use playable rows** skips every flagged group, including any music in it.
 
-Expand **Review automatic adjustments** to see which lines the reader interpreted for practice. **Show** highlights all the strings in the group. When a change occurs several times, choose the line and column in the list before clicking **Edit**. This selects the original mark for correction. Click **Preview TAB** again to refresh the list. Routine details such as skipped muted notes appear in **Other notation**, or **Review notation** when there are no other changes.
+**Automatic** means Written TAB is available. Expand **Review automatic adjustments** to inspect repairs. **Playable with warnings** puts decisions that may affect the music first under **Review adjustments**, marked **Check**. **Correction required** blocks Written TAB for the current selection. A valid **Original MIDI** can still play separately.
+
+**Show** highlights all the strings in the group. When a change occurs several times, choose the line and column in the list before clicking **Edit**. This selects the original mark for correction. Click **Preview TAB** again to refresh the list. Routine details such as skipped muted notes appear in **Other notation**, or **Review notation** when there are no other changes.
+
+An explicit switch to a higher capo can be played with the original capo in place. For example, a move from capo 1 to capo 3 raises later score frets by two. The PDF keeps the printed frets. Follow the score if you keep the original capo. Check the tuning and capo before playing.
 
 A single-digit fret lined up with either digit of a two-digit fret forms a chord. To play them separately, move one fret clear of the other using dashes. Two strings explicitly playing the same pitch together stay in the score and count as one pitch. A bar with more than 32 targets becomes shorter practice measures with separate highlights on the same printed row.
 
 Keep the symbol key even if the paste puts it all on one line. With a `b Bend` legend, a chain such as `7b9b7b9b7` takes one attack at fret 7. With a hold legend, a matching parenthesized fret at the next barline takes no new attack. The PDF keeps the original marks.
 
-Check **Review automatic adjustments** when a repeated fret or a matching chord in parentheses is read as a hold. To play it again, replace the parentheses with dashes and preview. Two stacked `x` marks or one `x` aligned with at least two frets can indicate muted strings. A palm-muted fret marked `PM` with a legend still has a pitch target.
+Check the adjustments when a repeated fret or a matching chord in parentheses is read as a hold. To play it again, replace the parentheses with dashes and preview. Two stacked `x` marks or one `x` aligned with at least two frets can indicate muted strings. A palm-muted fret marked `PM` with a legend still has a pitch target.
 
 Put repeat counts after the closing barline, for example `|x4` or `| Play 3 times`. The instruction stays on the PDF and the written music plays once. A double barline adds no rest. The importer can recognize capital `I` marks aligned across the strings and close a final measure when all strings end together.
 
 Check **Review automatic adjustments** for a single missing barline restored from the other strings or a space between frets read as a dash. A slide between two explicitly muted notes adds no pitch target. One unresolved group blocks the whole selected passage. To practice the rest, check which lines **Use playable rows** will skip before choosing it.
 
-When you see `000` stacked above `222`, the importer reads three strums. A lone `22` still means fret 22. Check **Review automatic adjustments** for digits read as separate notes. Choose **Edit** to select the original digits. To make successive notes explicit, put dashes between them and keep all six barlines aligned. With a bend legend, `7b(9)r(7)` has one attack at fret 7.
+When you see `000` stacked above `222`, the importer reads three strums. A lone `22` still means fret 22. In `1010-10`, the nearby 10 supports three attacks on fret 10. A lone `1010` needs an edit. Check **Review adjustments** for digits read as separate notes. Choose **Edit** to select the original digits. To make successive notes explicit, put dashes between them and keep all barlines aligned. With a bend legend, `7b(9)r(7)` has one attack at fret 7.
 
 If two parts give different capo instructions, select the part you want and set its capo manually. Compare the pitches shown in **Tuning** with your guitar. **Low C** lowers only the sixth string. **Drop C** lowers the other strings too. **Open D** and **Open D variant** have different top two strings. The importer also recognizes **Drop Db** and **Open Eb** (Open D#).
 
