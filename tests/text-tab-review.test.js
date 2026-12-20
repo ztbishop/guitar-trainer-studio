@@ -91,3 +91,51 @@ test('packed pairs need matching chord evidence and labelled techniques keep sou
   assert.deepEqual(frets(importTextTab({text:group('-4(h)5--')})),[4,5]);
   assert.deepEqual(frets(importTextTab({text:group('-3---')+'\n  |--4x--|'})),[3]);
 });
+
+test('recognize margin directions without losing playable endings or counting timestamps',()=>{
+  const plain=group('-4----');
+  for(const ending of [' (1:43)',' N.C.']){
+    const r=importTextTab({text:plain.replace('|-4----|','|-4----|'+ending)});
+    assert.deepEqual(frets(r),[4]);
+  }
+  const bracket=plain.split('\n').map((s,i)=>s+[' \\','  |','  |PLAY','  |4 TIMES','  |',' /'][i]).join('\n');
+  assert.deepEqual(frets(importTextTab({text:bracket})),[4]);
+  assert.equal(importTextTab({text:bracket.replace('4 TIMES','4--6--5')}).reviewLevel,'required');
+  const cut=plain.replace('-4----|','-4---12');
+  assert.deepEqual(frets(importTextTab({text:cut})),[4,12]);
+  assert.equal(importTextTab({text:cut.replace('B|------','B|-----6')}).reviewLevel,'required');
+  const note=plain+'\n1:20-1:30\n1:30-1:40';
+  assert.deepEqual(frets(importTextTab({text:note})),[4]);
+});
+
+test('join side-by-side passages only with matching string labels',()=>{
+  const text=[...'eBGDAE'].map((name,i)=>name+'|'+(i?'---':'-1-')+'  '+name+'|'+(i?'---':'-5-')+'|').join('\n');
+  const r=importTextTab({text});
+  assert.deepEqual(frets(r),[1,5]);
+  assert.equal(r.reviewLevel,'warning');
+  assert.equal(r.lines.join('\n'),text);
+  assert.equal(importTextTab({text:text.replace('  B|','  A|')}).reviewLevel,'required');
+});
+
+test('require repeat evidence, keep muted attacks and bend readings reviewable',()=>{
+  const counts=group('-3-x4--5-x2-','-1-----3----');
+  assert.deepEqual(frets(importTextTab({text:counts})),[3,1,5,3]);
+  assert.equal(importTextTab({text:group('-3-x4--5-x2-')}).reviewLevel,'required');
+  assert.deepEqual(frets(importTextTab({text:group('-4b(6)r4--')})),[4]);
+  assert.equal(importTextTab({text:group('-4b(6)r5--')}).reviewLevel,'required');
+  assert.deepEqual(frets(importTextTab({text:group('-4^6--')+'\n^ Bend'})),[4]);
+  assert.deepEqual(frets(importTextTab({text:group('-<7>--')+'\n<7>=N.H. (natural harmonic)'})),[19]);
+  assert.equal(importTextTab({text:group('-<5>--')+'\n<7>=N.H. (natural harmonic)'}).reviewLevel,'required');
+  assert.deepEqual(frets(importTextTab({text:group('-7777--7777-')})),Array(8).fill(7));
+  assert.equal(importTextTab({text:group('-7777-')}).reviewLevel,'required');
+});
+
+test('a later arrangement cannot silently retune the first one',()=>{
+  const passage=group('-3-').replace(/^[A-G]/gmi,'');
+  const text=['Version 1 - in G','Version 2 - in F',passage,'Tuning: D standard',passage].join('\n');
+  const r=importTextTab({text});
+  assert.match(r.issues.written,/Multiple arrangements/);
+  assert.equal(r.problems[0].start,8);
+  assert.equal(importTextTab({text,range:{start:2,end:8}}).exercise.bars[0][0][0].midi,67);
+  assert.equal(importTextTab({text,range:{start:8,end:15}}).exercise.bars[0][0][0].midi,65);
+});

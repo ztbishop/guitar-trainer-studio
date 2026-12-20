@@ -98,6 +98,8 @@ Choose **Scores → Open File** for Guitar Pro, MusicXML, compressed MusicXML (M
 
 ### Practice from text TAB
 
+Text TAB import is **experimental**. Check the generated notes against the original, especially bends, repeats and timing. If the file contains several arrangements, select one complete version with its tuning and capo.
+
 **Whole text** is the default for a new song. Under **Instrument**, select **Guitar · 6 strings**, **Bass · 4 strings** or **Bass · 5 strings**. Use the highest string first in the text. Standard bass tuning runs E A D G or B E A D G from low to high. Check the detected tuning and capo. Bass practice uses the lower sounding pitches.
 
 Keep the tuning and symbol legend when pasting. The editor can restore complete groups of named strings if line breaks were lost. Lyrics, chords and comments can stay on the sheet. Only written fret rows become notes.

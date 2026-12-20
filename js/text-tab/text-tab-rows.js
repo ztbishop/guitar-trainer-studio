@@ -39,18 +39,20 @@ export function identifyGroups(lines,standard,record,knownTuning){
     const wrong=labels.flatMap((v,i)=>v===expected[i]?[]:[i]);
     if(wrong.length>1||labels.includes(undefined)||rows.some(s=>!s.includes('|')))continue;
     const first=rows[0].indexOf('|'),last=rows[0].lastIndexOf('|');
-    const change=(i,x,n,replacement,reason)=>{
+    const change=(i,x,n,replacement,reason,warning=false)=>{
       const s=rows[i];
       rows[i]=s.slice(0,x)+replacement+s.slice(x+n);
-      record(start,i,x,n,reason,/\d/.test(s.slice(x,x+n))?'warning':false);
+      record(start,i,x,n,reason,warning||/\d/.test(s.slice(x,x+n))?'warning':false);
     };
     if(wrong.length){
       const i=wrong[0],label=labels[i];
-      if(first!==1||!rows.every(s=>s[1]==='|'&&s.trimEnd().replace(/\|\|$/,'|').length===rows[0].trimEnd().replace(/\|\|$/,'|').length))continue;
+      const width=s=>s.trimEnd().replace(/\s*\(\d{1,2}:[0-5]\d\)$/,'').replace(/\|\|$/,'|').length;
+      if(first!==1||!rows.every(s=>s[1]==='|'&&width(s)===width(rows[0])))continue;
       if(label==='H'&&expected[i]==='B'){
         change(i,0,1,'B','Read H as B natural in the string names.');
-      }else if((/^\d$/.test(label)||label===labels[i-1]&&!/\d/.test(rows[i].slice(1)))&&count===6){
-        change(i,0,1,expected[i],'Used the string position and the other five labels to read this as '+expected[i]+'. Check the tuning.');
+      }else if((/^\d$/.test(label)||label===labels[i-1]&&!/\d/.test(rows[i].slice(1))||
+          label===labels[i+1]&&/^[A-G]\|[-|]+\|$/i.test(rows[i])&&!knownTuning?.([...labels].reverse().join(' ')))&&count===6){
+        change(i,0,1,expected[i],'Used the string position and the other five labels to read this as '+expected[i]+'. Check the tuning.',true);
       }else continue;
     }
     // Interpret mixed separators only with matching labels and edges.
@@ -121,6 +123,8 @@ export function chordTable(lines,start,count,diagrams){
 }
 
 function endingInstruction(s){
+  if(/^(?:N\.C\.|\(\d{1,2}:[0-5]\d\)|\(\)\s*=\s*optional|\(\s*_+\s*=\s*hold note\s*\))$/i.test(s))return true;
+  if(/^(?:repeat|reapeat) \d+ times?$/i.test(s)||/^now play riff \d+ (?:over again|\d+ times?)$/i.test(s))return true;
   if(/^(?:\d+\s+times?|x\d+\.5|\(x\d+ and fade around the last \d+\)|PM)$/i.test(s))return true;
   if(/^(?:B\(full\)|\(shake slide\)|verse starts with riff #\d+,?)$/i.test(s))return true;
   if(/^\((?:let ring\b[a-z ]*|play \d+ times?|don't play [a-z# ']+)\)$/i.test(s))return true;
@@ -135,7 +139,8 @@ function trailingComment(tail){
   // Only after a shared closing bar. A leading repeat count can introduce
   // a comment, but leave any other numbers or TAB-like marks for review.
   if(!/^\s/.test(tail))return false;
-  const words=tail.trim().replace(/^(?:\(x\d+\)|x\d+|\d+x)\s+/i,'');
+  const words=tail.trim().replace(/^(?:\(x\d+\)|x\d+|\d+x)\s+/i,'')
+    .replace(/^(?:repeat|play)\s+-\s+/i,'');
   if(/^(?:<[- ]*palm mute|[_]+)$/i.test(words))return true;
   if(/^(?:<< means slide|~ *= *vibrato\??|[a-z]+'[a-z]+|part)$/i.test(words))return true;
   if(/^(?:---this \d+(?:st|nd|rd|th) variation of|riff \d+ is played every|\d+(?:st|nd|rd|th) repetition\.)$/i.test(words))return true;
@@ -275,13 +280,49 @@ export function alignLabels(strings,record){
   });
 }
 
+// Read a right-hand repeat bracket as a unit. The closing bar must be
+// present across the whole group. Don't clip a second passage or a
+// last-time variation with frets to the right of the first passage.
+function bracketedDirections(strings,record){
+  for(const m of strings[0].matchAll(/\|\s*[\\|]/g)){
+    const end=m.index+1;
+    if(end<=strings[0].indexOf('|')+1||!strings.every(s=>s[end-1]==='|'))continue;
+    const tails=strings.map(s=>s.slice(end).trim());
+    if(!(tails[0]==='\\'&&tails.at(-1)==='/'||tails[0]==='\\'&&tails.at(-1)==='|'||
+        tails[0]==='|'&&tails.at(-1)==='/'))continue;
+    const inner=tails.slice(1,-1);
+    if(!inner.every(s=>s.startsWith('|')))continue;
+    const label=inner.map(s=>s.slice(1).trim()).filter(Boolean).join(' ');
+    if(label&&!/^(?:play |repeat )?(?:\d+ times?|x\d+|\d+x)$/i.test(label))continue;
+    return strings.map((s,i)=>{
+      record(i,end,s.length-end,'Kept the repeat bracket on the sheet. Play the written music once.','warning');
+      return s.slice(0,end);
+    });
+  }
+  return strings;
+}
+
 export function prepareRows(strings,record,marks){
+  strings=bracketedDirections(strings,record);
+  // Side-by-side systems may restart all the string labels in the
+  // middle of the grid. Use the shared whitespace as a bar boundary.
+  for(const m of strings[0].matchAll(/ {2,}[a-g](?=[|-])/gi)){
+    const x=m.index,n=m[0].length;
+    if(x<=strings[0].indexOf('|')||!strings.every(s=>/^[a-g]\|/i.test(s)&&
+        s.slice(x,x+n).toLowerCase()===' '.repeat(n-1)+s[0].toLowerCase()&&s[x+n]===strings[0][x+n]))continue;
+    strings=strings.map((s,i)=>{
+      record(i,x,n,'Joined matching sets of string labels in written order. Check the passage boundary.','warning');
+      return s.slice(0,x)+'|'.repeat(n)+s.slice(x+n);
+    });
+  }
   // A parenthetical stage direction can wrap down the right margin.
   // Require a shared last bar and an entire balanced, word-only sentence.
   const edge=strings[0].lastIndexOf('|');
   if(edge>strings[0].indexOf('|')&&strings.every(s=>s.lastIndexOf('|')===edge)){
     const tails=strings.map(s=>s.slice(edge+1).trim());
-    if(/^\([a-z][a-z ,.'!?-]*\)$/i.test(tails.join(' ').trim())&&tails.filter(Boolean).length>1){
+    const prose=tails.filter(s=>s&&!/^\d+x$/i.test(s));
+    const comment=prose.join(' ').replace(/\b\d+(?:st|nd|rd|th)\b/ig,'ordinal');
+    if(/^\([a-z][a-z ,.'!?-]*\)$/i.test(comment)&&prose.length>1){
       strings=strings.map((s,i)=>{
         if(tails[i])record(i,edge+1,s.length-edge-1,'Kept the wrapped comment after the shared barline. Check the directions.','warning');
         return s.slice(0,edge+1);
@@ -386,6 +427,23 @@ export function prepareRows(strings,record,marks){
     rows.forEach((s,i)=>{
       record(i,width,0,'Closed the final measure at the shared end of the strings.');
       rows[i]=s+'|';
+    });
+  }
+  // One final fret can occupy the margin normally used by a pipe.
+  // Extend only blank tails on its neighbours, never move the attack.
+  const right=Math.max(...rows.map(s=>s.length))-1;
+  const past=rows.findIndex(s=>/\d\|?$/.test(s)&&s.length===right+1);
+  if(past>=0&&rows.every((s,i)=>i===past||s.endsWith('---|')&&s.length===right+Number(!rows[past].endsWith('|')))&&
+      rows.every(s=>s.indexOf('|')===rows[0].indexOf('|'))&&rows[past].includes('|')){
+    const open=!rows[past].endsWith('|');
+    if(open){
+      record(past,right+1,0,'Closed the bar after the final fret at the edge of the strings. Check its timing.','warning');
+      rows[past]+='|';
+    }
+    rows.forEach((s,i)=>{
+      if(i===past)return;
+      record(i,s.length-1,1,'Extended the silent margin to include the last printed fret. Check the timing.','warning');
+      rows[i]=s.slice(0,-1)+'-|';
     });
   }
   restoreDivider(rows,record,true);

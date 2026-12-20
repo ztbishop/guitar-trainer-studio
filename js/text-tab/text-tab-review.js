@@ -1,6 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Independent of fret decoding. Inventory the printed strings before the
-// stricter reader can mistake an unfamiliar layout for a paragraph.
+// A file can list multiple complete arrangements at the top, then
+// introduce a separate tuning partway through. Never let that setting
+// silently change earlier music. A selected arrangement can still load.
+export function arrangementBoundary(lines,start,end){
+  const versions=new Set();
+  let first=-1,setup=-1;
+  for(let i=0;i<end;i++){
+    const s=lines[i];
+    const version=s.match(/^\s*(?:version|arrangement)\s+(\d+)\b/i);
+    if(version)versions.add(version[1]);
+    if(i<start)continue;
+    if(/^\s*(?:[a-g][#b]?\s*)?\|(?=.*-).*?\d/i.test(s)){
+      if(setup>=0&&versions.size>1)return setup;
+      if(first<0)first=i;
+    }
+    if(first>=0&&/^\s*(?:tuning|capo)\s*[:=]/i.test(s))setup=i;
+  }
+  return -1;
+}
+
+// Inventory the printed strings before the stricter reader can mistake
+// an unfamiliar layout for a paragraph.
 export function surveyStrings(lines,count,lookup,start,end){
   const groups=[],repairs=new Map();
   const row=s=>s.match(/^([a-g][#b]?)? *([|:-]?[-=0-9|hpbxrsvt~/\\()[\] .^*!?:<>]+)$/i);
@@ -9,7 +29,8 @@ export function surveyStrings(lines,count,lookup,start,end){
     while(i<end){
       const m=row(lines[i].trim());
       if(m)m[0]=lines[i].trimEnd();
-      if(!m||!/-/.test(m[2])||!/[0-9]|--/.test(m[2]))break;
+      if(!m||!/-/.test(m[2])||!/[0-9]|--/.test(m[2])||
+          /^\(?\d{1,2}:[0-5]\d\s*-\s*\d{1,2}:[0-5]\d\)?$/.test(m[2]))break;
       rows.push(m);
       i++;
     }
@@ -84,6 +105,11 @@ export function checkAttacks(strings,system,open){
 const ordinals='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth'.split(' ');
 export function setupInstruction(line){
   const s=line.trim().replace(/[.!]+$/,'');
+  const roman=s.match(/^capo\s*[:=]?\s+([ivx]+)$/i);
+  if(roman){
+    const capo='I II III IV V VI VII VIII IX X XI XII'.split(' ').indexOf(roman[1].toUpperCase())+1;
+    if(capo)return {capo};
+  }
   const tune=s.match(/^(?:please )?tune(?:d)?(?: (?:the |your )?guitar)? down (?:a |one |1 )?(half|1\/2|whole|full)(?: a)?[ -]step$/i);
   if(tune)return {tuning:/^(?:half|1\/2)$/i.test(tune[1])?'Half step down':'D standard'};
   if(/^(?:please )?tune(?:d)?(?: (?:the |your )?guitar)? (?:down\b|(?:one|a|1) note lower\b)/i.test(s))

@@ -19,6 +19,8 @@ When you switch scores, the current score stays open until the replacement has r
 
 ### Text TAB and optional MIDI
 
+Text TAB import is **experimental**. Check the first and last notes of each section against the original. Side-by-side groups with matching string labels can play in written order. Review the highlighted joins, holds and repeat marks. If **Multiple arrangements** appears, highlight one complete version including its setup, choose **Use selected lines** and check the tuning and capo again.
+
 **Whole text** is selected for new songs. Choose the instrument for six-string guitar or four- or five-string bass. Enter strings from highest to lowest. If a paste loses its line breaks, the editor can restore complete groups of named strings. Include the legend to identify numbered bends and releases. Check **Practice preview** for the reason a score is unavailable. **Written TAB** works without MIDI. Each printed passage plays once, including repeated sections written out again.
 
 If you receive a text TAB draft, review the passage and any attached MIDI before choosing **Open practice score**.

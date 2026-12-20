@@ -15,6 +15,9 @@
 
 ## Native text TAB import
 
+- [x] [Compare the layout and notation changes with three converters](DEV-NOTES.md#layout-and-notation-comparison). Keep ASCII experimental. Preserve the existing review levels and require explicit decisions for ambiguous notes.
+- [ ] Examine the four additional ClassTab cases where tab2gp5 passed both checks. Before offering assisted drafts, require visible differences, explicit confirmation and evidence of whole-score gains on unseen songs. Use local files only for song tests (`node tests/run-text-tab-offline.mjs`). Do not batch request Ultimate Guitar.
+
 - [ ] **First priority** — Keep improving recurring import problems across songs. Preserve editable source marks and avoid guessing pitches or silently dropping music.
 - [x] Revisit the same 95 previously sampled TAB versions together. Whole written imports improved from 69 to 95 in the common-build comparison. See the [test notes](DEV-NOTES.md#text-tab-retest-of-95-versions).
 - [ ] Review inferred guitar parts and harmonic pitches with a Fishman. Check the printed source against the generated score in Wait for Me.

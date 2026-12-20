@@ -86,6 +86,8 @@ export function readDirections(strings,marks,blank){
 // extra strings. Require a corresponding rhythm row or complete staff.
 export function rhythmGuide(lines,i,count){
   const s=lines[i];
+  if(/^\s*\|-+ PM -+\|\s*$/i.test(s)&&i+count<lines.length&&
+      lines.slice(i+1,i+1+count).every(row=>/^[a-g][|-].*\|/i.test(row)&&row.lastIndexOf('|')===s.lastIndexOf('|')))return true;
   if(/^\s*(?:\|-*3-*\|?[ \t]*)+\|\s*$/.test(s)){
     if(/^\s*\+?[whqest](?:\.* +\+?[whqest]){2,}/i.test(lines[i+1]))return true;
     // A bracket above a blank spacer and a fully labelled staff.

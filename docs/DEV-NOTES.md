@@ -1,5 +1,29 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Layout and notation comparison
+
+For repeat tests run `node tests/run-text-tab-offline.mjs`. The private fixture folder is `Documents/ChatGPT/Guitar Trainer/Text TAB tests/layout-200` under the owner's home directory. An alternate local folder can be passed as the first argument. It holds the 200 texts, 100 reference MIDIs, manifest and comparison results outside Git. The runner checks file hashes and reports preview and note count differences. It does not repeat the separate converter or playback checks. Stop on missing data. Do not batch request Ultimate Guitar for retests or new draws.
+
+Compared the previous draw of 100 public Ultimate Guitar text versions with the same files on `cc5f9ed`. All prior preview levels reproduced. Ultimate Guitar rate-limited new listings. For a separate draw, shuffled eligible [ClassTab](https://www.classtab.org/) text files with matching MIDI filenames, excluding the earlier ClassTab sample (Python seed 9377). The styles differ. The second sample tests generalization to classical arrangements. Both builds used the full text without selections, edits, exclusions or input MIDI.
+
+| Sample | Before | Now | Automatic | Warnings | Required | Wait targets | Note starts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous Ultimate Guitar | 39 | 55 | 33 | 22 | 45 | 10,626 | 16,032 |
+| Fresh ClassTab | 28 | 28 | 24 | 4 | 72 | 6,071 | 8,039 |
+
+Side-by-side strings, margins, repeat directions and corroborated ornaments recovered 16 whole imports. The 67 retained scores kept identical exercise notes, MusicXML and practice MIDI. One initial ClassTab gain joined two versions of Bach BWV 846 with different setups. Added a version boundary check and repeated both sets. That file now requires a selection. Headless Chrome checked all preview levels and all 83 accepted scores through the final measure, including practice events, generated MIDI, PDF counts and review ranges. Physical input remains pending.
+
+| Reader | Ultimate Guitar opened / screened | ClassTab opened / screened | ClassTab ≥90% MIDI | Both ClassTab checks | Exact pitch groups |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Trainer | 55 / 55 | 28 / 28 | 20 | 20 | 9 |
+| [tab2gp5](https://github.com/woody6402/tab2gp5/tree/7e72e550035b9d2d4bb288cdfe2034be90bcaf03) | 91 / 35 | 84 / 33 | 24 | 17 | 6 |
+| [Stan15 TAB2XML](https://github.com/Stan15/TAB2XML/tree/16e869b901247f16d4383711d885674374f4a3c4) | 88 / 13 | 88 / 7 | 2 | 0 | 1 |
+| [alborzdev TAB2XML](https://github.com/alborzdev/TAB2XML/tree/0c56dd12b1cb19b71a68343ea316cad32701b425) | 17 / 2 | 0 / 0 | 0 | 0 | 0 |
+
+Used the Python CLI with PyGuitarPro 0.11 and Java guitar readers and writers headlessly, adapting Stan15 GUI severity and resource paths. All passed a control. Counted native renders with pitched practice events. The basic screen checks clear isolated frets in order per string, a loose digit-count ceiling and available Ultimate Guitar tuning and capo. Ordered non-percussion MIDI pitch groups use twice the longest common subsequence divided by combined lengths. Repeats and arrangements can differ, timing is excluded and a pass cannot establish every note. Four blocked pieces passed both checks via tab2gp5. Investigate those patterns separately before considering opt-in repair previews. No third-party code or song files bundled.
+
+The offline replay reproduced all 200 levels and counts. Node passed 1,626 tests with five skipped. Isolated Chrome passed the guides and text TAB workflow. The library check missed the timed radio selection once after restore while running alongside the importer test. It passed twice in isolation. Watch for recurrence.
+
 ## Whole song text TAB review
 
 The previous 100 public Ultimate Guitar text versions reproduced all 100 preview levels on `b16ebd7`. The new draw used PowerShell seed 901220 on 479 public candidates from pages 30, 32 and 34–41, excluding prior IDs and normalized titles from the 95 and three 100-song samples and the original pasted example. Kept both importer versions fixed for that comparison. Each saw identical text, including available catalog setup. No edits, selections, excluded lines, outside converters or supplied MIDI contributed to the counts.

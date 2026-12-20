@@ -4,6 +4,20 @@ const blank=s=>'-'.repeat(s.length);
 // Preserve the printed width and any intervening barline. Match whole
 // frets so a bad release cannot become valid by matching its last digit.
 export function readBends(body,marks,change){
+  // A matching return supplies evidence for the bend even when the
+  // destination alone is in parentheses. Never consume a different fret.
+  body=body.replace(/(?<!\d)(\d{1,2})b\((\d{1,2})\)r\1(?!\d)/gi,(s,a,b,x)=>{
+    if(+b<=+a||+b>24||String(+b)!==b||String(+a)!==a)return s;
+    marks.bent=true;
+    change(x,s,'Matched a parenthesized bend destination and release. Check for a second pick.','warning');
+    return a+blank(s.slice(a.length));
+  });
+  if(marks.caret)body=body.replace(/(?<!\d)(\d{1,2})\^(\d{1,2})(?!\d)/g,(s,a,b,x)=>{
+    if(+b<=+a||+b>24||String(+b)!==b||String(+a)!==a)return s;
+    marks.bent=true;
+    change(x,s,'Used the starting fret of the bend indicated by the caret key. Check the target.','warning');
+    return a+blank(s.slice(a.length));
+  });
   // Two forms of the same rising bend in one string can corroborate
   // each other. Keep the divider and make each mark separately editable.
   if(!marks.bend){

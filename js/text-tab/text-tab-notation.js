@@ -27,6 +27,8 @@ export function notationKey(lines){
   }
   return {
     pullOffs,
+    writtenRuns:new Set(Array.from(key.matchAll(/(?<!\d)(1\d|2[0-4])(?:-\1){2,}(?!\d)/g),m=>m[0].replaceAll('-',''))),
+    diveD:/^\s*\(D\)\s*=\s*dive bomb\b/im.test(key),
     fingeringD:/^\s*d\s*=\s*digita[cç][aã]o\b/im.test(key),
     implicitReturns:matchedReturns>=3&&bends.size>=2,
     restHash:/^\s*#\s*[-=:]\s*rest\b/im.test(key),

@@ -26,6 +26,13 @@ function compactFrets(tokens,repeated){
     }
     if(split.has(x)||!(/^[03-9]\d$/.test(digits)||/^(\d)\1{2,}$/.test(digits)))continue;
     const stack=tokens.filter(other=>other.x<end&&other.end>x);
+    // A repeated, isolated run of 3s through 9s has just one legal
+    // segmentation on a 24-fret instrument. Keep isolated typos blocked.
+    if(/^([3-9])\1{3,}$/.test(digits)&&stack.length===1&&
+        tokens.some(o=>o.row===t.row&&o!==t&&o.digits===digits)){
+      split.add(x);
+      continue;
+    }
     const exact=stack.filter(o=>o.x===x&&o.end===end);
     // Strummed chords can enter in stages during a fade. Accept a
     // staggered stack only if no participating pair is a legal fret and
@@ -176,7 +183,8 @@ export function readRuns(rows,line,start,adjust,pairs,source){
       return /^(?:(\d)-(?:\1-)+|-(\d)(?:-\2)+)$/.test(shape)&&
         varied.some(u=>u!==t&&u.row===t.row&&u.digits===t.digits&&row.slice(u.x,u.end)===shape);
     });
-    if(!nearby&&!pattern&&!stride&&!partner&&!transitions.has(t)&&!repeatedStack&&
+    const spelled=source[t.row].writtenRuns?.has(t.digits);
+    if(!nearby&&!pattern&&!stride&&!partner&&!spelled&&!transitions.has(t)&&!repeatedStack&&
         !varied.some(u=>u!==t&&u.x===t.x&&u.end===t.end))return t;
     if(runs.some(u=>u!==t&&u.x<t.end&&u.end>t.x&&u.digits.length>1&&
         (!doubled.includes(u)||u.x!==t.x||u.end!==t.end)))return t;
