@@ -1,4 +1,3 @@
-import {followScore,scanRisk} from './pdf-generated-scan.js';
 import {initPdfCompanion} from './pdf-companion.js';
 import {initTrackVisibilityControls} from './track-visibility-controls.js';
 import {applyVisibleTracks} from './alphatab-host.js';
@@ -21,7 +20,6 @@ import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 // Do NOT: let this grow into a giant logic file
 
 import { pdfWrittenPart, initAlphaTab, loadStockReader, loadScoreFile as loadNativeScoreFile, play, stop, applyPlaybackTrackState, acquireWaitTransport, holdWaitAtTick, pauseWaitTransport, releaseWaitTransport, finishWaitTransport, setPlaybackSpeed, setMetronomeVolume, applyPracticeLoop, startCountIn } from './alphatab-host.js';
-import {desktopSetup} from './pdf-desktop-analysis.js';
 import { initScoreDrop, readScoreSelection, isTrainerJson } from './score-drop.js';
 import {canTrainSpeed,finishSpeedTrainingPass} from './speed-trainer.js';
 import { AppState } from './app-state.js';
@@ -375,63 +373,70 @@ function wireFilePicker(closeMenu,textTab) {
   document.getElementById('open-pdf-recording').onclick=()=>openRecordingRoom(null);
   window.addEventListener('pdf-library-saved',event=>scoreLibrary.scoreLoaded({libraryChanged:true,savedId:event.detail}));
 
-  const choice=document.getElementById('pdf-open-choice');
-  const matching=document.getElementById('pdf-matching-score');
-  const scoreChoice=choice.querySelector('[value="score"]');
-  const attachChoice=choice.querySelector('[value="attach"]');
-  const create=choice.querySelector('[value="create"]'), hint=document.getElementById('pdf-create-hint');
+  const books=pdfCompanion.books;
   const pdfInput=document.getElementById('pdf-create-file');
-  function createPractice(pdf,isolateTab=true) {
-    const previous=AppState.currentScoreFile;
-    pdfCompanion.create(pdf,async(file,options)=>{
-      if (previous!==AppState.currentScoreFile || pendingOpen) throw Error('Score changed. Choose the PDF again.');
-      if (await loadScoreFile(file,{companion:pdf,creation:options})===false) throw Error('Could not load the recognized score.');
-    },isolateTab);
+  function offerFiles(){
+    closeMenu();
+    pdfCompanion.offerFiles(()=>pdfInput.click(),()=>arrange([]),files=>arrange(files),books,file=>{
+      books.remember(file);
+      arrange([file],offerFiles);
+    });
   }
-  document.getElementById('pdf-create-score').onclick=()=>{closeMenu();pdfInput.click();};
+  document.getElementById('pdf-create-score').onclick=offerFiles;
+  async function arrange(files,back,exclude=false) {
+    const revision=pdfCompanion.revision;
+    try {
+      const {arrangeExcerpts}=await import('./score-excerpts.js');
+      const sheet=await arrangeExcerpts(files,{exclude,bookmarks:!exclude && files.length===1 ?
+        await books.bookmarks(files[0]) : undefined});
+      if (revision!==pdfCompanion.revision) return;
+      if (!sheet) return back?.();
+      if (exclude) return sheet;
+      offerPdf(sheet);
+    } catch(error) {
+      alert('Could not prepare pages. '+error.message);
+      back?.();
+    }
+  }
   function offerPdf(pdf) {
     closeMenu();
-    const score=AppState.currentScoreFile;
-    attachChoice.hidden=!score || !AppState.playerReady || !AppState.playbackTimeline || AppState.media.editing;
-    document.getElementById('pdf-open-name').textContent=pdf.name;
-    const check=new AbortController();
-    create.disabled=true;
-    const isolate=document.getElementById('pdf-isolate-tab');
-    isolate.parentElement.hidden=true;
-    isolate.checked=true;
-    hint.textContent='Checking the local Audiveris launcher…';
-    desktopSetup(check.signal).then(setup=>{
-      if (check.signal.aborted) return;
-      create.disabled=!setup?.installed;
-      isolate.parentElement.hidden=create.disabled;
-      hint.textContent=create.disabled
-        ? 'Requires the desktop launcher and Audiveris.'
-        : scanRisk+' '+followScore+
-          (score?' Opening the result replaces your current score.':'');
-    });
-    choice.querySelector('.pdf-alternatives').open=false;
-    choice.returnValue='cancel';
-    choice.onclose=()=>{
-      check.abort();
-      choice.onclose=scoreChoice.onclick=null;
-      if (choice.returnValue==='create' && !create.disabled) createPractice(pdf,isolate.checked);
-      if (choice.returnValue==='recording') void openRecordingRoom(pdf);
-      if (choice.returnValue==='attach' && !attachChoice.hidden && score===AppState.currentScoreFile)
-        void pdfCompanion.open(pdf);
-    };
-    // Open the picker synchronously within the button gesture.
-    scoreChoice.onclick=()=>{
-      matching.value='';
-      matching.oncancel=()=>{matching.onchange=matching.oncancel=null;};
-      matching.onchange=()=>{
-        const scoreFile=matching.files[0];
-        matching.onchange=matching.oncancel=null;
+    const score=AppState.currentScoreFile, revision=pdfCompanion.revision;
+    const current=()=>score===AppState.currentScoreFile && revision===pdfCompanion.revision && !pendingOpen;
+    const back=()=>{ if(current()) offerPdf(pdf); };
+    const canAttach=!!(score && AppState.playerReady && AppState.playbackTimeline && !AppState.media.editing);
+    pdfCompanion.offerScore(pdf,async(exclude,engine,isolateTab)=>{
+      const input=exclude ? await arrange([pdf],back,true) : pdf;
+      if (!input || !current()) return;
+      pdfCompanion.create(input,async(file,options)=>{
+        if (!current()) throw Error('Score changed. Choose the PDF again.');
+        if (await loadScoreFile(file,{companion:pdf,creation:options})===false) throw Error('Could not load the recognized score.');
+      },{original:pdf,engine,isolateTab,back});
+    },{
+      canAttach,replacingPdf:!!pdfCompanion.attachment(),
+      attach:()=>{if (current()) void pdfCompanion.open(pdf);},
+      recording:()=>openRecordingRoom(pdf),
+      edit:()=>arrange([pdf],back),
+      clean:async()=>{
+        try {
+          const cleaned=await readScoreSelection([pdf],true);
+          if (cleaned && current()) return offerPdf(cleaned);
+        } catch(error) {alert(error.message);}
+        back();
+      },
+      openMatching(){
+        const matching=document.getElementById('pdf-matching-score');
         matching.value='';
-        if (scoreFile) void openFiles([scoreFile],{companion:pdf});
-      };
-      matching.click();
-    };
-    choice.showModal();
+        matching.oncancel=()=>{matching.onchange=matching.oncancel=null;back();};
+        matching.onchange=()=>{
+          const scoreFile=matching.files[0];
+          matching.onchange=matching.oncancel=null;
+          matching.value='';
+          if (!scoreFile) return back();
+          if (current()) void openFiles([scoreFile],{companion:pdf});
+        };
+        matching.click();
+      }
+    });
   }
   async function openFiles(files,{companion=null,recognize=false,cleanPdf=false}={}) {
     const score=AppState.currentScoreFile;
@@ -446,6 +451,7 @@ function wireFilePicker(closeMenu,textTab) {
         return await scoreLibrary.importFiles(files,true);
       }
       const file=await readScoreSelection(files,cleanPdf);
+      if (file && files.length===1 && (/\.pdf$/i.test(files[0].name) || files[0].type==='application/pdf')) books.remember(files[0]);
       if (!file || score!==AppState.currentScoreFile) return;
       if (recognize || /\.pdf$/i.test(file.name) || file.type==='application/pdf') offerPdf(file);
       else await loadScoreFile(file,{companion});
@@ -1200,7 +1206,7 @@ export async function bootstrap() {
       const revision=pdfCompanion.revision;
       const tabResult=await fingeringControls.matchPrintedTab(pending.creation.tuning);
       if (revision===pdfCompanion.revision && score===AppState.currentScoreFile)
-        await pdfCompanion.reviewScan(tabResult);
+        await pdfCompanion.reviewScan(tabResult,pending.creation.engine);
       return;
     }
     if(!row || score?.hash!==row.hash || !AppState.playbackTimeline || !AppState.playerReady)return;

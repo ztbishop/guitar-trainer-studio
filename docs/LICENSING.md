@@ -109,6 +109,14 @@ The [pre-bent approach and paired release patch](licenses/alphaTab-prebend-appro
 
 alphaTab's integrated TinySoundFont, SFZero, Haxe standard-library portions, SharpZipLib and NVorbis use MIT terms; adopted libvorbis portions use BSD-3-Clause. Copyright notices, terms and upstream links are collected in [alphaTab integrated libraries](licenses/alphaTab-integrated.txt), alongside the unchanged vendor headers.
 
+## Practice sheets and music recognition
+
+The excerpt editor, recent PDF store, desktop setup and browser recognition integration adapt [Piano Trainer Studio at 91e75c7](https://github.com/ztbishop/piano-trainer-studio/tree/91e75c7) under AGPL v3. Guitar Trainer Studio adapted the controls, model cache, setup and practice score preview for guitar on December 20, 2026.
+
+The [browser reader notices and source](../assets/vendor/web-homr/credits.html) identify Partsong, homr-rs, homr, the runtime and their contributors. Keep the [reader source archive](../assets/vendor/web-homr/source.zip), [AGPL v3 text](../assets/vendor/web-homr/licenses/AGPL-3.0.txt) and component notices with the distribution. The five unchanged homr model files are credited to Christian Liebhardt and the homr contributors under [CC BY-SA 4.0](../assets/vendor/web-homr/licenses/CC-BY-SA-4.0.txt). See the [model notice](../assets/vendor/web-homr/licenses/homr-weights.txt) and [distribution review](HOMR-DISTRIBUTION.md).
+
+Official [homr](https://github.com/liebharc/homr) and [Audiveris](https://github.com/Audiveris/audiveris) run as separately installed desktop tools. The optional setup scripts install the official homr CPU package and its own models outside this repository.
+
 ## PDF rendering, MIDI import and PDF timing
 
 The PDF viewer includes Mozilla Foundation’s PDF.js 6.5.438 under Apache-2.0. Its character maps, standard fonts, color profile and image codecs carry additional notices in their respective asset directories. Keep those notices with the distribution. [PDF.js license](../assets/vendor/pdfjs/LICENSE) · [Version and upstream source](../assets/vendor/pdfjs/SOURCE.md)

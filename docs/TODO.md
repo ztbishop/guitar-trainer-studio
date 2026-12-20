@@ -1,5 +1,11 @@
 # Guitar Trainer Studio status and to-do
 
+## PDF practice sheets and recognition on dev
+
+- [x] Bring over the [Piano handoff](https://github.com/ztbishop/piano-trainer-studio/blob/91e75c7/docs/AUDIVERIS_GUITAR_HANDOFF.md) for PDF menus, pasted images, excerpts, five recent books and favorites, masks, browser homr and installed converters. Keep original TAB, recording-only practice, score pairing, scan reuse and native playback. See [test evidence](DEV-NOTES.md#pdf-practice-sheets-and-recognition).
+- [ ] Check a personal multi-track arrangement with saved markings, Fishman input and recording sync. Try the picker, paste and a short scan on physical iPad and Android devices. Chrome touch emulation covers layout and gestures only.
+- [ ] Before a public release, verify the hosted reader, download sizes, [matching source and license files](HOMR-DISTRIBUTION.md) and desktop setup on a clean Mac and Windows profile. Revisit GPU acceleration separately after cross-device tests. Keep uncertain TAB and muted X recognition under manual review.
+
 ## Stable v1.13, December 19, 2026
 
 [Release notes](releases/v1.13.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.13)

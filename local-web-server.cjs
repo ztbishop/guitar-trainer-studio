@@ -15,7 +15,7 @@ const TYPES = {'':'text/plain; charset=utf-8', '.txt':'text/plain; charset=utf-8
   '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon',
   '.woff':'font/woff', '.woff2':'font/woff2', '.otf':'font/otf', '.ttf':'font/ttf',
   '.xml':'application/xml', '.musicxml':'application/xml', '.pdf':'application/pdf', '.wasm':'application/wasm',
-  '.mp3':'audio/mpeg', '.wav':'audio/wav', '.ogg':'audio/ogg'};
+  '.zip':'application/zip', '.onnx':'application/octet-stream', '.mp3':'audio/mpeg', '.wav':'audio/wav', '.ogg':'audio/ogg'};
 
 function within(root, target) {
   const relative = path.relative(root, target);
@@ -24,7 +24,7 @@ function within(root, target) {
 
 function createAppServer(root = ROOT) {
   const server = http.createServer(async (req, res) => {
-    if (req.url === '/desktop/audiveris') {
+    if (req.url === '/desktop/audiveris' || req.url === '/desktop/homr') {
       const {address,port} = server.address();
       return require('./desktop-audiveris.cjs').handleAudiveris(req,res,address,port);
     }

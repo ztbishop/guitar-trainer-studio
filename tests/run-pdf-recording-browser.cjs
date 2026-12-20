@@ -35,7 +35,7 @@ function audioFixture(starts=[1.36,4.3,7.98],name='exercise.wav',duration=1/3) {
     const room=page.frameLocator('#pdf-recording-room iframe');
     async function open() {
       await page.locator('#score-file-input').setInputFiles(pdf);
-      await page.locator('#pdf-open-choice [value=recording]').click();
+      await page.locator('#pdf-analysis [data-field=playAlong]').click();
       await room.locator('button[data-measure="1"]').waitFor();
       await room.locator('#recording-file').setInputFiles(recording);
       await room.locator('#tap:enabled').waitFor();

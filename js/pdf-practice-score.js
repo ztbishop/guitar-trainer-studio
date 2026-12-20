@@ -44,7 +44,7 @@ function timingWarnings(part) {
 function scanParts(xml) {
   const doc=new DOMParser().parseFromString(xml,'application/xml');
   if (doc.querySelector('parsererror') || doc.documentElement.localName!=='score-partwise')
-    throw Error('Audiveris did not return a readable partwise score.');
+    throw Error('The converter did not return a readable partwise score.');
   const parts=[...doc.querySelectorAll('score-partwise > part')];
   const entries=[...doc.querySelectorAll('part-list > score-part')];
   let layout=parts.length===1 ? 'single' : 'manual';
@@ -60,6 +60,8 @@ function scanParts(xml) {
       }
     }
   }
+  if ([...doc.querySelectorAll('attributes > divisions')].some(el=>!(Number(el.textContent)>0)))
+    throw Error('Invalid MusicXML timing divisions. Try another converter or a shorter excerpt.');
   const choices=[];
   for (const [index,part] of parts.entries()) {
     const id=part.getAttribute('id'), entry=entries.find(e=>e.getAttribute('id')===id);
@@ -104,21 +106,23 @@ function practiceBytes(scan, choice, lower, hash, page) {
       if (!octave.parentNode) transpose.append(octave);
     }
   }
-  const marker='<!--GTS-Audiveris-v1 '+hash+' '+scan.layout+' '+page+'-->';
+  // homr provides no Audiveris page coordinates. Never offer scan reuse for it.
+  const marker=hash ? '<!--GTS-Audiveris-v1 '+hash+' '+scan.layout+' '+page+'-->' : '';
   return new TextEncoder().encode(marker+new XMLSerializer().serializeToString(root));
 }
 
 // The user confirms the sounding pitch and selected part before any score load.
-export async function preparePracticeScore(dialog,pdf,mxl,signal,open,pages,isolated) {
+export async function preparePracticeScore(dialog,pdf,mxl,signal,open,pages,isolated,{engine,label,warning:scanWarning,multiple}) {
   const field=name=>dialog.querySelector('[data-field="'+name+'"]');
   const options=field('practice'), use=field('use'), part=field('part'), octave=field('octave');
   const tuning=field('tuning'), info=field('summary'), progress=field('progress');
   const page=field('start-page'), warning=field('timing-warning');
-  page.parentElement.hidden=field('movements').parentElement.hidden;
+  page.parentElement.hidden=!multiple || engine!=='audiveris';
   page.max=String(pages);
   page.value='1';
+  const audiveris=engine==='audiveris';
   const [xml,hash,{previewPracticeScore}]=await Promise.all([
-    extractMusicXmlFromMxl(mxl),pdf.arrayBuffer().then(fingerprint),import('./alphatab-host.js')
+    audiveris ? extractMusicXmlFromMxl(mxl) : mxl.text(),audiveris ? pdf.arrayBuffer().then(fingerprint) : null,import('./alphatab-host.js')
   ]);
   signal.throwIfAborted();
   const repaired=repairScanOctaves(xml);
@@ -127,10 +131,10 @@ export async function preparePracticeScore(dialog,pdf,mxl,signal,open,pages,isol
   part.replaceChildren(...scan.choices.map(c=>new Option(c.label,c.id)));
   part.disabled=scan.choices.length===1;
   tuning.value='off';
-  progress.textContent=(isolated ? 'Scanned notation above TAB. ' : '')+
+  progress.textContent=label+' · '+(isolated ? 'Scanned notation above TAB. ' : '')+
     'Check pitches, rhythm and repeats. Only the selected part will open. '+followScore;
   options.hidden=use.hidden=false;
-  use.textContent='Open practice score';
+  use.textContent=multiple?'Open movement as score':'Open practice score';
   let file;
   function preview() {
     use.disabled=true;
@@ -140,17 +144,17 @@ export async function preparePracticeScore(dialog,pdf,mxl,signal,open,pages,isol
       const choice=scan.choices[part.selectedIndex];
       const octaveHint=choice.multiStaff && octave.value==='lower'
         ? 'For piano, set Sounding pitch to “As recognized” to keep the written octave.' : '';
-      warning.textContent=[repaired.warning,choice.warning,octaveHint].filter(Boolean).join(' ');
+      warning.textContent=[scanWarning,repaired.warning,choice.warning,octaveHint].filter(Boolean).join(' ');
       warning.hidden=!warning.textContent;
       const bytes=practiceBytes(scan,choice,octave.value==='lower',hash,page.valueAsNumber);
       const result=previewPracticeScore(bytes);
       info.textContent=result.bars+' written measures · '+result.visits+' playback visits · '+result.attacks+' attacks. First sounding notes are '+result.first.join(' + ')+'.'+
         (result.skipped ? ' Playback skips '+result.skipped+(result.skipped===1?' written measure':' written measures')+'. Check the endings.' : '')+
         (scan.layout==='manual' ? ' Mark boxes around this part to align the PDF.' : '');
-      file=new File([bytes],mxl.name.replace(/\.mxl$/i,' - Practice.musicxml'),{type:'application/vnd.recordare.musicxml+xml'});
+      file=new File([bytes],mxl.name.replace(/\.(mxl|musicxml)$/i,' - Practice.musicxml'),{type:'application/vnd.recordare.musicxml+xml'});
       use.disabled=false;
     } catch (error) {
-      info.textContent='Could not read this part. '+error.message+' Try a different part or correct the MXL in a score editor.';
+      info.textContent='Could not read this part. '+error.message+' Try a different part or correct the export in a score editor.';
     }
   }
   part.onchange=()=>{
@@ -161,7 +165,7 @@ export async function preparePracticeScore(dialog,pdf,mxl,signal,open,pages,isol
   use.onclick=async()=>{
     if (!file || signal.aborted || !page.reportValidity()) return;
     use.disabled=true;
-    try { await open(file,{tuning:tuning.value}); }
+    try { await open(file,{tuning:tuning.value,engine}); }
     catch (error) {
       if (!signal.aborted) {info.textContent=error.message;use.disabled=false;}
     }

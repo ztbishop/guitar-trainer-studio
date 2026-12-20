@@ -151,7 +151,7 @@ Read your original sheet music while the trainer follows the beat. You can mark 
 
 **Try it with First notes.** Download the [one-page PDF](docs/examples/First-notes.pdf). If GitHub shows a preview, use **Download raw file**. Open **Scores → Demo Scores → First notes**, then choose **Scores → PDF → Attach PDF or images…** and select the download. The score supplies the pitches and timing. The PDF supplies the page you read.
 
-For your own music, you can start with **Scores → Open File** and select the PDF. Choose **Open matching digital score…** for a Guitar Pro, MusicXML or MIDI file, or **Attach to current score** if the right score is open. This pairing supports **Wait for Me** and MIDI grading. [Have a PDF without a matching score?](#if-you-only-have-a-pdf)
+For your own music, you can start with **Scores → Open File** and select the PDF. Choose **Open digital score…** for a Guitar Pro, MusicXML or MIDI file, or **Attach to current score** if the right score is open. This pairing supports **Wait for Me** and MIDI grading. [Have a PDF without a matching score?](#if-you-only-have-a-pdf)
 
 ### Mark measures and follow the beat
 
@@ -170,15 +170,19 @@ Choose **Scores → Save to Library** with the PDF attached to reopen both files
 
 ### If you only have a PDF
 
+Choose **Scores → PDF → Open PDF or images…**. Open a book, pick a recent PDF, or paste screenshots with **Ctrl+V** or **⌘V**. Choose **Select and arrange excerpts…** to make a shorter [practice sheet](docs/PLAYER-REFERENCE.md#make-a-practice-sheet). Use the original digital PDF for matching printed TAB frets.
+
 For an ungraded play-along, choose **PDF + recording** when you open the PDF. Check the boxes under **Mark measures**, choose **Open audio or video…** and press Play. Click **Tap measure start** on the first beat of measure 1. Select measure 3 and tap again on its first beat. The trainer estimates the start of measure 2, and you can loop the first two bars. [Set up loops, repeats and breaks](docs/PLAYER-REFERENCE.md#practice-with-a-printed-pdf)
 
-If you need grading and have no matching score, [compare conversion options](docs/PLAYER-REFERENCE.md#if-you-only-have-a-pdf). Check the notes and repeats before practicing.
+For grading without a matching score, try **Create practice score (experimental)** on standard notation. **homr in this browser** runs on your device. Its first scan downloads about 190 MB. Check the notes, sounding octave and repeats. [Compare conversion options](docs/PLAYER-REFERENCE.md#if-you-only-have-a-pdf) · [Browser homr licenses and source](assets/vendor/web-homr/credits.html)
 
 ### Photos and scans
 
 With a score open, choose **Scores → PDF → Attach PDF or images…** for photos. For a tilted or faint scan, use **Clean up scanned PDF…**. Check the page order, crop and rotation before choosing **Use PDF**. [Prepare photos and scans](docs/PLAYER-REFERENCE.md#photos-and-scans)
 
 ### Optional desktop PDF analysis
+
+With the [included launcher](#download-for-local-and-offline-practice), try **Official homr** first for printed notes. If you already installed it with Piano Trainer, Guitar can use that copy. To install or update a separate copy, open **Set up homr** in **Launchers**. [Setup and converter choices](docs/PLAYER-REFERENCE.md#create-practice-score-from-pdf-experimental)
 
 [Audiveris](https://github.com/Audiveris/audiveris) can help create a practice score from printed standard notation or locate notes on the page. Install it separately and restart the bundled launcher for local analysis. With a matching score, choose **Scores → PDF → Add note positions… → Audiveris options**. On the website you can import an Audiveris MXL there. [Setup, import and correction steps](docs/PLAYER-REFERENCE.md#optional-desktop-pdf-analysis)
 

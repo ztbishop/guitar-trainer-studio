@@ -1,3 +1,4 @@
+import {recentPdfBooks} from './pdf-recent-books.js';
 import {editionKey} from './library-copy.js';
 import {practiceTrackKey} from './practice-tracks.js';
 import {fingerprint} from './library-store.js';
@@ -77,6 +78,7 @@ export function expectedPdfNotes(event, states, waiting) {
 
 const assets = new URL('../assets/vendor/pdfjs/', import.meta.url);
 export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibraryBoxes=null, liveBeatColor=()=>null,onDocumentChange=null, positionTools=null, detachSaved=null) {
+  const books=recentPdfBooks();
   const byId = id => document.getElementById('pdf-' + id);
   mountPdfEditor(byId('view'), !recording);
   const view = byId('view'), sheet = byId('sheet'), scroll = byId('scroll'), overlay = byId('boxes');
@@ -712,6 +714,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     }
     positions.sync();
     const canAttach = Boolean(state.currentScoreFile && state.playbackTimeline?.measures.length);
+    attach.hidden = !canAttach;
     if (attach.disabled === canAttach) attach.disabled = !canAttach;
     if (cleanup.disabled !== state.media.editing) cleanup.disabled = state.media.editing;
     if (display(pdf && !state.media.editing ? mode : null)) layoutChanged();
@@ -1009,6 +1012,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     try {
       const selected=await readScoreSelection(files,cleanPdf);
       if (!selected || version!==generation) return;
+      if (!recording && !cleanPdf && files.length===1 && selected===files[0]) books.remember(selected);
       if (cleanPdf) {
         if (selected===attachedFile) return window.alert('No page adjustments were made. The original PDF and its markings are still in use.');
         const warning=recording
@@ -1036,12 +1040,13 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(!view.hidden && !editing && (splitClick ? mode==='split' : state.ui.autoScroll))
       reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping),scrollSpace?.value);
   }
-  return {sync,reset,open,revealAtTick,create:positions?.create,clearNoteCursor:reader.clearNoteCursor,
+  return {sync,reset,open,revealAtTick,books,offerFiles:positions?.offerFiles,offerScore:positions?.offerScore,create:positions?.create,clearNoteCursor:reader.clearNoteCursor,
     openLesson:positions ? (file,map)=>open(file,null,null,null,map) : undefined,
-    async reviewScan(tabResult){
+    async reviewScan(tabResult,engine){
       if (!pdf || !positions) return;
       if (!editing) setEditing(true);
-      await positions.reuse(tabResult);
+      if (engine==='audiveris') await positions.reuse(tabResult);
+      else message('Practice score is open. Check the notes against the PDF and mark measures to follow along. '+(tabResult || ''));
     },clearBeatResults:()=>beatGuide?.clear(),get revision(){return generation;},
     pitchGaugeBounds,get pitchGaugeView(){return recording || !pdf || view.hidden ? null : mode;},
     attachment:()=>attachedHash?{file:attachedFile,hash:attachedHash,boxes:structuredClone(boxes),mapping:visitMapping?.slice(),markers:positions?.data()}:null};
