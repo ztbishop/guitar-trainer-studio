@@ -16,7 +16,8 @@
 ## Native text TAB import
 
 - [x] [Compare the layout and notation changes with three converters](DEV-NOTES.md#layout-and-notation-comparison). Keep ASCII experimental. Preserve the existing review levels and require explicit decisions for ambiguous notes.
-- [ ] Examine the four additional ClassTab cases where tab2gp5 passed both checks. Before offering assisted drafts, require visible differences, explicit confirmation and evidence of whole-score gains on unseen songs. Use local files only for song tests (`node tests/run-text-tab-offline.mjs`). Do not batch request Ultimate Guitar.
+- [x] [Investigate the four ClassTab cases](DEV-NOTES.md#offline-text-tab-and-editor-repairs) where tab2gp5 passed both checks. Add reviewable, optional quick edits for specific marks. Use local files only for song tests (`node tests/run-text-tab-offline.mjs`). Do not batch request Ultimate Guitar.
+- [ ] Evaluate repeated structural fixes in the editor with local examples. Measure complete scores rescued after player confirmation separately from unedited scores. Before any whole-song assisted draft, show all differences, require confirmation and verify improvements on unseen local files. Keep scoring strict.
 
 - [ ] **First priority** — Keep improving recurring import problems across songs. Preserve editable source marks and avoid guessing pitches or silently dropping music.
 - [x] Revisit the same 95 previously sampled TAB versions together. Whole written imports improved from 69 to 95 in the common-build comparison. See the [test notes](DEV-NOTES.md#text-tab-retest-of-95-versions).

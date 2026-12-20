@@ -10,6 +10,10 @@ The main page and PDF + recording load `js/asset-revision.js` before their first
 
 ## Native text TAB
 
+The three outcomes share one parser. Clear notation is automatic. Supported interpretations with musical consequences are reviewable warnings. Conflicts require correction. The editor offers optional draft replacements for some unresolved symbols, including an open string, bracketed pitches, gaps and adjacent frets with a spare dash. The same parser checks the edited text before enabling Written TAB. There is no permissive playback or grading mode.
+
+The reader distinguishes tuning from key and time signatures. A triplet needs a legend entry or rhythm context. Fingering rows need an explicit key and digits aligned under written notes. A keyed hold can continue across a system boundary only with sustain marks extending from a preceding note on that string. A D.C. al Coda direction warns about written order.
+
 The experimental importer checks for multiple numbered versions with a new setup between groups before assigning a common tuning. A selection can isolate one arrangement. The row reader joins matching labels across a shared gap and extends silent margins around a final fret without shifting notes. The notation reader looks for corroboration in the legend, neighbouring strings or written examples before interpreting compact runs, repeat counts, holds and ornaments. These interpretations use the existing source review. No external converter is in the practice path.
 
 `text-tab-review.js` scans the selected source for likely strings separately from the strict reader, including text after a legend. It can restore the outside margins of a complete named block without shifting digits. The coverage check compares those runs with parsed rows, recognized diagrams and reported problems. The attack check verifies pitch against the active open strings, reconstructs simple single-digit chord columns and checks ordered frets on plain rows. More complex notation still depends on the technique and run readers. This is a safeguard against omissions, not a proof of musical intent.

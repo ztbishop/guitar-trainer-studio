@@ -121,9 +121,50 @@ export function setupInstruction(line){
   }
 }
 
-// The original reader has already rejected these tokens. Only offer
-// same-width alternatives. A neighbouring fret must never get joined.
-export function correctionChoices(lines,problems){
+function repairHint(lines,p,count){
+  const {reason,start,end,line,column}=p;
+  const s=lines[line??start];
+  if(/^(Found \d+ string lines|Possible TAB outside)/.test(reason)){
+    const rows=lines.slice(start,end);
+    if(rows.every(row=>/^ +[1-4][ 1-4-]*$/.test(row)))
+      return 'These could be finger numbers. Compare them with the frets above. Use Ignore only if the lines contain no music.';
+    if(rows.length===1&&/\|-+3-+\|/.test(s))
+      return 'If this marks a triplet above the strings, use Ignore for this guide alone. Keep it if 3 is a fret.';
+    const labelled=rows.map(row=>row.match(/^\s*([a-g][#b]?)\s*\|/i)?.[1]);
+    if(rows.length<count&&labelled.every(Boolean))
+      return 'Found '+labelled.join(' ')+'. Check just above and below for a broken row or blank line. Copy missing strings from the original, including silent ones.';
+    return 'Use Show and compare the group with the original. Remove blank lines between strings. Move comments above the group. Keep every string, including silent ones.';
+  }
+  if(/^Check the ending/.test(reason)){
+    const tail=s.slice(column).trim().slice(0,32);
+    if(tail)return 'Check “'+tail+'”. If it is an instruction, cut it and paste it above all '+count+' strings. Keep any frets in the row.';
+  }
+  if(/^Choose the tuning manually/.test(reason))
+    return 'Check the printed pitches from low to high. Choose that tuning under Tuning, then preview again.';
+  if(/^(Check the string names|String labels indicate|The tuning headers conflict)/.test(reason))
+    return 'String rows run high to low. The Tuning menu lists them in reverse. Compare the lowest string with the header first. Separate parts if their tunings differ.';
+  if(/^(Conflicting capo|Choose the capo)/.test(reason))
+    return 'Compare the pasted header with the author’s instructions. Set Capo manually only if one position applies to the entire selection.';
+  if(/^Unsupported mark “\^”/.test(reason))
+    return 'Check what ^ means here. If it marks a bend, add “^ Bend” on a separate line for forms like 5^7. For two picked notes use 5-7.';
+  if(/^No frets in this bar/.test(reason))
+    return 'Check the previous bar for a held note. If nothing is picked here, keep the same width and use dashes for the silent bar. Do not enter the held fret again.';
+  if(/^Fret [“s]/.test(reason)&&column!==undefined){
+    const digits=s.slice(column,column+p.length);
+    if(/^\d{2}$/.test(digits))return 'If these are separate notes, change '+digits+' to '+digits.split('').join('-')+' and remove a nearby dash to keep the next bar aligned.';
+    return 'Compare the neighbouring pattern. For example, 1010 may mean 10-10 or 1-0-1-0. Check the other strings before deciding which notes land together.';
+  }
+  if(/^Check the harmonic/.test(reason))
+    return 'Check the legend first. A natural harmonic at 7 sounds like fret 19 on that string. A normal fretted 7 sounds at fret 7.';
+  if(/^Space inside/.test(reason))
+    return 'For a gap between notes, replace each space with one dash. If a new passage starts here, align its opening | on every string.';
+  if(/^Numbered bend/.test(reason))
+    return 'Check the legend before changing the whole song. In 7b9 the pick starts on 7. For two separately picked notes write 7-9.';
+}
+
+// Only offer choices for rejected tokens, with the same printed width.
+// The user decides the musical meaning before the strict reader runs again.
+export function correctionChoices(lines,problems,count){
   let scope=0;
   const scopes=lines.map((s,i)=>{
     if(/^\s*(?:\[.+\]|(?:guitar|gtr|part|verse|chorus|bridge|solo|intro|outro|tuning|capo|legend)\b)/i.test(s))scope=i;
@@ -131,10 +172,52 @@ export function correctionChoices(lines,problems){
   });
   const byMark=new Map();
   for(const p of problems){
+    const hint=repairHint(lines,p,count);
+    if(hint)p.hint=hint;
     const {line,column}=p;
     if(column===undefined||line===undefined)continue;
     const s=lines[line],tail=s.slice(column);
+    // Spend one trailing dash to separate two attacks. No downstream
+    // fret or divider moves. Never offer a split through a technique.
+    if(/^Fret (?:sequence )?“/.test(p.reason)&&/[-|]$/.test(s.slice(0,column))){
+      const digits=tail.match(/^(\d{2,4})-(?=[-|])/i)?.[1];
+      if(digits&&digits.length===p.length){
+        const choices=[];
+        for(let x=1;x<digits.length;x++){
+          const pair=[digits.slice(0,x),digits.slice(x)];
+          if(!pair.every(d=>/^([0-9]|1\d|2[0-4])$/.test(d)))continue;
+          const value=pair.join('-');
+          choices.push({label:'Split as '+value,value});
+        }
+        if(choices.length){
+          p.correction={token:digits+'-',choices,spots:[{line,column}]};
+          p.hint='If these are two attacks, use the following dash to separate them. Check which notes line up on the other strings.';
+          continue;
+        }
+      }
+    }
+    if(/^Space inside/.test(p.reason)&&
+        /[-|\d]$/.test(s.slice(0,column))&&/^ +(?=[-\d|])/.test(tail)){
+      const gap=tail.match(/^ +/)[0];
+      p.correction={token:gap,choices:[{label:'Use '+gap.length+' dash'+(gap.length===1?'':'es'),value:'-'.repeat(gap.length)}],spots:[{line,column}]};
+      continue;
+    }
     if(!/[-|]$/.test(s.slice(0,column)))continue;
+    const bracket=tail.match(/^(?:<(5|7|12)>|\[(5|7|12)\]|&lt;(5|7|12)&gt;)(?=[-|=])/);
+    if(bracket&&/^Check the harmonic/.test(p.reason)){
+      const fret=bracket[1]||bracket[2]||bracket[3];
+      const sounding={5:'24',7:'19',12:'12'}[fret];
+      const choices=[{label:'Play fret '+fret,value:'-'+fret+'-'}];
+      if(sounding!==fret)choices.push({label:'Harmonic pitch '+sounding,value:'-'+sounding});
+      p.correction={token:bracket[0],choices,spots:[{line,column}]};
+      p.hint=sounding===fret?'The natural harmonic and fret 12 sound at the same pitch. Check for other meanings in the legend.':
+        'If the legend says natural harmonic, touch fret '+fret+'. Practice uses fret '+sounding+' for its sounding pitch. Otherwise confirm a normal fret before editing.';
+      continue;
+    }
+    if(/^Is this a repeat dot/.test(p.reason)&&/^o(?=[-|])/i.test(tail)){
+      p.correction={token:tail[0],choices:[{label:'Play open string',value:'0'}],spots:[{line,column}]};
+      continue;
+    }
     const fret=tail.match(/^\(([0-9]|1\d|2[0-4])\)(?=[-|])/);
     const mute=tail.match(/^x(?=[-|])/i);
     const group=tail.match(/^\(\d+(?:-+\d+)+\)(?=[-|])/);
@@ -160,8 +243,15 @@ export function applyCorrection(text,problem,index,all){
     const s=lines[line];
     let i=0,x=0;
     while(i<s.length&&x<column)x+=s[i++]==='\t'?8-x%8:1;
-    if(s.slice(i,i+token.length)!==token)throw Error('Preview the edited text before applying this correction.');
-    lines[line]=s.slice(0,i)+choices[index].value+s.slice(i+token.length);
+    let end=i;
+    if(!token.trim()){
+      while(end<s.length&&x<column+token.length&&/[ \t]/.test(s[end]))x+=s[end++]==='\t'?8-x%8:1;
+      if(x!==column+token.length)throw Error('Preview the edited text before applying this correction.');
+    }else{
+      end+=token.length;
+      if(s.slice(i,end)!==token)throw Error('Preview the edited text before applying this correction.');
+    }
+    lines[line]=s.slice(0,i)+choices[index].value+s.slice(end);
   }
   return lines.join('\n');
 }

@@ -4,6 +4,23 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 With scripts and styles cached from main at `93aff4f`, the new page ran an old bootstrap that queried the removed PDF choice dialog. Chrome stopped before the toolbar was usable. The [upgrade test](../tests/run-cache-upgrade-browser.cjs) reproduced that failure before the change. With the revised URLs it passed the previous, returning and fresh visits under a site subdirectory. It checks the fretboard, PDF chooser, recording editor and changed asset requests, and verifies that an unchanged module is still served from cache on return. No player data needs clearing.
 
+## Offline text TAB and editor repairs
+
+Replayed all 200 private inputs against `ddd583a` with no network requests for songs, selections, exclusions or edits. Reused the saved tab2gp5 results. Applied the idea of identifying a complete system separately from surrounding guides. No converter dependency or imported code. See the [original comparison](#layout-and-notation-comparison) for the pitch-group metric.
+
+| ClassTab piece | Trainer now | tab2gp5 | What changed |
+| --- | ---: | ---: | --- |
+| Bartók, Children's Song | 100% | 100% | Separate tuning and key signature |
+| Tisserand, Romanza | 98.5% | 97.7% | Read the octave harmonic key and triplet guide |
+| Bosch, Lamento | 100% | 99.5% | Separate triplet guides and the legend from strings |
+| Koshkin, Amphion | 100% | 96.0% | Verify left-hand fingering rows and a sustained harmonic across systems |
+
+Ultimate Guitar remained at 55 whole scores (33 automatic, 22 warnings). ClassTab went from 28 to 34 (21 automatic, 13 warnings). All 83 retained scores preserved exercise notes, MusicXML and practice MIDI. Three existing imports gained warnings. Native rendering through the final measure, practice string, fret and pitch, generated MIDI, PDF counts and adjustment ranges passed on all 89 scores.
+
+All six gains passed the basic fret screen. The other two gains were Zenamon's Calmo (100%) and Hayden's Birthday Waltz (73.8%). The waltz plays once in printed order and now warns about D.C. al Coda. Romanza includes a printed A-string fret 1 where the reference plays MIDI 48. The text takes precedence. The ClassTab count reaching 90% went from 20 to 25. Exact ordered pitch matches went from 9 to 13. Timing, performance effects and hardware remain unverified.
+
+Of 111 blocked files, 99 had at least one new hint or an available edit and 36 had quick edits (previously five files). Replayed all 108 individual choices separately from the original draft. Each changed its target and reran the reader. Only two files could open from a single choice. These trials do not validate player intent or count toward the unedited totals.
+
 ## Layout and notation comparison
 
 For repeat tests run `node tests/run-text-tab-offline.mjs`. The private fixture folder is `Documents/ChatGPT/Guitar Trainer/Text TAB tests/layout-200` under the owner's home directory. An alternate local folder can be passed as the first argument. It holds the 200 texts, 100 reference MIDIs, manifest and comparison results outside Git. The runner checks file hashes and reports preview and note count differences. It does not repeat the separate converter or playback checks. Stop on missing data. Do not batch request Ultimate Guitar for retests or new draws.

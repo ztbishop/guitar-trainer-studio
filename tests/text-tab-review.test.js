@@ -139,3 +139,55 @@ test('a later arrangement cannot silently retune the first one',()=>{
   assert.equal(importTextTab({text,range:{start:2,end:8}}).exercise.bars[0][0][0].midi,67);
   assert.equal(importTextTab({text,range:{start:8,end:15}}).exercise.bars[0][0][0].midi,65);
 });
+
+test('separate signature fields, triplet guides and explicitly keyed octave harmonics from string rows',()=>{
+  const staff=group('-3-5-7-');
+  const guide='   |-3-|    cV____\n1  | . | .';
+  for(const header of ['Tuning: EADGBE  key sig: C   time sig: 2/4','Tuning: E A D G B E - Time Signature: 3/4']){
+    const text=[header,guide,staff,'|-3-| - triplet - 3 notes in the time of 2 notes','D.C. al Coda'].join('\n');
+    const r=importTextTab({text});
+    assert.deepEqual(frets(r),[3,5,7]);
+    assert.ok(r.adjustments.some(a=>/straight through/.test(a.reason)));
+    assert.equal(r.reviewLevel,'warning');
+    assert.equal(importTextTab({text:text.replace('1  | . | .','')}).reviewLevel,'required');
+  }
+  assert.deepEqual(frets(importTextTab({text:group('-<12><7>-')+'\n<12> - natural (octave) harmonic\n<7> - natural harmonic'})),[12,19]);
+  assert.equal(importTextTab({text:group('-<7>-')+'\n<12> - natural (octave) harmonic'}).reviewLevel,'required');
+});
+
+test('only carry a keyed sustain from the same string in a completed system',()=>{
+  const hold=group('=====|===--|-4---');
+  const text=[group('-5===|====='),hold,'===== - note held'].join('\n');
+  const r=importTextTab({text});
+  assert.deepEqual(frets(r),[5,4]);
+  assert.equal(r.exercise.bars.length,5);
+  assert.equal(r.reviewLevel,'warning');
+  for(const t of [text.replace('note held','other'),text.replace('-5===','-5---'),text.replace(group('-5===|====='),group('-----|-----','-5===|====='))])
+    assert.equal(importTextTab({text:t}).reviewLevel,'required');
+});
+
+test('require a fingering key and columns that match notes above',()=>{
+  const text=[group('-5---4---2-'), '   1---1   2','   4---4   4','left hand fingering below tab'].join('\n');
+  const r=importTextTab({text});
+  assert.deepEqual(frets(r),[5,4,2]);
+  assert.equal(r.adjustments.filter(a=>a.reason.includes('left-hand')).length,2);
+  for(const t of [text.replace('below','above'),text.replace('1---1','1--1-'),text.replace('4---4','4---5')])
+    assert.equal(importTextTab({text:t}).reviewLevel,'required');
+});
+
+test('optional edits preview the exact choice and preserve later printed columns',()=>{
+  for(const [token,values] of [['<7>',['-7-','-19']],['&lt;7&gt;',['-7-','-19']],['[5]',['-5-','-24']],
+      ['121-',['1-21','12-1']],['29-',['2-9']],['o',['0']],['  ',['--']]]){
+    const text=group('-'+token.replace('&lt;','<').replace('&gt;','>')+'-3-').replace('<7>',token);
+    const r=importTextTab({text});
+    assert.equal(r.reviewLevel,'required',token);
+    const p=r.problems[0];
+    assert.deepEqual(p.correction?.choices.map(c=>c.value),values,token);
+    for(const [i,value] of values.entries()){
+      const updated=applyCorrection(text,p,i,false);
+      assert.equal(updated,text.replace(token,value));
+      assert.equal(frets(importTextTab({text:updated})).at(-1),3);
+    }
+  }
+  assert.equal(importTextTab({text:group('-29-3-')}).problems[0].correction,undefined);
+});
