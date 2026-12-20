@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Guitar Trainer conversion for pasted, opened and transferred text. No DOM, storage or network.
+import {readRuns} from './text-tab-runs.js';
+
 // Keep every printed column in place. An explicit fret on either side of a
 // slide is a target. Repeat punctuation and an inline ending label are not.
 export function practiceLine(line){
@@ -119,68 +121,11 @@ export function readSystem(rows,line,open,adjust=()=>{},spill,pairs){
   return {system,geometry,aligned};
 }
 
-// A stack such as 000 over 222 is three strums. Keep legal frets such
-// as 22 intact unless an invalid run at the same columns confirms it.
-// Never split a partial overlap, a 25–29 typo or a bend destination.
-function compactFrets(tokens,repeated){
-  const split=new Set();
-  const pairs=tokens.filter(t=>/^[03-9]\d$/.test(t.digits));
-  for(const t of tokens){
-    const {x,end,digits}=t;
-    // A changing run such as 434342 has exactly one legal reading
-    // within 0–24. Don't extend that inference to isolated pairs.
-    if(digits.length>=4&&!digits.startsWith('0')&&!/^(\d)\1+$/.test(digits)&&!/1\d|2[0-4]/.test(digits)&&
-        !tokens.some(o=>o!==t&&o.x<end&&o.end>x)){
-      split.add(x);
-      continue;
-    }
-    if(split.has(x)||!(/^[03-9]\d$/.test(digits)||/^(\d)\1{2,}$/.test(digits)))continue;
-    const stack=tokens.filter(other=>other.x<end&&other.end>x);
-    if(stack.some(o=>o.x!==x||o.end!==end))continue;
-    if(stack.length>1){
-      if(!stack.every(o=>/^(\d)\1+$/.test(o.digits)))continue;
-    }else{
-      const sameRow=pairs.some(o=>o.row===t.row&&o!==t);
-      const neighbour=tokens.some(o=>o.row===t.row&&o.digits.length===1&&digits.includes(o.digits)&&
-        (Math.abs(o.end-x)<=2||Math.abs(o.x-end)<=2));
-      // A run of zeros can only be open strings. Other long runs need
-      // a matching neighbour. Even pairs of 11 or 22 remain ambiguous.
-      if(!/^0+$/.test(digits)){
-        if(digits.length>2&&(!neighbour||/^(?:11|22){2,}$/.test(digits)))continue;
-        if(!sameRow&&!neighbour&&!repeated?.has(digits))continue;
-      }
-    }
-    split.add(x);
-  }
-  return split;
-}
-
 function readBar(rows,open,line,start,adjust,pairs,source){
   const events=new Map();
-  const runs=rows.flatMap((s,row)=>Array.from(s.matchAll(/\d+/g),m=>
-    ({row,x:m.index,end:m.index+m[0].length,digits:m[0]})));
-  // Keep the original first-digit positions of repeated high frets.
-  // An isolated 1010, or a stack of identical single digits, is
-  // insufficient evidence. Look for a matching neighbour or pattern.
-  const doubled=runs.filter(t=>/^(1\d|2[0-4])\1+$/.test(t.digits));
-  const varied=doubled.filter(t=>t.digits[0]!==t.digits[1]);
-  const pattern=new Set(varied.map(t=>t.digits.slice(0,2))).size>=2;
-  const tokens=runs.flatMap(t=>{
-    if(!doubled.includes(t))return t;
-    const fret=t.digits.slice(0,2);
-    const nearby=runs.some(u=>u.row===t.row&&u.digits===fret&&
-      (Math.abs(t.x-u.end)<=2||Math.abs(u.x-t.end)<=2));
-    if(!nearby&&!pattern&&
-        !varied.some(u=>u!==t&&u.x===t.x&&u.end===t.end))return t;
-    if(runs.some(u=>u!==t&&u.x<t.end&&u.end>t.x&&u.digits.length>1&&
-        (!doubled.includes(u)||u.x!==t.x||u.end!==t.end)))return t;
-    adjust(line+t.row,start+t.x,t.digits.length,'Read repeated pairs as fret '+fret+'. Check the number of attacks.','warning');
-    return Array.from({length:t.digits.length/2},(_,i)=>({row:t.row,x:t.x+i*2,end:t.x+i*2+2,digits:fret}));
-  });
-  const split=compactFrets(tokens,pairs);
+  const tokens=readRuns(rows,line,start,adjust,pairs,source);
   let aligned=0;
-  for(const {row,x,digits} of tokens){
-    const compact=split.has(x);
+  for(const {row,x,digits,compact} of tokens){
     if(compact)adjust(line+row,start+x,digits.length,
       'Read adjacent digits as separate frets, one per column. Check the attacks.','warning');
     else if(digits.length>2)return {line:line+row,column:start+x,length:digits.length,

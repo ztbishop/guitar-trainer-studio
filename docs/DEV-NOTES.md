@@ -1,5 +1,24 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Text TAB source review
+
+The same 100 Ultimate Guitar versions and source byte counts reproduced 73 whole scores on `299ed58`. After the changes, 90 opened whole (43 Automatic and 47 Playable with warnings) with 23,603 Wait targets. Nine of the remaining ten opened a selected six-line passage. Blind has extra strings. All 73 previous whole imports still opened. For 72, the practice events and exported MusicXML and practice MIDI were unchanged. In Angeles, three reference charts had contributed 66 extra notes. They now stay on the PDF with a warning.
+
+The original basic source check rose from 64 to 77. It looks for at least one clear fret, checks the order of those frets per string, compares total notes against a rough source count and checks the catalog tuning and capo. The 13 flags include all nine previously flagged songs. A separate line-by-line reconstruction checked the ordered string, fret and pitch for each of those nine (3,815 note starts) and the four additional flags (5,212 starts). All matched the stated interpretations. This required distinguishing chord shapes, held frets, packed strums and adjacent systems, adjusting the capo mid-song and using two printed tunings that differ from the catalog. The author of Timro Maya questions a fret on line 48. Its warning remains. These are interpretations of written attacks, without an independent recording or timing reference.
+
+The fresh draw used 100 distinct public Ultimate Guitar text TAB titles on catalog pages 7, 11, 15, 19, 23 and 27, shuffled with PowerShell seed 581220. Excluded the previous 195 titles and versions and the original pasted example. One unavailable entry was passed over. The importer stayed fixed during evaluation.
+
+| Sample of 100 | Whole on `299ed58` | Whole now | Automatic | With warnings | Passed basic check now | Passage only | No verified passage |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 73 | 90 | 43 | 47 | 77 | 9 | 1 |
+| Fresh | 47 | 47 | 42 | 5 | 46 | 41 | 12 |
+
+The fresh set retained the same whole scores, MusicXML, practice MIDI and 46 basic passes. An independent per-string scan matched the 20,903 written starts on all 47, using the catalog tuning, capo, marked ghost notes and the starting pitch of each bend. The basic counter missed the final chord after a repeat in All The Small Things. In Happy Birthday, the shorter version omits the author's optional note. The preview describes that as a continuation. A check of written starts cannot distinguish a hold from an omitted optional attack.
+
+Seven fresh songs had fewer problem groups (564 to 493 in total). Misery Business accounts for 60 of the 71 fewer groups. No fresh whole-song improvement was demonstrated. First blockers were symbols or techniques (28), tuning or capo (10), string count (6), layout (6) and fret spacing (3). Eleven sheets had just one problem group. For the next comparison keep a new sample separate from songs used to develop rules.
+
+Checked the preview state and available actions for all 200 in isolated headless Chrome. Show and Edit selected original chart, strum, optional and questioned marks in three songs. Loaded and rendered whole MusicXML scores and the sampled passages with bundled alphaTab. Compared practice string, fret, pitch, MIDI attack groups, PDF measure and highlight counts, and checked whole-score adjustment bounds. Check timing, dense rows and warning edits with a Fishman. No outside converter or fallback runs during import.
+
 ## Text TAB review and 100-song retest
 
 Retested the [converter comparison](#text-tab-converter-comparison) sample by version ID with the same source byte counts and no manual corrections or exclusions. The importer from `0362393` reproduced the 42 whole imports. Those 42 retained identical exercise notes, MusicXML and practice MIDI bytes. The revised importer opened 73 whole sheets with 14,986 practice targets. Of the other 27, 26 produced a playable six-line passage when selected separately. No More Tears still needed editing even for a passage.

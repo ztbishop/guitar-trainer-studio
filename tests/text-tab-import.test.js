@@ -13,6 +13,128 @@ const pdfText=bytes=>Array.from(decode(bytes).matchAll(/<([a-f0-9]*)> Tj/gi),
 const group=(first,second)=>[...'eBGDAE'].map((name,i)=>
   name+'|'+([first,second][i]??first.replace(/[^|]/g,'-'))+'|').join('\n');
 
+test('only a labelled table of single chord shapes stays out of practice',()=>{
+  const shapes=['|--0--|   |--2--|','|--1--|   |--3--|','|--0--|   |--2--|',
+    '|--2--|   |--0--|','|--3--|   |--x--|','|--x--|   |--x--|'].join('\n');
+  const names='C         D\n',chart=names+shapes;
+  const sheet='The chord shapes used here:\n\n'+chart+'\n\n'+chart+'\n\n'+group('-5--');
+  const r=importTextTab({text:sheet});
+  assert.equal(r.reviewLevel,'warning');
+  assert.equal(r.notes,1);
+  assert.deepEqual(r.adjustments.map(a=>a.start),[3,11]);
+  assert.equal(r.exercise.layout[0].line,18);
+  assert.ok(pdfText(r.pdf).includes('|--1--|   |--3--|'));
+  assert.equal(importTextTab({text:chart}).targets,2);
+  assert.equal(importTextTab({text:'[Chords]\n'+chart.replace('--0--','--0-2')}).targets,3);
+  assert.equal(importTextTab({text:'[Chords]\n'+chart}).reviewLevel,'required');
+});
+
+test('shared slide dividers, repeat boxes and paired dots preserve columns and attacks',()=>{
+  const slide=group('-1|2-').split('\n');
+  for(let i=1;i<=3;i++)slide[i]=slide[i].replace('--|--','-1/2-');
+  const r=importTextTab({text:slide.join('\n')});
+  assert.equal(r.reviewLevel,'warning');
+  assert.deepEqual(r.exercise.bars.map(b=>b[0].map(n=>n.fret)),[[1,1,1,1],[2,2,2,2]]);
+  assert.equal(r.lines[1],'B|-1/2-|');
+  assert.equal(r.adjustments.filter(a=>a.column===4&&a.warning).length,3);
+  assert.ok(importTextTab({text:slide.join('\n').replace('D|-1/2','D|-1-2')}).issues.written);
+  const repeat=group('3-|--|-5').replace('G|--|--','G|--|x3');
+  assert.deepEqual(importTextTab({text:repeat}).exercise.bars.map(b=>b.length),[1,1]);
+  const dots=group('-3-||-5-').replace(/([GD])\|---\|\|/g,'$1|---.|');
+  assert.equal(importTextTab({text:dots}).targets,2);
+  assert.ok(importTextTab({text:dots.replace('.','?')}).issues.written);
+});
+
+test('stacks preserve changes of chord, longer open runs and supported two-digit strums',()=>{
+  const stack=group('222333','444444').replace('G|------','G|000000');
+  const r=importTextTab({text:stack});
+  assert.equal(r.reviewLevel,'warning');
+  assert.deepEqual(r.exercise.bars.flat().map(c=>c[0].fret),[2,2,2,3,3,3]);
+  assert.equal(r.notes,18);
+  const repeated=importTextTab({text:group('11111111','9-9-9-9-')});
+  assert.deepEqual(repeated.exercise.bars.flat().map(c=>c.map(n=>n.fret)),Array(4).fill([11,9]));
+  assert.ok(importTextTab({text:group('11111111','9-9---9-')}).issues.written);
+  assert.equal(importTextTab({text:group('9999-13131313')}).targets,8);
+  assert.equal(importTextTab({text:group('9999-131313')}).reviewLevel,'required');
+  assert.equal(importTextTab({text:group('0-2-3-0-2-3-0-2-3-0-2-3-0235')}).targets,16);
+  assert.ok(importTextTab({text:group('0-2-3-0-2-3-0-2-3-0-2-3-0258')}).issues.written);
+});
+
+test('recognize marked trills, ghost slides, bend sizes and enharmonic Drop Db labels',()=>{
+  const trill=group('--TR--','-353--')+'\nTR=trill';
+  assert.deepEqual(importTextTab({text:trill}).exercise.bars.flat(2).map(n=>n.fret),[3,5,3]);
+  assert.ok(importTextTab({text:trill.replace('TR=trill','')}).issues.written);
+  const ghost=group('5-(8)/(10)-7B(.5)')+'\n()=ghost note\n/ =slide up\nB =bend(assume full bend)';
+  assert.deepEqual(importTextTab({text:ghost}).exercise.bars.flat(2).map(n=>n.fret),[5,7]);
+  const sharp=['D#','A#','F#','C#','G#','C#'].map(s=>s+'|-0-|').join('\n');
+  const r=importTextTab({text:sharp});
+  assert.deepEqual(r.exercise.open,[37,44,49,54,58,63]);
+  assert.equal(r.lines.join('\n'),sharp);
+});
+
+test('corroborated bend shorthand and X between matching frets require a review',()=>{
+  const line=group('-4b5p2-');
+  assert.equal(importTextTab({text:line}).reviewLevel,'required');
+  const repeated=importTextTab({text:[line,line,line,group('-4b54p2-')].join('\n\n')});
+  assert.equal(repeated.reviewLevel,'warning');
+  assert.deepEqual(repeated.exercise.bars.flat(2).map(n=>n.fret),[4,2,4,2,4,2,4,2]);
+  assert.ok(importTextTab({text:[line,line,line,group('-4b53p2-')].join('\n\n')}).issues.written);
+  const muted=group('7-X7-','6-X6-').replace('G|-----','G|7-X7-');
+  const chord=importTextTab({text:muted});
+  assert.equal(chord.reviewLevel,'warning');
+  assert.equal(chord.notes,6);
+});
+
+test('a complete mute pattern can mark the switch to double digits',()=>{
+  const text=group('-7777101077-','-xxxxx-x-xx-').replace('G|------------','G|-55558-8-55-')+'\nx Dead note';
+  const r=importTextTab({text});
+  assert.equal(r.reviewLevel,'warning');
+  assert.deepEqual(r.exercise.bars.flat().map(c=>c.map(n=>n.fret)),
+    [[7,5],[7,5],[7,5],[7,5],[10,8],[10,8],[7,5],[7,5]]);
+  assert.ok(importTextTab({text:text.replace('1010','1025')}).issues.written);
+  assert.ok(importTextTab({text:text.replace('x-x-','x---')}).issues.written);
+});
+
+test('separating a leading open string requires matching figures on the same string',()=>{
+  const frets=s=>importTextTab({text:group(s)}).exercise.bars.flat(2).map(n=>n.fret);
+  assert.deepEqual(frets('0-00-12-012h15'),[0,0,0,12,0,12,15]);
+  assert.deepEqual(frets('7-0-7-0-770'),[7,0,7,0,7,7,0]);
+  assert.ok(importTextTab({text:group('012h15')}).issues.written);
+  assert.ok(importTextTab({text:group('7-0-770')}).issues.written);
+});
+
+test('a duplicate or indented label retains the original edit position',()=>{
+  for(const prefix of ['e|','  ']){
+    const text=prefix+group('-3?--');
+    const r=importTextTab({text});
+    assert.equal(r.reviewLevel,'warning');
+    assert.equal(r.lines.join('\n'),text);
+    assert.ok(r.adjustments.some(a=>a.line===0&&a.column===0&&a.length===prefix.length&&a.warning));
+    assert.ok(r.adjustments.some(a=>a.line===0&&a.column===text.indexOf('?')&&a.warning));
+    const bad=importTextTab({text:text.replace('3?','29')});
+    assert.equal(bad.problems[0].column,text.indexOf('3'));
+  }
+});
+
+test('only interpret explained rests and holds and protect ambiguous decimal numbers',()=>{
+  const tab=group('3(3)-R-5-');
+  const text=tab+'\n--3(3)-- first note struck, second note sustained for that beat.\n--R-- rest';
+  assert.deepEqual(importTextTab({text}).exercise.bars.flat(2).map(n=>n.fret),[3,5]);
+  assert.ok(importTextTab({text:tab}).issues.written);
+  assert.ok(importTextTab({text:group('-4.5-')+'\n. = palm mute'}).issues.written);
+});
+
+test('an optional open string must align with a complete wide fret and agree with the legend',()=>{
+  const pickup=group('-(5)-5b-');
+  const sheet=[pickup,pickup,group('-(0)-','-10--')].join('\n\n');
+  const r=importTextTab({text:sheet});
+  assert.equal(r.reviewLevel,'warning');
+  assert.deepEqual(r.exercise.bars.at(-1)[0].map(n=>n.fret),[0,10]);
+  assert.ok(importTextTab({text:sheet.replace('10','1-')}).issues.written);
+  const ghost=importTextTab({text:sheet+'\n(n) Ghost note'});
+  assert.deepEqual(ghost.exercise.bars.at(-1)[0].map(n=>n.fret),[10]);
+});
+
 test('preview separates automatic repairs, playable assumptions and blocked music',()=>{
   const clean=group('-3---').replace('B|-----','B|----');
   const r=importTextTab({text:clean});

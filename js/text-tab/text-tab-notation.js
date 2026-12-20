@@ -3,16 +3,43 @@
 export function notationKey(lines){
   const key=lines.filter(s=>!s.includes('---')).join('\n');
   const music=lines.filter(s=>s.length<=150&&/^\s*(?:[a-h][#b]?)?\|.*\d.*\|/i.test(s));
-  const pairs=new Map();
+  const pairs=new Map(),slideStarts=new Set();
+  const bends=new Map();
   let repeatedGroups=0,mutedStrums=0;
   for(const s of music){
     if(/(\d+)-*\(\1-\1\)/.test(s))repeatedGroups++;
     if(/-x-/i.test(s))mutedStrums++;
+    for(const [,a,b] of s.matchAll(/(?<!\d)([3-9])-(\d)\/(?=\d)/g))slideStarts.add(a+b);
+    for(const [,from,to] of s.matchAll(/(?<!\d)(\d{1,2})b(\d{1,2})(?!\d)/gi)){
+      if(+to<=+from||+to>24||+to-+from>2||String(+to)!==to)continue;
+      const token=from+'b'+to;
+      bends.set(token,(bends.get(token)||0)+1);
+    }
     for(const [pair] of s.matchAll(/(?<!\d)[3-9]\d(?!\d)/g))
       pairs.set(pair,(pairs.get(pair)||0)+1);
   }
   return {
+    repeatedBends:new Set([...bends].filter(([,n])=>n>=3||n>=2&&[...bends.values()].some(count=>count>=3)).map(([s])=>s)),
+    bendVibrato:music.filter(s=>/\db~+r(?=-|$)/i.test(s)).length>=2,
+    repeatedPickup:music.filter(s=>/\((\d{1,2})\)-+\1b(?=-)/i.test(s)).length>=2,
+    hammerCaret:/^\s*\^\s*=\s*hammer\/pull\b/im.test(key),
+    pickSlide:/^\s*x\\\s*=\s*pick slide\b/im.test(key),
+    percussive:/^\s*x\s*=\s*hit string for percussive\b/im.test(key),
+    explainedRest:/^ *-+R-+ +rest\b/im.test(key),
+    explainedHold:/^ *-+(\d{1,2})\(\1\)-+ .*second note sustained\b/im.test(key),
+    explainedBend:/^ *-+\d{1,2}b\d{1,2}-+ +bend\b/im.test(key),
+    dotPalm:/^\s*\.\s*=\s*palm mute\b/im.test(key),
+    trill:/^\s*TR\s*=\s*trill\b/im.test(key),
+    pinchPH:/\bPH\s*=\s*pinch harmonic\b/i.test(key),
+    bendSize:/^\s*B\s*=\s*bend\s*\(assume\b/im.test(key),
+    caretVibrato:/^\s*\^\^+\s*=\s*vibrato\b/im.test(key),
+    doubleCaret:music.filter(s=>/\d\^\^/.test(s)).length>=3,
+    muteFrets:music.filter(s=>/(?<!\d)(\d{1,2})-X\1(?!\d)/i.test(s)).length>=3,
     caret:/^\s*\|?\s*\^\s*(?:=|-)?\s*bend\b/im.test(key),
+    pinchStar:/^\s*\|?\s*\*\s*[-:=]?\s*pinch harmonics?\b/im.test(key),
+    optionalBass:/\(#\).*\bplayed by bass\b.*optionally/i.test(key),
+    starredEnding:/^\s*\*\s*not played before\b/im.test(key),
+    strumBraces:music.some(s=>/\^\d+\{/.test(s))&&music.some(s=>/v\d+\{/.test(s)),
     rb:/^\s*\|?\s*rb\s+release bend\b/im.test(key),
     sl:/^\s*\|?\s*sl\s+slide\b/im.test(key),
     grace:/^\s*\|?\s*g\s*(?:=|-)?\s*grace note\b/im.test(key),
@@ -33,7 +60,7 @@ export function notationKey(lines){
     impliedBends:/^\s*\|?\s*pb\s+pre-?bend/im.test(key)&&music.some(s=>/(\d+)b\d+r\1(?!\d)/i.test(s)),
     repeatedGroups:repeatedGroups>1,
     repeatedMutes:mutedStrums>=3,
-    pairs:new Set([...pairs].filter(([,count])=>count>=3).map(([pair])=>pair))
+    pairs:new Set([...pairs].filter(([pair,count])=>count>=3||slideStarts.has(pair)).map(([pair])=>pair))
   };
 }
 
@@ -47,6 +74,43 @@ export function readDecorations(body,marks,change,label){
     });
   }
   const frets=s=>s.replace(/[^\d]/g,'-');
+  if(marks.explainedRest)replace(/(?<=[-)])R(?=-)/g,'Kept the printed rest without an attack. Check the timing.',frets,'warning');
+  replace(/\((?:4th|8th|16th|32nd)-rest\)/gi,'Kept the rest on the sheet. Written TAB uses approximate timing.',
+    s=>'-'.repeat(s.length),'warning');
+  if(marks.repeatedPickup&&!marks.ghost&&!marks.hold&&!marks.octaveTouch)
+    replace(/\((\d{1,2})\)(?=-+\1b-)/gi,'Included the repeated pickup before the bend. Check whether to play it.',frets,'warning');
+  if(marks.hammerCaret)replace(/(?<=\d)\^(?=\d)/g,'Kept both frets of the marked hammer-on or pull-off.',frets);
+  if(marks.pickSlide)replace(/x\\/gi,'Read the labelled pick slide without a pitch target.',frets);
+  if(marks.percussive)replace(/x(?!\d)/gi,'Skipped the marked percussive attack. Check the rhythm.',frets,'warning');
+  if(marks.bendVibrato&&marks.vibrato)replace(/(?<=\d)b~+r(?=-|$)/gi,
+    'Played one attack for the repeated bend, vibrato and release. Check its duration.',frets,'warning');
+  if(marks.explainedHold&&!marks.ghost)replace(/(?<!\d)(\d{1,2})(?:-*\(\1\))+(?:-*\|-*\(\1\))?/g,
+    'Held the repeated fret as shown in the key. Check the duration.',
+    s=>s.replace(/\(\d+\)/g,v=>'-'.repeat(v.length)),'warning');
+  if(marks.pinchStar&&marks.bend)replace(/(?<=\d)\*b(?!\d)/gi,
+    'Used the starting fret of the pinch harmonic bend. Check the overtone.',frets,'warning');
+  if(marks.optionalBass&&!marks.ghost&&!marks.hold&&!marks.octaveTouch)
+    replace(/(?<![br])\(\d{1,2}\)/gi,'Included the optional bass fret. Check whether to play it.',frets,'warning');
+  if(marks.starredEnding)replace(/\(\d{1,2}(?:-+\d{1,2})+\)\*/g,
+    'Included the marked alternate ending once. Check where to omit it.',frets,'warning');
+  if(marks.strumBraces)replace(/(?:[\^v]-?)?\d{1,2}\{/g,
+    'Kept the fret under the strum mark. Check the attack.',frets,'warning');
+  replace(/\(palm-muted\)|(?<=\d~)let-ring/gi,'Kept the performance instruction without adding attacks.',frets);
+  if(marks.caret)replace(/(?<=\d)\^(?:-?\^)+(?=-|$)/g,
+    'Played the bend once at its starting fret. Check the sustain.',frets,'warning');
+  if(marks.caret&&marks.slideOut)replace(/(?<=-)x\\(?=0)/gi,
+    'Kept the open string after a muted slide. Check the attack.',frets,'warning');
+  if(marks.muteFrets&&!marks.dead)replace(/(?<!\d)(\d{1,2})-X\1(?!\d)/gi,
+    'Read the repeated X between matching frets as a mute. Check the strum.',frets,'warning');
+  if(marks.doubleCaret&&!marks.caret){
+    replace(/(?<=\d)\^{2,}(?:-*\|-*\^+)?/g,
+      'Used one attack for the fret under the repeated carets. Check the sustain.',s=>s.replace(/\^/g,'-'),'warning');
+    replace(/(?<=\d)_{2,}(?=\d)/g,'Kept the frets on both sides of the connecting line.',frets,'warning');
+  }
+  if(marks.caretVibrato)replace(/\^+/g,'Kept the marked vibrato without extra attacks.',frets);
+  if(marks.ghost)replace(/(?<!\d)(\((\d{1,2})\))(?:-+\1)+-+\(\2(?=-*(?:\||$))/g,
+    'Skipped matching ghost notes at the end of the measure. Check the missing parenthesis.',
+    s=>s.replace(/./g,'-'),'warning');
   replace(/(?<=\d)\?(?=-|$)/g,'The author questioned this fret. Check its pitch before practicing.',frets,'warning');
   if(!marks.caret&&!marks.bend)replace(/(?<!\d)(\d{1,2})\^\1\^(?:-+\1\^)+(?=-|$)/g,
     'Kept each repeated fret under the accent marks. Check the attacks.',frets,'warning');

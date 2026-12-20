@@ -29,6 +29,10 @@ If you receive a text TAB draft, review the passage and any attached MIDI before
 
 **Show** highlights all the strings in the group. When a change occurs several times, choose the line and column in the list before clicking **Edit**. This selects the original mark for correction. Click **Preview TAB** again to refresh the list. Routine details such as skipped muted notes appear in **Other notation**, or **Review notation** when there are no other changes.
 
+Check the number of strums when digits run together. For example, `22` alone means fret 22, but `22` over `44` can mean two strums. To make two strums explicit, write `2-2` over `4-4` and keep all the barlines aligned. A question mark after a fret prompts you to check the pitch.
+
+Recognized tables of named chord shapes stay on the PDF and add no practice notes. If you meant to play those shapes in sequence, write the frets as a passage under a section heading such as **Verse** and preview again.
+
 An explicit switch to a higher capo can be played with the original capo in place. For example, a move from capo 1 to capo 3 raises later score frets by two. The PDF keeps the printed frets. Follow the score if you keep the original capo. Check the tuning and capo before playing.
 
 A single-digit fret lined up with either digit of a two-digit fret forms a chord. To play them separately, move one fret clear of the other using dashes. Two strings explicitly playing the same pitch together stay in the score and count as one pitch. A bar with more than 32 targets becomes shorter practice measures with separate highlights on the same printed row.

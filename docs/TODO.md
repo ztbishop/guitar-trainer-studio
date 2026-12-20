@@ -14,7 +14,10 @@
 - [ ] Review inferred guitar parts and harmonic pitches with a Fishman. Check the printed source against the generated score in Wait for Me.
 - [x] [Compare three independent converters](DEV-NOTES.md#text-tab-converter-comparison) on a separate 100-title Ultimate Guitar sample, paired ClassTab references and known pitch sequences.
 - [x] Check trailing prose, short blank strings, closing dividers and repeat marks on the [same 100 versions](DEV-NOTES.md#text-tab-review-and-100-song-retest). 73 whole imports, 64 passing the independent source checks.
-- [ ] Review the nine flagged whole imports and 27 blocked sheets. Prioritize dense runs, missing strings and inconsistent bend notation. Check new rules on a fresh sample before estimating reliability.
+- [x] Review the nine flagged whole imports and 27 blocked sheets. The [follow-up](DEV-NOTES.md#text-tab-source-review) recovered 17 whole scores and removed chord charts from practice in one existing score.
+- [x] Check a fresh 100 without tuning the rules to those songs. Both builds opened the same 47 whole scores. Seven sheets had fewer problem groups.
+- [ ] Prioritize symbols and techniques (28 first blockers), then tuning and capo conflicts (10). Check repeat dots written as o, parenthesized notes, optional notes versus holds and unexplained mutes across multiple songs. Retain specific errors for ambiguous strums, malformed bends and incomplete or extra string rows.
+- [ ] Consider a small **Other conversion options** link under **Correction required** after the local editing and passage options. Explain missing or extra notes and third-party privacy before users leave. Keep any external conversion voluntary and never send TAB automatically.
 - [ ] Investigate sustained measures and labelled grace notes with independent MIDI. Test optional spacing-based timing against measures with known rhythm and keep the printed positions editable.
 - [x] Distinguish three levels in the Written TAB preview and put decisions needing review first.
   - **Automatic** — Apply a clear interpretation and show the affected lines.
