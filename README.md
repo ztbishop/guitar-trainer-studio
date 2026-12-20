@@ -127,6 +127,10 @@ Opening the saved song normally goes straight to the playable score. Library bac
 
 The importer reads frets 0–24. Confirm the tuning and capo before playing, especially when the string labels suggest an alternate tuning. Play both printed ends of a slide and the starting fret of a bend. Check **Review automatic adjustments** for barlines, held notes, muted strums and digits read as separate notes. Instructions such as `Play 3 times` after a closing barline stay on the PDF. Written TAB plays each measure once. Chord names alone don’t specify fingering or rhythm.
 
+Under **Review automatic adjustments**, click **Show** to find a correction or **Edit** to change the original text. Preview again after editing. Pay particular attention to staggered frets, optional notes and harmonics. For a marked natural harmonic the score can show the sounding pitch at a higher fret. For an artificial harmonic with no specified overtone, practice the written base fret.
+
+If the preview identifies two guitar setups, the parts play one after the other in written order. Use the tuning and capo in the preview and follow the frets in the generated score. The PDF keeps the original positions. Check any inferred guitar assignments. To practice one part as printed, select its lines and set its tuning and capo manually.
+
 Long songs can go past 128 measures. A passage can contain up to 12,000 practice targets and 24,000 MIDI notes. The file limits are 120 KB of text, 3,600 lines, 150 columns per TAB line and 12 MB of MIDI. Longer prose wraps on the PDF.
 
 ### Where to find music

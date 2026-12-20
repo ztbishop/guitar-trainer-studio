@@ -252,6 +252,25 @@ async function run(){
       (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly).map(n=>n.midi))),[66,67]);
     assert.deepEqual(errors,[]);
     console.log('Barline review, source preservation and repeat counts excluded from playback passed');
+
+    await open();
+    await page.click('#tab-clear');
+    await page.fill('#tab-title','Two guitars');
+    const guitars='G1--open-D--DADF#AD (low to high)\nG2--standard tuning\nG1\n'+
+      row(0).replaceAll('|-','--')+'\nG2\n'+row(0);
+    await page.fill('#tab-text',guitars);
+    await page.click('#tab-preview');
+    assert.match(await page.innerText('#tab-counts'),/Two guitar parts/);
+    assert.equal((await page.innerText('#tab-strings')).split('\n')[0],'e|-0-----|');
+    if(!await adjustments.isVisible())await page.click('#tab-adjustment-count');
+    await adjustments.locator('div').filter({hasText:'Adjusted frets'}).getByText('Edit').click();
+    assert.equal(await selection(),'e|-0-----|');
+    assert.equal(await page.inputValue('#tab-text'),guitars);
+    await apply();
+    assert.deepEqual(await page.evaluate(()=>gs.playbackTimeline.events.flatMap(e=>
+      (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly).map(n=>n.midi))),[62,64]);
+    assert.deepEqual(errors,[]);
+    console.log('Two guitar setups, original editable lines and shared player tuning passed');
   } finally {
     await browser?.close();
     server.close();

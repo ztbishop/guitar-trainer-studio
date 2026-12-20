@@ -265,8 +265,12 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     get('tab-prev').disabled=measure===0;
     get('tab-next').disabled=measure===layout.length-1;
     const a=split&&!first?left:left+.5,b=split&&!last?left+width:left+width-.5;
-    get('tab-strings').textContent=result.lines.slice(line,line+result.exercise.open.length).map(s=>
-      s.slice(0,s.indexOf('|'))+'|'+s.slice(a,b)+'|').join('\n');
+    get('tab-strings').textContent=result.lines.slice(line,line+result.exercise.open.length).map(s=>{
+      // A restored opening bar precedes the first printed divider.
+      // Do not repeat the entire first measure as the string label.
+      const row=s.replace(/^([a-g])(\d{1,2})-(?=-)/i,'$1|$2').replace(/^([a-g])-/i,'$1|');
+      return row.slice(0,row.indexOf('|'))+'|'+row.slice(a,b)+'|';
+    }).join('\n');
     sample.hidden=false;
   }
   get('tab-prev').onclick=()=>{measure--;showMeasure();};
@@ -322,6 +326,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
           result.targets+(result.targets===1?' Wait target':' Wait targets')+' · '+result.notes+(result.notes===1?' note':' notes')+'\n'+
           exercise.tuning+(exercise.assumed?' (assumed)':exercise.fromLabels?' (from string labels)':'')+' · '+(exercise.capo?'Capo '+exercise.capo:'No capo')+
           (restored?'\nRestored line breaks. Check the strings before playing.':'')+
+          (exercise.multipleParts?'\nTwo guitar parts play in written order. Check the adjusted frets in the score. The PDF shows the original positions.':'')+
           (exercise.aligned?'\nAligned '+exercise.aligned+(exercise.aligned===1?' chord':' chords')+' with two-digit frets. Check the timing.':'')+
           (exercise.layout.some(b=>b.split)?'\nSplit long runs into shorter practice measures. All targets are included.':'')+
           (exercise.bent?'\nPlay each bend at its starting fret once, including repeated bends.':'')+

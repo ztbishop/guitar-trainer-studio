@@ -45,7 +45,7 @@ export function beatGrid(text,layout,stringCount=6){
   return {bars,tempo:bpm>=40&&bpm<=480?bpm/2:undefined};
 }
 
-export function readSystem(rows,line,open,adjust=()=>{}){
+export function readSystem(rows,line,open,adjust=()=>{},spill,pairs){
   const parts=rows.map(r=>r[2].split('|'));
   // Use the majority to find an outlier even on the highest string.
   function mismatch(values,reason){
@@ -88,7 +88,10 @@ export function readSystem(rows,line,open,adjust=()=>{}){
       left+=width;
       continue;
     }
-    const bar=readBar(strings,open,line,start,adjust);
+    // A digit printed over a shared divider still belongs to its fret.
+    // Restore it after checking widths so later PDF positions stay fixed.
+    if(spill?.bar===j)strings[spill.row]+=spill.digit;
+    const bar=readBar(strings,open,line,start,adjust,pairs,rows);
     if(bar.reason)return bar;
     aligned+=bar.aligned;
     // Divide dense runs into balanced practice measures. Keep each chord
@@ -118,7 +121,7 @@ export function readSystem(rows,line,open,adjust=()=>{}){
 // A stack such as 000 over 222 is three strums. Keep legal frets such
 // as 22 intact unless an invalid run at the same columns confirms it.
 // Never split a partial overlap, a 25–29 typo or a bend destination.
-function compactFrets(tokens){
+function compactFrets(tokens,repeated){
   const split=new Set();
   const pairs=tokens.filter(t=>/^[03-9]\d$/.test(t.digits));
   for(const t of tokens){
@@ -136,7 +139,7 @@ function compactFrets(tokens){
       // a matching neighbour. Even pairs of 11 or 22 remain ambiguous.
       if(!/^0+$/.test(digits)){
         if(digits.length>2&&(!neighbour||/^(?:11|22){2,}$/.test(digits)))continue;
-        if(!sameRow&&!neighbour)continue;
+        if(!sameRow&&!neighbour&&!repeated?.has(digits))continue;
       }
     }
     split.add(x);
@@ -144,11 +147,11 @@ function compactFrets(tokens){
   return split;
 }
 
-function readBar(rows,open,line,start,adjust){
+function readBar(rows,open,line,start,adjust,pairs,source){
   const events=new Map();
   const tokens=rows.flatMap((s,row)=>Array.from(s.matchAll(/\d+/g),m=>
     ({row,x:m.index,end:m.index+m[0].length,digits:m[0]})));
-  const split=compactFrets(tokens);
+  const split=compactFrets(tokens,pairs);
   let aligned=0;
   for(const {row,x,digits} of tokens){
     const compact=split.has(x);
@@ -165,12 +168,20 @@ function readBar(rows,open,line,start,adjust){
   if(!events.size&&!rows.every(row=>/^-+$/.test(row)))
     return {line,reason:'No frets in this bar. Add a fret or use only dashes on every string for a rest.'};
   const columns=[],notes=[];
+  // Three or more successive two-digit starts make a staggered run.
+  // Preserve the first-digit order instead of combining them into chords.
+  const wideAt=x=>events.get(x)?.some(n=>n.fret>=10);
   for(const x of [...events.keys()].sort((a,b)=>a-b)){
     const chord=events.get(x);
     if(!chord)continue;
     const wide=chord.some(n=>n.fret>=10);
     const next=events.get(x+1);
-    if(wide&&next){
+    const separate=wide&&next&&(wideAt(x+1)&&(wideAt(x-1)||wideAt(x+2)||chord.length>1)||
+      chord.length>1&&next.some(n=>chord.some(o=>n.midi===o.midi)));
+    if(separate){
+      for(const n of next)adjust(line+n.string-1,start+x+1,String(n.fret).length,
+        'Kept the staggered fret as a separate attack. Check the timing.');
+    }else if(wide&&next){
       const overlap=next.find(n=>n.fret>=10);
       if(overlap)return {line:line+overlap.string-1,column:start+x+1,length:2,
         reason:'Two-digit frets overlap. Line up their first digits for a chord or separate them for successive notes.'};
@@ -183,6 +194,15 @@ function readBar(rows,open,line,start,adjust){
       chord.sort((a,b)=>a.string-b.string);
       events.delete(x+1);
       aligned++;
+    }
+    for(const n of chord){
+      // Resolve octave and fifth harmonics after grouping by printed
+      // digit width. Their sounding frets can take an extra column.
+      if(source[n.string-1].harmonics?.has(start+x+(next?.includes(n)?1:0))){
+        const fret=({5:24,7:19,12:12})[n.fret];
+        n.midi+=fret-n.fret;
+        n.fret=fret;
+      }
     }
     for(const [i,n] of chord.entries()){
       const other=chord.findIndex(note=>note.midi===n.midi);

@@ -1,8 +1,18 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Text TAB retest of 95 versions
+
+The same public text and header for each of 95 previously sampled Ultimate Guitar versions went through the importer before and after these changes. On `2225783`, 69 opened in full, 22 had a playable passage and four needed review throughout. All 95 now produce Written TAB without manual exclusions. All 69 previous successes retained their target counts. No source sheets are distributed with the tests.
+
+Checks covered 2,275 groups of strings, 4,482 practice measures, 38,846 targets and 56,560 written notes. The bundled alphaTab renderer opened the generated MusicXML. The playback timeline and practice MIDI pitches agreed with the parser, PDF highlight counts matched targets, and a separate scan checked for unmapped string rows. This measures internal consistency on a known sample. Timing, part choices, repeats and techniques still need musical review.
+
+All 95 previews enabled Open practice score in isolated headless Chrome. Synthetic checks covered editing original lines, opening the score, verifying both guitar pitches in playback and saving and reopening editable sources. Node passed 1,586 tests with five optional skips. The original pasted example also parsed all 11 string groups with 225 targets.
+
+The fixes cover damaged labels, dividers, staggered notes, repeated shorthand, performance directions, chord references and guitar setups. Review the two-part assignments in *Even Flow* and *No Surprises* in particular. The parts play in sequence. Check the sounding pitches for natural harmonics and the base notes for artificial harmonics. Physical MIDI acceptance remains open.
+
 ## Text TAB priorities and test history
 
-The owner prioritized recurring import issues and deferred the three review levels in the [checklist](TODO.md#native-text-tab-import). The last recorded checks of 95 distinct versions across three builds totaled 57 full scores, 31 partial imports and seven with no playable passage found. Those totals are historical. All 95 still await a common-build retest.
+The owner prioritized recurring import issues and deferred the three review levels in the [checklist](TODO.md#native-text-tab-import). Earlier checks of 95 distinct versions across three builds totaled 57 full scores, 31 partial imports and seven with no playable passage found. Those totals are historical.
 
 The parser now restores one missing internal barline over a dash or space when every other boundary agrees. A single space can separate frets, and a slide between labelled muted marks adds no pitch. Synthetic tests checked the original source, review locations, PDF positions and MIDI attacks. Node passed 1,576 tests with five optional skips. Syntax, isolated Chrome import and guide checks passed. Physical MIDI checks remain open.
 

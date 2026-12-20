@@ -13,6 +13,128 @@ const pdfText=bytes=>Array.from(decode(bytes).matchAll(/<([a-f0-9]*)> Tj/gi),
 const group=(first,second)=>[...'eBGDAE'].map((name,i)=>
   name+'|'+([first,second][i]??first.replace(/[^|]/g,'-'))+'|').join('\n');
 
+test('repair missing opening bars, a damaged label and unnamed rows without editing the sheet',()=>{
+  const basic=group('-2---|-3---');
+  for(const sheet of [basic.replace(/^(\w)\|/gm,'$1-'),basic.replace('B|','H|'),
+    basic.replace('G|','4|'),basic.replace('G|','B|'),basic.replace(/^\w/gm,'-'),
+    basic.replace('e|-2---','e2-----')]){
+    const r=importTextTab({text:sheet});
+    assert.equal(r.targets,2,sheet);
+    assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),[2,3]);
+    assert.equal(r.lines.join('\n'),sheet);
+    assert.ok(r.adjustments.length);
+  }
+  assert.ok(importTextTab({text:basic.replace('G|-----','B|--5--')}).issues.written);
+});
+
+test('retain digits printed on a shared barline and only extend blank strings at a double bar',()=>{
+  for(const [row,expected] of [['e|--12--3|',[12,3]],['e|--15---|',[15]],['e|-3-5---|',[3,5]]]){
+    const sheet=group('---|---').replace(/^e.+/m,row);
+    const r=importTextTab({text:sheet});
+    assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),expected);
+    assert.equal(r.exercise.layout[1].left,5.5);
+    assert.equal(r.lines[0],row);
+  }
+  const wide=group('-5----').replace(/\|$/gm,'||');
+  assert.equal(importTextTab({text:wide.replace('B|------','B|----')}).targets,1);
+  assert.ok(importTextTab({text:wide.replace('B|------','B|-3--')}).issues.written);
+});
+
+test('staggered wide frets stay successive when there are three starts, with two still ambiguous',()=>{
+  const two=group('12---','-10--');
+  assert.ok(importTextTab({text:two}).issues.written);
+  const r=importTextTab({text:two.replace('G|-----','G|--11-')});
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),[12,10,11]);
+  assert.equal(r.targets,3);
+  assert.equal(r.adjustments.filter(a=>/staggered/.test(a.reason)).length,2);
+});
+
+test('alternate labels and a split tuning field agree on the open pitches',()=>{
+  const sheet='Tuning: Open D\nTuning:\nDADF#BE [Open D variant]\n'+
+    group('-0---').replace('G|-----','F#|0---').replace('E|','D|');
+  const r=importTextTab({text:sheet});
+  assert.equal(r.exercise.tuning,'D A D F# B E');
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.midi),[64,54]);
+  assert.equal(r.targets,1);
+});
+
+test('a named chord table stays in the PDF while subsequent music gets its own targets',()=>{
+  const table=[...'eBGDAE'].map((s,i)=>(i?'  ':'C:')+s+'---3---    '+(i?'  ':'D:')+s+'---2---|').join('\n');
+  const r=importTextTab({text:table+'\n'+group('1--')});
+  assert.equal(r.targets,1);
+  assert.equal(r.exercise.layout[0].line,6);
+  assert.match(pdfText(r.pdf),/C:e---3---/);
+  assert.match(r.adjustments[0].reason,/chord shapes/);
+  assert.ok(importTextTab({text:table.replace('---3---','--2-3--')+'\n'+group('1--')}).issues.written);
+});
+
+test('recognize optional passages, repeated figures, printed holds and explicit techniques',()=>{
+  const optional=group('(-3-|-4-)').replaceAll('|----|----|','|(---|---)|');
+  assert.equal(importTextTab({text:optional}).targets,2);
+  const repeated=group('3-(3-3)').replace('B|-------','B|2-(2-2)');
+  assert.equal(importTextTab({text:repeated}).targets,3);
+  for(const [phrase,key,frets] of [
+    ['-3-(5)-','| (n) Optional note',[3,5]],['-3-[5]-','Play notes in brackets 2nd time',[3,5]],
+    ['-}4{-[5]-3tr-','}4{ is Palm mute\n[5] is Artificial Harmony\ntr - Tremolo',[4,5,3]],
+    ['-3h5r3-','r is release',[3,5,3]],['-2(hold for 12 beats)-','',[2]],
+    ['-5+-7+-12+-','| + Harmonic',[24,19,12]],['-12*-','* is Natural Harmonic',[12]]
+  ]){
+    const r=importTextTab({text:group(phrase)+'\n'+key});
+    assert.deepEqual(r.exercise?.bars.flat(2).map(n=>n.fret),frets,phrase);
+    assert.equal(r.adjustments.length>0,true);
+  }
+  assert.ok(importTextTab({text:group('5+-')}).issues.written);
+});
+
+test('repeated strum counts in clear gaps do not create phantom attacks',()=>{
+  const sheet=group('-3------4-----','-4------5-----').replace('G|--------------','G|-5-x4---6-x4--');
+  const r=importTextTab({text:sheet});
+  assert.equal(r.targets,2);
+  assert.equal(r.notes,6);
+  assert.equal(r.adjustments.length,2);
+  assert.ok(importTextTab({text:sheet.replace('x4','--')}).issues.written);
+});
+
+test('bend returns match complete fret numbers and pre-bend shorthand needs corroboration',()=>{
+  const key='\n| b Bend\n| r Release\n| (n) Ghost note\n| pbr Pre-bend release';
+  for(const phrase of ['7b9-9b7','7-b9-','7b--(7)--r7','7b9-r7b9r7','7b9r7-b9r7','7b9-(9)r7']){
+    assert.equal(importTextTab({text:group(phrase)+key}).targets,1,phrase);
+  }
+  const example=group('pbr7p5')+'\n'+group('-r7p5-')+key;
+  assert.equal(importTextTab({text:example}).targets,4);
+  assert.ok(importTextTab({text:example.replace('pbr7p5','pbr7p4')}).issues.written);
+  for(const phrase of ['7b9-9b6','7-b25-','7b--(7)--r6','7b9-r7b9r8']){
+    assert.ok(importTextTab({text:group(phrase)+key}).issues.written,phrase);
+  }
+});
+
+test('two guitar setups share one tuning with original pitches and selectable part decisions',()=>{
+  const header='G1--open-D--DADF#AD (low to high)\nG2--standard tuning\n';
+  const sheet=header+'[Intro] G1\n'+group('0--')+'\n[Intro] G2\n'+group('0--');
+  const r=importTextTab({text:sheet});
+  assert.equal(r.exercise.multipleParts,true);
+  assert.equal(r.exercise.tuning,'D A D F# A D');
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>[n.fret,n.midi]),[[0,62],[2,64]]);
+  assert.equal(r.adjustments.find(a=>/Adjusted frets/.test(a.reason)).start,10);
+  assert.equal(r.lines.join('\n'),sheet);
+  assert.ok(importTextTab({text:header+group('0--')}).issues.written);
+  assert.match(importTextTab({text:sheet.replace('DADF#AD','DADGAD')}).issues.written,/numbered guitar/);
+  assert.ok(importTextTab({text:header+'G2\n'+group('24--')}).issues.written);
+  const one=importTextTab({text:sheet,range:{start:10,end:16},tuning:'Standard',capo:'0'});
+  assert.equal(one.exercise.bars[0][0][0].fret,0);
+});
+
+test('labelled capo parts preserve a returning melody and leave unrelated conflicting instructions blocked',()=>{
+  const intro=group('-2-');
+  const setup='guitar 1\nTuning:standard capo 15th fret\nguitar 2\nTuning:standard capo 3rd fret\n';
+  const sheet=setup+'guitar 1 plays the melody and guitar 2 plays chords\n'+intro+'\nfor guitar 2\n'+group('-0-')+'\n'+intro;
+  const r=importTextTab({text:sheet});
+  assert.equal(r.exercise.capo,3);
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>[n.fret,n.midi]),[[14,81],[0,67],[14,81]]);
+  assert.ok(importTextTab({text:'Capo: 6\n'+sheet}).issues.written);
+  assert.ok(importTextTab({text:setup+intro}).issues.written);
+});
+
 test('play and repeat instructions stay in the source without adding attacks',()=>{
   for(const suffix of [' Play 2X',' Play 3 times',' play twice','Repeat throughout',' Repeat',
     ' to transition to the next chord.',' then continue with the verse']){
