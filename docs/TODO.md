@@ -9,6 +9,13 @@
 
 ## Native text TAB import
 
+- [ ] **First priority** — Keep improving recurring import problems across songs. Preserve editable source marks and avoid guessing pitches or silently dropping music.
+- [ ] After more common fixes, revisit the 95 previously sampled TAB versions together on one importer build. Keep fresh sample results separate.
+- [ ] **Later** — Distinguish three levels in the import preview. Keep this work deferred while common fixes take priority.
+  - **Automatic** — Apply a clear interpretation and show the affected lines.
+  - **Playable with warnings** — Allow practice with reviewable assumptions and make the affected notes easy to edit.
+  - **Correction required** — Identify unreadable or conflicting music and explain how to correct it.
+
 - [x] Handle common performance directions, aligned alternate barlines, muted strings in chords and marked ghost techniques. Compare another independent sample of 20 titles.
 - [ ] With a Fishman, check a mixed muted chord and the last note before a repeat instruction in Wait for Me.
 

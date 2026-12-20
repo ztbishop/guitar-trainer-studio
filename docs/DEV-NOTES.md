@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Text TAB priorities and test history
+
+The owner prioritized recurring import issues and deferred the three review levels in the [checklist](TODO.md#native-text-tab-import). The last recorded checks of 95 distinct versions across three builds totaled 57 full scores, 31 partial imports and seven with no playable passage found. Those totals are historical. All 95 still await a common-build retest.
+
+The parser now restores one missing internal barline over a dash or space when every other boundary agrees. A single space can separate frets, and a slide between labelled muted marks adds no pitch. Synthetic tests checked the original source, review locations, PDF positions and MIDI attacks. Node passed 1,576 tests with five optional skips. Syntax, isolated Chrome import and guide checks passed. Physical MIDI checks remain open.
+
 ## Text TAB comments and whole-passage review
 
 The importer now uses the shared closing bar to separate trailing prose from music. Recognized repeat instructions and hold counts stay on the PDF without adding pitches. Aligned capital I dividers, shared open row endings, muted strings in chords, labelled palm mutes and ghost techniques have synthetic coverage. The importer still requires all selected groups to pass. An unresolved mark blocks the whole passage unless the player edits or excludes it. Practice grading is unchanged.

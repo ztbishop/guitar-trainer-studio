@@ -70,6 +70,38 @@ test('instructions inside music preserve fret positions and barlines, including 
   assert.equal(unknown.problems[0].length,6);
 });
 
+test('a single omitted internal barline needs every other divider to agree',()=>{
+  const original=group('-3-|-5-|-7-');
+  const reference=importTextTab({text:original});
+  for(const gap of ['-',' ']){
+    const sheet=original.replace('3-|-5','3-'+gap+'-5');
+    const r=importTextTab({text:sheet});
+    assert.deepEqual(r.exercise.bars,reference.exercise.bars);
+    assert.deepEqual(r.options.written.positions,reference.options.written.positions);
+    assert.deepEqual(r.options.written.practiceMidi,reference.options.written.practiceMidi);
+    assert.equal(r.lines.join('\n'),sheet);
+    const spot=r.adjustments[0];
+    assert.deepEqual([spot.line,spot.column,spot.length],[0,5,1]);
+    assert.match(spot.reason,/missing barline/);
+  }
+  for(const sheet of [original.replace('3-|-5','3-6-5'),original.replace('3-|-5','3--|5'),
+    original.replace('3-|-5','3---5').replace('---|---','-------'),original.replace('3-|-5-|-7','3---5---7')]){
+    assert.equal(importTextTab({text:sheet}).options.written,undefined);
+  }
+});
+
+test('single spaces separate frets and a slide between labelled mutes has no pitch',()=>{
+  const sheet=group('20 20-2','x--/-x-')+'\nx Dead note';
+  const r=importTextTab({text:sheet});
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),[20,20,2]);
+  assert.deepEqual(r.exercise.layout[0].columns,[1.5,4.5,7]);
+  assert.deepEqual(r.adjustments.filter(a=>!a.notation).map(a=>[a.line,a.column]),[[0,4],[1,5]]);
+  assert.equal(midiAttacks(r.options.written.practiceMidi).entries.length,3);
+  assert.equal(importTextTab({text:sheet.split('\nx Dead')[0]}).options.written,undefined);
+  assert.equal(importTextTab({text:sheet.replace('x--/-x-','---/---')}).options.written,undefined);
+  assert.equal(importTextTab({text:group('20  20')}).options.written,undefined);
+});
+
 test('only shared dividers and aligned open right edges are repaired',()=>{
   const original=group('-3-|-5-');
   const letters=original.replaceAll('-|-','-I-');

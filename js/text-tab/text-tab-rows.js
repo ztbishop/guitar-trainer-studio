@@ -38,6 +38,23 @@ function instructions(line,sharedEnd,record){
     });
 }
 
+// Repair just one missing internal barline. Every other divider must
+// agree, including the opening and closing edges. Never replace a note.
+function restoreDivider(rows,record){
+  const positions=rows.map(s=>Array.from(s.matchAll(/\|/g),m=>m.index));
+  const longest=positions.reduce((a,b)=>a.length>=b.length?a:b);
+  const incomplete=positions.findIndex(p=>p.length!==longest.length);
+  if(incomplete<0||longest.length<3||positions[incomplete].length!==longest.length-1)return;
+  if(!positions.every((p,i)=>i===incomplete||p.join()===longest.join()))return;
+  const existing=positions[incomplete];
+  const missing=longest.filter(x=>!existing.includes(x));
+  if(missing.length!==1)return;
+  const [x]=missing,s=rows[incomplete];
+  if(x===longest[0]||x===longest.at(-1)||!['-',' '].includes(s[x])||s[x-1]==='|'||s[x+1]==='|')return;
+  record(incomplete,x,1,'Restored a missing barline aligned on all the other strings.');
+  rows[incomplete]=s.slice(0,x)+'|'+s.slice(x+1);
+}
+
 export function prepareRows(strings,record){
   // Some authors use a capital I as a divider on every string. Require
   // the full stack so letters in prose cannot introduce extra measures.
@@ -63,5 +80,6 @@ export function prepareRows(strings,record){
       rows[i]=s+'|';
     });
   }
+  restoreDivider(rows,record);
   return rows;
 }

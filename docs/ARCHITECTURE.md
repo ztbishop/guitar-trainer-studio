@@ -6,7 +6,7 @@
 
 ## Native text TAB
 
-`js/text-tab/text-tab-rows.js` prepares a copy of each complete string group before per-string parsing. It checks aligned dividers, shared right edges and recognizable verbal instructions. Internal replacements preserve fret columns and record original positions for review. Source lines remain available to the PDF and editor. An unresolved group still blocks the selected passage until the user edits or excludes it. Grading and MIDI matching are independent of these formatting rules.
+`js/text-tab/text-tab-rows.js` prepares a copy of each complete string group before per-string parsing. It checks aligned dividers, shared right edges and recognizable verbal instructions. A single missing internal divider can replace a dash or space when all other boundaries agree. Internal replacements preserve fret columns and record original positions for review. Source lines remain available to the PDF and editor. An unresolved group still blocks the selected passage until the user edits or excludes it. Grading and MIDI matching are independent of these formatting rules.
 
 The bar reader checks overlapping digit runs before forming chords. An invalid run can identify repeated strums when every participating string repeats one digit across the same columns. A single line can also supply evidence through nearby matching frets or other compact pairs. Standalone legal fret numbers keep their original meaning. Split digits keep their individual PDF and MIDI positions, with the whole original token selectable for review.
 

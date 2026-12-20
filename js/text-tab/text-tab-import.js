@@ -270,8 +270,9 @@ function fretRow(line,marks,record){
     }
     if(marks.palm)simplify(/(?<=\d)PM(?=-|$)/gi,'Kept the pitch of the palm-muted fret.');
     if(marks.scrape)simplify(/x\\+/gi,'Skipped a pick scrape marked in the legend.','muted');
+    if(marks.dead)simplify(/(?<=x-*)[\\/](?=-*x)/gi,'Read a slide between muted strings without adding a pitch.','adjustment');
     if(marks.dead)simplify(/x/gi,'Skipped a dead note marked in the legend.','muted');
-    simplify(/(?<=[\d-]) (?=-)|(?<=-) (?=\d)/g,'Read a single space as a dash. Fret positions stay in place.','adjustment');
+    simplify(/(?<=[\d-]) (?=[\d-])/g,'Read a single space as a dash. Fret positions stay in place.','adjustment');
     simplify(/(?<=\d)s(?==+\d)/gi,'Kept the frets on both sides of the slide.');
     if(marks.slide)simplify(/(?<=\d-*)s(?=-*\d)|(?<=\d)s(?=-*$)|(?<=^-*)s(?=\d)/gi,'Kept the written slide frets.','adjustment');
     if(marks.tap)simplify(/t(?=\d)/gi,'Kept the tapped fret.');
