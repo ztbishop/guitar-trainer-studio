@@ -2,13 +2,17 @@
 
 ## Browser cache across deployments
 
-The main page and PDF + recording load `js/asset-revision.js` before their first module. Its import map uses the script URL to resolve paths under the site directory and applies its revision query to changed modules, including nested imports. Each module has one URL per document. Unchanged files and browser homr model storage remain reusable. See [publishing checks](PUBLISHING.md#development-and-the-live-site).
+The main page and PDF + recording load `js/asset-revision.js` before their first module. Its import map uses the script URL to resolve paths under the site directory and applies its revision query to changed modules, including nested imports. The text TAB editor, importer, directions and review modules share the revision so the available corrections match the editor instructions. Each module has one URL per document. Unchanged files and browser homr model storage remain reusable. See [publishing checks](PUBLISHING.md#development-and-the-live-site).
 
 ## v1.13 distribution
 
 `version.json` identifies the release. The browser and both local launchers serve the same static modules. [Text TAB sources](#saved-tab-sources) use the existing library with an updated schema. The companion PDF editor and PDF + recording share controls, but direct row splitting and joining belong to the companion editor. Its layout rules must respect the controls’ hidden state during recording setup and area selection.
 
 ## Native text TAB
+
+The three outcomes share one parser. Clear notation is automatic. Supported interpretations with musical consequences are reviewable warnings. Conflicts require correction. The editor offers optional draft replacements for some unresolved symbols, including an open string, bracketed pitches, gaps and adjacent frets with a spare dash. The same parser checks the edited text before enabling Written TAB. There is no permissive playback or grading mode.
+
+The reader distinguishes tuning from key and time signatures. A triplet needs a legend entry or rhythm context. Fingering rows need an explicit key and digits aligned under written notes. A keyed hold can continue across a system boundary only with sustain marks extending from a preceding note on that string. A D.C. al Coda direction warns about written order.
 
 The experimental importer checks for multiple numbered versions with a new setup between groups before assigning a common tuning. A selection can isolate one arrangement. The row reader joins matching labels across a shared gap and extends silent margins around a final fret without shifting notes. The notation reader looks for corroboration in the legend, neighbouring strings or written examples before interpreting compact runs, repeat counts, holds and ornaments. These interpretations use the existing source review. No external converter is in the practice path.
 

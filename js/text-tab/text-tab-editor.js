@@ -22,7 +22,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   const undo=get('tab-undo-correction');
   let priorText;
   function replaceDraft(text){
-    // These corrections never add/remove rows or change their width.
+    // Preserve rows and printed widths, including encoded angle brackets.
     input.value=text;
     previous=text.split('\n');
     previewTab();
@@ -143,6 +143,11 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       if(range.warning)row.classList.add('tab-warning');
       label.textContent=(range.warning?'Check · ':'')+name+where+(reason?' · '+reason:'');
       row.append(label);
+      if(range.hint){
+        const help=document.createElement('span');
+        help.textContent=range.hint;
+        row.append(help);
+      }
       let target=range;
       if(multiple){
         const picker=document.createElement('select');
@@ -172,7 +177,8 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       if(range.correction){
         const {token,choices,spots}=range.correction;
         const hint=document.createElement('span');
-        hint.textContent='Edit '+token+' in the draft. '+(spots.length>1?
+        const display=token.trim()?token.replaceAll('&lt;','<').replaceAll('&gt;','>'):token.length+' space'+(token.length===1?'':'s');
+        hint.textContent='Edit '+display+' in the draft. '+(spots.length>1?
           'Matching problems on lines '+spots.map(s=>s.line+1).join(', ')+'.':'');
         row.append(hint);
         for(const [i,choice] of choices.entries()){
@@ -229,7 +235,9 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     if(!problems.length)return;
     get('tab-review').hidden=false;
     get('tab-problems').open=true;
-    get('tab-problem-count').textContent='Review problems ('+problems.length+')';
+    const actions=problems.filter(p=>p.correction).length;
+    get('tab-problem-count').textContent='Review problems ('+problems.length+')'+
+      (actions?' · '+actions+' with quick edits':'');
     drawRanges('tab-problem-list',problems,false);
     get('tab-playable').hidden=!playable;
     get('tab-partial').hidden=!playable;

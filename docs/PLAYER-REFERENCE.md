@@ -27,7 +27,12 @@ If you receive a text TAB draft, review the passage and any attached MIDI before
 
 **Review problems** gives a reason for each flagged group of strings. Choose **Edit** to jump to the problem in **TAB text**. When the importer can identify a specific fret or symbol, it selects it for replacement. For example, if you meant fret 2 followed by fret 9 instead of `29`, type `2-9` and remove one nearby dash to keep the barlines aligned. Click **Preview TAB** to check again. **Show** selects the whole group. **Ignore** leaves that group out of practice.
 
-For a mark such as `(7)`, the editor may offer **Play 7** or **No attack**. Choose one line or check the list and apply the same interpretation to matching problems in that section. These buttons edit the draft and preview it again. Use **Undo last TAB correction** immediately to reverse that change. Further edits or settings changes clear that undo. Check the tuning and capo against the author's directions, especially when a part uses a different setup.
+**Quick edits** are optional. Each button changes the draft and previews it again. Use **Undo last TAB correction** immediately to reverse that change. Further edits or settings changes clear that undo. Check the tuning and capo against the author's directions, especially when a part uses a different setup.
+
+- For `(7)`, check the legend before choosing **Play 7** or **No attack**. Review the listed lines before applying the same choice throughout a section.
+- For `<7>`, choose **Harmonic pitch 19** only for a natural harmonic. Touch fret 7 to play it. The score uses fret 19 to represent the sounding pitch. **Play fret 7** means an ordinary fretted note.
+- For `29-`, **Split as 2-9** uses the dash to separate two picked notes. Check the other strings for chord alignment. **Play open string** turns a letter o into zero. Keep repeat dots separate from open strings.
+- For missing rows, compare the group with the original before adding anything. Keep silent strings. Check triplet guides above the strings and finger numbers below them. If you see **D.C. al Coda**, write out the repeated music for that playback order.
 
 **Other ways to open the whole song** lists alternatives. Open an existing Guitar Pro or MusicXML score directly when available. Guitar Pro 8 and TablEdit are paid editors. The links never send your text. Review a site's privacy terms before choosing to upload anything. Check a converted score for missing passages, extra notes, tuning and rhythm.
 

@@ -104,7 +104,7 @@ Text TAB import is **experimental**. Check the generated notes against the origi
 
 Keep the tuning and symbol legend when pasting. The editor can restore complete groups of named strings if line breaks were lost. Lyrics, chords and comments can stay on the sheet. Only written fret rows become notes.
 
-In **Review problems**, **Show** selects the strings and **Edit** jumps to the problem. After typing a correction, click **Preview TAB**. For some marks, choose whether to play the fret or add **No attack**. Check the listed lines before applying a choice to several places. **Undo last TAB correction** restores the previous draft immediately after a choice.
+In **Review problems**, start with the first issue. **Show** selects the strings and **Edit** jumps to the problem. After typing a correction, click **Preview TAB**. Quick edits preview immediately. For example, if `29` means two notes, choose **Split as 2-9** when offered. Check the other strings before accepting the spacing. **Undo last TAB correction** restores the previous draft immediately after a choice.
 
 For the complete song, keep **Whole text** and resolve all music warnings before practice. **Other ways to open the whole song** lists file and conversion options. **Ignore** skips one group. **Practice an incomplete score → Use playable rows** skips every flagged group, including any music in it.
 

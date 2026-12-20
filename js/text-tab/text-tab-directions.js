@@ -86,6 +86,12 @@ export function readDirections(strings,marks,blank){
 // extra strings. Require a corresponding rhythm row or complete staff.
 export function rhythmGuide(lines,i,count){
   const s=lines[i];
+  // A bracketed 3 alone could be a fret. Require the legend entry or
+  // a numbered beat guide followed by a complete labelled system.
+  if(/^\s*\|-+3-+\|\s*[-:=]\s*triplet\b[^|]*$/i.test(s))return true;
+  if(/^\s{2,}(?:\|-+3-+\|\s*)+(?:c[ivx]+_+)?$/i.test(s)&&
+      /^\s*\d+\s+\|[ .,|]+$/.test(lines[i+1])&&i+count+1<lines.length&&
+      lines.slice(i+2,i+2+count).every(row=>/^\s*[a-g][#b]?\|.*\|/i.test(row)))return true;
   if(/^\s*\|-+ PM -+\|\s*$/i.test(s)&&i+count<lines.length&&
       lines.slice(i+1,i+1+count).every(row=>/^[a-g][|-].*\|/i.test(row)&&row.lastIndexOf('|')===s.lastIndexOf('|')))return true;
   if(/^\s*(?:\|-*3-*\|?[ \t]*)+\|\s*$/.test(s)){
@@ -98,6 +104,13 @@ export function rhythmGuide(lines,i,count){
       lines[i+1]!==undefined&&!lines[i+1].trim())return true;
   return /^\s*\|\s+PM[-| PM]+$/i.test(s)&&i+count<lines.length&&
     lines.slice(i+1,i+1+count).every(row=>/^[a-g][#b]?\|.*\|/i.test(row));
+}
+
+// Fingering guides can contain small horizontal lines between digits.
+// Require a key, a completed staff and a played fret at every digit.
+export function fingeringGuide(s,strings){
+  if(!/^ {2,}[1-4](?:-+[1-4]| +[1-4]){2,} *$/.test(s)||!s.includes('-'))return false;
+  return [...s.matchAll(/\d/g)].every(m=>strings.some(row=>/\d/.test(row[m.index])));
 }
 
 // A tuning diagram can look like six measures of notes. Accept only a
