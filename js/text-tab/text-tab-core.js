@@ -74,7 +74,12 @@ export function readSystem(rows,line,open,adjust=()=>{}){
       'Barline out of place. '+(n<want?'Add ':'Remove ')+Math.abs(n-want)+
       (Math.abs(n-want)===1?' dash':' dashes')+' to line it up at column '+(start+want+1)+'.');
     if(unequal)return {...unequal,column:start+strings[unequal.line-line].length};
-    if(!part.length)return {line,column:start,reason:'Empty bar. Put dashes between the barlines for a rest.'};
+    // An aligned double bar is one boundary. Preserve its extra column
+    // in the printed copy without inventing a silent measure.
+    if(!part.length){
+      left+=width;
+      continue;
+    }
     // A printed gap between adjacent TAB passages (sometimes marked x4)
     // takes horizontal space on every string but no time in the score.
     if(strings.some(s=>/^ +$/.test(s))){
@@ -106,6 +111,7 @@ export function readSystem(rows,line,open,adjust=()=>{}){
     }
     left+=width;
   }
+  if(!system.length)return {line,reason:'No music between barlines. Write frets or dashes for a rest.'};
   return {system,geometry,aligned};
 }
 

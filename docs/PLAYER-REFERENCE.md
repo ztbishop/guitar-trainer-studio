@@ -31,6 +31,10 @@ A single-digit fret lined up with either digit of a two-digit fret forms a chord
 
 Keep the symbol key even if the paste puts it all on one line. With a `b Bend` legend, a chain such as `7b9b7b9b7` takes one attack at fret 7. With a hold legend, a matching parenthesized fret at the next barline takes no new attack. The PDF keeps the original marks.
 
+Check **Review automatic adjustments** when a repeated fret or a matching chord in parentheses is read as a hold. To play it again, replace the parentheses with dashes and preview. Three or more stacked `x` marks among dashes can indicate a muted strum with no pitch target. A double barline adds no rest. A repeat count such as `|x4` stays on the PDF and the written music plays once.
+
+If two parts give different capo instructions, select the part you want and set its capo manually. Check the tuning too, especially for **Drop Db** and **Open Eb** (also called Open D#). A long passage can span more than 128 measures. If it exceeds 12,000 targets or 24,000 MIDI notes, select a shorter passage. Each chord counts as one target and can contain several pitches.
+
 To exclude other text, highlight it and click **Mark as non-music**. This applies to entire lines. Expand the non-music list to **Restore** one range or **Restore all lines**. Excluded lines stay in the editable text and full PDF, including lines outside the chosen passage. Only included music gets practice targets. Changing an excluded line can return it to practice, so preview after editing.
 
 Drop a `.txt` file on the empty score, an open score or a PDF, or choose **Scores → Open File**. Select the MIDI with it in either order. To paste instead, open **Scores → Import text TAB**. You can add or remove MIDI in the editor.

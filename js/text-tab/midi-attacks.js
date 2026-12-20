@@ -18,6 +18,8 @@ export function validateMidi(data){
 
 function check(ok){if(!ok)throw Error('Unsupported MIDI attack data.');}
 
+export const maxMidiAttacks=12000,maxMidiNotes=24000;
+
 // Printed piano editions can split the two hands between MIDI channels and
 // repeat the same meter on both tracks. Keep the 8notes conversion strict.
 export function midiAttacks(bytes,{pianoHands=false,onTempo}={}){
@@ -71,10 +73,10 @@ export function midiAttacks(bytes,{pianoHands=false,onTempo}={}){
         check(a<128&&b<128);
         if(type===9&&b){
           channels.add(status&15);
-          check((status&15)!==9&&channels.size<=(pianoHands?2:1)&&a>=21&&a<=108&&++notes<=24000);
+          check((status&15)!==9&&channels.size<=(pianoHands?2:1)&&a>=21&&a<=108&&++notes<=maxMidiNotes);
           if(!groups.has(tick))groups.set(tick,[]);
           const keys=groups.get(tick);
-          check(keys.length<16&&!keys.includes(a)&&groups.size<=12000);
+          check(keys.length<16&&!keys.includes(a)&&groups.size<=maxMidiAttacks);
           keys.push(a);
         }
         if(type===8||type===9)endTick=Math.max(endTick,tick);

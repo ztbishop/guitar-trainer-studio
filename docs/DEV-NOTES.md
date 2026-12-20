@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Long text TAB passages and common notation
+
+Removed the 128-measure cutoff. Practice MIDI still limits a passage to 12,000 attack times and 24,000 distinct note starts. Double barlines, repeat counts, muted stacks, corroborated tuning labels and several common bend and continuation forms now have automated coverage. The text and PDF retain the original marks. Ambiguous releases, grouped frets and conflicting capos still need a decision.
+
+Replayed the same 35 public text versions against ed011db and this change. Full written imports rose from 18 to 30, passage-only results fell from 11 to four and six requiring review throughout fell to one. All five original versions still passed. On a separate random sample of 20 other versions, full imports rose from seven to eight. Eight more had playable passages and four needed review throughout. Repeated problems included tuning labels, compact fret numbers, bends and parentheses. Keep testing new samples separately from the examples used to make fixes.
+
+For whole sheets, the background checks compared native score rendering and practice pitches to the parsed notes, counted PDF boxes, highlights and practice MIDI starts, and checked source coverage. Separate passages needed a loadable score with matching practice target counts. These checks cannot establish the intended musical interpretation. No third-party songs are included in the repository.
+
+Node passed 1,561 tests with five optional skips. Syntax checks and isolated Chrome import, library and guide tests passed. The player loaded 156 measures, a 320-measure conversion retained its last PDF highlight and MIDI attack, and the MIDI limits passed at the exact boundary. Listening and physical MIDI checks across measure 128 are pending.
+
 ## Reviewing automatic text TAB adjustments
 
 Practice preview lists the affected string groups and lets the player select an occurrence by line and column. Show selects the whole group. Edit selects the source mark. Routine notation has a separate list. The source and PDF keep the original frets.

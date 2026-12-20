@@ -6,6 +6,10 @@
 
 ## Native text TAB
 
+Text TAB shares the MIDI reader’s ceilings of 12,000 attack times and 24,000 note starts. The parser counts each chord once and its distinct pitches separately across the selected passage. Printed measure count no longer limits the passage. Aligned double barlines consume PDF columns without adding time. The per-row and source size checks remain in place.
+
+The importer checks vertical marks across the string group before interpreting individual strings. It recognizes stacked mutes, paired repeat dots with a diagram and a parenthesized continuation matching the previous chord. Bend handling keeps the starting attack and validates numbered returns. A named alternate tuning can override a standard header in automatic mode when the explicit pitch list and printed strings agree. Conflicting capos require a manual choice.
+
 The native importer restores complete named string groups before section selection, PDF layout and score generation. Saved passages use those same line numbers. Legend-backed bend destinations and matching releases take no additional attack. Aligned repeat gaps between adjacent blocks take horizontal space only.
 
 The reader recognizes a flattened symbol key without inserting lines. An alternating bend chain between the same two frets keeps only its starting attack. Single-digit frets sharing the second column of a two-digit fret join its chord. Overlapping two-digit frets and offset unisons require review. Explicit unisons retain both MusicXML positions and share one key in generated MIDI and matching. The existing pitch grading is unchanged. Bars over 32 attacks split into balanced practice measures at attack boundaries. Each measure carries its own PDF box and relative points on the original line. The preview adds visual barlines only. Printed 3/8 timing requires unsplit bars, while MIDI matching still checks the full attack sequence.

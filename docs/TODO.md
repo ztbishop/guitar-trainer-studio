@@ -9,6 +9,9 @@
 
 ## Native text TAB import
 
+- [x] Replace the 128-measure cutoff with the practice MIDI limits. Read common repeat markings, bends, tuning descriptions and chord continuations. Retest the same 35 text versions and check 20 more independently.
+- [ ] With a Fishman in Wait for Me, play across measures 128–129 and check the last PDF highlight. Listen for extra attacks on bends and held chords.
+
 - [x] Show affected groups and individual locations for automatic adjustments. Keep routine notation details separate. Check common pasted headers, single spaces, labelled slides, held notes and written unisons.
 
 - [x] Import offset chords, repeated bends with a legend and dense rows. Point to unreadable frets and marks with **Edit** in **Review problems**.

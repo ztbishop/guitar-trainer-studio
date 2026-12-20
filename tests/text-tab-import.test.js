@@ -13,6 +13,106 @@ const pdfText=bytes=>Array.from(decode(bytes).matchAll(/<([a-f0-9]*)> Tj/gi),
 const group=(first,second)=>[...'eBGDAE'].map((name,i)=>
   name+'|'+([first,second][i]??first.replace(/[^|]/g,'-'))+'|').join('\n');
 
+test('long passages retain the last PDF box and MIDI attack beyond 128 measures',()=>{
+  const song=Array(40).fill(group(Array(8).fill('-2-').join('|'))).join('\n');
+  const r=importTextTab({text:song});
+  assert.equal(r.targets,320);
+  assert.equal(r.exercise.bars.length,320);
+  const {positions,practiceMidi}=r.options.written;
+  assert.equal(positions.measureCount,320);
+  assert.equal(positions.boxes[320].page,positions.pageCount);
+  assert.deepEqual(positions.boxes[320].highlights.points,[{x:.5,t:0}]);
+  assert.equal(midiAttacks(practiceMidi).entries.length,320);
+  assert.ok(importTextTab({text:song,midi:practiceMidi}).options.timed);
+});
+
+test('practice MIDI allows both limits exactly and rejects either individual overflow',()=>{
+  const bass=voices=>[...'GDAE'].map((s,i)=>s+'|'+(i<voices?'1-':'--').repeat(60)+'|').join('\n');
+  const read=(voices,rows)=>importTextTab({instrument:'bass4',text:Array(rows).fill(bass(voices)).join('\n')});
+  const exact=midiAttacks(read(2,200).options.written.practiceMidi);
+  assert.equal(exact.entries.length,12000);
+  assert.equal(exact.notes,24000);
+  assert.match(read(1,201).issues.written,/12,000 targets/);
+  const dense=[...'eBGDAE'].map(s=>s+'|'+'1-'.repeat(64)+'|').join('\n');
+  const tooMany=importTextTab({text:Array(63).fill(dense).join('\n')});
+  assert.match(tooMany.issues.written,/24,000 notes/);
+  assert.equal(tooMany.options.written,undefined);
+  assert.ok(tooMany.pdf.length);
+});
+
+test('repeat instructions and double bars keep the printed columns and never become fret attacks',()=>{
+  const original=group('|-1-||-2-|');
+  for(const suffix of ['x4','(x2)',' (5 - 3 rep)','  ]',' /']){
+    const song=original.replace('\n',suffix+'\n');
+    const r=importTextTab({text:song});
+    assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),[1,2]);
+    assert.deepEqual(r.exercise.layout.map(b=>b.left),[2.5,7.5]);
+    assert.equal(r.lines.join('\n'),song);
+  }
+  assert.equal(importTextTab({text:original.replace('\n',' 11\n')}).options.written,undefined);
+  assert.equal(importTextTab({text:original.replace('||','|')}).options.written,undefined);
+  const diagram=['|--  --|','|O-  -O|','|--  --| Repeat signs','|--  --|','|O-  -O|','|--  --|'].join('\n');
+  const dotted=group('-7----').replace(/([BA])\|------/g,'$1|O-----');
+  assert.equal(importTextTab({text:dotted+'\n'+diagram}).targets,1);
+  assert.equal(importTextTab({text:dotted}).options.written,undefined);
+  assert.equal(importTextTab({text:dotted+'\n'+diagram.replace('--','-2')}).options.written,undefined);
+});
+
+test('symbol legends allow punctuation, holds, tapped and slid notes, with no invented bend pitches',()=>{
+  const key=['| b - bend','| r - Release','| (n)- Ghost note','| x - Dead note','| s Legato slide',
+    '| t Tap','| ~ Vibrato','| pbr Pre-bend release','| brb Bend release bend'].join('\n');
+  const read=s=>importTextTab({text:group(s)+'\n'+key});
+  for(const [s,frets] of [
+    ['-x-(/0)-5b7-7r5p3-',[5,3]],['-7br-8b8-',[7,8]],['-4b-4-4r-0-',[4,4,4,0]],
+    ['-15b-15~~-r15p13-',[15,15,13]],['-5-b-6-r-5-b-6-|-r-5-3-',[5,3]],
+    ['-9b-r|(9)~~-3-',[9,3]],['-7b(1/4 step)-5brb(5)r-',[7,5]],['s7-t9p5--pbr6-7s',[7,9,5,6,7]]
+  ]){
+    const r=read(s);
+    assert.deepEqual(r.exercise?.bars.flat(2).map(n=>n.fret),frets,s);
+    assert.equal(r.adjustments.length>0,true);
+  }
+  for(const bad of ['-7b9-8r7-','-7br9-','-r5p3-','-7-b-9-r-8-','-7b9-9r6-','-7b27-27r7-'])
+    assert.equal(read(bad).options.written,undefined,bad);
+  assert.equal(importTextTab({text:group('7br-4')+'\nb Bend\nbr Bend & release'}).targets,2);
+  assert.equal(importTextTab({text:group('7br-4')+'\nb Bend'}).options.written,undefined);
+});
+
+test('recognize stacked markings and exact carries without dropping ambiguous string groups',()=>{
+  const chord=group('-4-','-6-');
+  const continuation=group('(4)--3-','(6)----');
+  const held=importTextTab({text:chord+'\n'+continuation});
+  assert.deepEqual(held.exercise.bars.flat(2).map(n=>n.fret),[4,6,3]);
+  assert.equal(importTextTab({text:chord+'\n'+continuation.replace('(6)','(5)')}).options.written,undefined);
+  assert.equal(importTextTab({text:continuation}).options.written,undefined);
+  assert.equal(importTextTab({text:group('5-(5)-7')}).targets,2);
+  assert.match(importTextTab({text:group('5-(5-5)')}).issues.written,/Several frets/);
+  const duplicate='E|---|\n'+chord;
+  const repaired=importTextTab({text:duplicate});
+  assert.equal(repaired.exercise.layout[0].line,1);
+  assert.equal(repaired.lines.join('\n'),duplicate);
+  assert.equal(importTextTab({text:duplicate.replace('E|---','E|-1-')}).options.written,undefined);
+  const mute=group('x-2','x--').replace('G|---','G|x--');
+  assert.equal(importTextTab({text:mute}).targets,1);
+  assert.equal(importTextTab({text:group('x-2')}).options.written,undefined);
+  assert.equal(importTextTab({text:group('--no------3','---music---')}).targets,1);
+  assert.equal(importTextTab({text:group('--no------3')}).options.written,undefined);
+});
+
+test('corroborate tuning notes, preserve manual choices and require review for conflicting parts',()=>{
+  const tune=labels=>labels.map((name,i)=>name.padEnd(3)+'|'+(i?'---':'-0-')+'|').join('\n');
+  const open=tune(['D#','A#','G','D#','A#','D#']);
+  const sheet='Tuning: Standard\nThe tuning is Open D# (D#A#D#GA#D#)\n'+open;
+  const r=importTextTab({text:sheet});
+  assert.deepEqual(r.exercise.open,[39,46,51,55,58,63]);
+  assert.match(r.adjustments[0].reason,/Open Eb/);
+  assert.equal(importTextTab({text:sheet,tuning:'Standard'}).exercise.open[5],64);
+  assert.equal(importTextTab({text:sheet.replace('D#A#D#GA#D#','unknown')}).options.written,undefined);
+  const drop=tune(['eb','Bb','Gb','Db','Ab','Db']);
+  assert.equal(importTextTab({text:drop}).exercise.open[0],37);
+  assert.equal(importTextTab({text:'Tuning: Standard  Acoustic Guitar\n'+text}).targets,3);
+  assert.match(importTextTab({text:'Capo 15\nCapo 3\n'+text}).issues.written,/Conflicting capo/);
+});
+
 test('recover offset chords and repeated bends from a flattened sheet without editing the source',()=>{
   const phrase=group('--4----6-','-10---12-');
   const bend=group('-x-(4)-8b10b8b10b8--5-');

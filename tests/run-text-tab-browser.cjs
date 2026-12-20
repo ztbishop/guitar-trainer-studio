@@ -200,6 +200,19 @@ async function run(){
     assert.deepEqual(pitches,[64,64]);
     assert.deepEqual(errors,[]);
     console.log('Review, individual edits, narrow layout and written unison passed');
+
+    await open();
+    await page.click('#tab-clear');
+    await page.fill('#tab-title','Long study');
+    const system=[...'eBGDAE'].map((s,i)=>s+'|'+Array(6).fill(i?'---':'-2-').join('|')+'|').join('\n');
+    await page.fill('#tab-text',Array(26).fill(system).join('\n'));
+    await page.click('#tab-preview');
+    await apply();
+    assert.equal(await page.evaluate(()=>gs.score.masterBars.length),156);
+    assert.equal(await page.evaluate(()=>gs.playbackTimeline.events.filter(e=>
+      e.notes?.some(n=>n.attack&&!n.playbackOnly)).length),156);
+    assert.deepEqual(errors,[]);
+    console.log('All 156 measures reached the player with their attacks');
   } finally {
     await browser?.close();
     server.close();
