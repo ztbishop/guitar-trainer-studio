@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Run before any module. A query on app-bootstrap alone would be lost on
+// relative imports. Map each changed module once, including dynamic imports.
+(() => {
+  const script = new URL(document.currentScript.src);
+  const modules = [
+    'app-bootstrap', 'pdf-companion', 'pdf-desktop-analysis', 'pdf-editor-layout',
+    'pdf-generated-scan', 'pdf-positions', 'pdf-practice-score', 'score-image-review',
+    'score-images', 'text-tab/midi-attacks', 'text-tab/text-tab-core',
+    'text-tab/text-tab-editor', 'text-tab/text-tab-import', 'text-tab/text-tab-midi'
+  ];
+  const imports = {};
+  for (const name of modules) {
+    const url = new URL(name + '.js', script).href;
+    imports[url] = url + script.search;
+  }
+  const map = document.createElement('script');
+  map.type = 'importmap';
+  map.textContent = JSON.stringify({imports});
+  document.head.append(map);
+})();

@@ -1,5 +1,9 @@
 # Guitar Trainer Studio architecture
 
+## Browser cache across deployments
+
+The main page and PDF + recording load `js/asset-revision.js` before their first module. Its import map uses the script URL to resolve paths under the site directory and applies its revision query to changed modules, including nested imports. Each module has one URL per document. Unchanged files and browser homr model storage remain reusable. See [publishing checks](PUBLISHING.md#development-and-the-live-site).
+
 ## v1.13 distribution
 
 `version.json` identifies the release. The browser and both local launchers serve the same static modules. [Text TAB sources](#saved-tab-sources) use the existing library with an updated schema. The companion PDF editor and PDF + recording share controls, but direct row splitting and joining belong to the companion editor. Its layout rules must respect the controls’ hidden state during recording setup and area selection.

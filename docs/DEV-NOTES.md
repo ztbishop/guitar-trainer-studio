@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Cached startup after the PDF update
+
+With scripts and styles cached from main at `93aff4f`, the new page ran an old bootstrap that queried the removed PDF choice dialog. Chrome stopped before the toolbar was usable. The [upgrade test](../tests/run-cache-upgrade-browser.cjs) reproduced that failure before the change. With the revised URLs it passed the previous, returning and fresh visits under a site subdirectory. It checks the fretboard, PDF chooser, recording editor and changed asset requests, and verifies that an unchanged module is still served from cache on return. No player data needs clearing.
+
 ## Layout and notation comparison
 
 For repeat tests run `node tests/run-text-tab-offline.mjs`. The private fixture folder is `Documents/ChatGPT/Guitar Trainer/Text TAB tests/layout-200` under the owner's home directory. An alternate local folder can be passed as the first argument. It holds the 200 texts, 100 reference MIDIs, manifest and comparison results outside Git. The runner checks file hashes and reports preview and note count differences. It does not repeat the separate converter or playback checks. Stop on missing data. Do not batch request Ultimate Guitar for retests or new draws.

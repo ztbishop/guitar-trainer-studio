@@ -212,6 +212,8 @@
 
 ### Launcher startup
 
+- [x] Prevent stale modules from breaking startup when the PDF dialog changes. Verified an upgrade from the previous published site and a fresh visit in Chrome. See [cached startup](DEV-NOTES.md#cached-startup-after-the-pdf-update).
+
 - [x] Check that a failed module load offers a retry and the menus work after reloading, even with MIDI permission pending. See [startup checks](DEV-NOTES.md#launcher-startup-december-16-2026).
 
 ### Metronome corrections on received scores
