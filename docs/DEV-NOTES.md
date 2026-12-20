@@ -1,5 +1,24 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Text TAB converter comparison
+
+On development build `55d3221`, a separate sample used 100 public Ultimate Guitar text TAB titles from catalog pages 6, 8, …, 28. The draw used PowerShell Get-Random seed 551220 and excluded previously tested titles and versions. One multi-song collection was replaced by the next eligible individual song. All four tools received the same unedited visible text with tuning, key and capo fields where available. The earlier 95 were development examples and their pass rate did not carry over to fresh material.
+
+| Converter | Opened in practice out of 100 | Passed basic source checks out of 100 | Exact synthetic controls out of 16 | Separate ClassTab sample at ≥90% MIDI agreement out of 100 |
+| --- | ---: | ---: | ---: | ---: |
+| Guitar Trainer | 42 | 42 | 15 | 18 |
+| [tab2gp5](https://github.com/woody6402/tab2gp5/tree/7e72e550035b9d2d4bb288cdfe2034be90bcaf03) | 87 | 21 | 2 | 22 |
+| [Stan15 TAB2XML](https://github.com/Stan15/TAB2XML/tree/16e869b901247f16d4383711d885674374f4a3c4) | 89 | 14 | 9 | 4 |
+| [alborzdev TAB2XML](https://github.com/alborzdev/TAB2XML/tree/0c56dd12b1cb19b71a68343ea316cad32701b425) | 12 | 2 | 7 | 0 |
+
+Opened required a file that loaded, rendered and produced pitched practice targets in the bundled alphaTab engine. External tests used default Python CLI settings with PyGuitarPro 0.11 and local headless Java drivers in guitar mode with the projects’ own parsers and writers. The basic check required unambiguous dash- or bar-delimited frets to appear in order on their strings, no more note starts than printed digits could explain, and agreement with displayed tuning and capo. One sheet had no checkable six-string groups. Repeats, optional passages and tuning interpretations can cause false alarms. Missing ornaments and timing errors can go undetected.
+
+All 42 whole trainer imports passed score, PDF and MIDI checks across 7,074 targets. Isolated Chrome previews agreed on all 100. Another 46 sheets yielded at least one playable group when tested separately. Only the trainer passed on 26 sheets. At least one outside tool passed on 10 that the trainer blocked. Investigate the differences before adopting any fallback. For instance, on Despacito the two alternatives that passed disagreed on attack count. On 53 sheets tab2gp5 exceeded the estimated printed note count. It can write separate attacks when splitting a duration. Stan15 missed clear frets on 67 sheets. Synthetic tests confirmed extra attacks and a missing section. Reviewing comments and dash spacing on copies recovered two blocked titles in an exploratory trial.
+
+The independent [ClassTab archive](https://www.classtab.org/) sample used 100 distinct titles with matching MIDI filenames. Compare ordered groups of simultaneous pitches, excluding MIDI percussion. Agreement was twice the length of the longest common subsequence divided by the sum of the two sequence lengths. This comparison is sensitive to repeats and arrangement and ignores duration. One Stan15 playback attempt hit a memory limit. Of 25 whole trainer imports, 18 reached 90% versus 15 for tab2gp5 on those same 25. The latter reached 90% on seven additional pieces. Trials on copies with labelled grace notes and sustained bars recovered six pieces, five above 90%. In eight exact pitch matches, using column spacing between known first and last attack times per measure reduced mean absolute placement error from 2.17% to 0.13% of that span across 901 interior attacks. This small test did not estimate tempo or measure boundaries.
+
+No third-party converter or source sheets were added to the trainer. These results describe automated checks. Actual playing, interpretation and timing still need musician review.
+
 ## Text TAB retest of 95 versions
 
 The same public text and header for each of 95 previously sampled Ultimate Guitar versions went through the importer before and after these changes. On `2225783`, 69 opened in full, 22 had a playable passage and four needed review throughout. All 95 now produce Written TAB without manual exclusions. All 69 previous successes retained their target counts. No source sheets are distributed with the tests.
