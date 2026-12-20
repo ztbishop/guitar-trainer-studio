@@ -40,10 +40,11 @@ function check(ok){if(!ok)throw Error(mismatch);}
 
 // Try written order first. Only unfold paired repeat signs and an explicit
 // return to Fine. Never search for a plausible fragment in a different song.
-function visits({bars,layout,open},lines,count){
+function visits({bars,layout,open,visits:approved},lines,count){
   const written=bars.map((_,i)=>i);
   const size=order=>order.reduce((n,i)=>n+bars[i].length,0);
   if(size(written)===count)return written;
+  check(!approved); // An explicit order already includes every requested pass.
   const order=[];
   let start,fine,dc=false;
   for(const [i,{line,left,width}] of layout.entries()){

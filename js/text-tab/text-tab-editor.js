@@ -2,6 +2,7 @@
 import {importTextTab,restoreTabLines,sectionHeading,tuningChoices} from './text-tab-import.js';
 import {applyCorrection} from './text-tab-review.js';
 import {planRepairs,previewRepairs} from './text-tab-repair.js';
+import {previewOrder,suggestOrder,practiceSize} from './text-tab-order.js';
 
 const labels={written:'Written TAB',timed:'TAB with MIDI rhythm',original:'Original MIDI'};
 // Report only paired repeat dots inside the playable systems. A legend
@@ -16,7 +17,7 @@ export function repeatNotice({exercise,lines}){
   }
   if(!hits.length)return '';
   return '\nCheck repeat signs on '+(hits.length===1?'line ':'lines ')+hits.slice(0,5).join(', ')+
-    (hits.length>5?' and '+(hits.length-5)+' more':'')+'. Written TAB plays each section once. Write out repeats to hear them.';
+    (hits.length>5?' and '+(hits.length-5)+' more':'')+'. Written TAB plays each section once by default.';
 }
 
 export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
@@ -34,9 +35,20 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   const hint=counts.textContent;
   let midi,result,measure=0,revision=0;
   const instrument=get('tab-instrument'),example=input.placeholder;
+  const even=get('tab-even'),ghosts=get('tab-ghosts');
+  function practiceOptions(sheet={}){
+    even.checked=!!sheet.even;
+    ghosts.checked=!!sheet.includeGhosts;
+    get('tab-ghost-setting').hidden=!even.checked;
+  }
+  even.onchange=ghosts.onchange=()=>{
+    get('tab-ghost-setting').hidden=!even.checked;
+    if(input.value.trim())previewTab('written',result?.order);
+    else invalidate();
+  };
   let ignored=new Set(),previous=[];
   const undo=get('tab-undo-correction');
-  let priorText;
+  let priorText,repeatSource;
   function replaceDraft(text){
     // Preserve rows and printed widths, including encoded angle brackets.
     input.value=text;
@@ -298,6 +310,10 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
             if(result!==original||!repairs.open||input.value!==request.text)return;
             replaceDraft(text);
             priorText=request.text;
+            if(result?.exercise){
+              repeatSource={text,lines:priorText.split('\n')};
+              showOrder();
+            }
             undo.hidden=false;
             const level=get('tab-level');
             if(result?.exercise){
@@ -393,7 +409,11 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     get('tab-exports').hidden=true;
   }
   function invalidate(){
+    if(repeatSource?.text!==input.value)repeatSource=undefined;
     resetRepairs();
+    orderPanel.hidden=true;
+    orderPanel.open=false;
+    orderApply.onclick=orderReset.onclick=orderInput.oninput=null;
     priorText=undefined;
     undo.hidden=true;
     clearChoice();
@@ -420,7 +440,9 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     const {layout,bars}=result.exercise;
     const {line,left,width,split,first,last}=layout[measure];
     const targets=bars[measure].length;
+    const original=result.exercise.visits?.[measure];
     get('tab-measure').textContent='Measure '+(measure+1)+' of '+layout.length+' · '+
+      (original?'Written '+original+' · ':'')+
       (targets?targets+(targets===1?' target':' targets'):'Rest');
     revealLine(line);
     get('tab-prev').disabled=measure===0;
@@ -449,13 +471,14 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     if(!item)return;
     get('tab-'+key).checked=true;
     const original=key==='original';
-    const fileName=original?midi.name:stem+' - '+labels[key]+'.musicxml';
+    const approved=!original&&result.order;
+    const fileName=original?midi.name:stem+' - '+labels[key]+(even.checked?' - Even practice':'')+(approved?' - Repeat order':'')+'.musicxml';
     if(!original){
       fileLink('tab-save-score',item.score,fileName,'application/vnd.recordare.musicxml+xml');
       fileLink('tab-save-midi',item.practiceMidi,stem+' - '+labels[key]+' - practice.mid','audio/midi');
     }
     try{
-      const scope=section.value?'Selected passage · ':ignored.size?'Excluded lines · ':'';
+      const scope=approved?'Repeat order · ':section.value?'Selected passage · ':ignored.size?'Excluded lines · ':'';
       const detail=labels[key]+' · '+(original?'Reference only':scope+result.targets+' Wait targets');
       // Capture the editor state with this score. Later draft edits must
       // never become attachments of a previously opened passage.
@@ -463,6 +486,11 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
         passage:section.value,mode:key,midi};
       if(instrument.value!=='guitar')source.instrument=instrument.value;
       if(ignored.size)source.ignored=exclusions();
+      if(approved)source.order=approved;
+      if(!original&&even.checked){
+        source.even=true;
+        if(ghosts.checked)source.includeGhosts=true;
+      }
       await select({score:item.score,fileName,pdf:result.pdf,pdfName,positions:item.positions,title:result.title,detail,source},
         ()=>token===revision);
     }catch{
@@ -480,7 +508,43 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     }[status];
     level.hidden=false;
   }
-  async function previewTab(preferred){
+  const orderPanel=get('tab-order'),orderInput=get('tab-order-input'),orderApply=get('tab-order-apply');
+  const orderReset=get('tab-order-reset'),orderStatus=get('tab-order-result');
+  function showOrder(){
+    const written=result.writtenExercise||result.exercise;
+    const suggestion=suggestOrder(written,result.printed,repeatSource?.lines);
+    const current=result.order;
+    const initial=current||suggestion.value;
+    orderPanel.hidden=false;
+    orderReset.hidden=!current;
+    get('tab-order-hint').textContent=written.bars.length+' written measure'+(written.bars.length===1?'':'s')+'. '+
+      (current?'This order is active for the TAB. Editing the source or setup resets it.':suggestion.hint);
+    const check=()=>{
+      orderApply.disabled=true;
+      orderApply.onclick=null;
+      try{
+        const trial=previewOrder(written,orderInput.value);
+        const visits=trial.exercise.visits;
+        const size=even.checked?trial.exercise.bars.reduce((n,b)=>n+Math.max(1,Math.ceil(b.length/practiceSize)),0):visits.length;
+        orderStatus.textContent=size+' practice measures · '+trial.targets+' Wait targets\n'+
+          trial.order.split(',').join(' → ')+(visits.length===written.bars.length?'\nNo repeated measures.':'');
+        if(trial.order===current||visits.length===written.bars.length)return;
+        orderApply.disabled=false;
+        orderApply.onclick=()=>previewTab('written',trial.order);
+      }catch(error){orderStatus.textContent=error.message;}
+    };
+    orderInput.oninput=check;
+    orderReset.onclick=()=>previewTab('written');
+    get('tab-order-cancel').onclick=()=>{
+      orderInput.value=initial;
+      check();
+      orderPanel.open=false;
+      orderPanel.querySelector('summary').focus();
+    };
+    orderInput.value=initial;
+    check();
+  }
+  async function previewTab(preferred,order){
     invalidate();
     const token=revision;
     preview.disabled=true;
@@ -493,7 +557,9 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       const suffix=(heading?' - '+heading.slice(0,32):'')+' - lines '+(start+1)+'-'+end;
       const name=range?(title.value.trim()||title.placeholder).slice(0,100-suffix.length)+suffix:title.value;
       const request={text:input.value,title:name.trim()||title.placeholder,instrument:instrument.value,ignored:exclusions(),tuning:tuning.value,capo:capo.value,midi:bytes,range};
-      result=importTextTab(request);
+      request.even=even.checked;
+      request.includeGhosts=even.checked&&ghosts.checked;
+      result=importTextTab({...request,order});
       const {exercise,options,issues}=result;
       showLevel(result.reviewLevel);
       if(exercise&&(range||ignored.size)){
@@ -509,9 +575,12 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
           (restored?'\nRestored line breaks. Check the strings before playing.':'')+
           (exercise.multipleParts?'\nTwo guitar parts play in written order. Check the adjusted frets in the score. The PDF shows the original positions.':'')+
           (exercise.aligned?'\nAligned '+exercise.aligned+(exercise.aligned===1?' chord':' chords')+' with two-digit frets. Check the timing.':'')+
-          (exercise.layout.some(b=>b.split)?'\nSplit long runs into shorter practice measures. All targets are included.':'')+
+          (exercise.even?'\nEven practice · '+result.writtenExercise.bars.length+' written measures. Timing is estimated.':
+            exercise.layout.some(b=>b.split)?'\nSplit long runs into shorter practice measures. All targets are included.':'')+
           (exercise.bent?'\nPlay each bend at its starting fret once, including repeated bends.':'')+
-          (exercise.muted?'\nSkipped marked ghost or dead notes.':'')+repeatNotice(result);
+          (exercise.muted?'\nSkipped marked ghost or dead notes.':'')+
+          (result.order?'\nRepeat order applied to TAB · '+result.writtenExercise.bars.length+' written measures':repeatNotice(result));
+        if(!range&&!ignored.size)showOrder();
         showMeasure();
       }else{
         counts.textContent='Reference PDF only. '+issues.written;
@@ -528,7 +597,8 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       if(matchMedia('(max-width:810px)').matches)get('tab-output').scrollIntoView({block:'start'});
       if(preferred&&options[preferred]){
         await use(preferred);
-      }else if(midi&&!options.timed){
+      }else if(exercise?.even)await use('written');
+      else if(midi&&!options.timed){
         message.textContent='MIDI timing unavailable. Select an available score in Practice preview to continue.';
         await use(null);
       }else await use(midi?'timed':'written');
@@ -542,7 +612,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       }
     }finally{if(token===revision)preview.disabled=false;}
   };
-  preview.onclick=()=>previewTab();
+  preview.onclick=()=>previewTab(undefined,result?.order);
   input.addEventListener('input',event=>{
     // Keep the chosen passage during an in-place correction. If rows move,
     // only a heading still at the same start line can safely anchor the edit.
@@ -563,6 +633,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   });
   get('tab-midi-remove').onclick=()=>{midi=null;invalidate();};
   get('tab-clear').onclick=()=>{
+    practiceOptions();
     ignored.clear();previous=[];
     input.value=title.value='';midi=null;restored=false;tuning.value=capo.value='auto';sections();invalidate();input.focus();
   };
@@ -612,6 +683,8 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     e.preventDefault();source.classList.remove('dragging');load([...e.dataTransfer.files]);
   });
   function setSheet(sheet){
+    repeatSource=undefined;
+    practiceOptions(sheet);
     instrument.value=sheet.instrument||'guitar';
     updateTuning();
     input.value=sheet.text.replace(/\r\r\n/g,'\n');title.value=sheet.title.slice(0,100);

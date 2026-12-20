@@ -30,6 +30,29 @@ function directionBox(block){
   }
 }
 
+// Some legends illustrate a trill or an alternate fingering with a second
+// copy of an earlier measure. Require both the caption and the numbered
+// music above it. Keep every example line visible for approval and on PDF.
+function workedExample(lines,i,count,legend){
+  if(legend<0||i<=legend||count!==6)return;
+  const number=lines[i-1].match(/^\s*(\d+) +\|[| .,]+$/)?.[1];
+  if(!number||!lines.slice(Math.max(legend,i-5),i-1).some(s=>{
+    const caption=s.match(/(?:^measures? +(\d+)(?:,\d+)? +- +the trill|eg measure +(\d+)) +- *$/i);
+    return caption&&(caption[1]||caption[2])===number;
+  }))return;
+  const rows=lines.slice(i,i+count);
+  if(rows.length!==count||!rows.every(s=>/^\s*(?:[a-g][#b]?)?\|[-\d=hpg|]+(?: +etc)?\s*$/i.test(s))||
+      labelled(lines[i+count]))return;
+  for(let j=0;j+count<legend;j++){
+    const at=lines[j].match(/^(\d+) +\|[ .,|]+$/);
+    if(!at||+at[1]>+number)continue;
+    const staff=lines.slice(j+1,j+1+count);
+    const bar=+number- +at[1]+1;
+    if(staff.every(row=>labelled(row)&&bars(row)===bars(staff[0])&&row.split('|')[bar])&&
+        staff.some(row=>/\d/.test(row.split('|')[bar])))return number;
+  }
+}
+
 export function planRepairs(request,result){
   const {text,instrument,range,ignored}=request;
   if(range||ignored?.length||!result.problems.length)return [];
@@ -72,6 +95,8 @@ export function planRepairs(request,result){
   const plain=row=>/^\s*[-\d][-\d|=hpg*\/\\~L<>]+(?:\||\|\|--)\s*$/.test((row||'').replace(/(?<=\d)S-(?=\d)/g,'--'))&&
     (tieKey||!row.includes('L'));
   const tuplets=new Set(lines.map(tupletKey).filter(Boolean));
+  const legend=lines.findIndex(s=>/^Notes (?:and|&) Legend\s*$/i.test(s));
+  const held=lines.some(row=>/^\s*={2,}\s*[-:]\s*note held\b/i.test(row));
   const rhythmRow=row=>/^\s*\|[ .|,]*\|\s*$/.test(row);
   // Replace a conflicting catalogue header only if both the author and
   // repeated complete string sets identify the same alternate tuning.
@@ -116,6 +141,29 @@ export function planRepairs(request,result){
     const block=lines.slice(i,i+count);
     if(locked.has(i)||!block.some((_,j)=>flagged.has(i+j)))continue;
     if(block.length===count&&block.every(row=>row.length<=150)){
+      const example=workedExample(lines,i,count,legend);
+      if(example){
+        suggest('Keep the example for measure '+example+' on the sheet',
+          'Check the caption. Practice uses the earlier written measure once and leaves this alternative in the PDF.',i,
+          block.map(row=>'Example only   '+row));
+        continue;
+      }
+      if(held&&block.every(row=>labelled(row)&&row.length===s.length&&/^[-=|]$/.test(row.at(-1)))){
+        // A sustain can run through the barline. Require a consensus
+        // boundary, never replace a pitch, and verify every resulting bar.
+        const dividers=[...s].flatMap((_,x)=>{
+          const col=block.map(row=>row[x]).join('');
+          return /^[|=]+$/.test(col)&&col.includes('=')&&col.split('|').length>count/2&&
+            block.every(row=>row[x]==='|'||row[x-1]==='='&&(x===row.length-1||row[x+1]==='='))?[x]:[];
+        });
+        if(dividers.length){
+          const fixed=block.map(row=>[...row].map((c,x)=>dividers.includes(x)?'|':c).join(''));
+          if(fixed.every(row=>bars(row)===bars(fixed[0])&&row.endsWith('|'))){
+            suggest('Restore barlines through held notes','Check the shared boundaries. The equals signs on both sides continue the same note.',i,fixed);
+            continue;
+          }
+        }
+      }
       const padded=block.map(row=>row.match(/^([a-g](?:-|[#b]))\|/i));
       if(padded.every(Boolean)&&padded.some(m=>m[1].includes('-'))&&padded.some(m=>m[1].includes('#'))){
         const pitches=padded.map(m=>m[1].replace('-','').toUpperCase()).reverse().join(' ');
@@ -258,6 +306,15 @@ export function planRepairs(request,result){
   // Group one-click choices only within their own section. Never preselect
   // a pitch, suppress an attack, or resolve ambiguous adjacent digits.
   for(const p of result.problems){
+    if(p.line!==undefined&&!locked.has(p.line)&&/^Parenthesized fret/.test(p.reason)&&
+        lines.some(row=>/^\s*\/ *[-:=] *slide up\s*$/i.test(row))){
+      const row=lines[p.line],m=row.match(/^(\s*(?:[a-g][#b]?)?\|-*)\((\d{1,2})\)\/(\d{1,2})(?!\d)/i);
+      if(m&&m[1].length===p.column&&+m[2]<+m[3]&&+m[3]<=24&&
+          [...row.matchAll(/(?<!\d)(\d{1,2})\/(\d{1,2})(?!\d)/g)].filter(t=>t[1]===m[2]&&t[2]===m[3]).length>=2)
+        suggest('Confirm the slide from '+m[2]+' to '+m[3],
+          'This slide is written out twice on this string. Check that the parenthesized start is also played here.',p.line,
+          [row.replace('('+m[2]+')','-'+m[2]+'-')]);
+    }
     if(p.line!==undefined&&!locked.has(p.line)&&/^Numbered bend/.test(p.reason)){
       const row=lines[p.line];
       const match=row.match(/(?<!\d)([0-9]|1\d|2[0-3])b([1-9]|1\d|2[0-4])(?=[-|])/i);

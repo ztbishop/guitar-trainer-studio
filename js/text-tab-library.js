@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {fingerprint} from './file-sha256.js';
 import {checkIgnored} from './text-tab/text-tab-import.js';
+import {orderRanges} from './text-tab/text-tab-order.js';
 import {readTabOffer} from './text-tab/text-tab-offer.js';
 import {validateMidi} from './text-tab/midi-attacks.js';
 
@@ -17,7 +18,7 @@ export function checkTabMidi(bytes){
 // generated positions or player state from a TAB attachment.
 export function checkTabSource(source,score,midis){
   check(source && typeof source==='object' && !Array.isArray(source));
-  const {mode,passage,midi,instrument='guitar',ignored=[],...fields}=source;
+  const {mode,passage,midi,instrument='guitar',ignored=[],order,even,includeGhosts,...fields}=source;
   const sheet=readTabOffer({format:'gts-lesson',version:9,textTab:fields},instrument);
   checkIgnored(ignored,sheet.text.split(/\r\n?|\n/).length);
   check(['written','timed','original'].includes(mode) && typeof passage==='string');
@@ -28,6 +29,19 @@ export function checkTabSource(source,score,midis){
     check(start<end && end<=3600 && end<=sheet.text.split(/\r\n?|\n/).length);
   }
   const result={...sheet,passage,mode};
+  if(even!==undefined){
+    check(even===true&&mode==='written');
+    result.even=true;
+  }
+  if(includeGhosts!==undefined){
+    check(even&&includeGhosts===true);
+    result.includeGhosts=true;
+  }
+  if(order!==undefined){
+    check(!passage&&!ignored.length&&mode!=='original');
+    check(orderRanges(order).reduce((sum,[first,last])=>sum+last-first+1,0)<=12000);
+    result.order=order;
+  }
   if(instrument!=='guitar')result.instrument=instrument;
   if(ignored.length)result.ignored=ignored.slice();
   if(midi!==undefined){

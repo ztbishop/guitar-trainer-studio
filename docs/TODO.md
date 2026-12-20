@@ -19,7 +19,8 @@
 - [x] [Investigate the four ClassTab cases](DEV-NOTES.md#offline-text-tab-and-editor-repairs) where tab2gp5 passed both checks. Add reviewable, optional quick edits for specific marks. Use local files only for song tests (`node tests/run-text-tab-offline.mjs`). Do not batch request Ultimate Guitar.
 - [x] [Preview and approve grouped whole-song repairs](DEV-NOTES.md#offline-whole-song-repairs) without relaxing score checks. Replayed the 200 saved files and separated proposed outcomes from untouched imports.
 - [x] [Investigate the 13 MIDI differences and retest the same 200](DEV-NOTES.md#repeat-order-and-whole-song-retest). Point out paired repeat signs and recover more aligned groups, holds and rhythm guides.
-- [ ] Review remaining differences with players, especially bass octaves, optional voices and alternate endings. Consider an explicit play-order preview before expanding repeats. Keep written order as the default.
+- [x] Add [approved repeat ranges and Even practice](DEV-NOTES.md#repeat-preview-and-even-practice) with optional simple ghost frets. Keep written order as the default. Preserve source locations, downloads and saved order.
+- [ ] Check bass octaves, trills, alternate endings and dense rows with a player and Fishman input. Evaluate demand for barline editing separately. Even practice needs no manual measure placement.
 - [ ] Verify generalization on unseen local songs. Check repeat order, multi-part arrangements, the lowest string of a Drop D repair, undo and saved draft playback with a Fishman. Keep optional pitch decisions separate from recommended repair counts.
 
 - [ ] **First priority** — Keep improving recurring import problems across songs. Preserve editable source marks and avoid guessing pitches or silently dropping music.

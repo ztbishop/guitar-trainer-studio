@@ -106,7 +106,9 @@ Keep the tuning and symbol legend when pasting. The editor can restore complete 
 
 If **Preview whole-song repairs** appears, open it to review suggested fixes together. Expand each group to compare the lines, check the tuning and choose any uncertain notes. **Apply repairs to draft** uses the selected edits. **Cancel** keeps the original. **Undo last TAB correction** immediately reverses a batch.
 
-**Written TAB** plays the rows once in order. If the preview lists repeat signs, check those lines against the song. For a second pass or a different ending, write out the sections in the order you want to play them.
+**Written TAB** plays each row once by default. For a playable whole song, open **Preview repeat order**. Check or edit the measure ranges before choosing **Apply order**. For example, `1-4, 1-3, 5` skips the first ending on the second pass. **Use written order** restores the original sequence.
+
+For long rows or uncertain timing, try **Even practice for Wait mode**. It divides the score into short measures with up to eight evenly spaced notes or chords each. You can include simple parenthesized ghost frets when the legend identifies them. Select **Wait for Me** in Practice to advance at your own pace. Realtime will use the same estimated spacing.
 
 Under **Review problems**, **Show** selects the strings and **Edit** jumps to a problem. Click **Preview TAB** after typing. Quick edits preview immediately. For example, if `29` means two notes, choose **Split as 2-9** when offered. Check the other strings for alignment.
 
@@ -133,13 +135,13 @@ Opening the saved song normally goes straight to the playable score. Library bac
 
 | Score choice | What you practice |
 | --- | --- |
-| Written TAB | Each selected measure once, with automatic measure and note positions. Supported 3/8 beat marks set the rhythm. Otherwise notes are evenly spaced. |
-| TAB with MIDI rhythm | The selected frets and positions with timing from a matching passage or a verified whole-song MIDI. Repeated sections use their first pass. |
+| Written TAB | Written measures or the repeat order you apply, with automatic positions. Supported 3/8 marks can set the rhythm when Even practice is off. |
+| TAB with MIDI rhythm | Turn off Even practice. Timing comes from matching MIDI. Written order uses the first pass of repeats. An applied order needs matching MIDI for all passes. |
 | Original MIDI | Click **Open original MIDI** to open the entire performance with repeats. The PDF is for reference only, even if you chose a short passage. |
 
 **Download practice MIDI** saves the selected passage with the same note starts as the generated score. Timing is estimated when no printed beat grid or matched MIDI is available. The two MIDI choices in the preview require a supplied file.
 
-The importer reads frets 0–24. Confirm the tuning and capo before playing, especially when the string labels suggest an alternate tuning. Play both printed ends of a slide and the starting fret of a bend. Recognized chord shape tables and repeat instructions such as `Play 3 times` stay on the PDF. Written TAB plays each measure once. Chord names alone don’t specify fingering or rhythm.
+The importer reads frets 0–24. Confirm the tuning and capo before playing, especially when the string labels suggest an alternate tuning. Play both printed ends of a slide and the starting fret of a bend. Recognized chord shape tables and repeat instructions stay on the PDF. Chord names alone don’t specify fingering or rhythm.
 
 Keep the song’s symbol key when pasting. It can tell the importer whether a mark means a rest, a bend or another note. Check any tuning instructions in the song itself, including prose that may be missing from the preview.
 

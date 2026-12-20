@@ -48,6 +48,12 @@ export function readBends(body,marks,change){
     return blank(all);
   });
   if(!marks.bend)return body;
+  if(marks.release)body=body.replace(/(?<!\d)(\d{1,2})b(\d{1,2})r\1b-*\|-*r\1(?=-|\||$)/gi,(s,a,b,x)=>{
+    if(+b<=+a||+b>24||String(+b)!==b)return s;
+    marks.bent=true;
+    change(x,s,'Kept one attack for a bend, return and second bend across the barline. Check both releases.','warning');
+    return a+s.slice(a.length).replace(/[^|]/g,'-');
+  });
   if(marks.release)body=body.replace(/(?<!\d)(\d{1,2})(?:b(\d{1,2})r\1)b\2r\1(?!\d)/gi,(s,a,b,x)=>{
     if(+b<=+a||+b>24||String(+b)!==b)return s;
     marks.bent=true;

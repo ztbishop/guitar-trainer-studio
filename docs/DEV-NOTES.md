@@ -1,5 +1,19 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Repeat preview and Even practice
+
+Retested the same private 200 texts from disk with `node tests/run-text-tab-offline.mjs` and separate headless and native score checks. Kept all 137 existing exercise, MusicXML and practice MIDI hashes unchanged. Recovered nine additional songs. Improvements include keyed trills and harmonics, stacked strokes, matched bend releases, boxed counts, held notes crossing dividers and captioned fingering or trill examples in the legend. Examples require review against a numbered earlier measure and stay visible on the PDF.
+
+| Source | Automatic | Warnings only | Added with approval | Whole written scores | Blocked |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar | 33 | 26 | 6 | 65 | 35 |
+| ClassTab | 22 | 16 | 43 | 81 | 19 |
+| Combined | 55 | 42 | 49 | 146 | 54 |
+
+Approval was simulated once for recommended repairs only. Four additional explicit decisions remain outside the totals. All 200 previews ran headlessly, including apply and undo of the 49 drafts. Checked all playable songs in Even practice and all 46 proposed repeat orders. Compared the predicted visits against native score events, generated MIDI, PDF position counts and final rendered measure. Among the 29 suggested orders with reference MIDI, 28 improved [ordered pitch-group agreement](#layout-and-notation-comparison), 24 reached 90% and eight matched exactly. One sheet explicitly says its MIDI omits repeats. Suggestions are optional. The 17 other orders have no MIDI reference.
+
+A separate personal file produced 225 Wait targets and 333 notes. Even practice retained them in 33 shorter measures. Including its 36 ghost frets and approving the marked repeat produced 266 targets and 412 notes in 39 measures. Checked the final target and saved library reload in isolated Chrome. Physical MIDI, audible timing and unseen songs remain pending. Neither private inputs nor personal exports are shipped.
+
 ## Repeat order and whole-song retest
 
 Ran `node tests/run-text-tab-offline.mjs` on the same 200 local texts and verified the stored hashes, including the 100 companion MIDI files. No song downloads. The approval column simulates accepting the suggested edits once. It excludes four additional drafts that need explicit decisions. This is a development sample.

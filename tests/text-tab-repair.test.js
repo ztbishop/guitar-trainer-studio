@@ -68,6 +68,22 @@ test('five-note guides need a matching key and named strings',()=>{
   assert.equal(preview(text).result.notes,1);
   assert.equal(preview(text.replace('5 notes','6 notes')).count,0);
 });
+test('trill examples in the legend need a matching measure and caption before approval',()=>{
+  const text='1  |   .   |\n'+named('0----')+'\n\nNotes & Legend\nMeasure 1 - the trill -\n\n  1 | . |\n'+named('-0h2p0-');
+  const d=preview(text);
+  assert.equal(d.result.notes,1);
+  assert.equal(d.count,6);
+  assert.ok(d.text.includes('Example only   e|-0h2p0-|'));
+  for(const changed of [text.replace('Measure 1','Measure 8'),text.replace('the trill','next section')])
+    assert.ok(!preview(changed).result?.exercise);
+});
+test('a hold crossing a shared boundary can only replace a sustain character',()=>{
+  const body=['e|-3=====--|','B|----|--2-|',...[...'GDAE'].map(s=>s+'|----|----|')].join('\n');
+  const d=preview(body+'\n=== - note held');
+  assert.ok(d.text.includes('e|-3==|==--|'));
+  assert.equal(d.result.notes,2);
+  assert.equal(preview(body.replace('=====','==1==')+'\n=== - note held').count,0);
+});
 test('whole draft changes only the listed lines and remains a normal strict import',()=>{
   for(const [instrument,count] of [['guitar',6],['bass4',4],['bass5',5]]){
     const text=['[Intro]',bare(3,count),'[Verse]',bare(4,count)].join('\n');

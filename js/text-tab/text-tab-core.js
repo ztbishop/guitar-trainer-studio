@@ -47,7 +47,7 @@ export function beatGrid(text,layout,stringCount=6){
   return {bars,tempo:bpm>=40&&bpm<=480?bpm/2:undefined};
 }
 
-export function readSystem(rows,line,open,adjust=()=>{},spill,pairs){
+export function readSystem(rows,line,open,adjust=()=>{},spill,pairs,even=false){
   const parts=rows.map(r=>r[2].split('|'));
   // Use the majority to find an outlier even on the highest string.
   function mismatch(values,reason){
@@ -60,7 +60,7 @@ export function readSystem(rows,line,open,adjust=()=>{},spill,pairs){
   const count=mismatch(parts.map(r=>r.length),(n,want)=>
     'Found '+(n+1)+' barlines. Align all '+(want+1)+' vertical bars (|) across the strings.');
   if(count)return count;
-  if(parts[0].filter(s=>s.trim()).length>16)return {line,reason:'More than 16 bars on one row. Start a new group of strings at a barline.'};
+  if(!even&&parts[0].filter(s=>s.trim()).length>16)return {line,reason:'More than 16 bars on one row. Try Even practice or start a new group at a barline.'};
   const opening=mismatch(rows.map(r=>r[1].length),(_,want)=>
     'Adjust spacing before the opening | to align it at column '+(want+1)+'.');
   if(opening)return {...opening,column:rows[opening.line-line][1].length};

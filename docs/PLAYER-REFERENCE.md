@@ -32,7 +32,15 @@ If you receive a text TAB draft, review the passage and any attached MIDI before
 3. Choose **Apply repairs to draft** to update the editor. If more problems remain, **Apply edits and keep reviewing** changes only the draft. Continue with the first remaining issue. **Undo last TAB correction** reverses the entire last batch immediately.
 4. Check **Written TAB** and the marked lines before opening the practice score. Saved scores use the edited draft. Keep a copy of the original text for later comparison.
 
-The preview can point to paired repeat dots on the middle guitar strings. It lists the upper dot’s line number for up to five groups. Check the original for first and second endings, **D.C.** (return to the start) and **D.S.** (return to the sign). **Written TAB** plays each written row once. If you want those returns, copy the complete groups in playing order before saving.
+**Preview repeat order** appears when **Whole text** is playable without excluded lines. Review paired dots, trailing counts, endings and jumps. The preview can suggest simple repeats, adjacent first and second endings and some **D.C. al Fine** returns. Check **D.S.** (return to the sign), codas and nested repeats manually. Enter any missing passes.
+
+1. Use the written measure numbers in the preview. These can differ from the author’s numbering, especially after pickups and long runs. For example, `1-4, 1-3, 5-8` plays the first ending at 4, returns to 1, then skips 4 on the second pass. Every written measure must appear in sequence at least once.
+2. Check the arrows, total measures and Wait targets. **Cancel** discards unapproved changes. **Apply order** updates Written TAB and its downloads. Repeated visits point back to the original PDF. **Original MIDI** is unchanged.
+3. Use the measure arrows to compare each visit with its written measure. **Use written order** removes repeats. Editing the text or changing the passage resets the order. **Save to Library** keeps the approved order with the score.
+
+**Even practice for Wait mode** spaces the recognized attacks evenly, with at most eight targets per practice measure. Each chord stays together. The repeat preview uses written measure numbers before this extra split. Select **Wait for Me** to play at your pace. Realtime uses estimated timing. Turn off Even practice for MIDI timing or supported printed rhythm.
+
+If the legend defines ghost notes, **Include simple ghost frets marked in the legend** lets you play individual parenthesized numbers such as `(5)`. Check optional bass notes against the song. Muted strings, bend destinations, holds and complex ghost techniques can still be skipped or simplified. Neither option fills in missing music or resolves unclear frets.
 
 When reviewing suggestions, check that a number above the strings marks rhythm, that any added dash aligns the notes with the beat, and that the lowest string matches the printed tuning. A held note should have one attack. If you see the same fret on both sides of a bend mark, such as `6b6`, the preview uses one attack. Change it to `6-6` for two plain picks.
 
@@ -43,7 +51,7 @@ When reviewing suggestions, check that a number above the strings marks rhythm, 
 - For `(7)`, check the legend before choosing **Play 7** or **No attack**. Review the listed lines before applying the same choice throughout a section.
 - For `<7>`, choose **Harmonic pitch 19** only for a natural harmonic. Touch fret 7 to play it. The score uses fret 19 to represent the sounding pitch. **Play fret 7** means an ordinary fretted note.
 - For `29-`, **Split as 2-9** uses the dash to separate two picked notes. Check the other strings for chord alignment. **Play open string** turns a letter o into zero. Keep repeat dots separate from open strings.
-- For missing rows, compare the group with the original before adding anything. Keep silent strings. Check triplet guides above the strings and finger numbers below them. If you see **D.C. al Coda**, write out the repeated music for that playback order.
+- For missing rows, compare the group with the original before adding anything. Keep silent strings. Check triplet guides above the strings and finger numbers below them. For **D.C. al Coda**, enter the return and ending in **Preview repeat order**.
 
 **Other ways to open the whole song** lists alternatives. Open an existing Guitar Pro or MusicXML score directly when available. Guitar Pro 8 and TablEdit are paid editors. The links never send your text. Review a site's privacy terms before choosing to upload anything. Check a converted score for missing passages, extra notes, tuning and rhythm.
 
@@ -67,7 +75,7 @@ If a web copy spells a symbol as `&lt;` or `&gt;`, the measure preview and PDF d
 
 Check the adjustments when a repeated fret or a matching chord in parentheses is read as a hold. To play it again, replace the parentheses with dashes and preview. Two stacked `x` marks or one `x` aligned with at least two frets can indicate muted strings. A palm-muted fret marked `PM` with a legend still has a pitch target.
 
-Put repeat counts after the closing barline, for example `|x4` or `| Play 3 times`. The instruction stays on the PDF and the written music plays once. A double barline adds no rest. The importer can recognize capital `I` marks aligned across the strings and close a final measure when all strings end together.
+Put repeat counts after the closing barline, for example `| x4`. Check the repeat preview before applying it. A trailing count can cover the entire string group. A double barline adds no rest. The importer can recognize capital `I` marks aligned across the strings and close a final measure when all strings end together.
 
 Check **Review automatic adjustments** for a single missing barline restored from the other strings or a space between frets read as a dash. A slide between two explicitly muted notes adds no pitch target. One unresolved group blocks the whole selected passage. For partial practice, **Practice an incomplete score → Use playable rows** skips every flagged group, including any music in it. Check **Excluded lines** and restore any music you want to correct.
 

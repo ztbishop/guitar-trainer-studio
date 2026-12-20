@@ -35,9 +35,17 @@
 #text-tab-dialog #tab-text { min-height:150px; height:clamp(160px,30vh,470px); resize:vertical; }
 #text-tab-dialog .tab-settings { display:grid; grid-template-columns:minmax(0,1fr) 106px; gap:10px; }
 #tab-clear { margin-left:auto; }
+#tab-even-settings { display:grid; gap:5px; }
+#tab-even-settings label { display:flex; align-items:center; gap:6px; }
+#tab-even-settings input { flex:none; }
 #text-tab-dialog .tab-source-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(155px,40%); gap:10px; }
 #tab-review,#tab-exclusions,#tab-adjustments { border:1px solid var(--border-strong); background:var(--control-bg); padding:10px; border-radius:10px; }
 #tab-adjustments { border-left:4px solid #1265af; }
+#tab-order { padding:10px; border:1px solid var(--border-strong); border-radius:10px; background:var(--control-bg); }
+#tab-order[open] { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+#tab-order summary { cursor:pointer; font-weight:600; }
+#tab-order-result { font-size:14px; overflow-wrap:anywhere; white-space:pre-line; max-height:9em; overflow:auto; }
+#tab-order-apply:enabled { background:#1265af; color:white; }
 #tab-adjustments[open] summary { margin-bottom:6px; }
 #text-tab-dialog #tab-adjustments select { width:auto; max-width:100%; font-size:13px; min-height:32px; margin:0; padding:4px 34px 4px 9px; }
 #text-tab-dialog #tab-adjustment-list { max-height:min(32vh,300px); }

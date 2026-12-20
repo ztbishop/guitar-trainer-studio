@@ -9,6 +9,24 @@ function group(top,second,labels='eBGDAE'){
 }
 const frets=r=>r.exercise?.bars.flat(2).map(n=>n.fret);
 
+test('labelled touch frets, chord strokes and trill attacks keep the intended columns',()=>{
+  const legend='\nx(y) - harmonic - fret x, point to y';
+  const touch=group('-7(19)---0(7)---');
+  assert.deepEqual(frets(importTextTab({text:touch+legend})),[19,19]);
+  assert.equal(importTextTab({text:touch.replace('19','18')+legend}).exercise,undefined);
+  const chord=group('-^5-','-^3-').replace('G|----','G|-^2-');
+  assert.deepEqual(frets(importTextTab({text:chord})),[5,3,2]);
+  assert.equal(importTextTab({text:group('-^5-')}).exercise,undefined);
+  const trill=group('-3tr5-')+'\ntr - trill';
+  assert.deepEqual(frets(importTextTab({text:trill})),[3]);
+  assert.equal(importTextTab({text:trill.replace('tr5','tr9')}).exercise,undefined);
+});
+test('a second bend ending in the next bar needs the original release fret',()=>{
+  const text=group('-7b9r7b-|--r7--3-')+'\nb Bend\nr Release';
+  assert.deepEqual(frets(importTextTab({text})),[7,3]);
+  assert.equal(importTextTab({text:text.replace('r7--','r6--')}).exercise,undefined);
+});
+
 test('labelled articulations preserve the attack columns and require their keys',()=>{
   const read=(top,key='')=>importTextTab({text:group(top)+'\n'+key});
   assert.deepEqual(frets(read('-6b6b6b6b--','b Bend')),[6,6,6,6]);

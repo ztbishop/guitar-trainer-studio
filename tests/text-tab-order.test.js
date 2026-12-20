@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {importTextTab} from '../js/text-tab/text-tab-import.js';
+import {previewOrder,suggestOrder} from '../js/text-tab/text-tab-order.js';
+import {midiAttacks} from '../js/text-tab/midi-attacks.js';
+import {checkTabSource} from '../js/text-tab-library.js';
+
+function group(top,others={}){
+  return [...'eBGDAE'].map((s,i)=>s+'|'+(others[i]??(i?top.replace(/[^|]/g,'-'):top))+'|').join('\n');
+}
+const melody=group('-1--|-2--|-3--');
+const pitches=r=>midiAttacks(r.options.written.practiceMidi).entries.map(e=>e[1]);
+test('an approved order copies the same chords and revisits the original PDF positions',()=>{
+  const base=importTextTab({text:melody});
+  const preview=previewOrder(base.exercise,'1–2, 1, 3');
+  assert.equal(preview.targets,4);
+  assert.deepEqual(pitches(base),[[65],[66],[67]]);
+  const result=importTextTab({text:melody,order:preview.order});
+  assert.deepEqual(pitches(result),[[65],[66],[65],[67]]);
+  assert.deepEqual(result.pdf,base.pdf);
+  const {boxes}=result.options.written.positions;
+  assert.equal(boxes[1].x,boxes[3].x);
+  assert.equal(boxes[3].highlights.source,3);
+  assert.equal(result.targets,4);
+  const timed=importTextTab({text:melody,order:preview.order,midi:result.options.written.practiceMidi});
+  assert.ok(timed.options.timed);
+  assert.equal(importTextTab({text:melody,order:preview.order,midi:base.options.written.practiceMidi}).options.timed,undefined);
+});
+test('missing, reversed, out-of-range and oversized orders fail before practice',()=>{
+  const {exercise}=importTextTab({text:melody});
+  for(const value of ['','2,1-3','1,3','1-2','1-4','3-1','0','1.5','1-3,','1-3x3','1-3,'.repeat(600)])
+    assert.throws(()=>previewOrder(exercise,value));
+  assert.throws(()=>importTextTab({text:melody,range:{start:0,end:6},order:'1-3'}),/whole song/);
+  const dense=importTextTab({text:group('1-'.repeat(32))}).exercise;
+  assert.throws(()=>previewOrder(dense,'1,'.repeat(375)+'1'),/12,000/);
+});
+test('paired signs, written endings, D.C. al Fine and explicit row counts produce editable proposals',()=>{
+  const printed='      1___ 2___\n'+group('----|----|----',{1:'--1-|--2-|--3-',2:'*---|---*|----',3:'*---|---*|----'});
+  const plan=text=>{
+    const r=importTextTab({text});
+    assert.ok(r.exercise,r.issues.written);
+    return suggestOrder(r.exercise,r.printed);
+  };
+  assert.equal(plan(printed).value,'1-2, 1, 3');
+  assert.equal(plan(melody+' x3').value,'1-3, 1-3, 1-3');
+  assert.equal(plan('Fine.\n'+melody+'\n\n'+group('---1--')+'\nD.C. al Fine.').value,'1-4, 1-3');
+  assert.equal(plan(melody).value,'1-3');
+  assert.match(plan(printed+'\nThe MIDI does not play the repeats.').hint,/omits repeats/);
+});
+test('Even practice keeps every chord together and breaks dense bars into small measures',()=>{
+  const text=group('-12'.repeat(39),{1:'-10'.repeat(39)});
+  const w=importTextTab({text});
+  const r=importTextTab({text,even:true,order:'1-2,1-2'});
+  assert.equal(r.targets,78);
+  assert.equal(r.notes,156);
+  assert.ok(r.exercise.bars.every(b=>b.length<=8));
+  assert.deepEqual(r.exercise.bars.flat(),[...w.exercise.bars.flat(),...w.exercise.bars.flat()]);
+  assert.equal(pitches(r).length,78);
+  assert.ok(pitches(r).every(c=>c.length===2));
+  assert.equal(r.options.written.positions.measureCount,r.exercise.bars.length);
+  for(const box of Object.values(r.options.written.positions.boxes))
+    assert.ok(box.highlights.points.every(p=>p.x>=0&&p.x<=1));
+  const long=group(Array(18).fill('-3-').join('|'));
+  assert.equal(importTextTab({text:long,even:true}).targets,18);
+  assert.equal(importTextTab({text:group('-29---'),even:true}).exercise,undefined);
+});
+test('simple ghost frets stay optional and never turn a bend target into another attack',()=>{
+  const text=group('-3---5--(7)x--',{5:'-(0)(2)-------'})+'\n(n) Ghost note\nx Dead note';
+  const raw=importTextTab({text,even:true});
+  const plus=importTextTab({text,even:true,includeGhosts:true});
+  assert.equal(raw.notes,2);
+  assert.equal(plus.notes,5);
+  assert.deepEqual(plus.pdf,raw.pdf);
+  const bend=group('-3b(5)--')+'\n(n) Ghost note\nb Bend';
+  assert.equal(importTextTab({text:bend,even:true,includeGhosts:true}).notes,1);
+});
+test('saved practice settings are validated and kept separate from original MIDI',()=>{
+  const source={title:'Test',text:melody,tuning:'auto',capo:'auto',mode:'written',passage:'',even:true,includeGhosts:true,order:'1-3,2'};
+  const check=extra=>checkTabSource({...source,...extra},{fileName:'Test.musicxml'},new Set());
+  assert.deepEqual(check({}),source);
+  for(const extra of [{order:'three'},{order:'1-99999'},{passage:'0:6'},{ignored:[0]},{even:undefined},{mode:'timed'},{includeGhosts:1}])
+    assert.throws(()=>check(extra));
+});

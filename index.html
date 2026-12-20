@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
-    <link rel="stylesheet" href="./style.css?rev=tab-repair-2" />
+    <link rel="stylesheet" href="./style.css?rev=tab-order-1" />
     <link rel="stylesheet" href="./menu-controls.css" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css" />
@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
     <link rel="stylesheet" href="./assets/toolbar.css" />
     <link rel="preload" as="fetch" href="./assets/vendor/alphatab/vendor-manifest.json" crossorigin />
-    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=tab-repair-2" />
+    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=tab-order-1" />
   </head>
   <body inert>
     <dialog id="text-tab-dialog" aria-labelledby="text-tab-heading">
@@ -70,6 +70,11 @@
             <label>Capo <small>Fret</small><select id="tab-capo"><option value="auto">Auto</option></select></label>
           </div>
           <small>Frets are relative to the capo.</small>
+          <div id="tab-even-settings">
+            <label><input type="checkbox" id="tab-even"> Even practice for Wait mode</label>
+            <small>Keep each note or chord in order, up to 8 targets per measure. Realtime uses evenly spaced notes instead of the song’s rhythm.</small>
+            <label id="tab-ghost-setting" hidden><input type="checkbox" id="tab-ghosts"> Include simple ghost frets marked in the legend</label>
+          </div>
         </section>
         <aside id="tab-output">
           <div class="tab-tools"><h3>Practice preview</h3><button id="tab-preview" type="button">Preview TAB</button></div>
@@ -77,10 +82,24 @@
           <p id="tab-level" role="status" hidden></p>
           <button id="tab-undo-correction" type="button" hidden>Undo last TAB correction</button>
           <p id="tab-counts" role="status">Preview TAB creates a playable score. No MIDI file needed.</p>
+          <details id="tab-order" hidden>
+            <summary>Preview repeat order</summary>
+            <small id="tab-order-hint"></small>
+            <label>Written measures in playing order
+              <input id="tab-order-input" type="text" maxlength="2000" autocomplete="off" aria-describedby="tab-order-help">
+            </label>
+            <small id="tab-order-help">Use the preview’s measure numbers. For example, 1-4, 1-3, 5 plays measure 4 only on the first pass. Include every measure. Original MIDI stays unchanged.</small>
+            <p id="tab-order-result" role="status"></p>
+            <div class="tab-tools">
+              <button type="button" id="tab-order-apply">Apply order</button>
+              <button type="button" id="tab-order-reset">Use written order</button>
+              <button type="button" id="tab-order-cancel">Cancel</button>
+            </div>
+          </details>
           <div id="tab-review" hidden>
             <details id="tab-repairs" hidden>
               <summary>Preview whole-song repairs</summary>
-              <small>Review each group and its line changes. The original stays in the editor until you apply the draft. Practice plays written sections once.</small>
+              <small>Review each group and its line changes. The original stays in the editor until you apply the draft. You can preview repeats after applying repairs.</small>
               <div id="tab-repair-groups"></div>
               <p id="tab-repair-outcome" role="status"></p>
               <div class="tab-tools">
@@ -130,7 +149,7 @@
             <label><input type="radio" name="tab-option" id="tab-timed" value="timed" disabled> TAB with MIDI rhythm<small id="tab-timed-note">Add a matching MIDI for timing and automatic positions.</small></label>
             <label><input type="radio" name="tab-option" id="tab-original" value="original" disabled> Original MIDI<small id="tab-original-note">Add a MIDI for original playback. Reference PDF only.</small></label>
           </fieldset>
-          <p class="hint" id="tab-limit">TAB scores follow each printed passage once. Holds and techniques are simplified. No recording sync.</p>
+          <p class="hint" id="tab-limit">TAB plays each passage once unless you apply a repeat order. Holds and techniques are simplified. No recording sync.</p>
           <button type="button" id="tab-apply" disabled>Open practice score</button>
           <small>Save to Library keeps the score, full PDF, editable text and any MIDI you added. A different passage or an edit saves separately.</small>
           <div class="tab-tools" id="tab-exports" hidden><a id="tab-save-score">Download MusicXML</a><a id="tab-save-midi">Download practice MIDI</a><a id="tab-save-pdf">Download PDF</a></div>
@@ -1371,7 +1390,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=tab-repair-2"></script>
+    <script src="./js/asset-revision.js?rev=tab-order-1"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

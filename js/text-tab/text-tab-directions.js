@@ -35,7 +35,7 @@ export function readDirections(strings,marks,blank){
     const cells=strings.map(s=>s.slice(x+1,next));
     // A count in a box of its own has no musical duration, even on
     // sheets that also define x as a dead note.
-    const count=cells.findIndex(s=>/^-+x[2-9]-+$/i.test(s));
+    const count=cells.findIndex(s=>/^-+(?:x[2-9](?:[- ]+then)?|[2-9]x[- ]+then)-+$/i.test(s));
     if(count!==-1&&x>top.indexOf('|')&&next<top.lastIndexOf('|')&&
         cells.every((s,i)=>i===count||/^-+$/.test(s))){
       blank(count,x+1,cells[count].length,'Read the boxed repeat count between passages. Play both once.','warning');
@@ -57,6 +57,13 @@ export function readDirections(strings,marks,blank){
   // strings out. Never read an isolated o as a repeat or an open string.
   for(let x=1;x<top.length-1;x++){
     const column=strings.map(s=>s[x]).join('');
+    if(/^(?:[-^]+|[-!]+)$/.test(column)&&column.replaceAll('-','').length>=3&&
+        strings.every(s=>s[x]==='-'||/[-|]/.test(s[x-1])&&/\d/.test(s[x+1]))){
+      strings.forEach((s,i)=>{
+        if(s[x]!=='-')blank(i,x,1,'Kept the frets after the stacked chord strokes. Check the strum direction.','warning');
+      });
+      continue;
+    }
     if(/^\^{3,}$/.test(column)||marks.tiedRhythm&&/^-*!{3,}-*$/.test(column)){
       if(strings.every(s=>s[x]==='-'||/\d/.test(s[x+1])))strings.forEach((s,i)=>{
         if(s[x]!=='-')blank(i,x,1,'Read the stacked marks as a chord strum. Check the attack.','warning');
@@ -86,6 +93,12 @@ export function readDirections(strings,marks,blank){
 // extra strings. Require a corresponding rhythm row or complete staff.
 export function rhythmGuide(lines,i,count){
   const s=lines[i];
+  if(/^\s{2,}(?:\|-+[36]-+\|\s*)+$/.test(s)&&
+      /^\s*(?:\d+\s+)?[WHQEST]\.?(?: +[WHQEST]\.?){2,}\s*$/.test(lines[i+1])&&
+      i+count+1<lines.length&&lines.slice(i+2,i+2+count).every(row=>/^\|.*\|$/.test(row)))return true;
+  if(/^\d+ +\|[| .*-]*\|-+3-+\|[| .*-]*$/.test(s)&&i+count<lines.length&&
+      lines.slice(i+1,i+1+count).every(row=>/^[a-g][#b]?\|.*\|/i.test(row))&&
+      lines.some(row=>/^\s*\|-+3-+\|\s*[-:=]\s*triplet\b/i.test(row)))return true;
   // A bracketed 3 alone could be a fret. Require the legend entry or
   // a numbered beat guide followed by a complete labelled system.
   if(/^\s*\|-+3-+\|\s*[-:=]\s*triplet\b[^|]*$/i.test(s))return true;
@@ -110,7 +123,8 @@ export function rhythmGuide(lines,i,count){
 // Require a key, a completed staff and a played fret at every digit.
 export function fingeringGuide(s,strings){
   if(!/^ {2,}[1-4](?:-+[1-4]| +[1-4]){2,} *$/.test(s)||!s.includes('-'))return false;
-  return [...s.matchAll(/\d/g)].every(m=>strings.some(row=>/\d/.test(row[m.index])));
+  const fingers=[...s.matchAll(/\d/g)];
+  return [0,1].some(offset=>fingers.every(m=>strings.some(row=>/\d/.test(row[m.index+offset]))));
 }
 
 // A tuning diagram can look like six measures of notes. Accept only a
