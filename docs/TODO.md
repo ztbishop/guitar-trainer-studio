@@ -9,6 +9,9 @@
 
 ## Native text TAB import
 
+- [x] Handle compact repeated strums, parenthesized bends, spaced ghost legends, alternate tuning labels and prose around numbered capo instructions. Check a fresh random sample separately.
+- [ ] In Wait for Me, confirm three attacks on a compact strum and one attack on a bend with a printed return using physical MIDI.
+
 - [x] Replace the 128-measure cutoff with the practice MIDI limits. Read common repeat markings, bends, tuning descriptions and chord continuations. Retest the same 35 text versions and check 20 more independently.
 - [ ] With a Fishman in Wait for Me, play across measures 128–129 and check the last PDF highlight. Listen for extra attacks on bends and held chords.
 

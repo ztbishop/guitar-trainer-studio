@@ -115,17 +115,47 @@ export function readSystem(rows,line,open,adjust=()=>{}){
   return {system,geometry,aligned};
 }
 
+// A stack such as 000 over 222 is three strums. Keep legal frets such
+// as 22 intact unless an invalid run at the same columns confirms it.
+// Never split a partial overlap, a 25–29 typo or a bend destination.
+function compactFrets(tokens){
+  const split=new Set();
+  const pairs=tokens.filter(t=>/^[03-9]\d$/.test(t.digits));
+  for(const t of tokens){
+    const {x,end,digits}=t;
+    if(split.has(x)||!(/^[03-9]\d$/.test(digits)||/^(\d)\1{2,}$/.test(digits)))continue;
+    const stack=tokens.filter(other=>other.x<end&&other.end>x);
+    if(stack.some(o=>o.x!==x||o.end!==end))continue;
+    if(stack.length>1){
+      if(!stack.every(o=>/^(\d)\1+$/.test(o.digits)))continue;
+    }else{
+      if(digits.length!==2)continue;
+      const sameRow=pairs.some(o=>o.row===t.row&&o!==t);
+      const neighbour=tokens.some(o=>o.row===t.row&&o.digits.length===1&&digits.includes(o.digits)&&
+        (Math.abs(o.end-x)<=2||Math.abs(o.x-end)<=2));
+      if(!sameRow&&!neighbour&&digits!=='00')continue;
+    }
+    split.add(x);
+  }
+  return split;
+}
+
 function readBar(rows,open,line,start,adjust){
   const events=new Map();
+  const tokens=rows.flatMap((s,row)=>Array.from(s.matchAll(/\d+/g),m=>
+    ({row,x:m.index,end:m.index+m[0].length,digits:m[0]})));
+  const split=compactFrets(tokens);
   let aligned=0;
-  for(const [index,row] of rows.entries()){
-    for(const match of row.matchAll(/\d+/g)){
-      const fret=Number(match[0]),x=match.index;
-      if(fret>24||String(fret)!==match[0])return {line:line+index,column:start+x,length:match[0].length,
-        reason:'Fret “'+match[0]+'” is invalid. Use 0–24 without leading zeros. Separate successive frets with a dash.'};
-      if(!events.has(x))events.set(x,[]);
-      const notes=events.get(x),midi=open[open.length-1-index]+fret;
-      notes.push({string:index+1,fret,midi});
+  for(const {row,x,digits} of tokens){
+    const compact=split.has(x);
+    if(compact)adjust(line+row,start+x,digits.length,
+      'Read adjacent digits as separate frets, one per column. Check the attacks.');
+    else if(+digits>24||String(+digits)!==digits)return {line:line+row,column:start+x,length:digits.length,
+      reason:'Fret “'+digits+'” is invalid. Use 0–24 without leading zeros. Separate successive frets with a dash.'};
+    for(const [offset,token] of (compact?[...digits]:[digits]).entries()){
+      const fret=Number(token),midi=open[open.length-1-row]+fret;
+      if(!events.has(x+offset))events.set(x+offset,[]);
+      events.get(x+offset).push({string:row+1,fret,midi});
     }
   }
   if(!events.size&&!rows.every(row=>/^-+$/.test(row)))

@@ -213,6 +213,24 @@ async function run(){
       e.notes?.some(n=>n.attack&&!n.playbackOnly)).length),156);
     assert.deepEqual(errors,[]);
     console.log('All 156 measures reached the player with their attacks');
+
+    await open();
+    await page.click('#tab-clear');
+    await page.fill('#tab-title','Short strums');
+    const strums=[...'DAFCGC'].map((s,i)=>s+'|'+(['-000-','-222-'][i]||'-----')+'|').join('\n');
+    await page.fill('#tab-text',strums);
+    await page.click('#tab-preview');
+    if(!await adjustments.isVisible())await page.click('#tab-adjustment-count');
+    const compact=adjustments.locator('div').filter({hasText:'Read adjacent digits'});
+    await compact.locator('select').selectOption({index:1});
+    await compact.getByText('Edit').click();
+    assert.equal(await selection(),'222');
+    assert.equal(await page.inputValue('#tab-text'),strums);
+    await apply();
+    assert.deepEqual(await page.evaluate(()=>gs.playbackTimeline.events.flatMap(e=>
+      (e.notes||[]).filter(n=>n.attack&&!n.playbackOnly).map(n=>n.midi)).sort()),[59,59,59,62,62,62]);
+    assert.deepEqual(errors,[]);
+    console.log('Drop C compact chord review and three separate player attacks passed');
   } finally {
     await browser?.close();
     server.close();

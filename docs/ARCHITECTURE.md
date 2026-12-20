@@ -6,6 +6,10 @@
 
 ## Native text TAB
 
+The bar reader checks overlapping digit runs before forming chords. An invalid run can identify repeated strums when every participating string repeats one digit across the same columns. A single line can also supply evidence through nearby matching frets or other compact pairs. Standalone legal fret numbers keep their original meaning. Split digits keep their individual PDF and MIDI positions, with the whole original token selectable for review.
+
+Labelled bends are checked before ghost-note removal so a parenthesized destination or return cannot hide a mismatch. Tuning choices supply the importer, editor and saved source validation. Low C and Drop C have distinct open pitches, as do the two Open D choices.
+
 Text TAB shares the MIDI reader’s ceilings of 12,000 attack times and 24,000 note starts. The parser counts each chord once and its distinct pitches separately across the selected passage. Printed measure count no longer limits the passage. Aligned double barlines consume PDF columns without adding time. The per-row and source size checks remain in place.
 
 The importer checks vertical marks across the string group before interpreting individual strings. It recognizes stacked mutes, paired repeat dots with a diagram and a parenthesized continuation matching the previous chord. Bend handling keeps the starting attack and validates numbered returns. A named alternate tuning can override a standard header in automatic mode when the explicit pitch list and printed strings agree. Conflicting capos require a manual choice.

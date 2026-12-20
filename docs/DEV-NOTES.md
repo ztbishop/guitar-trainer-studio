@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Compact strums and a fresh text TAB sample
+
+Used small synthetic examples of the previous warning patterns for development. The importer separates supported adjacent frets, keeps each attack in its printed column and lists the source digits in automatic adjustments. Added Drop C, Low C and two Open D choices. The parser now distinguishes parenthesized bend destinations from ghost notes, reads additional repeat and ghost markings, and accepts a prose mention of a capo alongside a numbered instruction. Conflicting pitches and uncertain numbers still need review.
+
+Compared eb3df15 with the update on 20 new public text versions randomly drawn from 192 eligible titles on catalog pages 5–8. Excluded earlier titles and deferred all 55 earlier song retests. Full written imports rose from five to six, with 2,092 matching practice targets. The other 14 each had at least one independently playable passage. One previously blocked sheet gained four of five named sections through Drop C. Six partial imports had one flagged group. Six songs had row-ending warnings. Check comments and repeat instructions in and after the strings in a future pass, including the case where a letter in prose gets reported as a bend. No external song text is stored in the project.
+
+Node passed 1,567 tests with five optional skips. Syntax, isolated Chrome import, library and guide checks passed. The editor selected the original compact digits, and the player received three Drop C chord attacks. Listening and physical MIDI checks remain open. These tests check score and practice consistency. Transcription accuracy remains unverified.
+
 ## Long text TAB passages and common notation
 
 Removed the 128-measure cutoff. Practice MIDI still limits a passage to 12,000 attack times and 24,000 distinct note starts. Double barlines, repeat counts, muted stacks, corroborated tuning labels and several common bend and continuation forms now have automated coverage. The text and PDF retain the original marks. Ambiguous releases, grouped frets and conflicting capos still need a decision.

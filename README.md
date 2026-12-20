@@ -125,7 +125,7 @@ Opening the saved song normally goes straight to the playable score. Library bac
 
 **Download practice MIDI** saves the selected passage with the same note starts as the generated score. Timing is estimated when no printed beat grid or matched MIDI is available. The two MIDI choices in the preview require a supplied file.
 
-The importer reads frets 0–24. Confirm the tuning and capo before playing, especially when the string labels suggest an alternate tuning. Play both printed ends of a slide and the starting fret of a bend. Check **Review automatic adjustments** for held notes and muted strums. Double barlines and repeat counts add no extra passes. Chord names alone don’t specify fingering or rhythm.
+The importer reads frets 0–24. Confirm the tuning and capo before playing, especially when the string labels suggest an alternate tuning. Play both printed ends of a slide and the starting fret of a bend. Check **Review automatic adjustments** for held notes, muted strums and adjacent digits read as separate notes. Double barlines and repeat counts add no extra passes. Chord names alone don’t specify fingering or rhythm.
 
 Long songs can go past 128 measures. A passage can contain up to 12,000 practice targets and 24,000 MIDI notes. The file limits are 120 KB of text, 3,600 lines, 150 columns per TAB line and 12 MB of MIDI. Longer prose wraps on the PDF.
 

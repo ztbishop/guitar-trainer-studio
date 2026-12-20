@@ -13,6 +13,93 @@ const pdfText=bytes=>Array.from(decode(bytes).matchAll(/<([a-f0-9]*)> Tj/gi),
 const group=(first,second)=>[...'eBGDAE'].map((name,i)=>
   name+'|'+([first,second][i]??first.replace(/[^|]/g,'-'))+'|').join('\n');
 
+test('compact strums share attack columns without changing a standalone two-digit fret',()=>{
+  const sheet=group('-000-00-22-','-222-22----');
+  const r=importTextTab({text:sheet});
+  const attacks=r.exercise.bars[0].map(c=>c.map(n=>n.fret));
+  assert.deepEqual(attacks,[[0,2],[0,2],[0,2],[0,2],[0,2],[22]]);
+  assert.equal(r.lines.join('\n'),sheet);
+  assert.equal(midiAttacks(r.options.written.practiceMidi).entries.length,6);
+  assert.deepEqual(r.options.written.positions.boxes[1].highlights.points.map(p=>p.x),
+    [2,3,4,6,7,9.5].map(n=>n/12));
+  assert.deepEqual(r.adjustments.map(a=>[a.line,a.column,a.length]),[[0,3,3],[0,7,2],[1,3,3],[1,7,2]]);
+  assert.deepEqual(importTextTab({text:group('11-22','22-11')}).exercise.bars[0].map(c=>c.map(n=>n.fret)),[[11,22],[22,11]]);
+});
+
+test('compact runs need supporting notation and must not overlap a wider fret',()=>{
+  for(const [run,expected] of [['03--32',[0,3,3,2]],['54-75-55',[5,4,7,5,5,5]],['00h1',[0,0,1]],['3~33-3',[3,3,3,3]]]){
+    const r=importTextTab({text:group(run)});
+    assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),expected);
+    assert.ok(r.adjustments.some(a=>a.reason.includes('adjacent digits')));
+  }
+  for(const sheet of [group('29-29'),group('33'),group('05'),group('1010'),group('-00-','12--'),
+    group('33-','12-'),group('000','-22'),group('22-29')]){
+    const r=importTextTab({text:sheet});
+    assert.equal(r.options.written,undefined,sheet);
+    assert.match(r.issues.written,/Fret/);
+  }
+});
+
+test('alternate tuning names and corroborated low C generate the requested open pitches',()=>{
+  const row=names=>names.split(' ').reverse().map(n=>n.padEnd(2)+'|-0-|').join('\n');
+  for(const [name,labels,open] of [
+    ['Drop C','C G C F A D',[36,43,48,53,57,62]],['Open D','D A D F# A D',[38,45,50,54,57,62]],
+    ['Open D variant','D A D F# B E',[38,45,50,54,59,64]],['Low C','C A D G B E',[36,45,50,55,59,64]]
+  ]){
+    const r=importTextTab({text:'Tuning: '+name+'\n'+row(labels)});
+    assert.deepEqual(r.exercise.open,open);
+    assert.deepEqual(midiAttacks(r.options.written.practiceMidi).entries[0][1],open.slice().reverse());
+  }
+  const low='Tuning: Standard\nTuning... drop low E down to a C\n'+row('C A D G B E');
+  const auto=importTextTab({text:low});
+  assert.equal(auto.exercise.open[0],36);
+  assert.match(auto.adjustments[0].reason,/Low C/);
+  assert.equal(importTextTab({text:'Tuning: Drop low E to C\n'+text}).exercise.open[0],36);
+  assert.equal(importTextTab({text:low,tuning:'Standard'}).exercise.open[0],40);
+  assert.equal(importTextTab({text:'Tuned down 1/2 step\n'+text}).exercise.open[0],39);
+  const conflict=importTextTab({text:'Tuning: Open D\n'+row('D A D F# B E')});
+  assert.match(conflict.issues.written,/D A D F# B E.*D A D F# A D/);
+});
+
+test('a passing capo mention allows an explicit fret but cannot choose a fret on its own',()=>{
+  const mention='Easier to play with a capo.\n';
+  assert.equal(importTextTab({text:mention+'Capo 5\n'+text}).exercise.capo,5);
+  for(const instructions of ['','Capo: No capo\n','Capo 4\nCapo 5\n','Capo: unknown\nCapo 4\n']){
+    const r=importTextTab({text:mention+instructions+text});
+    assert.equal(r.options.written,undefined);
+    assert.match(r.issues.written,/capo/);
+  }
+});
+
+test('bend destinations and returns in parentheses never generate a ghost or extra pitch',()=>{
+  const read=run=>importTextTab({text:group(run)+'\nb Bend\nr Release\n| (n) Ghost note'});
+  for(const run of ['7b(9)r(7)','7b(9)~~~r7','7pb(9)r7','7b9r==(7)','7b9-r-7']){
+    const r=read(run+'p5');
+    assert.deepEqual(r.exercise?.bars.flat(2).map(n=>n.fret),[7,5],run);
+    assert.equal(r.adjustments[0].length,run.length);
+  }
+  for(const run of ['7b(9)r(6)','7b(6)','7b(29)','7b(9)r8','7b9-r-8','7b(09)'])
+    assert.equal(read(run).options.written,undefined,run);
+  assert.equal(importTextTab({text:group('4br-4br')+'\n| br Bend release'}).targets,2);
+  assert.equal(importTextTab({text:group('4br-4br')}).options.written,undefined);
+});
+
+test('spaced ghost keys, stacked ghost marks, slides and repeat prose keep their source positions',()=>{
+  const key='\n| ( ) Ghost note';
+  const original=group('()-3s=1-(0)-(1-1)-','()-(999)----------');
+  for(const suffix of [';',' (repeat)',' (Repeat as needed)']){
+    const sheet=original.replace('\n',suffix+'\n')+key;
+    const r=importTextTab({text:sheet});
+    assert.deepEqual(r.exercise?.bars.flat(2).map(n=>n.fret),[3,1]);
+    assert.equal(r.lines.join('\n'),sheet);
+    const spots=r.adjustments.filter(a=>a.reason.includes('grouped ghost'));
+    assert.deepEqual(spots.map(a=>r.lines[a.line].slice(a.column,a.column+a.length)),['(1-1)','(999)']);
+  }
+  assert.equal(importTextTab({text:original}).options.written,undefined);
+  assert.equal(importTextTab({text:group('3-(123)')+key}).options.written,undefined);
+  assert.equal(importTextTab({text:group('3-').replace('\n',' (repeat fret 5)\n')}).options.written,undefined);
+});
+
 test('long passages retain the last PDF box and MIDI attack beyond 128 measures',()=>{
   const song=Array(40).fill(group(Array(8).fill('-2-').join('|'))).join('\n');
   const r=importTextTab({text:song});
