@@ -104,11 +104,11 @@ Text TAB import is **experimental**. Check the generated notes against the origi
 
 Keep the tuning and symbol legend when pasting. The editor can restore complete groups of named strings if line breaks were lost. Lyrics, chords and comments can stay on the sheet. Only written fret rows become notes.
 
-For two or three listed arrangements, look for **Use version 1**, **Use version 2** or **Use version 3**. For a duet with matching pairs of six-line groups, choose **Practice Guitar 1** or **Practice Guitar 2** to follow one part throughout. Only your selection goes into the draft, saved copy and PDF. **Undo last TAB correction** immediately restores the original. Check the tuning and any attached MIDI.
+For two or three listed arrangements, look for **Use version 1**, **Use version 2** or **Use version 3**. For a duet with matching pairs of six-line groups, choose **Practice Guitar 1** or **Practice Guitar 2** to follow one part throughout. If only Guitar 2 covers the solos, only that part is offered. Only your selection goes into the draft, saved copy and PDF. **Undo last TAB correction** immediately restores the original. Check the tuning and any attached MIDI.
 
 If **Preview whole-song repairs** appears, open it to review suggested fixes together. Expand each group to compare the lines, check the tuning and choose any uncertain notes. **Apply repairs to draft** uses the selected edits. **Cancel** keeps the original. **Undo last TAB correction** immediately reverses a batch.
 
-**Written TAB** plays each row once by default. For a playable whole song, open **Preview repeat order**. Check or edit the measure ranges before choosing **Apply order**. For example, `1-4, 1-3, 5` skips the first ending on the second pass. **Use written order** restores the original sequence.
+**Written TAB** plays each row once by default. For a playable whole song, open **Preview repeat order**. The editor can suggest passes from printed directions. Check or edit the measure ranges before choosing **Apply order**. For example, `1-4, 1-3, 5` skips the first ending on the second pass. **Use written order** restores the original sequence.
 
 For long rows or uncertain timing, try **Even practice for Wait mode**. It divides the score into short measures with up to eight evenly spaced notes or chords each. You can include simple parenthesized ghost frets when the legend identifies them. Select **Wait for Me** in Practice to advance at your own pace. Realtime will use the same estimated spacing.
 

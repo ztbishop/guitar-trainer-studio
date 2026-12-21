@@ -75,6 +75,50 @@ export function surveyStrings(lines,count,lookup,start,end){
   return {groups,repairs};
 }
 
+// An appendix can contain perfectly valid systems. Require a separate
+// Notes section, a caption describing a variant and a guide referring
+// back to music already printed. The player must approve the example.
+export function studyExamples(lines){
+  const heading=lines.findIndex((s,i)=>/^Notes(?: and Legend)?\s*$/i.test(s)&&/^(?:-{4,}|~{4,})\s*$/.test(lines[i+1]));
+  if(heading<7)return [];
+  const printed=new Set();
+  for(let j=0;j+6<heading;j++){
+    const guide=lines[j].match(/^(\d+) *[|.]/);
+    if(!guide||!lines.slice(j+1,j+7).every(s=>/^\s*(?:[a-g][#b]?)? *(?:\||-).*\|/i.test(s)))continue;
+    const widths=lines[j+1].split('|').filter(s=>/[-=]/.test(s)).length;
+    for(let k=0;k<widths;k++)printed.add(+guide[1]+k);
+  }
+  if(!printed.size)return [];
+  const examples=[];
+  let technique=false;
+  let section=heading;
+  for(let i=heading+2;i+5<lines.length;i++){
+    const caption=lines[i-1].trim();
+    if(/^(?:alternative right hand fingering|variations \(|right hand fingering$|another way of playing )/i.test(caption))technique=true;
+    else if(/^(?:legend|(?:verse|chorus|part|movement|section|coda|outro|bridge)\b)/i.test(caption)){
+      technique=false;
+      section=i;
+    }
+    const guide=caption.match(/^(\d+)(?:\/(\d+))? +[|.pima]/i);
+    if(!guide&&!/^\|[ .|]+$/.test(caption))continue;
+    const rows=lines.slice(i,i+6);
+    if(!rows.every(row=>/^\s*(?:[a-g][#b]? *)?\|?[-*\d=].*\|\s*$/i.test(row))||
+        !rows.some(row=>/\d/.test(row)))continue;
+    const context=lines.slice(Math.max(section,i-15),i-1).join(' ');
+    const reference=[...context.matchAll(/\bmeasures? +(\d+)(?:,\d+)* +-/gi)].at(-1);
+    const number=Number(guide?.[1]??reference?.[1]);
+    if(!printed.has(number)||guide?.[2]&&!printed.has(+guide[2]))continue;
+    if(technique&&guide||guide?.[2]&&/\b(?:upper|lower) part\b/i.test(context)||
+        /\bcombining the last two measures\b/i.test(context)||
+        /\bpossible for the last \d+ notes\b/i.test(context)||
+        reference&&printed.has(+reference[1])&&/\b(?:edition has|reference vids|the sheet|in the bass|plays measure)\b/i.test(context)){
+      examples.push(i);
+      i+=5;
+    }
+  }
+  return examples;
+}
+
 export function checkCoverage(groups,layout,diagrams,problems,count){
   const covered=new Set(diagrams);
   for(const {line} of layout)for(let i=0;i<count;i++)covered.add(line+i);
@@ -225,6 +269,15 @@ export function correctionChoices(lines,problems,count){
       continue;
     }
     if(!/[-|]$/.test(s.slice(0,column)))continue;
+    // A touch outside the supported harmonic set has no inferred pitch.
+    // Offer the literal fret only as a deliberate player choice.
+    const literal=tail.match(/^(?:&lt;|<)([1-9]|1\d|2[0-4])(?:&gt;|>)(?=[-|])/);
+    if(literal&&/^Check the harmonic/.test(p.reason)&&!['5','7','12','19','24'].includes(literal[1])&&
+        !lines.some(row=>/\b(?:harmonic|harmonics)\b/i.test(row))){
+      p.correction={token:literal[0],choices:[{label:'Use ordinary fret '+literal[1],value:'-'+literal[1]+'-'}],spots:[{line,column}]};
+      p.hint='Only use an ordinary fret if the brackets do not indicate a harmonic. Otherwise check the sounding pitch and edit manually.';
+      continue;
+    }
     const bracket=tail.match(/^(?:<(5|7|12)>|\[(5|7|12)\]|&lt;(5|7|12)&gt;)(?=[-|=])/);
     if(bracket&&/^Check the harmonic/.test(p.reason)){
       const fret=bracket[1]||bracket[2]||bracket[3];

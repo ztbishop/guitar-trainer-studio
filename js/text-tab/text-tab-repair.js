@@ -9,6 +9,40 @@ import {restColumns} from './text-tab-directions.js';
 const labelled=s=>/^\s*[a-g][#b]?\s*\|.*\|/i.test(s);
 const bars=s=>[...s.matchAll(/\|/g)].map(m=>m.index).join(',');
 const directions='Play the written music once. Write out repeats for performance order.';
+// In rhythm exports a parenthesized continuation can cross a system
+// break. Verify every prior fret on its own string before offering a
+// hold. Artificial harmonics require a separate musical decision.
+function continuationDraft(lines){
+  if(!lines.some(s=>/\+ +- +note tied to previous\b/i.test(s))||
+      !lines.some(s=>/^\[n\] +- +artificial harmonic\s*$/i.test(s))||
+      !lines.some(s=>/^\s*S +- +shift slide\s*$/.test(s))||
+      !lines.some(s=>/^\s*= +- .*connecting device for hammers\/pulls\/slides/i.test(s))||
+      !lines.some(s=>/^\|.*\(\[\d+\]\)/.test(s)))return;
+  const previous=[],changed=[];
+  for(let i=0;i<lines.length;i++){
+    if(!/^\|.*-.*\|$/.test(lines[i]))continue;
+    const block=lines.slice(i,i+6);
+    if(block.length!==6||block.some(s=>!/^\|.*-.*\|$/.test(s)||bars(s)!==bars(block[0])))return;
+    for(const [j,s] of block.entries()){
+      let conflict=false;
+      const row=s.replace(/\(\[?\d+\]?\)|\[?\d+\]?/g,token=>{
+        const fret=token.match(/\d+/)[0];
+        if(!token.startsWith('(')){
+          previous[j]=fret;
+          return token;
+        }
+        if(fret!==previous[j]||!/^\((?:\d{1,2}|\[\d{1,2}\])\)$/.test(token)||+fret>24||String(+fret)!==fret)
+          conflict=true;
+        return '-'.repeat(token.length);
+      }).replace(/(?<=\d)S=\|=+(?=\d)/g,token=>token.replace(/[S=]/g,'-'));
+      if(conflict)return;
+      if(row!==s)changed.push([i+j,row]);
+    }
+    i+=5;
+  }
+  return changed;
+}
+
 function tupletKey(row){
   if(/^\s*\|-9-\| +- +nonuplet - 9 notes played in the time of 8 notes\s*$/i.test(row))return '9';
   const key=row.match(/^\s*\|-([56])-\| +- +(?:(?:quintuplet|pentuplet|sextuplet|hextuplet) - +)?\1 notes (?:played )?in the time of 4 notes\s*$/i);
@@ -114,6 +148,13 @@ export function planRepairs(request,result){
   function suggest(title,hint,start,after){
     return propose(title,hint,indices(start,after.length),[['Use suggestion',after]]);
   }
+  const heldRows=count===6&&continuationDraft(lines);
+  if(heldRows?.length)propose('Confirm ties and artificial harmonic practice',
+    'Check the matching fret on each string. Play both ends of shift slides and hold bracketed continuations. Practice uses only the base fret of each artificial harmonic. The overtone is unspecified.',
+    heldRows.map(([i])=>i),[['Use base frets and hold continuations',heldRows.map(([,row])=>row)]],false);
+  for(const p of result.problems)if(p.study)
+    suggest('Keep the illustrated alternatives on the sheet','Check the numbered examples after the ending. Practice uses the earlier music. The PDF keeps every example.',
+      p.start,lines.slice(p.start,p.end).map(row=>'Example only   '+row));
   let scope=0;
   const scopes=lines.map((s,i)=>{
     if(sectionHeading.test(s)||/^\s*(?:guitar|gtr|part|verse|chorus|bridge|solo|intro|outro|tuning|capo|legend)\b/i.test(s))scope=i;
@@ -413,10 +454,15 @@ export function planRepairs(request,result){
             block.some(row=>[...row.matchAll(/\d/g)].some(m=>guide[m.index]!=='E')))
           suggest('Align with the eighth notes','One string is short. Confirm the added dash lines up each note with the rhythm above it.',i,rows.map(row=>'|'+row));
       }
-      if(rhythmRow(lines[i-1])&&block.every(row=>/^ -[-\dhp]+-$/.test(row)&&row.length===s.length)&&
-          block.some(row=>/\d/.test(row))&&!/^ -[-\dhp]+-$/.test(lines[i+count]||''))
-        suggest('Restore the outside margins','Confirm that this beat guide belongs to these aligned strings. Check the bar boundaries.',i,
-          block.map(row=>'|'+row.slice(1,-1)+'|'));
+      if(rhythmRow(lines[i-1])&&block.every(row=>/^ -[-\dhp]+$/.test(row))&&
+          block.some(row=>/\d/.test(row))&&!/^ -[-\dhp]+$/.test(lines[i+count]||'')){
+        const width=Math.max(...block.map(row=>row.length));
+        const aligned=block.every(row=>row.length===width&&row.endsWith('-'));
+        if(aligned||width<150&&lines[i-1].trim().split('|').length>=5&&block.every(row=>row.length>=width-1&&
+            (row.length===width||row.endsWith('-'))&&!/[hp]$/.test(row)))
+          suggest('Restore the outside margins','Check the beat guide and the final notes. A short row gets a trailing dash without moving any frets.',i,
+            block.map(row=>'|'+row.slice(1).padEnd(width-1,'-').slice(0,aligned?-1:undefined)+'|'));
+      }
     }
     if(locked.has(i)||!flagged.has(i)&&!plain(s))continue;
     if(tupletKey(s)||/^\s*\|-3-\| +- +triplrt - 3 notes played in the time of 2 notes\s*$/i.test(s))
@@ -461,6 +507,21 @@ export function planRepairs(request,result){
       suggest('Identify triplet guides','Check that the threes indicate rhythm above the strings. No fret 3 is added.',i,['Rhythm guide   '+s]);
     }
     if(block.length<count||block.some(row=>row.length>150))continue;
+    // A right-margin comment after the final double bar can interrupt
+    // an otherwise complete unlabelled system.
+    if(count===6&&/^\s*\.+and on (?:and|&) on,?\s*$/i.test(lines[i-1])&&
+        /\|\| +with other chords *:\)\s*$/i.test(s)){
+      const music=block.map(row=>row.slice(0,row.lastIndexOf('|')+1));
+      if(music.every(plain)&&music.every(row=>bars(row)===bars(music[0])&&row.endsWith('||'))&&
+          block.slice(1).every((row,j)=>row.trimEnd()===music[j+1])&&music.some(row=>/\d/.test(row)))
+        suggest('Separate the closing comment','Only the written part is available. Check the ending and any chords the author left unwritten.',
+          i,music.map(row=>'|'+row));
+    }
+    if(count===6&&/^\d+ +1-{3,}\| +2-{3,}\|\s*$/.test(s)&&
+        lines.slice(i+1,i+7).length===6&&lines.slice(i+1,i+7).every((row,j)=>
+          /^[a-g]-?\|/i.test(row)&&/\|\| +\|/.test(row)&&bars(row)===bars(lines[i+1])&&
+          ((j===2||j===3)===/\*\|\| +\|/.test(row))))
+      suggest('Identify the two ending brackets','Play the endings in written order unless you apply a repeat order.',i,['Ending guide   '+s]);
     // A repeat key has no frets and two mirrored pairs of stars.
     if(block.every(row=>/^\s*\|(?:\*-+ +-+\*|-+ +-+)\|[^|]*$/.test(row))&&
         block.filter(row=>/^\s*\|\*-+ +-+\*\|/.test(row)).length===2&&
@@ -548,6 +609,12 @@ export function planRepairs(request,result){
     const pairs=new Set(lines.map(s=>s.match(/^\s*((\d)<(1\d)>)\s*[-:=]\s*artificial harmonic\b/i))
       .filter(m=>m&&+m[2]+12===+m[3]).map(m=>m[1]));
     const music=lines.filter(s=>s.includes('|')).join('\n');
+    if((music.match(/<12>/g)||[]).length>=2&&!/\d<|<(?!12>)/.test(music)&&
+        !lines.some(s=>/harmonic/i.test(s))){
+      propose('Confirm octave touches','Check that all bracketed twelves are natural harmonics. Both a fretted 12 and the natural harmonic sound one octave above the open string.',
+        [space()],[['Use the octave pitch',['<12> - natural harmonic']]],false);
+      keyed.add('12');
+    }
     if(/<(?:5|7|12)>/.test(music)&&!/\d<|<(?![57]>|12>)/.test(music)&&
         lines.some(s=>/^\s*<#> *= *harmonic on the #th fret\.?\s*$/i.test(s))&&!lines.some(s=>/artificial harmonic/i.test(s))){
       suggest('Check the harmonic key','Confirm the labelled touches are natural harmonics. Check their sounding pitches.',space(),['<> - natural harmonic']);

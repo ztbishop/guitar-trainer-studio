@@ -83,6 +83,56 @@ test('a mordent example needs the earlier numbered music and no extra bar',()=>{
   for(const bad of [text.replace('measure 1','measure 2'),text.replace('232','232|5')])
     assert.ok(!preview(bad).text.includes('Example only'));
 });
+test('numbered study examples after the score need approval, a caption and prior music',()=>{
+  const score='1  | . |\n'+named('-2---');
+  const text=score+'\n\nNotes\n-----\nRight Hand Fingering\n\n1  p i m a\n'+named('-8---');
+  const d=preview(text);
+  assert.equal(d.before.reviewLevel,'required');
+  assert.equal(d.count,6);
+  assert.ok(d.text.includes('Example only   e|-8---|'));
+  assert.deepEqual(d.result.exercise.bars,importTextTab({text:score}).exercise.bars);
+  for(const changed of [text.replace('1  p','3  p'),text.replace('Right Hand Fingering','Next verse'),
+      text.replace('Notes','More music'),text.replace('1  p','Chorus\n1  p')])
+    assert.equal(preview(changed).count,0);
+});
+test('linked staves offer only the guitar covering both paired music and the solo',()=>{
+  const staff=n=>['|-'+n+'--|',...Array(5).fill('|----|')].join('\n');
+  const text=['Gtr I (E A D G B E) - Lead','Gtr II (E A D G B E) - Guitar','Gtr I','  W',staff(2),
+    '|','| Gtr II','| W',staff(3),'','Gtr II','  W',staff(4)].join('\n');
+  assert.match(importTextTab({text}).issues.written,/Simultaneous/);
+  const {choices}=stackedDuet(text.split('\n'));
+  assert.deepEqual(choices.map(c=>c.part),[2]);
+  assert.deepEqual(importTextTab({text:choices[0].text}).exercise.bars.flat(2).map(n=>n.fret),[3,4]);
+  assert.equal(stackedDuet(text.replace('-3--','-3---').split('\n')).choices.length,0);
+});
+test('an incomplete right edge never moves a final fret to close a bare row',()=>{
+  const text='  |  |  |  |  |\n'+[' -1-------12',...Array(5).fill(' ----------')].join('\n');
+  const d=preview(text);
+  assert.equal(d.result.targets,2);
+  assert.deepEqual(d.result.exercise.bars.flat(2).map(n=>n.fret),[1,12]);
+  assert.equal(preview(text.replace('-------12','---------12')).count,0);
+});
+test('unknown harmonic brackets remain a decision and do not override a harmonic key',()=>{
+  for(const token of ['<4>','&lt;4&gt;']){
+    const text=named('-<4>--').replace('<4>',token);
+    const d=preview(text);
+    assert.equal(d.count,0);
+    assert.equal(d.plan[0].recommend,false);
+    assert.equal(previewRepairs(d.request,d.plan,[0]).result.exercise.bars[0][0][0].fret,4);
+    assert.equal(preview(text+'\n<4> - natural harmonic').plan.some(g=>g.title.includes('<4>')),false);
+  }
+});
+test('tied continuations across a slide require the same fret and explicit approval',()=>{
+  const text=['|--1S=|=2---|','|--[4]|([4])|',...Array(4).fill('|-----|-----|'),
+    '+ - note tied to previous','[n] - artificial harmonic','S - shift slide',
+    '= - hold bend and connecting device for hammers/pulls/slides'].join('\n');
+  const d=preview(text);
+  assert.equal(d.count,0);
+  assert.match(d.plan[0].title,/Confirm ties/);
+  const chosen=previewRepairs(d.request,d.plan,[0]);
+  assert.equal(chosen.result.notes,3);
+  assert.equal(preview(text.replace('([4])','([3])')).plan.some(g=>g.title.includes('Confirm ties')),false);
+});
 test('repeat reminders point to the paired end dots on the score only',()=>{
   const lines=['','', 'G|--*-|','D|--*-|','','','G|--*|','D|--*|'];
   const result={lines,exercise:{open:Array(6),layout:[{line:0},{line:0}]}};

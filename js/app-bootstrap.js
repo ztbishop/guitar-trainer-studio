@@ -361,7 +361,7 @@ function wireFilePicker(closeMenu,textTab) {
     if(!frame || file){
       frame=document.createElement('iframe');
       frame.title='PDF and recording practice';
-      frame.src='assets/pdf-recording.html?rev=tab-import-3';
+      frame.src='assets/pdf-recording.html?rev=tab-passes-4';
       if(file)frame.addEventListener('load',openPair,{once:true});
       room.append(frame);
     }

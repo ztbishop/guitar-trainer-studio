@@ -27,11 +27,13 @@ If you receive a text TAB draft, review the passage and any attached MIDI before
 
 For two or three listed arrangements with clear dividers, look for **Use version 1**, **Use version 2** or **Use version 3**. Each button shows the source lines. Check the credits, tuning and capo for the arrangement you want.
 
-For a duet printed as matching pairs of six strings, choose **Practice Guitar 1** or **Practice Guitar 2** to follow that guitar across the entire piece. A MIDI recording of both parts may have extra notes. Use **Written TAB** to practice your part alone. If the pairings or tunings are unclear, separate the parts in the text first.
+For a duet printed as matching pairs of six strings, choose **Practice Guitar 1** or **Practice Guitar 2** to follow that guitar across the entire piece. If only Guitar 2 also has the solo sections, the editor offers that part alone. A MIDI recording of both parts may have extra notes. Use **Written TAB** to practice your part alone. If the pairings or tunings are unclear, separate the parts in the text first.
 
 Either choice replaces the draft. Its PDF and saved copy contain only the selected music. Use **Undo last TAB correction** immediately to restore the original. Keep the original file for trying another part later.
 
-Review proposed changes to repeated chords and numbered examples after the music. Check the string labels and the first and last notes of each repaired passage. A rolled chord can appear as one Wait target. When the printed ending says to return to Fine, check where the repeat preview stops before applying it.
+Review proposed changes to repeated chords and numbered examples after the music. If you approve the examples, they stay on the PDF and playback stops at the written ending. Check the string labels and the first and last notes of each repaired passage. A rolled chord can appear as one Wait target. Check the repeat preview against the printed order, including any pickup numbered 0, returns to Fine and jumps to a Coda. Practice measures start at 1.
+
+Leave uncertain harmonics unchanged until you know what to play. Choose an ordinary fret only if the brackets have a different meaning in that TAB. Practicing the fretted part of an artificial harmonic can sound an octave below the recording.
 
 **Preview whole-song repairs** appears when the full text is blocked and the editor finds changes it can propose. Choose **Whole text** and restore excluded lines first. Each optional group starts on **Keep original**. For example, splitting `031` plays three notes starting with an open string. Use it only if the zero really is a note. A suggested harmonic may sound higher than the printed touch fret. Trills and tremolo picking can use one main attack. When offered, an appended alternate ending is a separate practice bar. Check the original before practicing a full performance.
 

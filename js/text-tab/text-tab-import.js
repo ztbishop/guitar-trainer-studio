@@ -9,7 +9,7 @@ import {prepareRows,identifyGroups,alignLabels,alignParsedRows,chordTable} from 
 import {notationKey,readDecorations} from './text-tab-notation.js';
 import {guitarParts,stackedDuet} from './text-tab-parts.js';
 import {readBends} from './text-tab-bends.js';
-import {arrangementBoundary,arrangementChoices,surveyStrings,checkCoverage,checkAttacks,setupInstruction,correctionChoices} from './text-tab-review.js';
+import {arrangementBoundary,arrangementChoices,surveyStrings,studyExamples,checkCoverage,checkAttacks,setupInstruction,correctionChoices} from './text-tab-review.js';
 import {readDirections,tuningDiagram,rhythmGuide,fingeringGuide} from './text-tab-directions.js';
 
 export const tunings=[
@@ -1016,6 +1016,9 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
         adjustments.push({start:groupStart,end:line,line:groupStart,column:0,length:1,reason:'Skipped a duplicate empty string above the complete group.'});
       }
     }
+  }
+  if(!range&&count===6)for(const start of studyExamples(lines)){
+    problem(start,start+count,{study:true,reason:'This looks like an example of earlier measures in the notes. Confirm whether it belongs after the ending.'});
   }
   checkCoverage(survey.groups,layout,diagrams,report.problems,count);
   if(needsTuning){

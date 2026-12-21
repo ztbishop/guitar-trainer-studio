@@ -59,6 +59,52 @@ test('a Fine inside a row needs an aligned double bar and an explicit return',()
   assert.equal(plan(text.replaceAll('||','|-')),'1-3');
   assert.equal(plan(text.replace('Fine','    ')),'1-3');
 });
+test('a printed itinerary must cover the whole score and agree with its numbered systems',()=>{
+  const plan=(s,order)=>{
+    const r=importTextTab({text:s+'\n'+order});
+    assert.ok(r.exercise,r.issues.written);
+    return suggestOrder(r.exercise,r.printed);
+  };
+  const music='0  | . |\n'+group('-1--|-2--')+'\n\n2  | . |\n'+group('-3--|-4--');
+  const order='The order of play is measures 0-2, 1-2, 3.';
+  assert.equal(plan(music,order).value,'1-3, 2-3, 4');
+  assert.equal(plan(music.replace('2  |','3  |'),order).value,'1-4');
+  for(const bad of [order+' (?)',order+'\n'+order,'Order of play: 0-1, 0-1, 3','Order of play: 0-3, 2-5'])
+    assert.equal(plan(music,bad).value,'1-4');
+});
+test('explicit movement returns play the named section once without its internal repeats',()=>{
+  const music='Movement I - Allegro - time: 3/4\n'+melody+'\n\nMovement II - Andante - time: 2/4\n'+group('-4-')+
+    '\n\nMovement III - Allegro (without repeating the sections)';
+  const plan=text=>{
+    const r=importTextTab({text});
+    return suggestOrder(r.exercise,r.printed).value;
+  };
+  assert.equal(plan(music),'1-4, 1-3');
+  assert.equal(plan(music.replace('III - Allegro','III - Presto')),'1-4');
+  assert.equal(plan(music.replace('without repeating','repeating')),'1-4');
+});
+test('a counted repeat needs a paired end and the count near that double bar',()=>{
+  const print=group('----|----|',{1:'--1-|--2-|',2:'*---|---*|',3:'*---|---*|'});
+  const plan=text=>{
+    const r=importTextTab({text});
+    return suggestOrder(r.exercise,r.printed).value;
+  };
+  assert.equal(plan(' Q  Q   3x H\n'+print),'1-2, 1-2, 1-2');
+  assert.equal(plan(' 3x H\n'+print),'1-2, 1-2');
+});
+test('numbered sign and Coda need corroborating printed symbols at both destinations',()=>{
+  const music='$\n1  | . |\n'+group('-1--')+'\n\n+\n2  | . |\n'+group('-2--')+
+    '\n\n             Coda\n3  | . | . |\n'+group('-3--||-4--')+'\nD.S.\nal Coda\n'+
+    '$ - (start of measure 1) segno - sign\n+ - (end of measure 2) Coda symbol';
+  const plan=text=>{
+    const r=importTextTab({text});
+    assert.ok(r.exercise,r.issues.written);
+    return suggestOrder(r.exercise,r.printed).value;
+  };
+  assert.equal(plan(music),'1-3, 1-2, 4');
+  assert.equal(plan(music.replace('\n+\n','\n\n')),'1-4');
+  assert.equal(plan(music.replace('end of measure 2','end of measure 9')),'1-4');
+});
 test('Even practice keeps every chord together and breaks dense bars into small measures',()=>{
   const text=group('-12'.repeat(39),{1:'-10'.repeat(39)});
   const w=importTextTab({text});

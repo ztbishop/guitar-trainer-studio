@@ -1,5 +1,22 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Text TAB accuracy review
+
+Compared with `df13623` offline. All 300 saved texts and 200 MIDI references matched their saved hashes. First pass means opening the original text, including openings with warnings. The newest 100 first produced 25 first-pass results and 29 recommended drafts on `1031c14`. The later 84 included 33 first-pass results and 51 drafts. Four previously immediate imports across both ClassTab batches now require review of appended examples.
+
+| Source | Automatic | With warnings | Recommended draft | Subtotal | Further choices | Blocked |
+|---|---:|---:|---:|---:|---:|---:|
+| Ultimate Guitar | 33 | 27 | 8 | 68 | 16 | 16 |
+| Original ClassTab | 19 | 16 | 50 | 85 | 13 | 2 |
+| Newest ClassTab | 15 | 17 | 52 | 84 | 15 | 1 |
+| Total | 67 | 60 | 110 | 237 | 44 | 19 |
+
+The same 237 still yield scores before discretionary choices. In 227 the exercise bars, MusicXML and practice MIDI remained identical. The other ten kept every pre-appendix bar unchanged after approving the study examples. The five extra decisions cover a choice of arrangement with a repaired margin, an arrangement with octave markings, one continuous guitar part, literal bracketed frets and artificial harmonic practice. These trials establish that a score can open. An alternative version may be incomplete and practicing the lower frets of artificial harmonics can differ substantially from the recording.
+
+Of 169 comparable scores, 77 reached 90% ordered pitch-group similarity in written order and a further 75 with the optional order preview. The better of the two rose from 128 to 152 with no decrease for any individual score. Three written-only comparisons dropped 1.3 to 2.1 percentage points after excluding examples that also occur in repeated passages. All three exceeded 94% with the proposed passes. Of the original 41 differences, two crossed the threshold in written order and 22 more with proposed passes. The other 17 include rolled or separated chords, ornaments, ambiguous returns and different passages. Keep written pitch and order unless the player approves changes. This comparison cannot verify tempo, attack timing or articulation. No MIDI reference was used to choose notes or passes in the importer.
+
+Offline Chrome checked 300 previews, applied and undid 110 recommended batches and exercised 57 variants across 44 other files. Native score checks included rendering through the last bar and comparing Wait positions, frets and pitches. Cached upgrade, library and Mayer checks passed. Physical MIDI, sound and musical interpretation still need player review.
+
 ## Offline retest of 300 text TABs
 
 Compared the current reader with `1031c14` using 300 saved texts and 200 local MIDI references. The original 153 playable results from the first 200 kept identical exercise bars, MusicXML and practice MIDI. One now carries a warning. In the newer set, 32 more files opened and two previously counted duets now require part selection. That moves the new set from 54 to 84 before manual choices.

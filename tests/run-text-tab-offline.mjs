@@ -42,6 +42,7 @@ function run(folder){
     if(source.startsWith('ClassTab'))checked(file.slice(0,-4)+'.mid',midiSha256);
     const request={title,text:checked(file,sha256).toString('utf8')};
     const r=importTextTab(request);
+    let reviewedAppendix=false;
     const counts=totals[source]??={automatic:0,warning:0,required:0,assisted:0,remaining:0,choices:0,versions:0,duets:0};
     assert(Object.hasOwn(counts,r.reviewLevel));
     counts[r.reviewLevel]++;
@@ -54,6 +55,13 @@ function run(folder){
         counts.assisted++;
         assert.ok(draft.result.options.written);
         assert.equal(draft.result.problems.length,0);
+        if(r.problems.every(p=>p.study)){
+          const heading=r.lines.findIndex(s=>/^Notes(?: and Legend)?\s*$/i.test(s));
+          const original=importTextTab({...request,range:{start:0,end:heading}});
+          assert.ok(heading>0&&original.exercise);
+          assert.deepEqual(draft.result.exercise.bars,original.exercise.bars);
+          reviewedAppendix=true;
+        }
         console.log('Assisted',id,draft.count,'lines',draft.result.targets,'targets');
       }else{
         counts.remaining++;
@@ -69,13 +77,13 @@ function run(folder){
           return previewRepairs(part,edits,edits.map(g=>g.recommend?0:-1)).result?.exercise;
         });
         if(duet){
-          if(versions.length===2)counts.duets++;
+          if(versions.length&&versions.length===duet.choices.length)counts.duets++;
         }else if(versions.length)counts.versions++;
       }
     }
     if(level&&(r.reviewLevel!==level||r.targets!==targets||r.notes!==notes)){
       console.log(id,title,level,'→',r.reviewLevel,'targets',targets,'→',r.targets,'notes',notes,'→',r.notes);
-      if(level!=='required'&&!r.exercise)losses++;
+      if(level!=='required'&&!r.exercise&&!reviewedAppendix)losses++;
     }
   }
   assert.equal(files.filter(f=>f.file.startsWith('ClassTab/')).length,100);

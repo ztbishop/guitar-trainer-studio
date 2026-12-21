@@ -10,6 +10,10 @@ The main page and PDF + recording load `js/asset-revision.js` before their first
 
 ## Native text TAB
 
+The whole-source preview and repair planner share `studyExamples`. A Notes appendix needs an identifiable earlier measure, six TAB lines and evidence of a separate interpretation or exercise. The player must approve keeping these lines as examples in the PDF. A labelled second guitar can span paired and solo systems when each pairing checks out. In that case only the continuous part is offered. Literal frets, octave readings and artificial harmonic practice stay optional.
+
+`suggestOrder` checks printed orders against measure guides and translates a pickup numbered zero. It can also suggest counted repeats, signed returns, endings and named movements. The editor runs proposed ranges through the same coverage, length and event checks as manual ranges before use. These suggestions never replace written order on import. External MIDI similarity is a test measurement only.
+
 For a blocked whole source, `arrangementChoices` requires a two- or three-entry index with a double divider between each pair of scores. The editor shows line ranges and lets the player replace the draft with one complete arrangement. It rebuilds the section list and reparses from scratch so the other setup and legend cannot affect it. The original remains available for immediate undo. Mixed versions never count as a successful whole-file import.
 
 `stackedDuet` distinguishes simultaneous guitars from consecutive passages. It checks a duet heading, part labels or matching tuning headers, a shared measure guide, six strings on each side of every divider and matching barlines. An unmatched pair blocks the combined score. The editor keeps one chosen guitar from every pair, with the shared directions and setup. The normal reader and repair checks run again on that draft.

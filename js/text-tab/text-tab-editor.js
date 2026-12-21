@@ -377,6 +377,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       const help=document.createElement('p');
       help.textContent='Choose a complete arrangement. Only that version will remain in the draft, PDF and saved copy. Undo before making other changes to restore all versions. Check any attached MIDI against your choice.';
       if(duet)help.textContent='These guitars play together. Choose one part for the entire piece. Only your chosen part goes into the draft, PDF and saved copy. Undo immediately to restore both. A duet MIDI may include the other guitar.';
+      if(duet&&choices.length===1)help.textContent='Only Guitar 2 covers every section, including the solo passages. Its draft, PDF and saved copy will contain that part alone. Undo immediately to restore both guitars. Check any attached MIDI.';
       versions.append(help);
       choices.forEach(({start,end,label,text,part},i)=>{
         const button=document.createElement('button'),caption=document.createElement('p');
