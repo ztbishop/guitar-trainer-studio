@@ -10,6 +10,10 @@ The main page and PDF + recording load `js/asset-revision.js` before their first
 
 ## Native text TAB
 
+For a blocked whole source, `arrangementChoices` recognizes a two-entry index with a unique double divider between scores. The editor shows line ranges and lets the player replace the draft with one complete arrangement. It rebuilds the section list and reparses from scratch so the other setup and legend cannot affect it. The original remains available for immediate undo. Mixed versions never count as a successful whole-file import.
+
+`text-tab-spacing.js` inserts separators across complete systems. Aligned octave shapes require matching digits and muted strings. A bracketed descending run needs a rhythm key and a continuous staircase of attacks. Other compact readings, tuning conflicts, vertical rests and alternate endings require explicit choices. The repair preview shows the changed text before the normal reader checks it. No MIDI reference selects a repair.
+
 The repair planner checks whole groups when even one string is flagged. It can propose restoring margins, lining up padded labels, separating rhythm guides and moving recognized jump instructions out of the playable grid. A short string needs supporting rhythm columns before a shift is offered. The reader checks labelled ties against the preceding attack on that string. A final sustained chord without a key needs at least two matching continuations. An explicitly keyed octave touch keeps the written onset column while using the sounding pitch.
 
 `text-tab-order.js` proposes one-based ranges from printed systems, counts and a limited set of endings and returns. The editor can consult the pre-repair rows for a removed jump or dots. Only approval changes the sequence. Ranges must introduce every written measure in order and stay within the repeat, attack and MIDI note limits. The importer makes a new list of visits referencing the validated chords, printed rhythm and source boxes. The MIDI matcher requires the approved sequence and cannot unfold it again. Original MIDI is independent.

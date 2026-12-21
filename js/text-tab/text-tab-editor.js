@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {importTextTab,restoreTabLines,sectionHeading,tuningChoices} from './text-tab-import.js';
-import {applyCorrection} from './text-tab-review.js';
+import {applyCorrection,arrangementChoices} from './text-tab-review.js';
 import {planRepairs,previewRepairs} from './text-tab-repair.js';
 import {previewOrder,suggestOrder,practiceSize} from './text-tab-order.js';
 
@@ -56,7 +56,13 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     previewTab();
   }
   undo.onclick=()=>{
-    if(priorText!==undefined)replaceDraft(priorText);
+    if(priorText!==undefined){
+      if(priorText.split('\n').length!==lineCount){
+        input.value=priorText;
+        sections();
+      }
+      replaceDraft(priorText);
+    }
   };
   function correct(range,index,all){
     try{
@@ -360,6 +366,31 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   function review({problems,playable},request){
     if(!problems.length)return;
     get('tab-review').hidden=false;
+    const versions=get('tab-versions');
+    versions.replaceChildren();
+    const choices=request.range||request.ignored.length?[]:arrangementChoices(request.text.split('\n'));
+    versions.hidden=!choices.length;
+    if(choices.length){
+      const help=document.createElement('p');
+      help.textContent='Choose a complete arrangement. Only that version will remain in the draft, PDF and saved copy. Undo before making other changes to restore both. Check any attached MIDI against your choice.';
+      versions.append(help);
+      choices.forEach(({start,end,label,text},i)=>{
+        const button=document.createElement('button'),caption=document.createElement('p');
+        button.type='button';
+        button.textContent='Use version '+(i+1)+' · lines '+(start+1)+'–'+end;
+        caption.textContent=label;
+        button.onclick=()=>{
+          if(!result||input.value!==request.text||section.value||ignored.size)return;
+          input.value=text;
+          sections();
+          replaceDraft(text);
+          priorText=request.text;
+          undo.hidden=false;
+          undo.focus();
+        };
+        versions.append(caption,button);
+      });
+    }
     offerRepairs(request);
     get('tab-problems').open=true;
     const actions=problems.filter(p=>p.correction).length;

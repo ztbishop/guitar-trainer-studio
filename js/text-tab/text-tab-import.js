@@ -9,7 +9,7 @@ import {prepareRows,identifyGroups,alignLabels,alignParsedRows,chordTable} from 
 import {notationKey,readDecorations} from './text-tab-notation.js';
 import {guitarParts} from './text-tab-parts.js';
 import {readBends} from './text-tab-bends.js';
-import {arrangementBoundary,surveyStrings,checkCoverage,checkAttacks,setupInstruction,correctionChoices} from './text-tab-review.js';
+import {arrangementBoundary,arrangementChoices,surveyStrings,checkCoverage,checkAttacks,setupInstruction,correctionChoices} from './text-tab-review.js';
 import {readDirections,tuningDiagram,rhythmGuide,fingeringGuide} from './text-tab-directions.js';
 
 export const tunings=[
@@ -19,6 +19,7 @@ export const tunings=[
   {name:'D standard',notes:'D G C F A D',open:[38,43,48,53,57,62],aliases:['1 step down','one step down','whole step down']},
   {name:'DADGAD',notes:'D A D G A D',open:[38,45,50,55,57,62]},
   {name:'Open G',notes:'D G D G B D',open:[38,43,50,55,59,62]},
+  {name:'Drop DG',notes:'D G D G B E',open:[38,43,50,55,59,64]},
   {name:'Drop Db',notes:'Db Ab Db Gb Bb Eb',open:[37,44,49,54,58,63],aliases:['Half-step down and Drop D','Drop C#','C# G# C# F# A# D#']},
   {name:'Open Eb',notes:'Eb Bb Eb G Bb Eb',open:[39,46,51,55,58,63],aliases:['Open D#','D# A# D# G A# D#']},
   {name:'Drop C',notes:'C G C F A D',open:[36,43,48,53,57,62]},
@@ -33,6 +34,7 @@ export const tunings=[
   {name:'Open Db',notes:'Db Ab Db F Ab Db',open:[37,44,49,53,56,61],aliases:['Open Db Major','Open C#','C# G# C# F G# C#']},
   {name:'Double Drop D',notes:'D A D G B D',open:[38,45,50,55,59,62]},
   {name:'DADGAC',notes:'D A D G A C',open:[38,45,50,55,57,60]},
+  {name:'DADAAD (two A3 strings)',notes:'D A D A A D',open:[38,45,50,57,57,62]},
   {name:'Third string down a half step',notes:'E A D F# B E',open:[40,45,50,54,59,64]},
   {name:'Sixth string up a half step',notes:'F A D G B E',open:[41,45,50,55,59,64]}
 ];
@@ -316,10 +318,11 @@ function fretRow(line,marks,record,continued){
     change(x,s,'Kept the labelled dive bomb on the sheet. Check the pitch effect after the attack.','warning');
     return '---';
   });
-  if(marks.naturalBrackets||marks.naturalAngles)body=body.replace(/\[(5|7|12)\]|<(5|7|12)>/g,(all,square,angle,x)=>{
+  if(marks.naturalBrackets||marks.naturalAngles)body=body.replace(/\[(5|7|12)\]|<(5|7|12|19|24)>/g,(all,square,angle,x)=>{
+    if(+angle>12&&(!marks.naturalAngles?.has(+angle)||/\d/.test(body[x-1])))return all;
     if(!marks.naturalBrackets&&(square||!marks.naturalAngles.has(+angle)))return all;
     const fret=square||angle;
-    (row.harmonics??=new Map()).set(row[1].length+2+x,({5:24,7:19,12:12})[fret]);
+    (row.harmonics??=new Map()).set(row[1].length+2+x,({5:24,7:19,12:12,19:19,24:24})[fret]);
     change(x,all,'Used the sounding pitch for the labelled natural harmonic. Check the touch fret.','warning');
     return '-'+fret+'-';
   });
@@ -369,6 +372,14 @@ function fretRow(line,marks,record,continued){
     marks.bent=true;
     change(x,s,'Kept each repeated bend on the same fret. Check the number of attacks.','warning');
     return s.replace(/b/gi,'-');
+  });
+  if(marks.pickKey)body=body.replace(/(?<=\d)tp(?=[-|]|$)/gi,(s,x)=>{
+    change(x,s,'Kept one written attack for tremolo picking. Check the repetitions.','warning');
+    return '--';
+  });
+  if(marks.underscoreHold)body=body.replace(/(?<=\d)_{2,}(?=[-|\d]|$)/g,(s,x)=>{
+    change(x,s,'Held the preceding note. Check the duration and any repeated pick.','warning');
+    return blank(s);
   });
   body=readBends(body,marks,change);
   if(marks.slide)body=body.replace(/(?<=\d)s (?=\d)/gi,(s,x)=>{
@@ -664,7 +675,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   const main=lines.slice(0,range?.end??(legend<0?lines.length:legend));
   const problem=(start,end,issue)=>report.problems.push({start,end,...(typeof issue==='string'?{reason:issue}:issue)});
   const settingsLines=[];
-  const boundary=arrangementBoundary(main,range?.start??0,main.length);
+  const boundary=(!range&&arrangementChoices(lines)[0]?.end) || arrangementBoundary(main,range?.start??0,main.length);
   if(boundary>=0){
     const reason='Multiple arrangements share this file. Select one complete version with its tuning and capo before practice.';
     problem(boundary,boundary+1,reason);
@@ -738,6 +749,9 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   Object.assign(marks,notationKey(lines));
   marks.pointHarmonic=lines.some(s=>/^\s*x\(y\) *[-:=] *harmonic *- *fret x, *point to y\s*$/i.test(s));
   marks.trillPair=lines.some(s=>/^\s*tr\s*[-:=]\s*trill\b/i.test(s));
+  marks.pickKey=lines.some(s=>/^\s*\|?\s*tp\s*[-:=]?\s*tremolo pick(?:ing)?\s*$/i.test(s));
+  marks.underscoreHold=lines.some(s=>/(?:^|\|\s*\(\s*)_{2,}\s*=\s*hold note\s*\)?\s*$/i.test(s));
+  marks.strumDots=lines.some(s=>/chord with the "\.\.".*means to strum that chord/i.test(s));
   marks.tieL=lines.some(s=>/^\s*L\s*[-:=]\s*tied note\b/.test(s));
   marks.slightBend=marks.bend&&lines.some(s=>/^\s*\|?\s*sb\s+slight(?: bend)?\s*$/i.test(s));
   marks.quietG=lines.some(s=>/^\s*\(?(?:the )?g(?: after some notes means| *[-:=]) "?ghost"? notes?,? (?:please )?play (?:them )?quietly\)?\s*$/i.test(s));
@@ -754,7 +768,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
       main.filter(s=>/\ds[- ]+\d/.test(s)).length>=2)marks.slide=true;
   const angles=new Set();
   for(const s of lines){
-    const key=s.match(/^\s*\|?\s*<\s*(5|7|12)?\s*>\s*[-:=]?\s*(?:N\.H\.\s*\()?natural harmonics?\b/i)||
+    const key=s.match(/^\s*\|?\s*<\s*(5|7|12|19|24)?\s*>\s*[-:=]?\s*(?:N\.H\.\s*\()?natural harmonics?\b/i)||
       s.match(/^\s*<(12)>\s*[-:=]\s*natural \(octave\) harmonic\b/i);
     if(key)for(const n of key[1]?[+key[1]]:[5,7,12])angles.add(n);
   }

@@ -2,12 +2,30 @@
 // A file can list multiple complete arrangements at the top, then
 // introduce a separate tuning partway through. Never let that setting
 // silently change earlier music. A selected arrangement can still load.
+// Only offer a split for an explicit two-entry index with a single
+// double rule between two scores. Keep each setup and legend local.
+export function arrangementChoices(lines){
+  const first=lines.slice(0,10).findIndex(s=>/^(?:version 1|1st version) +- +\S/i.test(s));
+  if(first<0||!/^(?:version 2|verison 2|2nd version) +- +\S/i.test(lines[first+1])||
+      !/^(?:\*{10,}|~{10,})\s*$/.test(lines[first+2]))return [];
+  const cuts=[];
+  for(let i=first+3;i<lines.length;i++){
+    if(/^(?:version \d|[1-9](?:st|nd|rd|th) version)\b/i.test(lines[i]))return [];
+    if(/^\*{10,}\s*$/.test(lines[i])&&/^\*{10,}\s*$/.test(lines[i+1]))cuts.push(i);
+  }
+  if(cuts.length===2&&lines.slice(cuts[1]+2).every(row=>!row.trim()))cuts.pop();
+  if(cuts.length!==1)return [];
+  const choices=[[first+3,cuts[0]],[cuts[0]+2,lines.length]].map(([start,end],i)=>
+    ({start,end,label:lines[first+i].trim(),text:lines.slice(start,end).join('\n')}));
+  return choices.every(c=>c.text.split('\n').filter(row=>/^\s*(?:[a-g][#b]? *)?[-|].*-.*\|/i.test(row)).length>=6)?choices:[];
+}
+
 export function arrangementBoundary(lines,start,end){
   const versions=new Set();
   let first=-1,setup=-1;
   for(let i=0;i<end;i++){
     const s=lines[i];
-    const version=s.match(/^\s*(?:version|arrangement)\s+(\d+)\b/i);
+    const version=s.match(/^\s*(?:version|arrangement)\s+(\d+)\b/i)||s.match(/^\s*(\d+)(?:st|nd|rd|th) (?:version|arrangement)\b/i);
     if(version)versions.add(version[1]);
     if(i<start)continue;
     if(/^\s*(?:[a-g][#b]?\s*)?\|(?=.*-).*?\d/i.test(s)){

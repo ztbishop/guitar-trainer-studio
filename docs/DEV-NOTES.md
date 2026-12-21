@@ -1,5 +1,19 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Arrangement selection and offline import checks
+
+Rechecked all 200 private texts from disk. The original 146 generated exercises, MusicXML files and practice MIDI files stayed identical. Seven more files opened using evidence in the sheet, including a wrapped direction, keyed tremolo and held bends, labelled harmonics, triplet and trill guides and symbol examples. Recommended edits still require approval.
+
+| Saved source | Automatic | With warnings | Recommended repairs | Total | Further review |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar | 33 | 27 | 8 | 68 | 32 |
+| ClassTab | 22 | 16 | 47 | 85 | 15 |
+| Combined | 55 | 43 | 55 | 153 | 47 |
+
+Of the 47, 19 generated complete practice drafts with unselected choices simulated, one more needed a manual capo setting and seven contained two versions. Each version was tested separately. Eleven versions opened directly or with recommended edits and three needed further choices. That leaves 20 files without a tested complete path. The 27 choice-dependent files are outside the recommended total. A different reading could change pitches, attacks, tuning or endings.
+
+The disk runner checks saved input hashes. Additional offline checks used native rendering through the final measure, Wait events, MIDI pitches, strings and frets, PDF positions, Even practice and an isolated headless editor. Four newly recovered files had reference MIDI. Written attack sequence agreement was 87%, 95%, 92% and 59% respectively. The last rose to 86% with proposed repeats. The comparison uses ordered pitch groups and can differ with repeats, ornamentation or arrangement. This checks consistency and flags differences for listening. Physical MIDI, musical accuracy and success on new songs remain unverified.
+
 ## Repeat preview and Even practice
 
 Retested the same private 200 texts from disk with `node tests/run-text-tab-offline.mjs` and separate headless and native score checks. Kept all 137 existing exercise, MusicXML and practice MIDI hashes unchanged. Recovered nine additional songs. Improvements include keyed trills and harmonics, stacked strokes, matched bend releases, boxed counts, held notes crossing dividers and captioned fingering or trill examples in the legend. Examples require review against a numbered earlier measure and stay visible on the PDF.

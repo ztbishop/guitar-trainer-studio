@@ -4,6 +4,13 @@ const blank=s=>'-'.repeat(s.length);
 // Preserve the printed width and any intervening barline. Match whole
 // frets so a bad release cannot become valid by matching its last digit.
 export function readBends(body,marks,change){
+  if(marks.underscoreHold&&marks.bend)
+    body=body.replace(/(?<!\d)([0-9]|1\d|2[0-3])_{2,}b([1-9]|1\d|2[0-4])(?=[-|]|$)/gi,(s,a,b,x)=>{
+      if(+b<=+a)return s;
+      marks.bent=true;
+      change(x,s,'Held the attack before bending to fret '+b+'. Check the timing.','warning');
+      return a+blank(s.slice(a.length));
+    });
   // A matching return supplies evidence for the bend even when the
   // destination alone is in parentheses. Never consume a different fret.
   body=body.replace(/(?<!\d)(\d{1,2})b\((\d{1,2})\)r\1(?!\d)/gi,(s,a,b,x)=>{

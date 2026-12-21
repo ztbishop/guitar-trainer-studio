@@ -25,7 +25,9 @@ Text TAB import is **experimental**. Check the first and last notes of each sect
 
 If you receive a text TAB draft, review the passage and any attached MIDI before choosing **Open practice score**.
 
-**Preview whole-song repairs** appears when the full text is blocked and the editor finds changes it can propose. Choose **Whole text** and restore excluded lines first. Some files still need direct editing, especially those containing multiple arrangements.
+For a sheet with two listed arrangements and a clear divider, look for **Use version 1** and **Use version 2**. Each button shows the source lines. The editor replaces the draft with that complete arrangement, including its own setup and legend. Its PDF and saved copy contain only that version. Use **Undo last TAB correction** immediately to bring both back. Keep your original if you want to try the other version later. Check the tuning, capo and any paired MIDI again.
+
+**Preview whole-song repairs** appears when the full text is blocked and the editor finds changes it can propose. Choose **Whole text** and restore excluded lines first. Each optional group starts on **Keep original**. For example, splitting `031` plays three notes starting with an open string. Use it only if the zero really is a note. A suggested harmonic may sound higher than the printed touch fret. Trills and tremolo picking can use one main attack. When offered, an appended alternate ending is a separate practice bar. Check the original before practicing a full performance.
 
 1. Open the repair preview. Check each group and expand its line count to see every original and replacement line. Choose **Keep original** to leave a group out. Some changes, such as choosing a fret or reversing strings, require an explicit choice.
 2. Check the proposed tuning, capo, targets and notes. Verify that repeated sections and simultaneous parts will play in the order you want. A playable preview can still differ from a recording. **Cancel** discards the suggestions.

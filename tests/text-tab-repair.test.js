@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import {importTextTab} from '../js/text-tab/text-tab-import.js';
 import {planRepairs,previewRepairs} from '../js/text-tab/text-tab-repair.js';
 import {repeatNotice} from '../js/text-tab/text-tab-editor.js';
+import {arrangementChoices} from '../js/text-tab/text-tab-review.js';
+import {spacingChoice,spacedOctaves,alternateEnding} from '../js/text-tab/text-tab-spacing.js';
+import {restColumns} from '../js/text-tab/text-tab-directions.js';
 
 const bare=(n,count=6)=>['--'+n+'----|',...Array(count-1).fill('-------|')].join('\n');
 const named=top=>[...'eBGDAE'].map((s,i)=>s+'|'+(i?'-'.repeat(top.length):top)+'|').join('\n');
@@ -149,4 +152,118 @@ test('setup evidence and labelled harmonics remain visible in the proposed text'
   assert.equal(harmonic.result.exercise.bars[0][0][0].fret,19);
   assert.match(harmonic.text,/natural \(open\)/);
   assert.equal(preview(named('-<7>---')+'\n<7> - artificial harmonic').count,0);
+});
+
+test('two indexed arrangements have independent tuning and legend scopes',()=>{
+  const rule='*'.repeat(24);
+  const one='Tuning: E A D G B E\n'+named('-7---');
+  const two='Tuning: D A D G B E\n'+named('-9---').replace('E|','D|');
+  const rows=['Tune','1st version - first','2nd version - second',rule,one,rule,rule,two,rule,rule];
+  const text=rows.join('\n'),choices=arrangementChoices(text.split('\n'));
+  assert.match(importTextTab({text}).issues.written,/Multiple arrangements/);
+  assert.equal(choices.length,2);
+  assert.deepEqual(choices.map(c=>importTextTab(c).exercise.open[0]),[40,38]);
+  assert.equal(choices[0].text,one);
+  assert.equal(choices[1].text,two+'\n'+rule+'\n'+rule);
+  assert.deepEqual(arrangementChoices(text.replace(two,'notes only').split('\n')),[]);
+  assert.deepEqual(arrangementChoices((text+'\n'+two).split('\n')),[]);
+  assert.deepEqual(arrangementChoices(text.replace('2nd version','another idea').split('\n')),[]);
+});
+test('a wrapped comment and keyed tremolo leave every written attack in the draft',()=>{
+  const text='Duet (play along w/\n'+named('-4tp--').replace('4tp--|','4tp--|guitar 1)')+'\n| tp tremolo pick';
+  const r=preview(text);
+  assert.equal(r.result.targets,1);
+  assert.equal(r.text.split('\n')[0],'Duet (play along w/ guitar 1)');
+  assert(!preview(text.replace('w/','with')).plan.length);
+  assert(!preview(text.replace('guitar 1)','guitar 1) 7')).plan.length);
+  assert(!preview(text.replace('| tp tremolo pick','')).result.exercise);
+});
+test('empty count columns preserve written notes and never hide frets on other strings',()=>{
+  const text=named('-9--- X 6-');
+  const r=importTextTab({text});
+  assert.equal(r.targets,1);
+  assert(r.adjustments.some(a=>a.warning&&a.reason.includes('×6')));
+  assert(!importTextTab({text:text.replace('B|----------','B|-------1--')}).exercise);
+  const keyed=named('-15__b17--')+'\nb Bend\n__ = Hold Note';
+  assert.deepEqual(importTextTab({text:keyed}).exercise.bars.flat(2).map(n=>n.fret),[15]);
+  assert(!importTextTab({text:keyed.split('\n__')[0]}).exercise);
+  assert(!importTextTab({text:keyed.replace('b17','b12')}).exercise);
+});
+test('keyed octave touches sound at their named frets and unkeyed symbols stay optional',()=>{
+  const r=preview(named('-<19>--<24>--')+'\n<19> - natural (open) harmonic\n<24> - natural (open) harmonic');
+  assert.deepEqual(r.result.exercise.bars.flat(2).map(n=>n.fret),[19,24]);
+  assert(!importTextTab({text:named('-<19>--<24>--')}).exercise);
+  const d=preview(named('-<12>--<5>--<7>-')+'\n');
+  assert.deepEqual(d.picks,[-1]);
+  assert.deepEqual(previewRepairs(d.request,d.plan,[0]).result.exercise.bars.flat(2).map(n=>n.fret),[12,24,19]);
+  const tr=preview(named('-3tr5---')+'\n\n'+named('-5tr6--'));
+  assert.deepEqual(tr.picks,[-1]);
+  assert.equal(previewRepairs(tr.request,tr.plan,[0]).result.targets,2);
+});
+test('a narrow run only expands with its whole grid, including the other strings',()=>{
+  const rows=named('--031--').split('\n');
+  rows[1]='B|--0-2--|';
+  const d=spacingChoice(rows);
+  assert(!d.recommend);
+  assert.equal(d.after[0],'e|--0-3-1--|');
+  assert.equal(d.after[1],'B|--0---2--|');
+  assert.equal(importTextTab({text:d.after.join('\n')}).targets,3);
+  rows[1]='B|--12---|';
+  assert(!spacingChoice(rows));
+  const octave=['e|------|','B|------|','G|131614|','D|x-x-x-|','A|111412|','D|------|'];
+  assert.equal(spacedOctaves(octave)[2],'G|13-16-14|');
+  octave[4]='A|111413|';
+  assert(!spacedOctaves(octave));
+});
+test('only a descending staircase matched to a rhythm guide gets a recommended split',()=>{
+  const rows=['E|10-----------|','B|--310--------|','G|-----20------|','D|-------320---|','A|----------320|','E|-------------|'];
+  const guide='      |---9---|';
+  const d=spacingChoice(rows,guide,true);
+  assert(d.recommend);
+  const result=importTextTab({text:d.after.join('\n')});
+  assert.deepEqual(result.exercise.bars.flat(2).map(n=>n.midi),[65,64,62,60,59,57,55,53,52,50,48,47,45]);
+  assert(!spacingChoice(rows,guide,false)?.recommend);
+  rows[2]='G|-----02------|';
+  assert(!spacingChoice(rows,guide,true)?.recommend);
+});
+test('vertical fractions require complete rest columns and leave adjacent frets intact',()=>{
+  const rows=['e|--R--18-|','B|--R-----|','G|--1-----|','D|--8-----|','A|--R-----|','E|--R-----|'];
+  const result=restColumns(rows,false);
+  assert.equal(result[0],'e|-----18-|');
+  assert(!restColumns(rows.map(s=>s.replace('8-----','9-----')),false));
+  assert(!importTextTab({text:rows.join('\n')}).exercise);
+});
+test('a side ending requires its full caption and stays a separate choice',()=>{
+  const ends=['','','                   12--14--16~','but last time play -x---x---x','                   10--12--14~','    instead of last two chords'];
+  const rows=named('-5-6-').split('\n').map((s,j)=>s+ends[j]);
+  const draft=preview(rows.join('\n')+'\nx Dead note');
+  assert.deepEqual(draft.picks,[-1]);
+  assert.equal(previewRepairs(draft.request,draft.plan,[0]).result.targets,5);
+  rows[1]+='5';
+  assert(!alternateEnding(rows));
+});
+test('grace guides and shared chord gaps preserve the printed columns',()=>{
+  const text=['   Grace','---^----|','--3-1---|','--------|','--------|','--------|','--0-----|'].join('\n');
+  assert.deepEqual(preview(text).result.exercise.bars.flat().map(c=>c.map(n=>n.fret)),[[3,0],[1]]);
+  assert(!preview(text.replace('3-1','3--')).plan.some(g=>g.title.includes('grace')));
+  const lines=['Tuning: Standard (EADGBe)','   G    C','--3--- ---0---|','--0--- ---1---|',
+    '------ -------|','------ -------|','------ ---3---|','--3--- -------|'];
+  assert.equal(preview(lines.join('\n')).result.targets,2);
+  lines[2]='--3--- ---0-----|';
+  const uneven=preview(lines.join('\n'));
+  assert.deepEqual(uneven.picks,[-1]);
+  assert.equal(previewRepairs(uneven.request,uneven.plan,[0]).result.targets,2);
+  lines[2]='--3---- --0-----|';
+  assert(!preview(lines.join('\n')).plan.some(g=>g.title.includes('uneven')));
+});
+test('a captioned technique chart must match the examples without extra frets',()=>{
+  const diagram=['Tablature Explanation:','   cx-----/','E|----||----|----|-(3-|----|----|',
+    'B|----||----|----|-)2-|----|----|','G|*-repeat-*||2/5-|4p2-|-(4-|2h4-|<7>-|',
+    'D|*--*||----|----|-)5-|----|----|','A|----||----|----|-(4-|----|----|',
+    'E|----||----|----|-)3-|----|----|','Slur Pull Arpegiate Hammer Harmonic Barre on'].join('\n');
+  const text=named('--3---')+'\n\n'+diagram;
+  const offered=source=>preview(source).plan.some(g=>g.title.includes('illustrated symbol'));
+  assert(offered(text));
+  assert(!offered(text.replace('4p2-','4p2-5')));
+  assert(!offered(text.replace('Slur','Song')));
 });

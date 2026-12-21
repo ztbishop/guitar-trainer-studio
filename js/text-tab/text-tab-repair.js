@@ -3,11 +3,14 @@
 // notes, disable coverage checks, or mark an arbitrary problem as ignored.
 import {importTextTab,tuningChoices,sectionHeading} from './text-tab-import.js';
 import {applyCorrection} from './text-tab-review.js';
+import {spacingChoice,spacedOctaves,alternateEnding} from './text-tab-spacing.js';
+import {restColumns} from './text-tab-directions.js';
 
 const labelled=s=>/^\s*[a-g][#b]?\s*\|.*\|/i.test(s);
 const bars=s=>[...s.matchAll(/\|/g)].map(m=>m.index).join(',');
 const directions='Play the written music once. Write out repeats for performance order.';
 function tupletKey(row){
+  if(/^\s*\|-9-\| +- +nonuplet - 9 notes played in the time of 8 notes\s*$/i.test(row))return '9';
   const key=row.match(/^\s*\|-([56])-\| +- +(?:(?:quintuplet|sextuplet) - +)?\1 notes played in the time of 4 notes\s*$/i);
   return key?.[1];
 }
@@ -53,6 +56,29 @@ function workedExample(lines,i,count,legend){
   }
 }
 
+// Some exports draw their symbol key and credits on six strings.
+// Recognize the entire diagram and its caption together. Never treat
+// everything after a heading as disposable prose.
+function explanation(lines,i){
+  if(!/^Tablature Explanation:\s*$/i.test(lines[i]))return;
+  const start=lines[i+1]?.startsWith('~~')?i+2:i+1;
+  if(!/^\s*cx-+\/\s*$/i.test(lines[start]))return;
+  const first=start+(lines[start+1]?.trim()?1:2),rows=lines.slice(first,first+6);
+  if(rows.length!==6||!/^ *slur +pull +arpeg+iate +hammer +harmonic +bar(?:re)? on\s*$/i.test(lines[first+6]))return;
+  const touch=rows[2].match(/<(7|12)>/)?.[1];
+  if(!touch)return;
+  if(!rows.every((row,j)=>{
+    if(row.trimStart()[0]?.toUpperCase()!=='EBGDAE'[j]||/\d[- ]+\d/.test(row))return false;
+    const cells=row.trim().replace(/^[EBGDA]-?\|/i,'').replace(/[- ]/g,'').split('|').filter(Boolean);
+    // Slur, pull-off, rolled chord, hammer-on and harmonic must
+    // appear in caption order, with no additional example notes.
+    if(j===2)return /^\*repeat\*\|\d{1,2}\/\d{1,2}\|\d{1,2}p\d{1,2}\|\(\d{1,2}\|\d{1,2}h\d{1,2}\|<(?:7|12)>$/.test(cells.join('|'));
+    if(j===3&&cells.shift()!=='**')return false;
+    return cells.length===1&&cells[0][0]==='()()()'[j]&&/^\d{1,2}$/.test(cells[0].slice(1));
+  }))return;
+  return {start,first,touch};
+}
+
 export function planRepairs(request,result){
   const {text,instrument,range,ignored}=request;
   if(range||ignored?.length||!result.problems.length)return [];
@@ -91,6 +117,24 @@ export function planRepairs(request,result){
   const standard=tuningChoices(instrument)[0].notes;
   const highFirst=standard.split(' ').reverse().join('');
   const automaticTuning=count===6&&(!request.tuning||request.tuning==='auto');
+  const dropD=lines.some(row=>/^\**Drop[- ]D tuning\**\s*$/i.test(row));
+  const dropDG=automaticTuning&&lines.some(row=>/^Drop DG Tuning: D G D G B E\s*$/i.test(row));
+  const restKey=lines.some(s=>/^\[R WILL APPEAR ON\]\s*$/i.test(s))&&
+    lines.some(s=>/^Both e strings .*16th note rest/i.test(s))&&lines.some(s=>/^All strings .*note rest/i.test(s));
+  const dotted=lines.some(s=>/when there['’]s a \. add a \d+(?:nd|th) note/i.test(s));
+  const standardGuitar=automaticTuning&&lines.some(s=>/^Tuning:\s*Standard \(EADGBE\)\s*$/i.test(s));
+  const parenthesized=lines.filter(s=>/^\|.*\d-+\(\d+\)/.test(s)).length>=2&&
+    !lines.some(s=>/ghost note|tapped harmonic|hold note/i.test(s));
+  if(automaticTuning&&lines.some(s=>/^Tuning: C G C F A D(?:·|$)/i.test(s))&&
+      lines.some(s=>/^Tuning: Drop C\s*$/i.test(s))){
+    const names=lines.filter(labelled).map(s=>s.trim()[0]).join('').toUpperCase();
+    if(/^(?:[DE]AFCGC)+$/.test(names)&&names.includes('DAFCGC')&&names.includes('EAFCGC')){
+      const rows=lines.flatMap((s,i)=>/^E\|/i.test(s)&&labelled(s)?[i]:[]);
+      const g=propose('Confirm high D throughout','Both tuning instructions say Drop C. Confirm the high string also stays at D in the groups labelled E.',
+        rows,[['Use D on the high string',rows.map(i=>'D'+lines[i].slice(1))]],false);
+      if(g)g.tuning='C G C F A D';
+    }
+  }
   const tieKey=lines.some(s=>/^\s*L\s*[-:=]\s*tied note\b/.test(s));
   const plain=row=>/^\s*[-\d][-\d|=hpg*\/\\~L<>]+(?:\||\|\|--)\s*$/.test((row||'').replace(/(?<=\d)S-(?=\d)/g,'--'))&&
     (tieKey||!row.includes('L'));
@@ -98,18 +142,52 @@ export function planRepairs(request,result){
   const legend=lines.findIndex(s=>/^Notes (?:and|&) Legend\s*$/i.test(s));
   const held=lines.some(row=>/^\s*={2,}\s*[-:]\s*note held\b/i.test(row));
   const rhythmRow=row=>/^\s*\|[ .|,]*\|\s*$/.test(row);
+  const diagram=count===6&&explanation(lines,lines.findIndex(s=>/^Tablature Explanation:\s*$/i.test(s)));
+  if(diagram){
+    const {start,first,touch}=diagram;
+    suggest('Identify the illustrated symbol key','Check the labelled examples below the music. The draft keeps them in the PDF.',
+      start,lines.slice(start,first+6).map(row=>row.trim()?'Symbol example   '+row:row));
+    if(lines.slice(0,start).some(row=>row.includes('<'+touch+'>'))&&
+        new RegExp('on '+touch+'th fret','i').test(lines[first+7])){
+      suggest('Confirm the illustrated harmonic','Check that the same symbol in the music means a natural harmonic.',
+        first+7,['<'+touch+'> - natural harmonic   '+lines[first+7]]);
+      keyed.add(touch);
+    }
+    const credits=[/^Author:[A-Za-z]+$/, /^Tabby:[A-Za-z]+$/, /^EMail:[\w.]+@[\w.]+$/,
+      /^LookMoreClassicalGuitarTabsat:$/, /^https?:\/\/[\w./]+$/, /^Sendyourcommentsandquestions$/];
+    const at=lines.findIndex((s,j)=>j>first+7&&/^E-\|-+Author:/i.test(s));
+    if(at>0&&credits.every((pattern,j)=>{
+      const m=lines[at+j]?.match(/^[a-g]-\|([^|]+)\|(?: \[no longer available\])?\s*$/i);
+      return m&&pattern.test(m[1].replaceAll('-',''));
+    }))suggest('Keep the credits with the symbol key','Check the six lines of author and contact information.',
+      at,lines.slice(at,at+6).map(row=>'Credits   '+row));
+  }
   // Replace a conflicting catalogue header only if both the author and
   // repeated complete string sets identify the same alternate tuning.
   if(automaticTuning&&result.problems.some(p=>/^String labels indicate/.test(p.reason))){
     const explicit=lines.some(s=>/^\s*\**Drop[- ]D tuning\**\s*$/i.test(s))?'D A D G B E':
-      lines.some(s=>/^\s*D Tuning \(one whole step down\)\s*\(DGCFAD\)\s*$/i.test(s))?'D G C F A D':'';
+      lines.some(s=>/^\s*D Tuning \(one whole step down\)\s*\(DGCFAD\)\s*$/i.test(s))?'D G C F A D':
+      lines.some(s=>/^\s*Tuning\b.*\(DADAAD\)/i.test(s))?'D A D A A D':'';
     const names=lines.map(s=>s.match(/^\s*([a-g][b#]?)\s*\|/i)?.[1]?.toUpperCase()).filter(Boolean);
+    if(explicit==='D A D G B E'&&/^(?:EBGDAD)*EBGDAE(?:EBGDAD)*$/.test(names.join(''))&&
+        names.length>=18&&/^Tuning: E A D G B E\b/i.test(lines[0])){
+      const low=lines.findIndex((s,j)=>j>=5&&/^E\|/i.test(s)&&
+        lines.slice(j-5,j).map(row=>row[0]).join('').toUpperCase()==='EBGDA');
+      if(low>0){
+        const group=propose('Confirm Drop D throughout','The author says Drop D. Confirm the single low E label and standard header should both change to D.',
+          [0,low],[['Use Drop D',[lines[0].replace(/E A D G B E/i,explicit),'D'+lines[low].slice(1)]]],false);
+        if(group)group.tuning=explicit;
+      }
+    }
     if(explicit&&names.length>=12&&names.length%6===0&&names.every((v,j)=>v===explicit.split(' ')[5-j%6])){
       for(let j=0;j<lines.length;j++){
         const header=lines[j].match(/^Tuning: [A-G](?: [A-G]){5}(?=·|$)/i);
         if(!header)continue;
-        const change=suggest('Match the printed tuning','Check '+explicit+' from low to high against the author’s instructions and every string label.',
-          j,[lines[j].replace(header[0],'Tuning: '+explicit)]);
+        const replacement=[lines[j].replace(header[0],'Tuning: '+explicit)];
+        const change=explicit==='D A D A A D'?propose('Confirm DADAAD tuning',
+          'Both middle A strings must sound at A3. Practice uses standard concert pitch. Other reference frequencies are unsupported.',
+          [j],[['Use D A D A A D',replacement]],false):
+          suggest('Match the printed tuning','Check '+explicit+' from low to high against the author’s instructions and every string label.',j,replacement);
         if(change)change.tuning=explicit;
       }
     }
@@ -129,7 +207,7 @@ export function planRepairs(request,result){
     // Express an author's explicit harmonic key in the reader's vocabulary.
     // A bare <7> without supporting evidence is a player decision.
     if(harmony){
-      const key=s.match(/^\s*<(5|7|12|n)>\s*[-:=]\s*(?:(?:natural(?: \(open\))?|open(?: \(natural\))?)(?: \(?(?:double )?octave\)?)? harmonics?|harmonic on the open string)\b/i);
+      const key=s.match(/^\s*<(5|7|12|19|24|n)>\s*[-:=]\s*(?:(?:natural(?: \(open\))?|open(?: \(natural\))?)(?: \(?(?:double )?octave\)?)? harmonics?|harmonic on the open string)\b/i);
       if(key&&!/\b(?:artificial|pinch|except|not)\b/i.test(s)&&!s.includes('|')){
         const normalized='<'+(key[1].toLowerCase()==='n'?'':key[1])+'> - natural harmonic';
         if(!s.trim().startsWith(normalized)){
@@ -139,7 +217,86 @@ export function planRepairs(request,result){
       }
     }
     const block=lines.slice(i,i+count);
+    // Aligned spaces in a bare system are gaps. With uneven right
+    // margins let the player confirm the columns before padding ends.
+    if(standardGuitar&&block.length===6&&block.every(row=>/^[-\d][- \dhp]{4,149}\|$/.test(row))&&
+        !/[-\d]\|$/.test(lines[i-1])&&!/[-\d]\|$/.test(lines[i+count])&&block.some(row=>/\d/.test(row))&&
+        /^[ A-G#b\damsud]+$/.test(lines[i-1])&&/[A-G]/.test(lines[i-1])){
+      const width=Math.max(...block.map(row=>row.length));
+      const gaps=row=>[...row.matchAll(/ /g)].map(m=>m.index).join(',');
+      if(block.every(row=>width-row.length<=3&&gaps(row)===gaps(s))){
+        const after=block.map(row=>'|'+row.slice(0,-1).replaceAll(' ','-').padEnd(width-1,'-')+'|');
+        if(block.every(row=>row.length===width))
+          suggest('Restore the grid under chord names','Check the high string first. Shared blank columns become dashes.',i,after);
+        else propose('Check uneven line endings','Only trailing dashes are added. Confirm the earlier chord columns and check the final notes carefully.',
+          indices(i,count),[['Pad the shorter rows',after]],false,i);
+      }
+    }
+    // A caret can sit one row above two alternating frets. Require
+    // a grace or trill guide and a complete pair under every caret.
+    if(count===6&&block.length===6&&block.some(row=>row.includes('^'))&&
+        block.every(row=>bars(row)===bars(s)&&row.endsWith('|')&&row.length<=150)&&
+        !lines[i-1]?.includes('|')&&!lines[i+6]?.includes('|')){
+      const named=block.every(labelled);
+      const guide=lines[i-1]||'';
+      const supported=/\bGrace\b|[hp] +[hp] +[hp]/i.test(guide)||/^-Trill-/i.test(s)||
+        /trill/i.test(guide.replaceAll(' ',''));
+      if(supported&&(named||block.every(row=>/^[-\d]/.test(row)))&&block.every((row,j)=>
+          [...row.matchAll(/\^/g)].every(m=>/\d-\d/.test(block[j+1]?.slice(m.index-1,m.index+2))))){
+        const after=block.map((row,j)=>(named?'':'|')+row.replace(/^-Trill-/i,'-------')
+          .replaceAll('^','-').replace(/[hp]/gi,(c,x)=>block[j+1]?.[x]==='^'?'-':c));
+        suggest('Separate trill and grace marks','Check the notes on the row below each caret. Both printed frets stay in the score.',i,after);
+      }
+    }
+    if(dropDG&&/^Drop DG Tuning: D G D G B E\s*$/i.test(s)){
+      const g=suggest('Confirm Drop DG','Check the two lowered strings against the printed setup.',i,['Tuning: D G D G B E']);
+      if(g)g.tuning='D G D G B E';
+    }
+    if(dropDG&&block.map(row=>row[0]).join('').toUpperCase()==='EBGDGD'&&
+        block.every(row=>/^[a-g]-.*\|/i.test(row)&&bars(row)===bars(s))){
+      const plain=block.map(row=>row.replace('-','|'));
+      if(plain.some(row=>/\(\d+s?\)/.test(row)))
+        propose('Review parenthesized attacks in Drop DG','Check every bracketed fret and slide. This plays each written pitch once, including the bracketed notes.',
+          indices(i,count),[['Use written frets',plain.map(row=>row.replace(/\((\d{1,2})(s?)\)/g,
+            (_,n,slide)=>'-'+n+(slide?'--':'-')))]],false,i);
+      else suggest('Align Drop DG rows','Replace only the opening dash after each label.',i,plain);
+    }
+    if(block.length===count&&block.every(row=>labelled(row)&&bars(row)===bars(s))){
+      if(restKey){
+        const after=restColumns(block,dotted);
+        if(after)propose('Confirm vertical rest signs','Check the R columns, stacked fractions, duration dots and repeat marks against the key. Timing is approximate. Play written notes once without the fade.',
+          indices(i,count),[['Keep the written attacks',after]],false);
+      }
+      const ending=alternateEnding(block);
+      if(ending)propose('Practice the alternate ending separately',
+        'The last pass replaces the last two chords. This adds the variation as an extra practice bar after the normal ending. It does not perform the substitution.',
+        indices(i,count),[['Append the variation',ending]],false,i);
+      if(count===6&&block.every(row=>row.length<=180)&&dropD){
+        const spaced=spacedOctaves(block);
+        if(spaced)suggest('Separate packed octave shapes','Check the paired frets on the G and A strings against each muted D.',i,spaced);
+      }
+      const after=block.map(row=>row.replace(/\| *(?:\[Repeat\])?\[([2-9]x)\]\s*$/i,'|$1'));
+      if(after.some((v,j)=>v!==block[j]))
+        suggest('Read bracketed repeat counts',directions,i,after);
+      for(let j=0;j<count;j++){
+        const row=block[j];
+        if(/^[a-g]\| 0[- \d]+\|$/i.test(row)&&block.some(other=>
+          [...row.matchAll(/ 0/g)].every(m=>/^1\d$/.test(other.slice(m.index,m.index+2)))))
+          suggest('Align open strings under two-digit frets','Check the open notes. Only the empty space before each zero becomes a dash.',i+j,[row.replaceAll(' 0','-0')]);
+      }
+      if(count===6&&block.some(row=>/(?<!\d)1{7}(?!\d)/.test(row))){
+        const split=spacingChoice(block);
+        if(split?.octave)
+          propose(split.title,split.hint,indices(i,count),[['Use 11, 11, 11, 1',split.after]],false,i);
+      }
+    }
     if(locked.has(i)||!block.some((_,j)=>flagged.has(i+j)))continue;
+    const fragment=s.match(/\|(guitar [1-9]\))\s*$/i);
+    if(fragment&&i>0&&/^[^()|]*\([^()|]*\bw\/\s*$/i.test(lines[i-1])&&
+        block.length===count&&block.every(row=>labelled(row)&&bars(row)===bars(s))){
+      suggest('Rejoin the wrapped guitar instruction','Check that the comment ends above the first string. All frets and repeat counts stay in place.',
+        i-1,[lines[i-1].trimEnd()+' '+fragment[1],s.slice(0,fragment.index+1)]);
+    }
     if(block.length===count&&block.every(row=>row.length<=150)){
       const example=workedExample(lines,i,count,legend);
       if(example){
@@ -165,6 +322,11 @@ export function planRepairs(request,result){
         }
       }
       const padded=block.map(row=>row.match(/^([a-g](?:-|[#b]))\|/i));
+      if(diagram&&i<diagram.start&&padded.every(m=>m?.[1].endsWith('-'))&&block.every(row=>bars(row)===bars(s))){
+        suggest('Align padded string names','Remove one margin dash before each opening bar. Check the tuning.',
+          i,block.map(row=>row.replace('-|','|')));
+        continue;
+      }
       if(padded.every(Boolean)&&padded.some(m=>m[1].includes('-'))&&padded.some(m=>m[1].includes('#'))){
         const pitches=padded.map(m=>m[1].replace('-','').toUpperCase()).reverse().join(' ');
         const rows=block.map(row=>row.replace(/^([a-g])-\|/i,'$1 |'));
@@ -214,10 +376,14 @@ export function planRepairs(request,result){
     const beat=/^\d+ +\|[ .|]+$/.test(lines[i+1]);
     const start=i+(beat?2:1);
     const below=lines.slice(start,start+count);
-    if(tuplets.size&&below.length===count&&below.every(labelled)&&/\|-+[56]-+\|/.test(s)&&
-        (beat||/^\d+ +\|/.test(s))&&/^[ |.]+$/.test(s.replace(/^\d+ /,'').replace(/\s+\$\s*$/,'')
-          .replace(/\|-+([56])-+\|/g,(token,n)=>tuplets.has(n)?' ':token)))
+    if(tuplets.size&&below.length===count&&below.every(labelled)&&/\|-+[569]-+\|/.test(s)&&
+        (beat||/^\d+ +[|.]/.test(s))&&/^[ |.]+$/.test(s.replace(/^\d+ /,'').replace(/\s+\$\s*$/,'')
+          .replace(/\|-+([569])-+\|/g,(token,n)=>tuplets.has(n)?' ':token)))
       suggest('Identify tuplet guides','Check the rhythm against the key below the music.',i,['Rhythm guide   '+s]);
+    if(beat&&/^\s{2,}(?:-+6-+ +)+(?:(?:C[ivx]+\.+)|-+6-+)\s*$/i.test(s)&&
+        below.length===count&&below.every(row=>/^[a-g]--\|.*\|/i.test(row))&&
+        lines.some(row=>/^-+6-+ +\(above the lines\) 6 notes played during 1 beat\s*$/i.test(row)))
+      suggest('Identify sextuplet guides','Check the six-note groups against the rhythm key.',i,['Rhythm guide   '+s]);
     if(/\|-+3-+\|/.test(s)&&/^[ .|,]*$/.test(s.replace(/\|-+3-+\|/g,'').replace(/^\s*\d+\s+/,'').replace(/ 1_+ +2_+\s*$/,''))&&
         below.length===count&&(below.every(labelled)||beat&&below.every(row=>/^[a-g][-#]\|/i.test(row))||
           /^\s*\d+ +\|/.test(s)&&below.every(plain)&&!plain(lines[start+count]))){
@@ -280,8 +446,9 @@ export function planRepairs(request,result){
       continue;
     }
     const last=s.lastIndexOf('|');
-    const tail=block.map(row=>row.slice(last+1).trim()).filter(Boolean).join(' ').replaceAll('_',' ');
-    if(/^D\.C\. go to start$/i.test(tail)){
+    const tail=block.map(row=>row.slice(last+1).trim()).filter(Boolean).join(' ').replaceAll('_',' ').trim();
+    if(/^D\.C\. (?:go to start|al Fine +return to the start +and end at Fine)$/i.test(tail)&&
+        block.every(row=>row.lastIndexOf('|')===last)){
       suggest('Remove the trailing jump from the grid','The printed instruction returns to the start. '+directions,i,block.map(row=>row.slice(0,last+1)));
       continue;
     }
@@ -303,9 +470,107 @@ export function planRepairs(request,result){
         'Keep the written attacks and sustain the chord. Check the duration.':directions,i,edits.map(row=>row.join('')));
     }
   }
+  // A missing key affects the whole arrangement. Offer a single visible
+  // definition on an unused line. Never invent an ornament's repetitions.
+  const space=()=>lines.findLastIndex((s,j)=>!s.trim()&&!locked.has(j));
+  if(harmony&&space()>=0){
+    const pairs=new Set(lines.map(s=>s.match(/^\s*((\d)<(1\d)>)\s*[-:=]\s*artificial harmonic\b/i))
+      .filter(m=>m&&+m[2]+12===+m[3]).map(m=>m[1]));
+    const music=lines.filter(s=>s.includes('|')).join('\n');
+    if(pairs.size>=2){
+      for(const [token,base,touch] of music.matchAll(/(?<!\d)([1-9]|1[0-2])<(\d\d)>/g)){
+        if(+touch!==+base+12||pairs.has(token)||space()<0||lines.some(row=>row.trimStart().startsWith(token+' ')))continue;
+        pairs.add(token);
+        suggest('Apply the octave harmonic pattern','Check the artificial harmonic examples. Use the upper pitch only for touches exactly 12 frets above the base.',
+          space(),[token+' - artificial harmonic']);
+      }
+    }
+    if(!lines.some(s=>/harmonic|^\s*\|?\s*<.*>\s*[-:=]/i.test(s))&&!/\d<|<(?![57]>|12>)/.test(music)&&
+        (music.match(/<(?:5|7|12)>/g)||[]).length>=3&&new Set(music.match(/<(?:5|7|12)>/g)).size>1){
+      propose('Confirm natural harmonics','Check all angle brackets. Touch frets 5, 7 and 12 sound like frets 24, 19 and 12 respectively.',
+        [space()],[['Add the natural harmonic key',['<> - natural harmonic']]],false);
+      for(const n of ['5','7','12'])keyed.add(n);
+    }
+  }
+  if(space()>=0&&result.problems.some(p=>/^Unsupported mark “t”/.test(p.reason))&&
+      !lines.some(s=>/^\s*\|?\s*tr\b|tremolo/i.test(s))&&lines.filter(s=>/\|.*\dtr\d/.test(s)).length>=2)
+    propose('Confirm trill notation','Use the first fret once for each trill. The second fret is the upper neighbor. Alternations stay on the sheet.',
+      [space()],[['Add the trill key',['tr - trill']]],false);
   // Group one-click choices only within their own section. Never preselect
   // a pitch, suppress an attack, or resolve ambiguous adjacent digits.
   for(const p of result.problems){
+    if(parenthesized&&/^Parenthesized fret/.test(p.reason)&&p.end-p.start===count){
+      const staff=lines.slice(p.start,p.end);
+      if(staff.every(s=>/^\|[-|\d()]+\|$/.test(s))&&staff.some(s=>/(\d+)-+\(\1\)/.test(s))){
+        const play=staff.map(row=>row.replace(/\((\d{1,2})\)/g,'-$1-'));
+        const hold=staff.map(row=>row.replace(/\(\d{1,2}\)/g,s=>'-'.repeat(s.length)));
+        const matches=staff.every(s=>[...s.matchAll(/\((\d{1,2})\)/g)].every(m=>
+          s.slice(0,m.index).match(/(\d+)[|-]+$/)?.[1]===m[1]));
+        const choices=[['Pick each written fret',play]];
+        if(matches)choices.push(['Hold matching notes',hold]);
+        propose('Confirm repeated parenthesized notes','Compare the chord and the preceding bar. Choose whether to sound each bracketed note again.',
+          indices(p.start,count),choices,false,p.start);
+      }
+    }
+    if(count===6&&p.end-p.start===5&&p.start>0&&!lines[p.start-1].trim()&&
+        /^Found 5 string lines/.test(p.reason)&&/^Tuning: D A D G B E\b/im.test(text)){
+      const staff=lines.slice(p.start,p.end);
+      if(staff.map(s=>s[0]).join('').toUpperCase()==='EBGDD'&&staff.every(s=>labelled(s)&&bars(s)===bars(staff[0]))&&
+          staff.slice(2).every(s=>/^[a-g]\|[-|]+\|$/i.test(s))){
+        propose('Confirm an empty A string','Check the five rows. This inserts a silent A string between the two empty D strings. Confirm that no notes are missing.',
+          indices(p.start-1,6),[['Insert silent A',[...staff.slice(0,4),'A'+staff[4].slice(1),staff[4]]]],false,p.start);
+      }
+    }
+    if(p.end-p.start===count&&/^Unsupported mark “\/”/.test(p.reason)){
+      const staff=lines.slice(p.start,p.end),marks=staff.filter(row=>row.includes('/--/'));
+      if(marks.length===2&&marks.every(row=>/[-|]\/--\/-/.test(row))&&
+          marks.every(row=>[row.indexOf('/'),row.indexOf('/')+3].every(x=>staff.some(s=>/\d/.test(s[x]))))){
+        propose('Check slashes under the melody','Confirm these slashes indicate strokes on the frets above. Keep each written melody note once.',
+          indices(p.start,count),[['Keep the melody',staff.map(s=>s.replace('/--/','----'))]],false,p.start);
+      }
+    }
+    if(p.end-p.start===count&&(/^Fret (?:sequence|“0\d”)/.test(p.reason)&&!p.correction?.choices?.length||
+        lines.slice(p.start,p.end).some(row=>/\/\d{3}~/.test(row))||
+        tuplets.has('9')&&/\|-+9-+\|/.test(lines[p.start-1]))){
+      const staff=lines.slice(p.start,p.end).map(row=>row.replace(/\| +\(end of solo\)\s*$/i,'|'));
+      const split=spacingChoice(staff,lines[p.start-1],tuplets.has('9'));
+      if(split)propose(split.title,split.hint,indices(p.start,count),[['Separate frets',split.after]],split.recommend,p.start);
+    }
+    if(p.end-p.start===count&&/^Numbered bend/.test(p.reason)){
+      const staff=lines.slice(p.start,p.end);
+      const rests=staff.filter(row=>/\|-+\d-+R(?:-+R)+-+\|$/.test(row));
+      if(rests.length===2&&rests[0].indexOf('R')===p.column&&
+          rests[0].slice(p.column)===rests[1].slice(p.column)&&staff.every(row=>
+            rests.includes(row)||/^-+\|$/.test(row.slice(p.column)))){
+        propose('Check the paired R marks','Confirm the repeated R columns are rests. Practice keeps the preceding chord once.',
+          indices(p.start,count),[['Use rests',staff.map(row=>row.slice(0,p.column)+row.slice(p.column).replaceAll('R','-'))]],false,p.start);
+      }
+    }
+    if(p.end-p.start===count&&/^Parenthesized fret/.test(p.reason)&&
+        !lines.some(s=>/ghost note|tapped harmonic/i.test(s))){
+      const staff=lines.slice(p.start,p.end);
+      const rows=staff.map(row=>row.replace(/(?<!\d)(\d{1,2})((?:=+\(\1\))+)/g,
+        (_,fret,ties)=>fret+'='.repeat(ties.length)));
+      if(rows.some((row,j)=>row!==staff[j]))
+        propose('Check the tied frets','Each parenthesized fret matches the preceding note after an equals sign. Check that it rings without another pick.',
+          indices(p.start,count),[['Hold the same pitch',rows]],false,p.start);
+    }
+    if(p.line!==undefined&&/^Unsupported mark “\^”/.test(p.reason)&&
+        /[0-9]\^-/.test(lines[p.line].slice(p.column-1,p.column+2))){
+      propose('Review the caret after a fret','Use the written attack only if the caret adds an effect without another note.',
+        [p.line],[['Keep the starting fret',[lines[p.line].replace(/(?<=\d)\^(?=-)/g,'-')]]],false,scopes[p.line]);
+    }
+    if(p.line!==undefined&&!locked.has(p.line)&&/^Parenthesized fret/.test(p.reason)&&
+        /b\(\d{1,2}\)/i.test(lines[p.line])&&!lines.some(row=>/ghost note/i.test(row))){
+      const row=lines[p.line],destinations=new Set();
+      const after=row.replace(/(?<!\d)([1-9]|1\d|2[0-3])b\(([1-9]|1\d|2[0-4])\)r?(?=[-|])/gi,(token,a,b)=>{
+        if(+b<=+a||+b- +a>3)return token;
+        destinations.add(b);
+        return a+'b'+'-'.repeat(token.length-a.length-1);
+      }).replace(/(?<!\d)(\d{1,2})t(?=-)/gi,(token,n)=>destinations.has(n)?n+'-':token);
+      if(after!==row)propose('Confirm parenthesized bend targets','Check that the bracketed fret is a bend destination. Keep the starting attack and any separate tapped fret. The effect stays out of playback.',
+        [p.line],[['Use the starting attacks',[after]]],false,p.line);
+    }
     if(p.line!==undefined&&!locked.has(p.line)&&/^Parenthesized fret/.test(p.reason)&&
         lines.some(row=>/^\s*\/ *[-:=] *slide up\s*$/i.test(row))){
       const row=lines[p.line],m=row.match(/^(\s*(?:[a-g][#b]?)?\|-*)\((\d{1,2})\)\/(\d{1,2})(?!\d)/i);
