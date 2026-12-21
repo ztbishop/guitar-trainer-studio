@@ -15,6 +15,8 @@
 
 ## Native text TAB import
 
+- [x] [Reduce first-pass corrections](DEV-NOTES.md#first-pass-text-tab-import). Keep original lines visible, offer a one-click complete draft after validation and put uncertain decisions first. Recheck repeat previews separately from generated notes.
+
 - [x] [Compare the layout and notation changes with three converters](DEV-NOTES.md#layout-and-notation-comparison). Keep ASCII experimental. Preserve the existing review levels and require explicit decisions for ambiguous notes.
 - [x] [Investigate the four ClassTab cases](DEV-NOTES.md#offline-text-tab-and-editor-repairs) where tab2gp5 passed both checks. Add reviewable, optional quick edits for specific marks. Use local files only for song tests (`node tests/run-text-tab-offline.mjs`). Do not batch request Ultimate Guitar.
 - [x] [Preview and approve grouped whole-song repairs](DEV-NOTES.md#offline-whole-song-repairs) without relaxing score checks. Replayed the 200 saved files and separated proposed outcomes from untouched imports.

@@ -268,7 +268,11 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   }
   const repairs=get('tab-repairs'),groupsPanel=get('tab-repair-groups');
   const outcome=get('tab-repair-outcome'),applyDraft=get('tab-repair-apply');
+  const repairSummary=get('tab-repair-summary'),repairActions=get('tab-repair-actions');
+  const cancelDraft=get('tab-repair-cancel');
   function resetRepairs(){
+    repairSummary.hidden=repairActions.hidden=true;
+    repairSummary.replaceChildren();
     repairs.ontoggle=null;
     repairs.open=false;
     repairs.hidden=true;
@@ -277,7 +281,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     applyDraft.onclick=null;
     outcome.textContent='';
   }
-  get('tab-repair-cancel').onclick=()=>{
+  cancelDraft.onclick=()=>{
     repairs.open=false;
     get('tab-problems').open=true;
     repairs.querySelector('summary').focus();
@@ -287,51 +291,86 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     if(!groups.length)return;
     repairs.hidden=false;
     const original=result;
-    repairs.ontoggle=()=>{
+    const picks=groups.map(group=>group.recommend?0:-1);
+    // A one-click draft is available only after a complete strict import
+    // and only if no group needs a player decision.
+    let initial;
+    if(groups.every(g=>g.recommend)){
+      try{initial=previewRepairs(request,groups,picks);}
+      catch{/* The full preview explains any conflict when opened. */}
+    }
+    const ready=!!initial?.result?.exercise;
+    const summary=repairs.querySelector('summary');
+    const decisions=groups.filter(g=>!g.recommend).length;
+    summary.textContent=ready?'Review or change repairs':decisions?
+      'Preview whole-song repairs · '+decisions+' choice'+(decisions===1?'':'s'):'Preview whole-song repairs';
+    if(ready){
+      for(const group of groups){
+        const label=document.createElement('div'),help=document.createElement('small');
+        label.textContent=group.title+' · line '+(group.options[0].changes[0].line+1);
+        help.textContent=group.hint;
+        repairSummary.append(label,help);
+      }
+      get('tab-level').textContent='Whole-song repairs ready · Check the proposed changes';
+      counts.textContent='The original stays in the editor until you apply the draft. You can undo it in one step.';
+    }
+    function checkDraft(trial){
+      applyDraft.disabled=true;
+      applyDraft.onclick=null;
+      try{
+        const {text,count,result:next}=trial||previewRepairs(request,groups,picks);
+        if(!next){
+          outcome.textContent='Choose an edit above to preview the whole song.';
+          return;
+        }
+        const unresolved=groups.filter((g,i)=>!g.recommend&&picks[i]<0).length;
+        const summary=count+' line'+(count===1?'':'s')+' changed · ';
+        outcome.textContent=summary+(next.exercise?
+          'Written TAB available'+(next.reviewLevel==='warning'?' with warnings':'')+
+          '\n'+next.targets+' Wait targets · '+next.notes+' notes · '+next.exercise.tuning+' · capo '+next.exercise.capo+
+          (repeatNotice(next)||'\nCheck tuning, repeats and timing before practice.'):
+          'Written TAB still blocked\n'+next.issues.written+
+          (unresolved?'\n'+unresolved+' unselected choice group'+(unresolved===1?'':'s')+'.':''));
+        applyDraft.textContent=next.exercise?'Apply repairs to draft':'Apply edits and keep reviewing';
+        applyDraft.disabled=false;
+        applyDraft.onclick=()=>{
+          if(result!==original||(!ready&&!repairs.open)||input.value!==request.text)return;
+          replaceDraft(text);
+          priorText=request.text;
+          if(result?.exercise){
+            repeatSource={text,lines:priorText.split('\n')};
+            showOrder();
+          }
+          undo.hidden=false;
+          const level=get('tab-level');
+          if(result?.exercise){
+            level.dataset.level='warning';
+            level.textContent='Assisted draft · '+count+' line'+(count===1?'':'s')+' changed. Check the notes, tuning and repeat order.';
+          }
+          undo.focus();
+        };
+      }catch(error){outcome.textContent=error.message;}
+    }
+    function resetChoices(){
+      groups.forEach((g,i)=>{picks[i]=g.recommend?0:-1;});
       groupsPanel.replaceChildren();
       applyDraft.disabled=true;
       applyDraft.onclick=null;
-      if(!repairs.open||original!==result)return;
+      repairSummary.hidden=!ready||repairs.open;
+      cancelDraft.hidden=!repairs.open;
+      repairActions.hidden=!ready&&!repairs.open;
+      if(ready&&!repairs.open)checkDraft(initial);
+    }
+    resetChoices();
+    repairs.ontoggle=()=>{
+      if(original!==result)return;
+      resetChoices();
+      if(!repairs.open)return;
       get('tab-problems').open=false;
-      const picks=groups.map(group=>group.recommend?0:-1);
-      function checkDraft(){
-        applyDraft.disabled=true;
-        applyDraft.onclick=null;
-        try{
-          const {text,count,result:next}=previewRepairs(request,groups,picks);
-          if(!next){
-            outcome.textContent='Choose an edit above to preview the whole song.';
-            return;
-          }
-          const unresolved=groups.filter((g,i)=>!g.recommend&&picks[i]<0).length;
-          const summary=count+' line'+(count===1?'':'s')+' changed · ';
-          outcome.textContent=summary+(next.exercise?
-            'Written TAB available'+(next.reviewLevel==='warning'?' with warnings':'')+
-            '\n'+next.targets+' Wait targets · '+next.notes+' notes · '+next.exercise.tuning+' · capo '+next.exercise.capo+
-            (repeatNotice(next)||'\nCheck tuning, repeats and timing before practice.'):
-            'Written TAB still blocked\n'+next.issues.written+
-            (unresolved?'\n'+unresolved+' unselected choice group'+(unresolved===1?'':'s')+'.':''));
-          applyDraft.textContent=next.exercise?'Apply repairs to draft':'Apply edits and keep reviewing';
-          applyDraft.disabled=false;
-          applyDraft.onclick=()=>{
-            if(result!==original||!repairs.open||input.value!==request.text)return;
-            replaceDraft(text);
-            priorText=request.text;
-            if(result?.exercise){
-              repeatSource={text,lines:priorText.split('\n')};
-              showOrder();
-            }
-            undo.hidden=false;
-            const level=get('tab-level');
-            if(result?.exercise){
-              level.dataset.level='warning';
-              level.textContent='Assisted draft · '+count+' line'+(count===1?'':'s')+' changed. Check the notes, tuning and repeat order.';
-            }
-            undo.focus();
-          };
-        }catch(error){outcome.textContent=error.message;}
-      }
-      groups.forEach(({title,hint,options},i)=>{
+      // Put unresolved decisions above preselected layout suggestions.
+      const indices=groups.map((_,i)=>i).sort((a,b)=>Number(groups[a].recommend)-Number(groups[b].recommend));
+      indices.forEach(i=>{
+        const {title,hint,options}=groups[i];
         const card=document.createElement('section'),label=document.createElement('label');
         const picker=document.createElement('select'),help=document.createElement('small');
         const details=document.createElement('details'),summary=document.createElement('summary');
@@ -361,8 +400,9 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
         card.append(label,help,details);
         groupsPanel.append(card);
       });
-      checkDraft();
+      checkDraft(initial);
     };
+    return ready;
   }
   function review({problems,playable},request){
     if(!problems.length)return;
@@ -396,8 +436,8 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
         versions.append(caption,button);
       });
     }
-    offerRepairs(request);
-    get('tab-problems').open=true;
+    const ready=offerRepairs(request);
+    get('tab-problems').open=!ready;
     const actions=problems.filter(p=>p.correction).length;
     get('tab-problem-count').textContent='Review problems ('+problems.length+')'+
       (actions?' · '+actions+' with quick edits':'');

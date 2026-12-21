@@ -162,9 +162,111 @@ export function restColumns(rows,dotted){
   if(changed)return after;
 }
 
+// A performance instruction sometimes fills a column between two
+// systems or a trailing box. Require all six boundaries and a complete
+// known instruction. Never treat arbitrary words or numbers as silence.
+function directionBox(block){
+  const top=block[0];
+  for(const m of top.matchAll(/\|([ A-Za-z.-]{4,})(?=\|)/g)){
+    const x=m.index+1,end=x+m[1].length;
+    if(!block.every(row=>row[x-1]==='|'&&row[end]==='|'))continue;
+    const words=block.map(row=>row.slice(x,end)).join(' ').replace(/[- ()]+/g,' ').trim();
+    const jump=/^(?:dal segno al coda|D\.C\. al \+|D\.C\. al Fine return to the start and play through to the end|D\.S\. al Coda return to the sign measure \d+ and continue until the Coda symbol end of measure \d+)$/i.test(words);
+    if(!jump&&!/^(?:repeat last (?:two|three|four) bars|repeat from measure \d+ to \d+ then jump to measure \d+|D\.C\. (?:Da Capo|(?:sin )?al Fine) return to (?:the )?start and end at Fine(?: measure \d+)?)$/i.test(words))continue;
+    if(jump&&block.every(row=>row.slice(end+1).includes('|')&&row.slice(0,x-1).includes('|')))
+      return {words,x,rows:block.map(row=>row.slice(0,x)+' '.repeat(end-x)+row.slice(end))};
+    if(!jump&&block.every(row=>/^\|+\s*$/.test(row.slice(end))&&row.slice(0,x-1).includes('|')))
+      return {words,x,rows:block.map(row=>row.slice(0,x))};
+  }
+}
+
+export function printedJump(block){
+  const s=block[0];
+  if(!block.every(row=>/^\s*[a-g][#b]?\s*\|.*\|/i.test(row)&&row.length<=150))return;
+  const bars=row=>[...row.matchAll(/\|/g)].map(m=>m.index).join(',');
+  if(!block.every(row=>bars(row)===bars(s)))return;
+  const box=directionBox(block);
+  if(box)return box;
+  const last=s.lastIndexOf('|');
+  const tail=block.map(row=>row.slice(last+1).trim()).filter(Boolean).join(' ').replaceAll('_',' ').trim();
+  if(/^D\.C\. (?:go to start|al Fine(?: +return to the start +and end at Fine)?)$/i.test(tail)&&
+      block.every(row=>row.lastIndexOf('|')===last))
+    return {words:tail,x:last+1,rows:block.map(row=>row.slice(0,last+1))};
+}
+
 // Printed triplet brackets and palm-mute guides can be mistaken for
 // extra strings. Require a corresponding rhythm row or complete staff.
-export function rhythmGuide(lines,i,count){
+export function tupletKey(row){
+  if(/^\s*\|-9-\| +- +nonuplet - 9 notes played in the time of 8 notes\s*$/i.test(row))return '9';
+  const key=row.match(/^\s*\|-([56])-\| +- +(?:(?:quintuplet|pentuplet|sextuplet|hextuplet) - +)?\1 notes (?:played )?in the time of 4 notes\s*$/i);
+  return key?.[1];
+}
+
+// These captions describe repeat symbols. Match the whole block,
+// including the words outside the grid, before exempting any rows.
+export function repeatKey(lines,i,count){
+  const s=lines[i],block=lines.slice(i,i+count);
+  if(block.length!==count||block.some(row=>row.length>150))return false;
+  const bars=row=>[...row.matchAll(/\|/g)].map(m=>m.index).join(',');
+  // A repeat key has no frets and two mirrored pairs of stars.
+  if(block.every(row=>/^\s*\|(?:\*-+ +-+\*|-+ +-+)\|[^|]*$/.test(row))&&
+      block.filter(row=>/^\s*\|\*-+ +-+\*\|/.test(row)).length===2&&
+      /^(?:repeat the section(?: 1_+ +(?:only play the first time 2_+ +play on repeat instead of 1_+|play (?:1st|first) time 2_+ +play on repeat))?|1_+ +- play the first time repeat the section +2_+ +- play on the repeat)$/i.test(
+        block.map(row=>row.split('|')[2].trim()).filter(Boolean).join(' '))){
+    return true;
+  }
+  if(count===6&&block.every(row=>/^\s*\|[- *|]+\|[- ]*$/.test(row)&&bars(row)===bars(s))&&
+      block.every((row,j)=>j===2||j===3?row.includes('|*')&&row.includes('*|'):!row.includes('*'))&&
+      block[2]===block[3]&&/^r?epeat (?:the )?section +1_+ +play the 1st time +2_+ +play on repeat\s*$/i.test(lines[i-1]?.trim()?lines[i-1]:lines[i-2])){
+    return true;
+  }
+  return false;
+}
+
+function rhythmDefinition(lines,i){
+  const s=lines[i];
+  if(tupletKey(s)||/^\s*\|-3-\| +- +triplrt - 3 notes played in the time of 2 notes\s*$/i.test(s))
+    return true;
+  if(/^\s*E\s*-\s*8th\s*$/i.test(s)&&/^\s*S\s*-\s*16th\s*$/i.test(lines[i+1])){
+    return true;
+  }
+  if(/^\s*(?:\|\s*\|-+3-+\|\s+triplets?|\|-n-\| +- +n-tuplets)\s*$/i.test(s)){
+    return true;
+  }
+  return /^\s*S\s*-\s*16th\s*$/i.test(s)&&/^\s*E\s*-\s*8th\s*$/i.test(lines[i-1]);
+}
+
+function printedTuplet(lines,i,count,tuplets){
+  const s=lines[i];
+  if(s.length>150||!/-[3569]-/.test(s))return false;
+  const labelled=row=>/^\s*[a-g][#b]?\s*\|.*\|/i.test(row);
+  // Only classify a bracketed three as rhythm above a complete system.
+  const beat=/^\d+ +\|[ .,|]+$/.test(lines[i+1]);
+  const start=i+(beat?2:1);
+  const below=lines.slice(start,start+count);
+  if(beat&&tuplets.size&&below.length===count&&below.every(labelled)&&/^\s+\|-+[35]-+\|/.test(s)&&
+      /^(?:[ +>^vs]|\|-+3-+\||\|-+5-+\|)+$/.test(s)&&(!s.includes('5')||tuplets.has('5'))&&
+      lines.some(row=>/^\|-+3-+\| +- +triplet\b/i.test(row)))
+    return true;
+  if(tuplets.size&&below.length===count&&below.every(labelled)&&/\|-+[569]-+\|/.test(s)&&
+      (beat||/^\d+ +[|.]/.test(s))&&/^[ |.,]+$/.test(s.replace(/^\d+ /,'').replace(/\s+\$\s*$/,'')
+        .replace(/\|-+3-+\|/g,' ')
+        .replace(/\|-+([569])-+\|/g,(token,n)=>tuplets.has(n)?' ':token)))
+    return true;
+  if(beat&&/^\s{2,}(?:-+6-+ +)+(?:(?:C[ivx]+\.+)|-+6-+)\s*$/i.test(s)&&
+      below.length===count&&below.every(row=>/^[a-g]--\|.*\|/i.test(row))&&
+      lines.some(row=>/^-+6-+ +\(above the lines\) 6 notes played during 1 beat\s*$/i.test(row)))
+    return true;
+
+  // A lone, flush-left |--3--| can be a string. Require a numbered
+  // guide or a separate indented bracket over named strings.
+  return /\|-+3-+\|/.test(s)&&/^[ .|,]*$/.test(s.replace(/\|-+3-+\|/g,'').replace(/^\s*\d+\s+/,'').replace(/ 1_+ +2_+\s*$/,''))&&
+    below.length===count&&(beat&&below.every(row=>/^[a-g][-#]\|/i.test(row))||
+      below.every(labelled)&&(/^\s*\d+ +\|/.test(s)||s.indexOf('|',s.indexOf('|')+1)<s.lastIndexOf('|')&&/^ {2,}\|/.test(s)&&!/^\s*\|[-\d]/.test(lines[i-1])));
+}
+
+export function rhythmGuide(lines,i,count,tuplets=new Set(lines.map(tupletKey).filter(Boolean))){
+  if(rhythmDefinition(lines,i)||printedTuplet(lines,i,count,tuplets))return true;
   const s=lines[i];
   if(/^\s{2,}(?:\|-?3-?\|\s*)+$/.test(s)&&/^\d+ +[WHQEST][WHQEST. ]+$/.test(lines[i+1])&&
       i+count+1<lines.length&&lines.slice(i+2,i+2+count).every(row=>/^[a-g]\|.*\|$/i.test(row))&&

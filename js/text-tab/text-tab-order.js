@@ -177,7 +177,10 @@ export function suggestOrder(exercise,lines,beforeRepair=lines){
       return dots.length===2&&dots[0]>0&&dots[0]+dots[1]===open.length-1&&
         strings[dots[0]][at]===strings[dots[1]][at];
     };
-    if(!split&&strings.every(s=>s[x]==='|'&&s[y]==='|')){
+    // The reader can reuse a left margin dash as the opening bar.
+    // Dots and internal bars keep their original printed columns.
+    const margin=x===0&&strings.every(s=>s[0]==='-');
+    if(!split&&strings.every(s=>(margin||s[x]==='|')&&s[y]==='|')){
       const begin=paired(x+1)||strings.every(s=>s[x+1]==='-')&&paired(x+2);
       // The repair for a silent opening bar replaces its dots with
       // dashes. Verify the original pair and the restored margin.

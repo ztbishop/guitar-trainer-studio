@@ -10,6 +10,24 @@ function group(top,others={}){
   return [...'eBGDAE'].map((s,i)=>s+'|'+(others[i]??(i?top.replace(/[^|]/g,'-'):top))+'|').join('\n');
 }
 const melody=group('-1--|-2--|-3--');
+test('a restored margin keeps PDF columns, end dots and the full repeated passage',()=>{
+  const opening=group('--1--',{2:'*----',3:'*----'});
+  const ending=group('--2--',{2:'----*',3:'----*'}).split('\n').map(row=>row.slice(2)).join('\n');
+  const text=opening+'\n\n'+ending;
+  const r=importTextTab({text});
+  assert.equal(r.reviewLevel,'warning');
+  assert.equal(r.printed.join('\n'),text);
+  assert.equal(r.targets,2);
+  const bar=r.exercise.layout[1];
+  assert.equal(bar.left+bar.columns[0],2.5);
+  assert.ok(r.adjustments.some(a=>a.line===7&&a.column===0&&a.warning));
+  const order=suggestOrder(r.exercise,r.printed).value;
+  assert.equal(order,'1-2, 1-2');
+  assert.deepEqual(importTextTab({text,order}).exercise.bars,[...r.exercise.bars,...r.exercise.bars]);
+  assert.ok(!importTextTab({text:ending}).exercise);
+  assert.ok(!importTextTab({text:text+'\n-----|'}).exercise);
+  assert.ok(!importTextTab({text:text.replace('--2--|','--2-|')}).exercise);
+});
 const pitches=r=>midiAttacks(r.options.written.practiceMidi).entries.map(e=>e[1]);
 test('an approved order copies the same chords and revisits the original PDF positions',()=>{
   const base=importTextTab({text:melody});

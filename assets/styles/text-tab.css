@@ -56,7 +56,10 @@
 #tab-repair-groups section { padding:9px; border-radius:8px; background:var(--panel-raised); }
 #tab-repair-groups small { display:block; margin:5px 0; }
 #tab-repair-groups pre { max-height:190px; overflow:auto; margin:5px 0; padding:7px; background:var(--control-bg); font:13px/1.45 Consolas,monospace; }
-#tab-repair-outcome { font-size:14px; white-space:pre-line; }
+#tab-repair-summary { font-size:14px; overflow-wrap:anywhere; }
+#tab-repair-summary div { font-weight:600; }
+#tab-repair-summary small { display:block; margin-bottom:4px; }
+#tab-repair-outcome { font-size:14px; white-space:pre-line; margin:0 0 8px; }
 #tab-repair-apply:enabled { background:#1265af; color:white; }
 #text-tab-dialog summary { font-size:14px; font-weight:bold; cursor:pointer; }
 #text-tab-dialog .tab-ranges { display:grid; gap:6px; max-height:206px; overflow:auto; margin:8px 0; }

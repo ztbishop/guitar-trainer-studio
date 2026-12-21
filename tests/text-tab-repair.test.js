@@ -143,10 +143,11 @@ test('repeat reminders point to the paired end dots on the score only',()=>{
 test('separate an aligned direction without adding repeat attacks or deleting music',()=>{
   const box=label=>named('--4---').split('\n').map((s,i)=>s+(['','repeat','last',label,'bars',''][i]).padEnd(8,'-')+'|').join('\n');
   const d=preview(box('two'));
-  assert.equal(d.text,named('--4---'));
-  assert.equal(d.result.notes,1);
-  assert.match(d.plan[0].hint,/once/);
-  assert.equal(preview(box('two-5')).count,0);
+  assert.equal(d.text,box('two'));
+  assert.equal(d.before.notes,1);
+  assert.deepEqual(d.before.exercise.bars,importTextTab({text:named('--4---')}).exercise.bars);
+  assert.ok(d.before.adjustments.some(a=>a.warning&&a.reason.includes('once')));
+  assert.ok(!preview(box('two-5')).before.exercise);
 });
 test('bare rows under numbered triplets keep all attacks including quiet notes',()=>{
   const d=preview('g - ghost note, play quietly\n2  |--3--|\n'+bare(5).replace('5-','5g'));
@@ -166,9 +167,10 @@ test('match a short row only against printed rhythm and all barlines',()=>{
 test('align padded sharp labels only with a supported tuning and matching boundaries',()=>{
   const text=['e-|--0--|','B-|-----|','F#|--0--|','D-|-----|','A-|-----|','E-|-----|'].join('\n');
   const d=preview(text);
-  assert.equal(d.result.exercise.tuning,'E A D F# B E');
-  assert.deepEqual(d.result.exercise.bars.flat(2).map(n=>n.midi).sort(),[54,64]);
-  assert.equal(preview(text.replace('F#','C#')).count,0);
+  assert.equal(d.before.exercise.tuning,'E A D F# B E');
+  assert.deepEqual(d.before.exercise.bars.flat(2).map(n=>n.midi).sort(),[54,64]);
+  assert.equal(d.before.reviewLevel,'warning');
+  assert.ok(!preview(text.replace('F#','C#')).before.exercise);
 });
 test('only trim margin dashes after a closing double bar',()=>{
   assert.equal(preview(bare(3).replace(/\|$/gm,'|--')).count,0);
@@ -180,10 +182,30 @@ test('multiple bare slide endpoints keep their columns and fret numbers',()=>{
   assert.ok(d.text.startsWith('|--2--3-|'));
   assert.equal(preview(d.request.text.replace('2S-3','2S--')).count,0);
 });
+test('numbered guide brackets above named strings never add a third fret',()=>{
+  const text='12 |--3--|    |--3--|\n'+named('--4---5---');
+  const r=importTextTab({text});
+  assert.equal(r.reviewLevel,'warning');
+  assert.equal(r.adjustments[0].line,0);
+  assert.deepEqual(r.exercise.bars.flat(2).map(n=>n.fret),[4,5]);
+  for(const top of ['|--3--|','  |--3--|','12 |--3-7--|']){
+    const other=importTextTab({text:top+'\n'+named('--4---5---')});
+    assert.ok(!other.exercise);
+  }
+});
+test('the duration key preserves simultaneous attacks while holding one string',()=>{
+  const text=['e|--4===|======|','B|--2---|--7---|',...[...'GDAE'].map(s=>s+'|------|------|'),
+    '==== - note duration'].join('\n');
+  const r=importTextTab({text});
+  assert.equal(r.notes,3);
+  assert.equal(r.targets,2);
+  assert.ok(r.adjustments.some(a=>a.warning&&a.line===0&&a.column===9));
+  assert.ok(!importTextTab({text:text.replace('======','==37==')}).exercise);
+});
 test('five-note guides need a matching key and named strings',()=>{
   const text='12 |--5--|\n'+named('---0---')+'\n|-5-| - 5 notes played in the time of 4 notes';
-  assert.equal(preview(text).result.notes,1);
-  assert.equal(preview(text.replace('5 notes','6 notes')).count,0);
+  assert.equal(preview(text).before.notes,1);
+  assert.ok(!preview(text.replace('5 notes','6 notes')).before.exercise);
 });
 test('trill examples in the legend need a matching measure and caption before approval',()=>{
   const text='1  |   .   |\n'+named('0----')+'\n\nNotes & Legend\nMeasure 1 - the trill -\n\n  1 | . |\n'+named('-0h2p0-');
@@ -242,11 +264,12 @@ test('diagram detection requires an explicit caption and cannot discard a printe
   const chart=['|---  ---|  repeat the section','|---  ---|','|*--  --*|','|*--  --*|','|---  ---|','|---  ---|'].join('\n');
   const source=named('-2----')+'\n\n'+chart;
   const d=preview(source);
-  assert.equal(d.result.targets,1);
-  assert.equal(d.count,6);
-  assert.equal(d.text.replaceAll('Repeat guide   ',''),source);
+  assert.equal(d.before.targets,1);
+  assert.equal(d.count,0);
+  assert.equal(d.before.printed.join('\n'),source);
+  assert.ok(d.before.adjustments.some(a=>a.warning&&a.start===7&&a.end===13));
   for(const t of [source.replace('repeat the section',''),source.replace('*--','*2-')]){
-    assert(!preview(t).plan.some(g=>g.title.includes('diagram')));
+    assert.ok(!preview(t).before.exercise);
   }
 });
 test('reject unsupported geometry and never infer an open string from one letter o',()=>{
@@ -263,7 +286,10 @@ test('setup evidence and labelled harmonics remain visible in the proposed text'
   assert.equal(form.result.exercise.tuning,'D A D G B E');
   assert.throws(()=>previewRepairs(form.request,form.plan,[-1,0]),/printed tuning/);
   const harmonic=preview(named('-<7>---')+'\n<7> - natural (open) harmonic on the 7th fret');
-  assert.equal(harmonic.result.exercise.bars[0][0][0].fret,19);
+  assert.equal(harmonic.before.exercise.bars[0][0][0].fret,19);
+  assert.equal(harmonic.before.reviewLevel,'warning');
+  for(const key of ['<7> - natural (open) harmonic on the 5th fret','<7> - open harmonic except here'])
+    assert.ok(!preview(named('-<7>---')+'\n'+key).before.exercise);
   assert.match(harmonic.text,/natural \(open\)/);
   assert.equal(preview(named('-<7>---')+'\n<7> - artificial harmonic').count,0);
 });
@@ -305,7 +331,7 @@ test('empty count columns preserve written notes and never hide frets on other s
 });
 test('keyed octave touches sound at their named frets and unkeyed symbols stay optional',()=>{
   const r=preview(named('-<19>--<24>--')+'\n<19> - natural (open) harmonic\n<24> - natural (open) harmonic');
-  assert.deepEqual(r.result.exercise.bars.flat(2).map(n=>n.fret),[19,24]);
+  assert.deepEqual(r.before.exercise.bars.flat(2).map(n=>n.fret),[19,24]);
   assert(!importTextTab({text:named('-<19>--<24>--')}).exercise);
   const d=preview(named('-<12>--<5>--<7>-')+'\n');
   assert.deepEqual(d.picks,[-1]);

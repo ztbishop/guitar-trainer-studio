@@ -1,5 +1,20 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## First pass text TAB import
+
+Replayed all 300 local files against `e77ca4e` with 200 saved MIDI references. First pass includes warnings. The 68 new first-pass scores all carry warnings, with the original text available in the editor. The remaining 42 recommended drafts require one explicit click, with line review and individual choices still available.
+
+| Source | Previous first pass | Clear | Warning | New first pass | Recommended draft | Further choices | Blocked |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Ultimate Guitar | 60 | 33 | 29 | 62 | 6 | 16 | 16 |
+| Original ClassTab | 35 | 19 | 43 | 62 | 23 | 13 | 2 |
+| Newest ClassTab | 32 | 15 | 56 | 71 | 13 | 15 | 1 |
+| Total | 127 | 67 | 128 | 195 | 42 | 44 | 19 |
+
+The same 237 exercises kept identical bars, MusicXML and practice MIDI. Tuning, capo, repeat proposals, Even practice counts and all reference comparisons stayed unchanged. The optional-order comparison still reaches 90% for 152 of 169. The 17 differences and 19 blocked sources remain open. A source audit accounted for the labelled diagrams, numbered rhythm guides, measure numbers inside jumps and padded sharp labels separately from fret attacks. Across 18 files, reusing margin dashes keeps 1,322 measure positions aligned with the original text where the previous draft added a column.
+
+Headless Chrome checked every import, both application paths and undo on all 42 complete drafts, plus 57 variants across 44 other sources. The previous cached site, library round trip and player preview passed. Confirm physical Wait input at a restored margin and across a return with the Fishman. These are repeat tests on known material. They cannot establish an unseen-song success rate.
+
 ## Text TAB accuracy review
 
 Compared with `df13623` offline. All 300 saved texts and 200 MIDI references matched their saved hashes. First pass means opening the original text, including openings with warnings. The newest 100 first produced 25 first-pass results and 29 recommended drafts on `1031c14`. The later 84 included 33 first-pass results and 51 drafts. Four previously immediate imports across both ClassTab batches now require review of appended examples.

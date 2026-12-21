@@ -1,4 +1,41 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// A labelled staff establishes the order for following groups. Reuse
+// only existing margin characters so PDF and editor columns stay put.
+export function restoreMargins(lines,count,start,diagrams,repairs,knownTuning){
+  const bars=row=>[...row.matchAll(/\|/g)].map(m=>m.index).join(',');
+  const adjacent=i=>!diagrams.has(i)&&/^\s*[-\d].*\|/.test(lines[i]);
+  let named=false;
+  for(let i=start;i+count<=lines.length;i++){
+    if(diagrams.has(i))continue;
+    const first=lines[i];
+    if(/^[a-g][#b -]?\|/i.test(first)){
+      const block=lines.slice(i,i+count);
+      const names=block.map(row=>row.match(/^([a-g][#b]?)[ -]?\|.*\|/i)?.[1]);
+      if(!names.every(Boolean)||!knownTuning(names.reverse().join(' ')))continue;
+      named=true;
+      if(block.some(row=>/^[a-g]#\|/i.test(row))&&
+          block.every(row=>/^[a-g][#-]\|/i.test(row)&&bars(row)===bars(first))){
+        const edits=[];
+        block.forEach((row,j)=>{
+          if(row[1]!=='-')return;
+          lines[i+j]=row[0]+' '+row.slice(2);
+          edits.push([j,1,1,'Read the padding beside the sharp string name as a space. Check the tuning.','warning']);
+        });
+        if(edits.length)repairs.set(i,edits);
+      }
+      i+=count-1;
+      continue;
+    }
+    if(!named||!/^-[\dx-]/.test(first)||adjacent(i-1)||adjacent(i+count))continue;
+    const block=lines.slice(i,i+count);
+    if(!block.every(row=>/^-[-\dx|=hpg*\/\\~L<>]+\|\s*$/.test(row)&&bars(row)===bars(first))||
+        !block.some(row=>/\d/.test(row)))continue;
+    block.forEach((row,j)=>{lines[i+j]='|'+row.slice(1);});
+    repairs.set(i,block.map((_,j)=>[j,0,1,'Restored the opening bar at the aligned left margin. Check that the string order follows the labelled group.','warning']));
+    i+=count-1;
+  }
+}
+
 // Work on a copy. Preserve columns inside each string and track prefix
 // offsets so the editor can still point at the original mark.
 // Work from complete sets of named strings. A damaged label on its own

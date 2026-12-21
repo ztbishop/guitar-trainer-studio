@@ -5,12 +5,12 @@ import {beatGrid,printableLines,practiceLine,readSystem,tabXml,positionedTabPdf,
 import {midiRhythm,practiceMidi} from './text-tab-midi.js';
 import {previewOrder,evenPractice} from './text-tab-order.js';
 import {validateMidi,maxMidiAttacks,maxMidiNotes} from './midi-attacks.js';
-import {prepareRows,identifyGroups,alignLabels,alignParsedRows,chordTable} from './text-tab-rows.js';
+import {prepareRows,restoreMargins,identifyGroups,alignLabels,alignParsedRows,chordTable} from './text-tab-rows.js';
 import {notationKey,readDecorations} from './text-tab-notation.js';
 import {guitarParts,stackedDuet} from './text-tab-parts.js';
 import {readBends} from './text-tab-bends.js';
 import {arrangementBoundary,arrangementChoices,surveyStrings,studyExamples,checkCoverage,checkAttacks,setupInstruction,correctionChoices} from './text-tab-review.js';
-import {readDirections,tuningDiagram,rhythmGuide,fingeringGuide} from './text-tab-directions.js';
+import {readDirections,tuningDiagram,rhythmGuide,fingeringGuide,printedJump,repeatKey,tupletKey} from './text-tab-directions.js';
 
 export const tunings=[
   {name:'Standard',notes:'E A D G B E',open:[40,45,50,55,59,64]},
@@ -752,6 +752,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     }
   }
   marks.repeatDots=diagrams.size>0;
+  const tuplets=new Set(lines.map(tupletKey).filter(Boolean));
   for(let i=0;i<main.length;i++){
     if(i>=(range?.start??0)&&/^\s*(?:d\.?\s*c\.?|da capo)\s+al\s+coda\s*\.?\s*$/i.test(main[i])){
       adjustments.push({start:i,end:i+1,line:i,column:0,length:main[i].length,warning:true,
@@ -764,7 +765,14 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
         reason:'Kept the repeat counts below the strings. Play each passage once.',warning:true});
       continue;
     }
-    if(rhythmGuide(main,i,count)){
+    if(/^\s*\|[- *]/.test(main[i])&&repeatKey(main,i,count)){
+      for(let j=0;j<count;j++)diagrams.add(i+j);
+      if(i>=(range?.start??0))adjustments.push({start:i,end:i+count,line:i,column:0,length:main[i].length,
+        reason:'Kept the repeat symbol key on the PDF. Check the repeat order before playing.',warning:true});
+      i+=count-1;
+      continue;
+    }
+    if(rhythmGuide(main,i,count,tuplets)){
       diagrams.add(i);
       if(i>=(range?.start??0))adjustments.push({start:i,end:i+1,line:i,column:0,length:main[i].length,
         reason:'Kept the rhythm guide above the strings without adding fret targets. Check the timing.',warning:true});
@@ -802,10 +810,16 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   if(lines.some(s=>/\bslide between (?:the )?chord changes\b/i.test(s))&&
       main.filter(s=>/\ds[- ]+\d/.test(s)).length>=2)marks.slide=true;
   const angles=new Set();
+  const mixedHarmonics=lines.some(s=>/^\s*<(?:5|7|12|19|24|n)>.*\b(?:artificial|pinch|except|not)\b/i.test(s));
   for(const s of lines){
     const key=s.match(/^\s*\|?\s*<\s*(5|7|12|19|24)?\s*>\s*[-:=]?\s*(?:N\.H\.\s*\()?natural harmonics?\b/i)||
       s.match(/^\s*<(12)>\s*[-:=]\s*natural \(octave\) harmonic\b/i);
     if(key)for(const n of key[1]?[+key[1]]:[5,7,12])angles.add(n);
+    else if(!mixedHarmonics){
+      const natural=s.match(/^\s*<(5|7|12|19|24|n)>\s*[-:=]\s*(?:(?:natural(?: \(open\))?|open(?: \(natural\))?)(?: \(?(?:double )?octave\)?)? harmonics?|harmonic on the open string)(?:,? (?:on the |left hand )?(\d+)(?:th|nd|rd) fret(?: \(pointing with 4th finger of left hand\))?)?\s*$/i);
+      if(natural&&(!natural[2]||natural[2]===natural[1]))
+        for(const n of +natural[1]?[+natural[1]]:[5,7,12])angles.add(n);
+    }
   }
   if(angles.size)marks.naturalAngles=angles;
   marks.prefixHarmonic=lines.some(s=>/^\s*<> +NH +- +natural harmonic\s*$/i.test(s));
@@ -841,6 +855,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     repairs.set(start,block.map((s,i)=>[i,s.indexOf('|'),s.lastIndexOf('|')-s.indexOf('|')+1,
       'Restored the outside barlines from matching string names and margins. Check the measure boundaries.','warning']));
   }
+  restoreMargins(main,count,range?.start??0,diagrams,repairs,names=>tuningFor(names,choices));
   const named=identifyGroups(main,choices[0].notes,(start,i,...args)=>{
     if(!repairs.has(start))repairs.set(start,[]);
     repairs.get(start).push([i,...args]);
@@ -849,7 +864,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     [1,2,3,4].every((n,i)=>lines.some(s=>s.trim().toLowerCase()===n+' - '+['index','middle','ring','little'][i]+' finger'));
   marks.restKey=lines.some(s=>/^\s*r *= *eighth? rest +R *= *quarter rest\s*$/.test(s));
   marks.arpUp=lines.some(s=>/^\s*\^ +[-:=] +arpeggio up\s*$/i.test(s));
-  marks.heldKey=lines.some(s=>/^\s*={2,}\s*[-:]\s*(?:length of note, )?note held\b/i.test(s));
+  marks.heldKey=lines.some(s=>/^\s*={2,}\s*[-:]\s*(?:length of note, )?note held\b/i.test(s)||/^={2,}\s*-\s*note duration\s*$/i.test(s));
   if(lines.some(s=>/^\s*g\s*[-:=]\s*\(measures? [\d, ]+\)\s*-?\s*grace note\b/i.test(s)))marks.grace=true;
   let used=selected,assumed=false,targets=0,midiNotes=0,previousChord,previousStrings;
   // Lyrics, chord charts, headings, separators and legend prose are not
@@ -874,7 +889,12 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
       notation:kind===true,warning:kind==='warning'});
     const record=(i,...args)=>adjust(start+i,...args);
     for(const args of repairs.get(start)||[])record(...args);
-    const source=main.slice(start,start+count);
+    let source=main.slice(start,start+count);
+    const jump=printedJump(source);
+    if(jump){
+      adjust(start,jump.x,source[0].length-jump.x,'Kept “'+jump.words+'” on the sheet. Written TAB plays once. Check the repeat order.','warning');
+      source=jump.rows;
+    }
     offsets=alignLabels(source,record);
     function issue(problem){
       if(problem.column!==undefined)problem.column+=offsets[problem.line-start];

@@ -10,6 +10,10 @@ The main page and PDF + recording load `js/asset-revision.js` before their first
 
 ## Native text TAB
 
+`restoreMargins` in `text-tab-rows.js` uses existing padding after a full set of recognized labels. A leading dash can become an opening bar on the parser copy when a complete group has matching dividers. The printed source and fret columns stay unchanged. Repeat preview recognizes the same margin at the start of a validated bar. `text-tab-directions.js` reads captioned repeat keys, bracketed rhythm guides and precisely bounded printed jumps. Adjustments point to the original text. A jump never activates a repeat automatically.
+
+When every repair group is recommended, the editor tests the combined draft once. Only a successful whole-song exercise enables the collapsed Apply button. The same check and apply handler serve the expanded review. Optional choices start on Keep original and appear first. Cancel resets the suggestions. Source edits invalidate the trial and applying a draft keeps the original available for immediate undo.
+
 The whole-source preview and repair planner share `studyExamples`. A Notes appendix needs an identifiable earlier measure, six TAB lines and evidence of a separate interpretation or exercise. The player must approve keeping these lines as examples in the PDF. A labelled second guitar can span paired and solo systems when each pairing checks out. In that case only the continuous part is offered. Literal frets, octave readings and artificial harmonic practice stay optional.
 
 `suggestOrder` checks printed orders against measure guides and translates a pickup numbered zero. It can also suggest counted repeats, signed returns, endings and named movements. The editor runs proposed ranges through the same coverage, length and event checks as manual ranges before use. These suggestions never replace written order on import. External MIDI similarity is a test measurement only.

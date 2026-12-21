@@ -144,6 +144,14 @@ async function run(){
     const whole=[bare,'',bare].join('\n');
     await page.fill('#tab-text',whole);
     await page.click('#tab-preview');
+    assert(await page.isVisible('#tab-repair-summary'));
+    assert.equal(await page.locator('#tab-repairs').evaluate(el=>el.open),false);
+    assert.match(await page.innerText('#tab-repair-summary'),/Add missing opening barlines/);
+    assert.equal(await page.inputValue('#tab-text'),whole);
+    await page.click('#tab-repair-apply');
+    assert.equal(await page.inputValue('#tab-text'),whole.replace(/^-/gm,'|-'));
+    await page.click('#tab-undo-correction');
+    assert.equal(await page.inputValue('#tab-text'),whole);
     await page.click('#tab-repairs > summary');
     await page.waitForSelector('#tab-repair-apply:enabled');
     assert.equal(await page.inputValue('#tab-text'),whole);
@@ -162,6 +170,8 @@ async function run(){
     const harmonic=row('<7>').replace('-----|','---|');
     await page.fill('#tab-text',harmonic);
     await page.click('#tab-preview');
+    assert(await page.isHidden('#tab-repair-summary'));
+    assert(await page.isHidden('#tab-repair-apply'));
     assert.match(await page.innerText('#tab-problem-count'),/1 with quick edits/);
     assert.match(await page.innerText('#tab-problem-list'),/touch fret 7/);
     await page.setViewportSize({width:360,height:760});

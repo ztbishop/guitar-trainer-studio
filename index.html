@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
-    <link rel="stylesheet" href="./style.css?rev=tab-passes-4" />
+    <link rel="stylesheet" href="./style.css?rev=tab-first-5" />
     <link rel="stylesheet" href="./menu-controls.css" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css" />
@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
     <link rel="stylesheet" href="./assets/toolbar.css" />
     <link rel="preload" as="fetch" href="./assets/vendor/alphatab/vendor-manifest.json" crossorigin />
-    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=tab-passes-4" />
+    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=tab-first-5" />
   </head>
   <body inert>
     <dialog id="text-tab-dialog" aria-labelledby="text-tab-heading">
@@ -98,16 +98,19 @@
           </details>
           <div id="tab-review" hidden>
             <div id="tab-versions" hidden></div>
+            <div id="tab-repair-summary" hidden></div>
             <details id="tab-repairs" hidden>
               <summary>Preview whole-song repairs</summary>
-              <small>Review each group and its line changes. The original stays in the editor until you apply the draft. You can preview repeats after applying repairs.</small>
+              <small>Compare the lines and change any selection. The editor keeps your original until you apply the draft.</small>
               <div id="tab-repair-groups"></div>
+            </details>
+            <div id="tab-repair-actions" hidden>
               <p id="tab-repair-outcome" role="status"></p>
               <div class="tab-tools">
                 <button id="tab-repair-apply" type="button" disabled>Apply to draft</button>
                 <button id="tab-repair-cancel" type="button">Cancel</button>
               </div>
-            </details>
+            </div>
             <details id="tab-problems">
               <summary id="tab-problem-count">Review problems</summary>
               <small>Start with the first issue. Quick edits preview automatically. For manual changes, use Edit, then Preview TAB. Show selects the group. Ignore skips it in practice.</small>
@@ -1391,7 +1394,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=tab-passes-4"></script>
+    <script src="./js/asset-revision.js?rev=tab-first-5"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {
