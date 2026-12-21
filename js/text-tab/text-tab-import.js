@@ -4,6 +4,7 @@
 import {beatGrid,printableLines,practiceLine,readSystem,tabXml,positionedTabPdf,textPdf} from './text-tab-core.js';
 import {midiRhythm,practiceMidi} from './text-tab-midi.js';
 import {previewOrder,evenPractice} from './text-tab-order.js';
+import {notesGrid} from './text-tab-notes.js';
 import {validateMidi,maxMidiAttacks,maxMidiNotes} from './midi-attacks.js';
 import {prepareRows,restoreMargins,identifyGroups,alignLabels,alignParsedRows,chordTable} from './text-tab-rows.js';
 import {notationKey,readDecorations} from './text-tab-notation.js';
@@ -870,6 +871,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   // Lyrics, chord charts, headings, separators and legend prose are not
   // string rows. Still report a missing leading bar or unsupported fret.
   function candidate(line){
+    if(report.notesOnly&&/^\s*[a-g][#b]?\+[-\d].*--/i.test(line))return true;
     if(/^\s*-+\|\s*(?:guitar|gtr|bass|riff|verse|chorus|solo)\s*\d*\s*\|-+\s*$/i.test(line))return false;
     if(/^\s*\|[a-z][a-z .,'&()-]+\|\s*$/i.test(line)&&/[a-z]{3}/i.test(line))return false;
     // A legend may have no space after the pipe, e.g. "|(n) ghost note".
@@ -881,7 +883,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     return /^\s*(?:[a-g][b#]?\s*)?---+[-=\d~|/\\hp]*(?:\d|\|)/i.test(line);
   }
   let needsTuning=false;
-  function system(start){
+  function system(start,grid){
     const changes=[];
     let offsets;
     const adjust=(line,column,length,reason,kind)=>changes.push({start,end:start+count,line,
@@ -889,7 +891,8 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
       notation:kind===true,warning:kind==='warning'});
     const record=(i,...args)=>adjust(start+i,...args);
     for(const args of repairs.get(start)||[])record(...args);
-    let source=main.slice(start,start+count);
+    let source=grid?.strings||main.slice(start,start+count);
+    if(grid)adjust(start,0,main[start].length,grid.reason,'warning');
     const jump=printedJump(source);
     if(jump){
       adjust(start,jump.x,source[0].length-jump.x,'Kept “'+jump.words+'” on the sheet. Written TAB plays once. Check the repeat order.','warning');
@@ -998,6 +1001,13 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     if(targets>maxMidiAttacks||midiNotes>maxMidiNotes)
       throw Error('Choose a shorter passage. Practice MIDI supports up to 12,000 targets and 24,000 notes.');
   }
+  // A practice example after the ending needs explicit review even
+  // when its numeric columns could be read as another passage.
+  const appendix=report.notesOnly?main.findIndex((s,i)=>i>=count&&/^\s*(?:Notes(?: and Legend)?|Legend)\s*$/i.test(s)):-1;
+  // A star can be a repeat dot in one system and a harmonic in
+  // another. Simplifying a different system cannot resolve that pitch.
+  const starHarmonics=report.notesOnly&&lines.some(s=>/\*\s*[-:=]?\s*(?:natural )?harmonics?\b/i.test(s))&&
+    main.some(s=>/\d\*|\*\d/.test(s));
   for(let line=range?.start??0;line<main.length;){
     if(diagrams.has(line)||!candidate(main[line])&&!named.has(line)){line++;continue;}
     let start=line;
@@ -1026,8 +1036,15 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     }
     for(let i=start;i<line;i+=count){
       const wide=main.slice(i,i+count).findIndex(row=>row.length>150);
-      const reason=wide>=0?{line:i+wide,column:150,
+      let reason=wide>=0?{line:i+wide,column:150,
         reason:'This TAB is wider than 150 columns. Split all strings at the same barline.'}:system(i);
+      if(reason&&report.notesOnly&&!starHarmonics&&wide<0&&(appendix<0||i<appendix)){
+        const grid=notesGrid(main.slice(i,i+count),marks);
+        if(grid&&!system(i,grid)){
+          report.simplifiedGroups=(report.simplifiedGroups||0)+1;
+          reason=undefined;
+        }
+      }
       if(reason){
         previousStrings=undefined;
         previousChord=undefined;
@@ -1094,7 +1111,12 @@ function printedSymbols(lines){
   return {printed,restore};
 }
 
-export function importTextTab({text,title='',instrument='guitar',tuning='auto',capo='auto',midi,range,ignored=[],order,even=false,includeGhosts=false}){
+export function importTextTab({text,title='',instrument='guitar',tuning='auto',capo='auto',midi,range,ignored=[],order,even=false,includeGhosts=false,notesOnly=false}){
+  if(notesOnly){
+    even=true;
+    includeGhosts=false;
+    if(order!==undefined)throw Error('Use Standard import to apply a repeat order.');
+  }
   if(typeof text!=='string'||!text.trim()||text.length>120000||new TextEncoder().encode(text).length>120000||
      /[\x00-\x08\x0b-\x0c\x0e-\x1f\ufffd]/.test(text))throw Error('Use plain UTF-8 text up to 120 KB.');
   title=title.replace(/[\x00-\x1f]/g,' ').trim().slice(0,100)||(instrument==='guitar'?'Guitar TAB':'Bass TAB');
@@ -1111,6 +1133,7 @@ export function importTextTab({text,title='',instrument='guitar',tuning='auto',c
   text=printed.join('\n');
   const musicalText=music.join('\n');
   const result={title,lines,options:{},issues:{},problems:[],reviewLevel:'required'};
+  if(notesOnly)result.notesOnly=true;
   if(even)result.even=true;
   if(even&&includeGhosts)result.includeGhosts=true;
   const {options,issues}=result;
@@ -1157,8 +1180,9 @@ export function importTextTab({text,title='',instrument='guitar',tuning='auto',c
     result.pdf=pdf;
     return {score:tabXml(tab),practiceMidi:practiceMidi(tab),positions,description,tempo:rhythm?.tempo};
   }
-  options.written=practice(exercise.rhythm,even?'Even practice · up to 8 targets per measure':exercise.rhythm?'Printed 3/8 beat marks':'Evenly spaced notes');
-  if(midi&&even)issues.timed='Turn off Even practice to match MIDI timing.';
+  options.written=practice(exercise.rhythm,notesOnly?'Notes Only · experimental, estimated timing':
+    even?'Even practice · up to 8 targets per measure':exercise.rhythm?'Printed 3/8 beat marks':'Evenly spaced notes');
+  if(midi&&even)issues.timed=notesOnly?'Use Standard import to match MIDI timing.':'Turn off Even practice to match MIDI timing.';
   if(midi&&!even){
     let rhythm;
     try{rhythm=midiRhythm(exercise,musicalText,midi);}

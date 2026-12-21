@@ -10,7 +10,7 @@
     'text-tab/text-tab-editor', 'text-tab/text-tab-import', 'text-tab/text-tab-midi',
     'text-tab/text-tab-directions', 'text-tab/text-tab-review', 'text-tab/text-tab-repair', 'text-tab/text-tab-spacing',
     'text-tab/text-tab-parts', 'text-tab/text-tab-notation', 'text-tab/text-tab-rows',
-    'text-tab/text-tab-bends', 'text-tab/text-tab-order', 'text-tab-library', 'text-tab-dialog'
+    'text-tab/text-tab-bends', 'text-tab/text-tab-order', 'text-tab/text-tab-notes', 'text-tab-library', 'text-tab-dialog'
   ];
   const imports = {};
   for (const name of modules) {

@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
-    <link rel="stylesheet" href="./style.css?rev=tab-first-5" />
+    <link rel="stylesheet" href="./style.css?rev=tab-notes-6" />
     <link rel="stylesheet" href="./menu-controls.css" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css" />
@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
     <link rel="stylesheet" href="./assets/toolbar.css" />
     <link rel="preload" as="fetch" href="./assets/vendor/alphatab/vendor-manifest.json" crossorigin />
-    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=tab-first-5" />
+    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=tab-notes-6" />
   </head>
   <body inert>
     <dialog id="text-tab-dialog" aria-labelledby="text-tab-heading">
@@ -78,6 +78,13 @@
         </section>
         <aside id="tab-output">
           <div class="tab-tools"><h3>Practice preview</h3><button id="tab-preview" type="button">Preview TAB</button></div>
+          <label>Import mode
+            <select id="tab-import-mode">
+              <option value="standard">Standard</option>
+              <option value="notes">Notes Only (experimental)</option>
+            </select>
+          </label>
+          <small id="tab-notes-help" hidden>For Wait for Me. Plays written notes and chords once with even spacing. Check marked lines for simplified effects, bends and optional notes. Realtime timing is approximate.</small>
           <p id="tab-message" role="status"></p>
           <p id="tab-level" role="status" hidden></p>
           <button id="tab-undo-correction" type="button" hidden>Undo last TAB correction</button>
@@ -123,7 +130,8 @@
             </details>
             <details>
               <summary>Other ways to open the whole song</summary>
-              <small>Check the instrument, tuning and capo first. If you have a Guitar Pro or MusicXML version, use Scores → Open File.
+              <small>Check the instrument, tuning and capo first. For evenly spaced practice, try Import mode → Notes Only and review the simplified lines.
+              If you have a Guitar Pro or MusicXML version, use Scores → Open File.
               You can also import ASCII in <a href="https://www.guitar-pro.com/docs/gp8/import-export/import/import-ascii" target="_blank" rel="noreferrer">Guitar Pro 8</a> or
               <a href="https://tabledit.com/help/english/import_ascii.shtml" target="_blank" rel="noreferrer">TablEdit</a> (both paid), or try
               <a href="https://www.note2tabs.com/features/guitar-tab-import-export" target="_blank" rel="noreferrer">Note2Tabs</a> in a browser.
@@ -1394,7 +1402,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=tab-first-5"></script>
+    <script src="./js/asset-revision.js?rev=tab-notes-6"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

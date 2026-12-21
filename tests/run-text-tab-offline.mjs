@@ -18,11 +18,36 @@ if(!folders.length){
   const guitar=join(root,'ultimate-guitar-100-d8cd449');
   if(existsSync(join(guitar,'manifest.json')))folders.push(guitar);
 }
-const totals={},seen=new Set();
+const totals={},fallback={},seen=new Set();
 for(const folder of folders)run(folder);
 console.log('Assisted and remaining subdivide required. These are playable drafts, not verified performances.');
 console.table(totals);
 console.log('Choices, versions and duets are subsets of remaining. Each file counts once per category.');
+console.log('Notes Only includes the same files. Added counts complete drafts unavailable in Standard even with recommended repairs.');
+console.table(fallback);
+
+function checkNotesOnly(source,request,standard,id){
+  const counts=fallback[source]??={direct:0,assisted:0,remaining:0,added:0};
+  const input={...request,notesOnly:true};
+  let result=importTextTab(input);
+  if(result.exercise)counts.direct++;
+  else{
+    const plans=planRepairs(input,result);
+    const draft=previewRepairs(input,plans,plans.map(g=>g.recommend?0:-1));
+    if(draft.result?.exercise){
+      counts.assisted++;
+      result=draft.result;
+    }else counts.remaining++;
+  }
+  if(standard){
+    assert.deepEqual(result.exercise?.bars.flat(),standard.bars.flat(),'Notes Only changed Standard attacks for '+id);
+  }else if(result.exercise)counts.added++;
+  if(result.exercise){
+    assert.ok(result.options.written&&!result.problems.length);
+    assert.ok(result.exercise.bars.every(bar=>bar.length<=8));
+    assert.equal(result.adjustments.filter(a=>a.warning&&a.reason.startsWith('Notes Only')).length,result.simplifiedGroups||0);
+  }
+}
 
 function run(folder){
   const files=JSON.parse(readFileSync(join(folder,'manifest.json'),'utf8'));
@@ -45,6 +70,7 @@ function run(folder){
     if(source.startsWith('ClassTab'))checked(file.slice(0,-4)+'.mid',midiSha256);
     const request={title,text:checked(file,sha256).toString('utf8')};
     const r=importTextTab(request);
+    let standard=r.exercise;
     let reviewedAppendix=false;
     const counts=totals[source]??={automatic:0,warning:0,required:0,assisted:0,remaining:0,choices:0,versions:0,duets:0};
     assert(Object.hasOwn(counts,r.reviewLevel));
@@ -55,6 +81,7 @@ function run(folder){
       // ambiguous pitch or use a MIDI reference to select a better result.
       const draft=previewRepairs(request,groups,groups.map(g=>g.recommend?0:-1));
       if(draft.result?.exercise){
+        standard=draft.result.exercise;
         counts.assisted++;
         assert.ok(draft.result.options.written);
         assert.equal(draft.result.problems.length,0);
@@ -84,6 +111,7 @@ function run(folder){
         }else if(versions.length)counts.versions++;
       }
     }
+    checkNotesOnly(source,request,standard,id);
     if(level&&(r.reviewLevel!==level||r.targets!==targets||r.notes!==notes)){
       console.log(id,title,level,'→',r.reviewLevel,'targets',targets,'→',r.targets,'notes',notes,'→',r.notes);
       if(level!=='required'&&!r.exercise&&!reviewedAppendix)losses++;

@@ -37,7 +37,20 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   let midi,result,measure=0,revision=0;
   const instrument=get('tab-instrument'),example=input.placeholder;
   const even=get('tab-even'),ghosts=get('tab-ghosts');
+  const importMode=get('tab-import-mode');
+  const notesOnly=()=>importMode.value==='notes';
+  function showImportMode(){
+    get('tab-notes-help').hidden=!notesOnly();
+    get('tab-even-settings').hidden=notesOnly();
+  }
+  importMode.onchange=()=>{
+    showImportMode();
+    if(input.value.trim())previewTab();
+    else invalidate();
+  };
   function practiceOptions(sheet={}){
+    importMode.value=sheet.notesOnly?'notes':'standard';
+    showImportMode();
     even.checked=!!sheet.even;
     ghosts.checked=!!sheet.includeGhosts;
     get('tab-ghost-setting').hidden=!even.checked;
@@ -241,7 +254,9 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     const extra=get('tab-notation');
     const ordered=[...(groups.size?groups:notation).values()];
     const warnings=ordered.filter(item=>item.warning).length;
-    if(warnings)ordered.sort((a,b)=>Number(!!b.warning)-Number(!!a.warning));
+    const priority=item=>item.reason.startsWith('Notes Only')?2:Number(!!item.warning);
+    if(warnings)ordered.sort((a,b)=>priority(b)-priority(a));
+    if(result.simplifiedGroups)panel.open=true;
     extra.hidden=!groups.size||!notation.size;
     get('tab-adjustment-count').textContent=warnings?'Review adjustments ('+warnings+' to check, '+groups.size+' total)':
       groups.size?'Review automatic adjustments ('+groups.size+')':
@@ -337,7 +352,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
           if(result!==original||(!ready&&!repairs.open)||input.value!==request.text)return;
           replaceDraft(text);
           priorText=request.text;
-          if(result?.exercise){
+          if(result?.exercise&&!result.notesOnly){
             repeatSource={text,lines:priorText.split('\n')};
             showOrder();
           }
@@ -345,7 +360,8 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
           const level=get('tab-level');
           if(result?.exercise){
             level.dataset.level='warning';
-            level.textContent='Assisted draft · '+count+' line'+(count===1?'':'s')+' changed. Check the notes, tuning and repeat order.';
+            level.textContent=(result.notesOnly?'Notes Only · ':'')+'Assisted draft · '+count+' line'+(count===1?'':'s')+
+              (result.notesOnly?' changed. Check the notes and tuning. Plays once in written order.':' changed. Check the notes, tuning and repeat order.');
           }
           undo.focus();
         };
@@ -527,7 +543,8 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     get('tab-strings').textContent=result.printed.slice(line,line+result.exercise.open.length).map(s=>{
       // A restored opening bar precedes the first printed divider.
       // Do not repeat the entire first measure as the string label.
-      const row=s.replace(/^([a-g])(\d{1,2})-(?=-)/i,'$1|$2').replace(/^([a-g])-/i,'$1|');
+      const row=s.replace(/^([a-g])(\d{1,2})-(?=-)/i,'$1|$2').replace(/^([a-g])-/i,'$1|')
+        .replace(/^([a-g][#b]?)\+/i,'$1|');
       const opening=row.indexOf('|');
       const prefix=opening<0?row.match(/^\s*[a-g][b#]?\s*/i)?.[0]||'':row.slice(0,opening);
       return prefix+'|'+row.slice(a,b)+'|';
@@ -548,14 +565,15 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     get('tab-'+key).checked=true;
     const original=key==='original';
     const approved=!original&&result.order;
-    const fileName=original?midi.name:stem+' - '+labels[key]+(even.checked?' - Even practice':'')+(approved?' - Repeat order':'')+'.musicxml';
+    const label=!original&&result.notesOnly?'Notes Only':labels[key];
+    const fileName=original?midi.name:stem+' - '+label+(even.checked&&!result.notesOnly?' - Even practice':'')+(approved?' - Repeat order':'')+'.musicxml';
     if(!original){
       fileLink('tab-save-score',item.score,fileName,'application/vnd.recordare.musicxml+xml');
-      fileLink('tab-save-midi',item.practiceMidi,stem+' - '+labels[key]+' - practice.mid','audio/midi');
+      fileLink('tab-save-midi',item.practiceMidi,stem+' - '+label+' - practice.mid','audio/midi');
     }
     try{
       const scope=approved?'Repeat order · ':section.value?'Selected passage · ':ignored.size?'Excluded lines · ':'';
-      const detail=labels[key]+' · '+(original?'Reference only':scope+result.targets+' Wait targets');
+      const detail=label+' · '+(original?'Reference only':scope+result.targets+' Wait targets');
       // Capture the editor state with this score. Later draft edits must
       // never become attachments of a previously opened passage.
       const source={title:title.value,text:input.value,tuning:tuning.value,capo:capo.value,
@@ -563,7 +581,8 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       if(instrument.value!=='guitar')source.instrument=instrument.value;
       if(ignored.size)source.ignored=exclusions();
       if(approved)source.order=approved;
-      if(!original&&even.checked){
+      if(!original&&result.notesOnly)source.notesOnly=true;
+      else if(!original&&even.checked){
         source.even=true;
         if(ghosts.checked)source.includeGhosts=true;
       }
@@ -580,7 +599,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     level.textContent={
       automatic:'Automatic · Ready to practice',
       warning:'Playable with warnings · Review the marked lines below',
-      required:'Correction required · Check the text for Written TAB'
+      required:notesOnly()?'Correction required · Check the marked lines for Notes Only':'Correction required · Check the text for Written TAB'
     }[status];
     level.hidden=false;
   }
@@ -633,11 +652,18 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       const suffix=(heading?' - '+heading.slice(0,32):'')+' - lines '+(start+1)+'-'+end;
       const name=range?(title.value.trim()||title.placeholder).slice(0,100-suffix.length)+suffix:title.value;
       const request={text:input.value,title:name.trim()||title.placeholder,instrument:instrument.value,ignored:exclusions(),tuning:tuning.value,capo:capo.value,midi:bytes,range};
-      request.even=even.checked;
-      request.includeGhosts=even.checked&&ghosts.checked;
+      request.notesOnly=notesOnly();
+      request.even=!request.notesOnly&&even.checked;
+      request.includeGhosts=request.even&&ghosts.checked;
       result=importTextTab({...request,order});
       const {exercise,options,issues}=result;
       showLevel(result.reviewLevel);
+      if(result.notesOnly&&exercise){
+        const level=get('tab-level'),n=result.simplifiedGroups;
+        level.dataset.level='warning';
+        level.textContent=n?'Notes Only · Check '+n+' simplified string group'+(n===1?'':'s')+' below':
+          'Notes Only · Even timing · Check the written notes';
+      }
       if(exercise&&(range||ignored.size)){
         const level=get('tab-level');
         level.textContent=(range?'Selected passage':'Excluded lines')+' · '+level.textContent;
@@ -651,12 +677,13 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
           (restored?'\nRestored line breaks. Check the strings before playing.':'')+
           (exercise.multipleParts?'\nTwo guitar parts play in written order. Check the adjusted frets in the score. The PDF shows the original positions.':'')+
           (exercise.aligned?'\nAligned '+exercise.aligned+(exercise.aligned===1?' chord':' chords')+' with two-digit frets. Check the timing.':'')+
-          (exercise.even?'\nEven practice · '+result.writtenExercise.bars.length+' written measures. Timing is estimated.':
+          (result.notesOnly?'\nWritten order · Up to 8 targets per measure.':
+            exercise.even?'\nEven practice · '+result.writtenExercise.bars.length+' written measures. Timing is estimated.':
             exercise.layout.some(b=>b.split)?'\nSplit long runs into shorter practice measures. All targets are included.':'')+
           (exercise.bent?'\nPlay each bend at its starting fret once, including repeated bends.':'')+
           (exercise.muted?'\nSkipped marked ghost or dead notes.':'')+
-          (result.order?'\nRepeat order applied to TAB · '+result.writtenExercise.bars.length+' written measures':repeatNotice(result));
-        if(!range&&!ignored.size)showOrder();
+          (result.notesOnly?'':result.order?'\nRepeat order applied to TAB · '+result.writtenExercise.bars.length+' written measures':repeatNotice(result));
+        if(!result.notesOnly&&!range&&!ignored.size)showOrder();
         showMeasure();
       }else{
         counts.textContent='Reference PDF only. '+issues.written;

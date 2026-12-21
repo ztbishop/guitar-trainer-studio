@@ -18,7 +18,7 @@ export function checkTabMidi(bytes){
 // generated positions or player state from a TAB attachment.
 export function checkTabSource(source,score,midis){
   check(source && typeof source==='object' && !Array.isArray(source));
-  const {mode,passage,midi,instrument='guitar',ignored=[],order,even,includeGhosts,...fields}=source;
+  const {mode,passage,midi,instrument='guitar',ignored=[],order,even,includeGhosts,notesOnly,...fields}=source;
   const sheet=readTabOffer({format:'gts-lesson',version:9,textTab:fields},instrument);
   checkIgnored(ignored,sheet.text.split(/\r\n?|\n/).length);
   check(['written','timed','original'].includes(mode) && typeof passage==='string');
@@ -29,6 +29,10 @@ export function checkTabSource(source,score,midis){
     check(start<end && end<=3600 && end<=sheet.text.split(/\r\n?|\n/).length);
   }
   const result={...sheet,passage,mode};
+  if(notesOnly!==undefined){
+    check(notesOnly===true&&mode==='written'&&even===undefined&&includeGhosts===undefined&&order===undefined);
+    result.notesOnly=true;
+  }
   if(even!==undefined){
     check(even===true&&mode==='written');
     result.even=true;

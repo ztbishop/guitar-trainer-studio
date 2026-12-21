@@ -1,5 +1,25 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Notes Only offline comparison
+
+Standard remains the default. Notes Only retries complete rejected groups, reports the affected lines and uses even spacing in written order. The original text stays editable. Retain this as an experimental Wait option. The latest Ultimate Guitar set still falls short of 70 complete drafts per 100. Pause further exception tuning unless a player supplies better evidence.
+
+The offline runner checked hashes for all 400 text files and 200 ClassTab MIDI files. Direct includes warnings. Assisted means a complete draft after one simulated approval of recommended edits. The two modes overlap.
+
+| Saved set | Standard direct | Standard assisted | Notes Only direct | Notes Only assisted | Additional complete drafts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar original | 62 | 6 | 67 | 5 | 4 |
+| ClassTab original | 62 | 23 | 64 | 21 | 0 |
+| ClassTab second | 71 | 13 | 71 | 13 | 0 |
+| Ultimate Guitar latest | 43 | 1 | 61 | 1 | 18 |
+| Total | 238 | 43 | 263 | 40 | 22 |
+
+All 281 Standard scores retained identical bars, MusicXML and practice MIDI hashes. Both modes preserved the same string, fret and pitch groups for these files. Three previously assisted files opened directly in Notes Only. Of the 97 remaining files, 23 produced a score after explicit notation choices, three after a setup choice and 17 after choosing a version or part. These 43 trials are separate from complete drafts. No tested path opened the last 54. Four of Standard’s 47 manual trials now open directly with matching attacks.
+
+Local native rendering reached the final bar. Wait events, generated MIDI attacks and PDF measure counts matched the generated exercises across 68,005 Standard targets and 72,252 Notes Only targets. Local headless Chrome reproduced both previews for all 400, with assisted apply and undo. Independent checks of isolated numeric frets on the Ultimate Guitar drafts found no missing anchors after distinguishing a triplet guide from string lines. These checks cannot prove intended chords, effects, tuning or song order. No independent MIDI was available for the 22 additional drafts.
+
+Of 169 playable ClassTab files, 77 reached 90% pitch-group sequence similarity with saved MIDI in written order. Testing proposed repeat routes in Standard raised the number reaching that threshold in either order to 152. The same 17 still need review. The comparison uses the longest common subsequence of simultaneous pitch sets divided by the average sequence length. It does not score timing or establish which arrangement is correct. One blocked multi-version file has a MIDI with trailing bytes, outside the 169. Physical Fishman playback remains unverified.
+
 ## New Ultimate Guitar sample on d8cd449
 
 Selected 100 previously untested public text TAB versions from a shuffled pool of 208 candidates on catalog pages 42, 48, 55, 61 and 69 ordered by total hits (seed 812207). Excluded previously seen IDs and normalized titles. The collection used serial public requests without a login, at least 25 seconds apart for individual sheets and 90 seconds between groups of 25. No block or rate limit occurred. Future runs use the private copies under `Text TAB tests/ultimate-guitar-100-d8cd449`. Keep song data and the per-title report outside Git.
