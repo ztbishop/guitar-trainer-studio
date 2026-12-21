@@ -112,7 +112,7 @@ If **Whole-song repairs ready** appears, check the summary and choose **Apply re
 
 For long rows or uncertain timing, try **Even practice for Wait mode**. It divides the score into short measures with up to eight evenly spaced notes or chords each. You can include simple parenthesized ghost frets when the legend identifies them. Select **Wait for Me** in Practice to advance at your own pace. Realtime will use the same estimated spacing.
 
-If **Standard** still cannot read the whole sheet, try **Import mode → Notes Only (experimental)**. It previews immediately. Check **Review adjustments** for simplified lines and use **Wait for Me**. The sheet plays once in written order with estimated timing. Switch back to Standard for repeats or MIDI rhythm.
+If **Standard** still cannot read the whole sheet, choose **Import mode → Notes Only (experimental)**. It can read frets without aligned barlines and use string labels when some strings are omitted. Check **Review adjustments** for silent strings, chords and simplified effects. Use **Wait for Me** to practice once in written order. Switch back to Standard for repeat order or MIDI rhythm.
 
 Under **Review problems**, **Show** selects the strings and **Edit** jumps to a problem. Click **Preview TAB** after typing. Quick edits preview immediately. For example, if `29` means two notes, choose **Split as 2-9** when offered. Check the other strings for alignment.
 

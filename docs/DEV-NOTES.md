@@ -1,5 +1,25 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Independent fret reader
+
+Notes Only can now read targets directly from the printed columns. It can follow unbarred text, short labelled groups with a unique string mapping, clear count guides, matching setup instructions and more bend, hold and strum patterns. The preview shows the affected lines. Realtime spacing is estimated. Keep the option experimental and use Wait for Me for player checks.
+
+The disk-only retest covered the same 400 saved sheets and checked all saved hashes, including 200 MIDI files. Direct includes warnings. Assisted counts only additional whole sheets after approving recommended edits. Each file counts once within each mode.
+
+| Saved set | Standard direct | Standard assisted | Notes Only direct | Notes Only assisted | Previous Notes Only total | New total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar first | 62 | 6 | 68 | 5 | 72 | 73 |
+| ClassTab first | 62 | 23 | 65 | 20 | 85 | 85 |
+| ClassTab second | 71 | 13 | 71 | 13 | 84 | 84 |
+| Ultimate Guitar latest | 43 | 1 | 73 | 2 | 62 | 75 |
+| Total | 238 | 43 | 277 | 40 | 303 | 317 |
+
+All 281 Standard outputs retained their bar, MusicXML and MIDI hashes. The 303 previously playable Notes Only files retained identical ordered string, fret and pitch groups. Local headless previews agreed across both modes, including assisted apply and undo. Native rendering reached the final measure. Wait positions and pitches, generated MIDI attacks and PDF measure boxes matched the generated exercises, including 77,657 Notes Only targets. Physical Fishman acceptance is still pending.
+
+All 14 additions are Ultimate Guitar sheets without independent MIDI. A separate check located 6,248 isolated frets in order on their strings within the printed groups, with no labelled fretted rows outside those groups. A first comparison miscounted a divider as a string. Checking by group and string resolved the discrepancy. Check omitted strings, alternate tuning, packed attacks, trills and bend returns by ear. All 169 ClassTab comparisons were unchanged. Written order reached 90% pitch-group similarity on 77, with 75 more reaching it using suggested Standard repeats and 17 still below in both orders.
+
+Among the remaining 83 files, 41 opened in separate trials requiring explicit musical choices, setup, a version or a part. These are outside the whole-sheet totals. Of the latest 25 unresolved by default, one opened after confirming a split fret pair. Overall 42 files still lacked a tested path. This is a development sample, with no new catalog requests.
+
 ## Notes Only offline comparison
 
 Standard remains the default. Notes Only retries complete rejected groups, reports the affected lines and uses even spacing in written order. The original text stays editable. Retain this as an experimental Wait option. The latest Ultimate Guitar set still falls short of 70 complete drafts per 100. Pause further exception tuning unless a player supplies better evidence.

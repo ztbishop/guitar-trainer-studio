@@ -66,6 +66,59 @@ test('unresolved pitch and incomplete strings block the whole draft',()=>{
   assert.equal(read(sheet('-3^5---',null,'eBGDAG')).exercise,undefined);
 });
 
+test('independent fret columns need no bars, time signature or equal divider counts',()=>{
+  const text=['---3----','--------','---4----','--------','--------','-----0--'].join('\n');
+  const r=read(text);
+  assert.deepEqual(frets(r),[[3,4],[0]]);
+  assert.equal(r.exercise.layout[0].rowCount,6);
+  assert.equal(r.exercise.rhythm,undefined);
+  const broken=sheet('--3|--5--','--0---7--');
+  assert.deepEqual(frets(read(broken)),[[3,0],[5,7]]);
+  assert.equal(importTextTab({text:broken}).exercise,undefined);
+});
+
+test('named strings identify missing rows without shifting notes or PDF boxes',()=>{
+  const partial='e|--5---|\nG|--7---|\nA|--0---|';
+  const text=partial+'\n\n'+sheet('-1----');
+  const r=read(text),boxes=Object.values(r.options.written.positions.boxes);
+  assert.deepEqual(r.exercise.bars.flat()[0].map(n=>[n.string,n.midi]),[[1,69],[3,62],[5,45]]);
+  assert.equal(boxes[0].h*2,boxes[1].h);
+  assert.match(r.adjustments[0].reason,/strings 1, 3, 5/);
+  assert.deepEqual([r.adjustments[0].start,r.adjustments[0].end],[0,3]);
+  assert.equal(r.lines.join('\n'),text);
+  assert.equal(importTextTab({text}).exercise,undefined);
+  assert.deepEqual(frets(read('G|--0---1---|')),[[0],[1]]);
+  for(const bad of ['E|--0---|','|--5---|\n|--0---|','B|--5---|\nB|--0---|','G|--29--|']){
+    assert.equal(read(text+'\n\n'+bad).exercise,undefined,bad);
+  }
+});
+
+test('headers, repeated counts and separators preserve printed frets and setup',()=>{
+  const text='Tuning: E A D G B E·Capo: 1st fret\nTuning: Standard; Capo on 1st fret\n\n'+
+    '---------|\n---------|\n\n--1--2--3--4--1--2--3--4--\n\n'+sheet('-2---');
+  const r=read(text);
+  assert.equal(r.exercise.capo,1);
+  assert.equal(r.exercise.bars.flat(2)[0].midi,67);
+  assert.equal(r.targets,1);
+  assert.equal(r.lines.join('\n'),text);
+  assert.equal(read('Tuning: 1/4 step down\n'+sheet('-2---')).exercise,undefined);
+  assert.equal(read('Tuning: Drop D\nTuning: Standard\n'+sheet('-2---')).exercise,undefined);
+  const override='Tuning: D A D G B E·Capo: No capo\nThe tuning is actually: DADGBD\n';
+  const changed=read(override+sheet('-0----',null,'DBGDAD'));
+  assert.equal(changed.exercise.tuning,'D A D G B D');
+  assert.equal(changed.exercise.bars.flat(2)[0].midi,62);
+  assert.equal(read(override+sheet('-0----',null,'eBGDAD')).exercise,undefined);
+});
+
+test('repeated strums, held bends and trills require supporting evidence',()=>{
+  assert.deepEqual(frets(read(sheet('-3333-','-2222-'))),Array(4).fill([3,2]));
+  assert.equal(read(sheet('-3^5--1111---')).exercise,undefined);
+  assert.equal(read(sheet('-3^5--7tr9---')).exercise,undefined);
+  assert.deepEqual(frets(read(sheet('-3^5--7tr9---')+'\n| tr Trill')),[[3],[5],[7],[9]]);
+  assert.deepEqual(frets(read(sheet('-3^5--7b9___9r7---'))),[[3],[5],[7]]);
+  assert.deepEqual(frets(read(sheet('-(b12)r11---3^5---'))),[[11],[3],[5]]);
+});
+
 test('library saves Notes Only as a written draft and rejects inconsistent options',()=>{
   const source={title:'Study',text:sheet('-3^5---'),tuning:'auto',capo:'auto',mode:'written',passage:'',notesOnly:true};
   const check=extra=>checkTabSource({...source,...extra},{fileName:'Study.musicxml'},new Set());

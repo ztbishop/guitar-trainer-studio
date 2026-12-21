@@ -121,7 +121,7 @@ export function studyExamples(lines){
 
 export function checkCoverage(groups,layout,diagrams,problems,count){
   const covered=new Set(diagrams);
-  for(const {line} of layout)for(let i=0;i<count;i++)covered.add(line+i);
+  for(const {line,rowCount} of layout)for(let i=0;i<(rowCount??count);i++)covered.add(line+i);
   for(const p of problems)for(let i=p.start;i<p.end;i++)covered.add(i);
   for(const group of groups){
     for(let line=group.start;line<group.end;){

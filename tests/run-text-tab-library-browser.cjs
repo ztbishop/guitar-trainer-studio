@@ -305,6 +305,15 @@ const server=createAppServer();
     await page.selectOption('#tab-import-mode','notes');
     await page.click('#tab-clear');
     assert.equal(await page.inputValue('#tab-import-mode'),'standard');
+    const fewer='e|--5---|\nG|--7---|\nA|--0---|';
+    await page.fill('#tab-text',fewer+'\n\n'+row(2));
+    await page.selectOption('#tab-import-mode','notes');
+    assert.match(await page.innerText('#tab-adjustment-list'),/Only strings 1, 3, 5/);
+    assert.equal(await page.innerText('#tab-strings'),fewer);
+    await page.locator('#tab-adjustment-list button').first().click();
+    assert.equal(await page.locator('#tab-text').evaluate(t=>t.value.slice(t.selectionStart,t.selectionEnd)),fewer);
+    await page.click('#tab-next');
+    assert.equal((await page.innerText('#tab-strings')).split('\n').length,6);
     console.log('Notes Only preview, loading, editable Library copy and reset passed');
     assert.deepEqual(errors,[]);
   } catch(e){
