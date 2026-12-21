@@ -15,6 +15,9 @@
 
 ## Native text TAB import
 
+- [x] [Test a fresh 100 Ultimate Guitar sheets](DEV-NOTES.md#new-ultimate-guitar-sample-on-d8cd449) on a fixed build. Reuse all 400 saved files offline and report the new group separately.
+- [ ] Review the new group's 22 layout and barline failures first. Check the 12 notation cases and conflicting setup descriptions against the printed labels. Preserve the initial results for comparison.
+
 - [x] [Reduce first-pass corrections](DEV-NOTES.md#first-pass-text-tab-import). Keep original lines visible, offer a one-click complete draft after validation and put uncertain decisions first. Recheck repeat previews separately from generated notes.
 
 - [x] [Compare the layout and notation changes with three converters](DEV-NOTES.md#layout-and-notation-comparison). Keep ASCII experimental. Preserve the existing review levels and require explicit decisions for ambiguous notes.

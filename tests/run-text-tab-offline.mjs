@@ -15,6 +15,8 @@ if(!folders.length){
   folders.push(join(root,'layout-200'));
   const newer=join(root,'unseen-100-1031c14');
   if(existsSync(newer))folders.push(newer);
+  const guitar=join(root,'ultimate-guitar-100-d8cd449');
+  if(existsSync(join(guitar,'manifest.json')))folders.push(guitar);
 }
 const totals={},seen=new Set();
 for(const folder of folders)run(folder);
@@ -24,8 +26,9 @@ console.log('Choices, versions and duets are subsets of remaining. Each file cou
 
 function run(folder){
   const files=JSON.parse(readFileSync(join(folder,'manifest.json'),'utf8'));
-  const newer=files.some(f=>/^n\d+$/.test(f.id));
-  assert.equal(files.length,newer?100:200);
+  const newClassical=files.some(f=>/^n\d+$/.test(f.id));
+  const newGuitar=files.every(f=>f.file==='Ultimate Guitar/'+f.id+'.txt');
+  assert.equal(files.length,newClassical||newGuitar?100:200);
   assert.equal(new Set(files.map(f=>f.file)).size,files.length);
 
   function checked(file,hash){
@@ -38,7 +41,7 @@ function run(folder){
     assert.match(file,/^(Ultimate Guitar\/\d+|ClassTab\/[cn]\d+)\.txt$/);
     assert.equal(seen.has(file),false);
     seen.add(file);
-    const source=newer?'ClassTab new':file.split('/')[0];
+    const source=newGuitar?'Ultimate Guitar new':newClassical?'ClassTab new':file.split('/')[0];
     if(source.startsWith('ClassTab'))checked(file.slice(0,-4)+'.mid',midiSha256);
     const request={title,text:checked(file,sha256).toString('utf8')};
     const r=importTextTab(request);
@@ -86,6 +89,6 @@ function run(folder){
       if(level!=='required'&&!r.exercise&&!reviewedAppendix)losses++;
     }
   }
-  assert.equal(files.filter(f=>f.file.startsWith('ClassTab/')).length,100);
+  assert.equal(files.filter(f=>f.file.startsWith('ClassTab/')).length,newGuitar?0:100);
   assert.equal(losses,0,'Previously playable scores now require correction');
 }

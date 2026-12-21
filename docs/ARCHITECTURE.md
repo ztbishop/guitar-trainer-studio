@@ -10,6 +10,8 @@ The main page and PDF + recording load `js/asset-revision.js` before their first
 
 ## Native text TAB
 
+`node tests/run-text-tab-offline.mjs` reads private manifests and verifies the hashes without network requests. The original 200 mixed inputs, 100 additional ClassTab sheets and 100 additional Ultimate Guitar sheets have separate result rows by source and batch. The new Ultimate Guitar folder is optional and joins the default replay only once its full manifest exists. Manual tuning trials and independent musical checks stay outside the automated import counts.
+
 `restoreMargins` in `text-tab-rows.js` uses existing padding after a full set of recognized labels. A leading dash can become an opening bar on the parser copy when a complete group has matching dividers. The printed source and fret columns stay unchanged. Repeat preview recognizes the same margin at the start of a validated bar. `text-tab-directions.js` reads captioned repeat keys, bracketed rhythm guides and precisely bounded printed jumps. Adjustments point to the original text. A jump never activates a repeat automatically.
 
 When every repair group is recommended, the editor tests the combined draft once. Only a successful whole-song exercise enables the collapsed Apply button. The same check and apply handler serve the expanded review. Optional choices start on Keep original and appear first. Cancel resets the suggestions. Source edits invalidate the trial and applying a draft keeps the original available for immediate undo.

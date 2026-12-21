@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## New Ultimate Guitar sample on d8cd449
+
+Selected 100 previously untested public text TAB versions from a shuffled pool of 208 candidates on catalog pages 42, 48, 55, 61 and 69 ordered by total hits (seed 812207). Excluded previously seen IDs and normalized titles. The collection used serial public requests without a login, at least 25 seconds apart for individual sheets and 90 seconds between groups of 25. No block or rate limit occurred. Future runs use the private copies under `Text TAB tests/ultimate-guitar-100-d8cd449`. Keep song data and the per-title report outside Git.
+
+The fixed reader opened 33 directly and 10 with warnings. One complete draft opened after approval. The previous development set of 100 Ultimate Guitar files reached 62 directly including warnings and 68 after approval. This draw samples a different part of the catalog. Keep the two sets separate when measuring changes.
+
+Of the remaining 56, one opened with the muffled-note reading offered by the editor. Two more opened with an explicit standard tuning confirmed by both headers. These last two were separate manual trials outside the default offline runner. Of the 53 still blocked, first issues involved 22 layouts or barlines, 12 notation marks, 10 playing techniques, seven setup or string labels and two packed fret sequences. A file can have further issues.
+
+The offline runner verified the saved hashes and replayed all 400 inputs. Headless Chrome reproduced the 100 new previews and the draft, undo and choice checks. Native rendering through the end, Wait positions and pitches, generated MIDI and PDF measure counts passed on the 44 direct or recommended scores, covering 10,646 written targets and 18,288 notes. Six offered repeat previews. These checks measure internal consistency. No independent reference recordings or physical MIDI tests were used.
+
 ## First pass text TAB import
 
 Replayed all 300 local files against `e77ca4e` with 200 saved MIDI references. First pass includes warnings. The 68 new first-pass scores all carry warnings, with the original text available in the editor. The remaining 42 recommended drafts require one explicit click, with line review and individual choices still available.
