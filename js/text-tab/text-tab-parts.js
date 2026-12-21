@@ -1,4 +1,51 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Stacked duet systems share a measure guide. Require every staff to
+// have a partner before offering either complete part. A broken pair
+// still blocks a combined score, even when the setups are identical.
+export function stackedDuet(lines){
+  if(!lines.some(s=>/\b(?:duet|duo|for (?:two|2) guitars)\b/i.test(s)))return;
+  const bridge=s=>/^\s*\| +(?:guitar 2 +)?\|{1,2}\s*$/i.test(s);
+  const marker=lines.findIndex(s=>bridge(s)&&/guitar 2/i.test(s));
+  const setup=lines.findIndex(s=>/^\s*tuning *:.*\btuning 2 *:/i.test(s));
+  if(marker<0&&setup<0)return;
+  const bridges=lines.flatMap((s,i)=>bridge(s)?[i]:[]);
+  const blocked={line:marker>=0?marker:setup,bridges,choices:[]};
+  const heading=lines.findIndex(s=>/^\s*guitar 1\s*$/i.test(s));
+  if(marker>=0&&heading<0)return blocked;
+  const header=lines[setup]?.match(/^\s*tuning *: *([A-G#b ]+?) +tuning 2 *: *\1\s*$/i);
+  if(setup>=0&&!header)return blocked;
+  const staffRow=s=>/^\s*(?:[a-g][#b]?)?\|[-=\d*].*\|\s*$/i.test(s);
+  const barMap=s=>[...s.trim().matchAll(/\|/g)].map(m=>m.index).join(',');
+  const owners=new Map();
+  let pairs=0;
+  for(let i=0;i<lines.length;i++){
+    if(!bridge(lines[i]))continue;
+    let j=i;
+    while(bridge(lines[j+1]))j++;
+    const a=lines.slice(i-6,i),b=lines.slice(j+1,j+7);
+    if(i<6||b.length!==6||!a.concat(b).every(staffRow)||
+        !a.concat(b).every(s=>barMap(s)===barMap(a[0]))||
+        !/^\s*\d+ +\|[ |.]+$/.test(lines[i-7]))return blocked;
+    for(let k=0;k<6;k++){
+      if(owners.has(i-6+k))return blocked;
+      owners.set(i-6+k,1);
+      owners.set(j+1+k,2);
+    }
+    for(let k=i;k<=j;k++)owners.set(k,0);
+    pairs++;
+    i=j;
+  }
+  if(!pairs||lines.some((s,i)=>!owners.has(i)&&staffRow(s)&&/\|.*\d.*\|/.test(s)))return blocked;
+  return {...blocked,choices:[1,2].map(part=>{
+    const copy=lines.flatMap((s,i)=>{
+      if(i===heading)return ['Guitar '+part];
+      if(i===setup)return ['Tuning: '+header[1],'Guitar '+part];
+      return !owners.has(i)||owners.get(i)===part?[s]:[];
+    });
+    return {part,label:'Guitar '+part+' · '+pairs+' paired systems',text:copy.join('\n')};
+  })};
+}
+
 // Written TAB has a single tuning. Keep two explicitly identified guitars
 // in printed order, using the lower setup and preserving each note's pitch.
 export function guitarParts(lines,lookup){

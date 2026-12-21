@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {importTextTab,restoreTabLines,sectionHeading,tuningChoices} from './text-tab-import.js';
 import {applyCorrection,arrangementChoices} from './text-tab-review.js';
+import {stackedDuet} from './text-tab-parts.js';
 import {planRepairs,previewRepairs} from './text-tab-repair.js';
 import {previewOrder,suggestOrder,practiceSize} from './text-tab-order.js';
 
@@ -368,16 +369,19 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     get('tab-review').hidden=false;
     const versions=get('tab-versions');
     versions.replaceChildren();
-    const choices=request.range||request.ignored.length?[]:arrangementChoices(request.text.split('\n'));
+    const source=request.text.split('\n');
+    const duet=request.instrument==='guitar'&&stackedDuet(source);
+    const choices=request.range||request.ignored.length?[]:duet?duet.choices:arrangementChoices(source);
     versions.hidden=!choices.length;
     if(choices.length){
       const help=document.createElement('p');
-      help.textContent='Choose a complete arrangement. Only that version will remain in the draft, PDF and saved copy. Undo before making other changes to restore both. Check any attached MIDI against your choice.';
+      help.textContent='Choose a complete arrangement. Only that version will remain in the draft, PDF and saved copy. Undo before making other changes to restore all versions. Check any attached MIDI against your choice.';
+      if(duet)help.textContent='These guitars play together. Choose one part for the entire piece. Only your chosen part goes into the draft, PDF and saved copy. Undo immediately to restore both. A duet MIDI may include the other guitar.';
       versions.append(help);
-      choices.forEach(({start,end,label,text},i)=>{
+      choices.forEach(({start,end,label,text,part},i)=>{
         const button=document.createElement('button'),caption=document.createElement('p');
         button.type='button';
-        button.textContent='Use version '+(i+1)+' · lines '+(start+1)+'–'+end;
+        button.textContent=part?'Practice Guitar '+part:'Use version '+(i+1)+' · lines '+(start+1)+'–'+end;
         caption.textContent=label;
         button.onclick=()=>{
           if(!result||input.value!==request.text||section.value||ignored.size)return;

@@ -79,6 +79,18 @@ export function readDirections(strings,marks,blank){
   // strings out. Never read an isolated o as a repeat or an open string.
   for(let x=1;x<top.length-1;x++){
     const column=strings.map(s=>s[x]).join('');
+    // A vertical wavy line precedes a chord. Never unwrap an actual
+    // parenthesized fret, even if several strings share the same mark.
+    const wave=/^-*[()]{4,}-*$/.test(column)&&column.split('(').length>=3&&column.split(')').length>=3&&
+      strings.every(s=>s[x]==='-'||/[-|]/.test(s[x-1])&&/^\d{1,2}[-|]/.test(s.slice(x+1)));
+    const arrow=marks.arpUp&&/^-*\^{3,}-*$/.test(column)&&strings.every(s=>s[x]==='-'||s[x-1]==='-'&&s[x+1]==='-')&&
+      strings.filter(s=>s[x]==='^'&&/\d/.test(s[x+2])).length>=3;
+    if(wave||arrow){
+      strings.forEach((s,i)=>{
+        if(s[x]!=='-')blank(i,x,1,'Kept the rolled chord as one target. Check the strum direction and timing.','warning');
+      });
+      continue;
+    }
     if(marks.strumDots&&strings.every(s=>s.slice(x,x+2)==='..'&&/\d-+$/.test(s.slice(0,x))&&s[x+2]==='-'))
       strings.forEach((_,i)=>blank(i,x,2,'Kept one chord for the free strum. Check the rhythm.','warning'));
     if(/^(?:[-^]+|[-!]+)$/.test(column)&&column.replaceAll('-','').length>=3&&
@@ -154,6 +166,11 @@ export function restColumns(rows,dotted){
 // extra strings. Require a corresponding rhythm row or complete staff.
 export function rhythmGuide(lines,i,count){
   const s=lines[i];
+  if(/^\s{2,}(?:\|-?3-?\|\s*)+$/.test(s)&&/^\d+ +[WHQEST][WHQEST. ]+$/.test(lines[i+1])&&
+      i+count+1<lines.length&&lines.slice(i+2,i+2+count).every(row=>/^[a-g]\|.*\|$/i.test(row))&&
+      lines.some(row=>/^\s*\|-+3-+\| +[-:=] +triplet\s*$/i.test(row)))return true;
+  if(/^\s{2,}(?:\\-+[36]-+\/\s*)+$/.test(s)&&i>count&&/^\d+ +\|[ |.]+$/.test(lines[i-count-1])&&
+      lines.slice(i-count,i).every(row=>/^[a-g]\|.*\|$/i.test(row)&&row.length>=s.trimEnd().length))return true;
   if(/^\s{2,}(?:\|-+[36]-+\|\s*)+$/.test(s)&&
       /^\s*(?:\d+\s+)?[WHQEST]\.?(?: +[WHQEST]\.?){2,}\s*$/.test(lines[i+1])&&
       i+count+1<lines.length&&lines.slice(i+2,i+2+count).every(row=>/^\|.*\|$/.test(row)))return true;
@@ -162,10 +179,12 @@ export function rhythmGuide(lines,i,count){
       lines.some(row=>/^\s*\|-+3-+\|\s*[-:=]\s*triplet\b/i.test(row)))return true;
   // A bracketed 3 alone could be a fret. Require the legend entry or
   // a numbered beat guide followed by a complete labelled system.
-  if(/^\s*\|-+3-+\|\s*[-:=]\s*triplet\b[^|]*$/i.test(s))return true;
-  if(/^\s{2,}(?:\|-+3-+\|\s*)+(?:c[ivx]+_+|pima F\.|C\d+_+ +(?:\|-+3-+\|\s*)+)?$/i.test(s)&&
-      /^\s*\d+\s*\|[ .,|]+$/.test(lines[i+1])&&i+count+1<lines.length&&
-      lines.slice(i+2,i+2+count).every(row=>/^\s*[a-g][#b]?\|.*\|/i.test(row)))return true;
+  if(/^\s*\|-+3-+\|\s*(?:[-:=]\s*triplet\b[^|]*|triplet\s*)$/i.test(s))return true;
+  if(/^\s{2,}(?:\|-+3-+\|\s*)+(?:c[ivx]+_+|(?:pima )?F\.|C\d+_+ +(?:\|-+3-+\|\s*)+)?$/i.test(s)){
+    const guide=i+(/^\s*(?:C\d+ +\.+\s*)+$/i.test(lines[i+1])?2:1);
+    if(/^\s*\d+\s*\|[ .,|]+$/.test(lines[guide]?.replace(/\barp\b/gi,' '))&&guide+count<lines.length&&
+        lines.slice(guide+1,guide+count+1).every(row=>/^\s*[a-g][#b]?\|.*\|/i.test(row)))return true;
+  }
   if(/^\s*\|-+ PM -+\|\s*$/i.test(s)&&i+count<lines.length&&
       lines.slice(i+1,i+1+count).every(row=>/^[a-g][|-].*\|/i.test(row)&&row.lastIndexOf('|')===s.lastIndexOf('|')))return true;
   if(/^\s*(?:\|-*3-*\|?[ \t]*)+\|\s*$/.test(s)){

@@ -5,6 +5,22 @@ function separate(rows,cuts){
   return rows.map(row=>cuts.reduceRight((s,x)=>s.slice(0,x)+'-'+s.slice(x),row));
 }
 
+// The same note or chord bookends a run of doubled strokes.
+// Require an impossible fret per stroke on top. A lower 22 can
+// only split with the matching pattern across the entire bar.
+export function spacedChords(rows){
+  if(rows.length!==6||rows.some(s=>s.length>180))return;
+  const cuts=[];
+  for(const m of rows[0].matchAll(/\|(-[3-9](?:--[3-9]{2}){2,}--[3-9])(?=\|)/g)){
+    const left=m.index+1,right=left+m[1].length;
+    const next=[...m[1].matchAll(/\d\d/g)].map(pair=>left+pair.index+1);
+    if(rows.every(s=>/^-([0-9])(?:--\1\1){2,}--\1$/.test(s.slice(left,right))||
+        next.every(x=>/^(?:[-=][-=\d]|\d[-=])$/.test(s.slice(x-1,x+1)))))
+      cuts.push(...next);
+  }
+  if(cuts.length)return rows.map(row=>cuts.reduceRight((s,x)=>s.slice(0,x)+(s[x-1]==='='&&s[x]!=='-'?'=':'-')+s.slice(x),row));
+}
+
 // Standard octave shapes on G and A have a two-fret offset. Require
 // a muted D at the start of every pair, and literal digits on both
 // strings. Never supply a missing digit from the other string.

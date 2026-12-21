@@ -3,7 +3,7 @@
 // notes, disable coverage checks, or mark an arbitrary problem as ignored.
 import {importTextTab,tuningChoices,sectionHeading} from './text-tab-import.js';
 import {applyCorrection} from './text-tab-review.js';
-import {spacingChoice,spacedOctaves,alternateEnding} from './text-tab-spacing.js';
+import {spacingChoice,spacedOctaves,spacedChords,alternateEnding} from './text-tab-spacing.js';
 import {restColumns} from './text-tab-directions.js';
 
 const labelled=s=>/^\s*[a-g][#b]?\s*\|.*\|/i.test(s);
@@ -11,7 +11,7 @@ const bars=s=>[...s.matchAll(/\|/g)].map(m=>m.index).join(',');
 const directions='Play the written music once. Write out repeats for performance order.';
 function tupletKey(row){
   if(/^\s*\|-9-\| +- +nonuplet - 9 notes played in the time of 8 notes\s*$/i.test(row))return '9';
-  const key=row.match(/^\s*\|-([56])-\| +- +(?:(?:quintuplet|sextuplet) - +)?\1 notes played in the time of 4 notes\s*$/i);
+  const key=row.match(/^\s*\|-([56])-\| +- +(?:(?:quintuplet|pentuplet|sextuplet|hextuplet) - +)?\1 notes (?:played )?in the time of 4 notes\s*$/i);
   return key?.[1];
 }
 
@@ -20,13 +20,13 @@ function tupletKey(row){
 // known instruction. Never treat arbitrary words or numbers as silence.
 function directionBox(block){
   const top=block[0];
-  for(const m of top.matchAll(/\|([ -]{5,})\|/g)){
+  for(const m of top.matchAll(/\|([ A-Za-z.-]{4,})(?=\|)/g)){
     const x=m.index+1,end=x+m[1].length;
     if(!block.every(row=>row[x-1]==='|'&&row[end]==='|'))continue;
     const words=block.map(row=>row.slice(x,end)).join(' ').replace(/[- ()]+/g,' ').trim();
-    const jump=/^dal segno al coda$/i.test(words);
-    if(!jump&&!/^(?:repeat last (?:two|three|four) bars|repeat from measure \d+ to \d+ then jump to measure \d+|D\.C\. (?:Da Capo|al Fine) return to (?:the )?start and end at Fine measure \d+)$/i.test(words))continue;
-    if(jump&&block.every(row=>row.slice(end+1).includes('|')&&row[x-2]==='|'))
+    const jump=/^(?:dal segno al coda|D\.C\. al \+|D\.C\. al Fine return to the start and play through to the end|D\.S\. al Coda return to the sign measure \d+ and continue until the Coda symbol end of measure \d+)$/i.test(words);
+    if(!jump&&!/^(?:repeat last (?:two|three|four) bars|repeat from measure \d+ to \d+ then jump to measure \d+|D\.C\. (?:Da Capo|(?:sin )?al Fine) return to (?:the )?start and end at Fine(?: measure \d+)?)$/i.test(words))continue;
+    if(jump&&block.every(row=>row.slice(end+1).includes('|')&&row.slice(0,x-1).includes('|')))
       return {words,rows:block.map(row=>row.slice(0,x)+' '.repeat(end-x)+row.slice(end))};
     if(!jump&&block.every(row=>/^\|+\s*$/.test(row.slice(end))&&row.slice(0,x-1).includes('|')))
       return {words,rows:block.map(row=>row.slice(0,x))};
@@ -39,20 +39,28 @@ function directionBox(block){
 function workedExample(lines,i,count,legend){
   if(legend<0||i<=legend||count!==6)return;
   const number=lines[i-1].match(/^\s*(\d+) +\|[| .,]+$/)?.[1];
-  if(!number||!lines.slice(Math.max(legend,i-5),i-1).some(s=>{
-    const caption=s.match(/(?:^measures? +(\d+)(?:,\d+)? +- +the trill|eg measure +(\d+)) +- *$/i);
-    return caption&&(caption[1]||caption[2])===number;
-  }))return;
+  if(!number)return;
+  const caption=lines.slice(Math.max(legend,i-5),i-1).reverse().find(s=>/measures? +\d/i.test(s));
+  if(!caption)return;
+  const ornament=caption.match(/(?:^measures? +(\d+)(?:,\d+)? +- +(?:the )?(?:trill|mordent)|eg measure +(\d+)) +- *$/i);
+  const variation=caption.match(/^measures? +(\d+)(?:-\d+)?(?: +- .*the open [a-g]\b.*|: .*note .*is often played .*)- *$/i);
+  if(!ornament&&!variation)return;
+  const target=+(variation?.[1]||ornament[1]||ornament[2]);
+  if(target!==+number&&(!variation||target!==+number+1))return;
   const rows=lines.slice(i,i+count);
-  if(rows.length!==count||!rows.every(s=>/^\s*(?:[a-g][#b]?)?\|[-\d=hpg|]+(?: +etc)?\s*$/i.test(s))||
+  if(rows.length!==count||!rows.every((s,k)=>/^\s*(?:[a-g][#b]?)?\|[-\d=hpg*|]+(?: +etc)?\s*$/i.test(s)||
+      k===0&&ornament&&/^E-+\|$/i.test(s))||
       labelled(lines[i+count]))return;
+  const width=target-Number(number)+1;
+  if(rows.some(row=>(row.match(/\|/g)||[]).length>width+1||
+      variation&&!row.split('|')[width]))return;
   for(let j=0;j+count<legend;j++){
     const at=lines[j].match(/^(\d+) +\|[ .,|]+$/);
     if(!at||+at[1]>+number)continue;
     const staff=lines.slice(j+1,j+1+count);
-    const bar=+number- +at[1]+1;
+    const bar=target- +at[1]+1;
     if(staff.every(row=>labelled(row)&&bars(row)===bars(staff[0])&&row.split('|')[bar])&&
-        staff.some(row=>/\d/.test(row.split('|')[bar])))return number;
+        staff.some(row=>/\d/.test(row.split('|')[bar])))return target;
   }
 }
 
@@ -85,7 +93,7 @@ export function planRepairs(request,result){
   const lines=text.split('\n'),count=tuningChoices(instrument)[0].open.length;
   if(lines.length!==result.lines.length)return [];
   // Do not combine arrangements or resolve competing setups by majority.
-  if(result.problems.some(p=>/Multiple arrangements|conflicting capo|tuning headers conflict/i.test(p.reason))||
+  if(result.problems.some(p=>/Multiple arrangements|Simultaneous guitar parts|conflicting capo|tuning headers conflict/i.test(p.reason))||
       lines.some(s=>/^\s*(?:2nd (?:version|arrangement)|(?:version|arrangement) 2|\|?\s*gtr II\b)/i.test(s)))return [];
   const flagged=new Set(),locked=new Set(),groups=new Map();
   for(const p of result.problems)for(let i=p.start;i<p.end;i++)flagged.add(i);
@@ -139,7 +147,13 @@ export function planRepairs(request,result){
   const plain=row=>/^\s*[-\d][-\d|=hpg*\/\\~L<>]+(?:\||\|\|--)\s*$/.test((row||'').replace(/(?<=\d)S-(?=\d)/g,'--'))&&
     (tieKey||!row.includes('L'));
   const tuplets=new Set(lines.map(tupletKey).filter(Boolean));
-  const legend=lines.findIndex(s=>/^Notes (?:and|&) Legend\s*$/i.test(s));
+  const tenuto=lines.some(row=>labelled(row)&&/-tenuto\.-/i.test(row));
+  const legato=lines.some(row=>/^\s*\^ += +pull-off or hammer-on\s*$/i.test(row));
+  const gracePairs=lines.filter(row=>labelled(row)&&/\d+g\d+g-/.test(row)).length>=2&&
+    !lines.some(row=>/^\s*g\s*[-:= ]/i.test(row)&&!labelled(row));
+  const variations=lines.some(row=>/^Left hand fingering variations -\s*$/i.test(row));
+  const legend=lines.findIndex(s=>/^Notes (?:and|&) Legend\s*$/i.test(s)||variations&&/^Notes\s*$/i.test(s));
+  let starRows=false;
   const held=lines.some(row=>/^\s*={2,}\s*[-:]\s*note held\b/i.test(row));
   const rhythmRow=row=>/^\s*\|[ .|,]*\|\s*$/.test(row);
   const diagram=count===6&&explanation(lines,lines.findIndex(s=>/^Tablature Explanation:\s*$/i.test(s)));
@@ -217,6 +231,32 @@ export function planRepairs(request,result){
       }
     }
     const block=lines.slice(i,i+count);
+    if(block.length===count&&block.every(row=>row.length<=160&&bars(row)===bars(s))){
+      const pitchNames=block.map(row=>row[0]).join('').toUpperCase();
+      if(pitchNames===highFirst&&block.every(row=>/^[a-g]\*(?:\|\|)?[-*\d][-=*\d<>|]+\|$/i.test(row))&&
+          block.some(row=>/\d/.test(row))){
+        starRows=true;
+        suggest('Restore the opening bar after each label','Check the six matching star separators. Repeat stars inside the music stay in place.',
+          i,block.map(row=>row.replace('*',row[2]==='|'?'':'|')));
+      }
+      if(automaticTuning&&pitchNames===highFirst&&block.every(row=>/^[a-g]  [-\d][-=\dhp|]+\|$/i.test(row))&&
+          /^\d+ +\|[ |.]+$/.test(lines[i-1])&&block.some(row=>/\d/.test(row)))
+        suggest('Restore bars after the string names','Check the six labels and the columns under the rhythm guide.',i,block.map(row=>row[0]+'|-'+row.slice(3)));
+      if(automaticTuning&&pitchNames==='ESGDAE'&&/^s\|/.test(block[1])&&
+          block.every(row=>/^[a-gs]\|.*\|$/i.test(row))&&lines.some(row=>/^Tuning: *EADGBE\b/i.test(row))&&
+          lines.some((row,j)=>/^E\|/i.test(row)&&lines.slice(j,j+6).map(s=>s[0]).join('').toUpperCase()===highFirst))
+        suggest('Check the second string label','The standard tuning and the other rows identify the second string as B.',i+1,['B'+block[1].slice(1)]);
+      if(block.every(row=>/^[-\d][-x\d|]+\|$/.test(row))&&block.some(row=>row.includes('x'))&&
+          block.some(row=>/\d/.test(row))&&!lines[i-1]?.trim()&&!lines[i+count]?.trim()&&
+          [lines[i-2],lines[i+count+1]].every(row=>plain(row)||/^\|[-\d]/.test(row)))
+        suggest('Restore bars around the muted notes','Check the muted strings and the positions of the printed frets.',i,block.map(row=>'|'+row));
+      if(count===6&&block.every(row=>row.length===s.length&&/^\|.*\|$/.test(row))&&block.some(row=>/\d/.test(row))){
+        const dots=(row,j)=>j===2||j===3?'|o|':'| |';
+        const left=block.every((row,j)=>row.startsWith(dots(row,j)));
+        const right=block.every((row,j)=>row.endsWith(dots(row,j)));
+        if(left||right)suggest('Read boxed repeat dots',directions,i,block.map(row=>row.slice(left?2:0,right?-2:undefined)));
+      }
+    }
     // Aligned spaces in a bare system are gaps. With uneven right
     // margins let the player confirm the columns before padding ends.
     if(standardGuitar&&block.length===6&&block.every(row=>/^[-\d][- \dhp]{4,149}\|$/.test(row))&&
@@ -262,11 +302,32 @@ export function planRepairs(request,result){
       else suggest('Align Drop DG rows','Replace only the opening dash after each label.',i,plain);
     }
     if(block.length===count&&block.every(row=>labelled(row)&&bars(row)===bars(s))){
+      if(tenuto&&block.every(row=>/^[a-g]\|\|[-\d|.ph]+(?:tenuto\.-+\|)?$/i.test(row))&&
+          block.some(row=>/\.\-/.test(row))){
+        const rows=block.map(row=>row.replace(/-tenuto\.-/gi,'---------').replace(/(?<=-)\.(?=-)/g,'-'));
+        propose('Check the detached notes and tenuto','Confirm these dots mark articulation. The draft keeps every fret and omits the effect.',
+          indices(i,count),[['Play the printed frets',rows]],false);
+      }
+      if(legato)for(const [j,row] of block.entries()){
+        // Keep the two-digit destination over its chord. Only use
+        // an empty column on the left, with explicit confirmation.
+        const apart=row.replace(/--([3-9])(1\d)\^\1(?=-)/g,(token,a,b,x)=>
+          block.every(other=>other[x+1]==='-')&&+b- +a===1?'-'+a+'-'+b+'^'+a:token);
+        if(apart!==row)propose('Confirm the quick return','Check the one-fret move and return. The draft moves the first attack one space earlier.',
+          [i+j],[['Separate the frets',[apart]]],false);
+        const slur=row.replace(/(?<=\d---)\^(?=---\d)/g,'-');
+        if(slur!==row)suggest('Keep both slurred notes','Check the hammer-on or pull-off against the key.',i+j,[slur]);
+      }
+      if(gracePairs&&block.some(row=>/\d+g\d+g-/.test(row)))
+        propose('Check the paired g marks','The key does not explain these marks. Confirm both printed pitches should sound once. Check their timing.',
+          indices(i,count),[['Play both pitches',block.map(row=>row.replace(/(?<!\d)(\d{1,2})g(\d{1,2})g(?=-)/g,'$1-$2-'))]],false);
       if(restKey){
         const after=restColumns(block,dotted);
         if(after)propose('Confirm vertical rest signs','Check the R columns, stacked fractions, duration dots and repeat marks against the key. Timing is approximate. Play written notes once without the fade.',
           indices(i,count),[['Keep the written attacks',after]],false);
       }
+      const chords=spacedChords(block);
+      if(chords)suggest('Separate repeated chords','Check the repeated shape against the single chords at both ends. Each pair becomes two attacks.',i,chords);
       const ending=alternateEnding(block);
       if(ending)propose('Practice the alternate ending separately',
         'The last pass replaces the last two chords. This adds the variation as an extra practice bar after the normal ending. It does not perform the substitution.',
@@ -290,13 +351,6 @@ export function planRepairs(request,result){
           propose(split.title,split.hint,indices(i,count),[['Use 11, 11, 11, 1',split.after]],false,i);
       }
     }
-    if(locked.has(i)||!block.some((_,j)=>flagged.has(i+j)))continue;
-    const fragment=s.match(/\|(guitar [1-9]\))\s*$/i);
-    if(fragment&&i>0&&/^[^()|]*\([^()|]*\bw\/\s*$/i.test(lines[i-1])&&
-        block.length===count&&block.every(row=>labelled(row)&&bars(row)===bars(s))){
-      suggest('Rejoin the wrapped guitar instruction','Check that the comment ends above the first string. All frets and repeat counts stay in place.',
-        i-1,[lines[i-1].trimEnd()+' '+fragment[1],s.slice(0,fragment.index+1)]);
-    }
     if(block.length===count&&block.every(row=>row.length<=150)){
       const example=workedExample(lines,i,count,legend);
       if(example){
@@ -305,6 +359,18 @@ export function planRepairs(request,result){
           block.map(row=>'Example only   '+row));
         continue;
       }
+    }
+    if(locked.has(i)||!block.some((_,j)=>flagged.has(i+j)))continue;
+    const ornament=lines[i-1]?.match(/^\s+t +ornament - play (\d{1,2})-\d{1,2}-\1 rapidly\s*$/i);
+    if(ornament&&/^\s*-+\d{1,2}-+\s*$/.test(s)&&s.match(/\d+/)[0]===ornament[1]&&!lines[i+1]?.trim())
+      suggest('Label the ornament example','Check the single fret in the key. The ornament stays on the sheet.',i,['Example only   '+s]);
+    const fragment=s.match(/\|(guitar [1-9]\))\s*$/i);
+    if(fragment&&i>0&&/^[^()|]*\([^()|]*\bw\/\s*$/i.test(lines[i-1])&&
+        block.length===count&&block.every(row=>labelled(row)&&bars(row)===bars(s))){
+      suggest('Rejoin the wrapped guitar instruction','Check that the comment ends above the first string. All frets and repeat counts stay in place.',
+        i-1,[lines[i-1].trimEnd()+' '+fragment[1],s.slice(0,fragment.index+1)]);
+    }
+    if(block.length===count&&block.every(row=>row.length<=150)){
       if(held&&block.every(row=>labelled(row)&&row.length===s.length&&/^[-=|]$/.test(row.at(-1)))){
         // A sustain can run through the barline. Require a consensus
         // boundary, never replace a pitch, and verify every resulting bar.
@@ -353,7 +419,7 @@ export function planRepairs(request,result){
           block.map(row=>'|'+row.slice(1,-1)+'|'));
     }
     if(locked.has(i)||!flagged.has(i)&&!plain(s))continue;
-    if(tupletKey(s))
+    if(tupletKey(s)||/^\s*\|-3-\| +- +triplrt - 3 notes played in the time of 2 notes\s*$/i.test(s))
       suggest('Identify the rhythm key below the score','Check the printed tuplet definition.',i,['Rhythm key   '+s]);
     if(/^\s*E\s*-\s*8th\s*$/i.test(s)&&/^\s*S\s*-\s*16th\s*$/i.test(lines[i+1])){
       suggest('Identify the rhythm key','These abbreviations describe note lengths below the music.',i,['Eighth note (E)','Sixteenth note (S)']);
@@ -373,11 +439,16 @@ export function planRepairs(request,result){
       }
     }
     // Only classify a bracketed three as rhythm above a complete system.
-    const beat=/^\d+ +\|[ .|]+$/.test(lines[i+1]);
+    const beat=/^\d+ +\|[ .,|]+$/.test(lines[i+1]);
     const start=i+(beat?2:1);
     const below=lines.slice(start,start+count);
+    if(beat&&tuplets.size&&below.length===count&&below.every(labelled)&&/^\s+\|-+[35]-+\|/.test(s)&&
+        /^(?:[ +>^vs]|\|-+3-+\||\|-+5-+\|)+$/.test(s)&&(!s.includes('5')||tuplets.has('5'))&&
+        lines.some(row=>/^\|-+3-+\| +- +triplet\b/i.test(row)))
+      suggest('Identify tuplet guides','Check the rhythm against the key below the music.',i,['Rhythm guide   '+s]);
     if(tuplets.size&&below.length===count&&below.every(labelled)&&/\|-+[569]-+\|/.test(s)&&
-        (beat||/^\d+ +[|.]/.test(s))&&/^[ |.]+$/.test(s.replace(/^\d+ /,'').replace(/\s+\$\s*$/,'')
+        (beat||/^\d+ +[|.]/.test(s))&&/^[ |.,]+$/.test(s.replace(/^\d+ /,'').replace(/\s+\$\s*$/,'')
+          .replace(/\|-+3-+\|/g,' ')
           .replace(/\|-+([569])-+\|/g,(token,n)=>tuplets.has(n)?' ':token)))
       suggest('Identify tuplet guides','Check the rhythm against the key below the music.',i,['Rhythm guide   '+s]);
     if(beat&&/^\s{2,}(?:-+6-+ +)+(?:(?:C[ivx]+\.+)|-+6-+)\s*$/i.test(s)&&
@@ -393,14 +464,14 @@ export function planRepairs(request,result){
     // A repeat key has no frets and two mirrored pairs of stars.
     if(block.every(row=>/^\s*\|(?:\*-+ +-+\*|-+ +-+)\|[^|]*$/.test(row))&&
         block.filter(row=>/^\s*\|\*-+ +-+\*\|/.test(row)).length===2&&
-        /^repeat the section(?: 1_+ +(?:only play the first time 2_+ +play on repeat instead of 1_+|play 1st time 2_+ +play on repeat))?$/i.test(
+        /^(?:repeat the section(?: 1_+ +(?:only play the first time 2_+ +play on repeat instead of 1_+|play (?:1st|first) time 2_+ +play on repeat))?|1_+ +- play the first time repeat the section +2_+ +- play on the repeat)$/i.test(
           block.map(row=>row.split('|')[2].trim()).filter(Boolean).join(' '))){
       suggest('Label the repeat diagram',directions,i,block.map(row=>'Repeat guide   '+row));
       continue;
     }
-    if(count===6&&block.every(row=>/^\s*\|[- *|]+\|\s*$/.test(row)&&bars(row)===bars(s))&&
+    if(count===6&&block.every(row=>/^\s*\|[- *|]+\|[- ]*$/.test(row)&&bars(row)===bars(s))&&
         block.every((row,j)=>j===2||j===3?row.includes('|*')&&row.includes('*|'):!row.includes('*'))&&
-        block[2]===block[3]&&/^repeat the section +1_+ +play the 1st time +2_+ +play on repeat\s*$/i.test(lines[i-1])){
+        block[2]===block[3]&&/^r?epeat (?:the )?section +1_+ +play the 1st time +2_+ +play on repeat\s*$/i.test(lines[i-1]?.trim()?lines[i-1]:lines[i-2])){
       suggest('Label the repeat diagram',directions,i,block.map(row=>'Repeat guide   '+row));
       continue;
     }
@@ -447,7 +518,7 @@ export function planRepairs(request,result){
     }
     const last=s.lastIndexOf('|');
     const tail=block.map(row=>row.slice(last+1).trim()).filter(Boolean).join(' ').replaceAll('_',' ').trim();
-    if(/^D\.C\. (?:go to start|al Fine +return to the start +and end at Fine)$/i.test(tail)&&
+    if(/^D\.C\. (?:go to start|al Fine(?: +return to the start +and end at Fine)?)$/i.test(tail)&&
         block.every(row=>row.lastIndexOf('|')===last)){
       suggest('Remove the trailing jump from the grid','The printed instruction returns to the start. '+directions,i,block.map(row=>row.slice(0,last+1)));
       continue;
@@ -473,10 +544,15 @@ export function planRepairs(request,result){
   // A missing key affects the whole arrangement. Offer a single visible
   // definition on an unused line. Never invent an ornament's repetitions.
   const space=()=>lines.findLastIndex((s,j)=>!s.trim()&&!locked.has(j));
-  if(harmony&&space()>=0){
+  if((harmony||starRows)&&space()>=0){
     const pairs=new Set(lines.map(s=>s.match(/^\s*((\d)<(1\d)>)\s*[-:=]\s*artificial harmonic\b/i))
       .filter(m=>m&&+m[2]+12===+m[3]).map(m=>m[1]));
     const music=lines.filter(s=>s.includes('|')).join('\n');
+    if(/<(?:5|7|12)>/.test(music)&&!/\d<|<(?![57]>|12>)/.test(music)&&
+        lines.some(s=>/^\s*<#> *= *harmonic on the #th fret\.?\s*$/i.test(s))&&!lines.some(s=>/artificial harmonic/i.test(s))){
+      suggest('Check the harmonic key','Confirm the labelled touches are natural harmonics. Check their sounding pitches.',space(),['<> - natural harmonic']);
+      for(const n of ['5','7','12'])keyed.add(n);
+    }
     if(pairs.size>=2){
       for(const [token,base,touch] of music.matchAll(/(?<!\d)([1-9]|1[0-2])<(\d\d)>/g)){
         if(+touch!==+base+12||pairs.has(token)||space()<0||lines.some(row=>row.trimStart().startsWith(token+' ')))continue;
@@ -486,7 +562,7 @@ export function planRepairs(request,result){
       }
     }
     if(!lines.some(s=>/harmonic|^\s*\|?\s*<.*>\s*[-:=]/i.test(s))&&!/\d<|<(?![57]>|12>)/.test(music)&&
-        (music.match(/<(?:5|7|12)>/g)||[]).length>=3&&new Set(music.match(/<(?:5|7|12)>/g)).size>1){
+        (starRows&&/<(?:5|7|12)>/.test(music)||(music.match(/<(?:5|7|12)>/g)||[]).length>=3&&new Set(music.match(/<(?:5|7|12)>/g)).size>1)){
       propose('Confirm natural harmonics','Check all angle brackets. Touch frets 5, 7 and 12 sound like frets 24, 19 and 12 respectively.',
         [space()],[['Add the natural harmonic key',['<> - natural harmonic']]],false);
       for(const n of ['5','7','12'])keyed.add(n);
@@ -538,10 +614,10 @@ export function planRepairs(request,result){
     }
     if(p.end-p.start===count&&/^Numbered bend/.test(p.reason)){
       const staff=lines.slice(p.start,p.end);
-      const rests=staff.filter(row=>/\|-+\d-+R(?:-+R)+-+\|$/.test(row));
+      const rests=staff.filter(row=>/\|(?:-+\d+)+-+R(?:-+R)*-+\|{1,2}$/.test(row));
       if(rests.length===2&&rests[0].indexOf('R')===p.column&&
           rests[0].slice(p.column)===rests[1].slice(p.column)&&staff.every(row=>
-            rests.includes(row)||/^-+\|$/.test(row.slice(p.column)))){
+            rests.includes(row)||/^-+\|{1,2}$/.test(row.slice(p.column)))){
         propose('Check the paired R marks','Confirm the repeated R columns are rests. Practice keeps the preceding chord once.',
           indices(p.start,count),[['Use rests',staff.map(row=>row.slice(0,p.column)+row.slice(p.column).replaceAll('R','-'))]],false,p.start);
       }

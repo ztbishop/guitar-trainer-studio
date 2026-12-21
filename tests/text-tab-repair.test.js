@@ -5,6 +5,7 @@ import {importTextTab} from '../js/text-tab/text-tab-import.js';
 import {planRepairs,previewRepairs} from '../js/text-tab/text-tab-repair.js';
 import {repeatNotice} from '../js/text-tab/text-tab-editor.js';
 import {arrangementChoices} from '../js/text-tab/text-tab-review.js';
+import {stackedDuet} from '../js/text-tab/text-tab-parts.js';
 import {spacingChoice,spacedOctaves,alternateEnding} from '../js/text-tab/text-tab-spacing.js';
 import {restColumns} from '../js/text-tab/text-tab-directions.js';
 
@@ -19,6 +20,69 @@ function preview(text,extra={}){
   assert.equal(request.text,text);
   return {request,before,plan,picks,...trial};
 }
+test('stacked duets require a choice and keep every paired system in one part',()=>{
+  const duet=['Duet','Guitar 1','1  |   .   |',named('-1---'),'| guitar 2 |',named('-2---'),
+    '','2  |   .   |',named('-3---'),'|          |',named('-4---')].join('\n');
+  const d=preview(duet);
+  assert.match(d.before.issues.written,/Simultaneous/);
+  assert.equal(d.plan.length,0);
+  const rows=duet.split('\n');
+  assert.ok(!importTextTab({text:duet,range:{start:17,end:rows.length}}).exercise);
+  const parts=stackedDuet(rows).choices;
+  assert.deepEqual(parts.map(({text})=>importTextTab({text}).exercise.bars.flat(2).map(n=>n.fret)),[[1,3],[2,4]]);
+  for(const broken of [rows.slice(0,-1),[...rows,'',...named('-0---').split('\n')],duet.replace('-2---','-2----').split('\n')])
+    assert.deepEqual(stackedDuet(broken).choices,[]);
+  const shared=duet.replace('Guitar 1','Tuning: EADGBE    Tuning 2: EADGBE').replace('guitar 2','        ');
+  assert.equal(stackedDuet(shared.split('\n')).choices.length,2);
+  assert.equal(stackedDuet(shared.replace('2: EADGBE','2: DADGBE').split('\n')).choices.length,0);
+});
+test('three numbered versions need two dividers and independent music',()=>{
+  const rule='*'.repeat(20);
+  const rows=['1st version - one','2nd version - two','3rd version - three',rule,named('-1-'),rule,rule,
+    named('-2-'),rule,rule,named('-3-')].join('\n').split('\n');
+  assert.deepEqual(arrangementChoices(rows).map(c=>importTextTab({text:c.text}).exercise.bars[0][0][0].fret),[1,2,3]);
+  assert.deepEqual(arrangementChoices(rows.slice(0,-6)),[]);
+});
+test('a dashed tuning is authoritative and a performance capo does not shift a transcribed key',()=>{
+  const low=named('-----').replace(/E\|-----\|$/,'D|--0--|');
+  const text='Tuning - D A D G B E\n(transcribed) key: Am\n'+low+'\nSomeone plays this with a capo on the 3rd fret.';
+  const r=importTextTab({text});
+  assert.equal(r.exercise.tuning,'D A D G B E');
+  assert.equal(r.exercise.bars[0][0][0].midi,38);
+  assert.equal(r.reviewLevel,'warning');
+  assert.equal(importTextTab({text,capo:'3'}).exercise.bars[0][0][0].midi,41);
+});
+test('keyed rests, ties and harmonic prefixes preserve the intended pitches',()=>{
+  const read=(row,key)=>importTextTab({text:named(row)+'\n'+key}).exercise.bars.flat(2).map(n=>n.midi);
+  assert.deepEqual(read('-1-r-1-R-2-','r = eighth rest  R = quarter rest'),[65,65,66]);
+  assert.deepEqual(read('-5+---5--7+-4-', "If a '+' sign appears after a note then that note is tied to (held on to) the\nnext note."),[69,71,68]);
+  assert.deepEqual(read('-<>7---<>-5-','<> NH - natural harmonic'),[83,88]);
+  assert.deepEqual(read('-(3)1p--0-','(0)= grace note'),[67,65,64]);
+  assert.deepEqual(read('-3^5^3-','^ = pull-off or hammer-on'),[67,69,67]);
+  for(const row of ['-<>7-','-5+---5-','-1-r-1-'])assert.ok(!importTextTab({text:named(row)}).exercise);
+});
+test('vertical waves need a chord and must never consume a bracketed note',()=>{
+  const text=[...'eBGDAE'].map((s,j)=>s+'|--'+(j%2?'(':')')+j+'---|').join('\n');
+  const r=importTextTab({text});
+  assert.equal(r.targets,1);
+  assert.equal(r.notes,6);
+  assert.ok(!importTextTab({text:text.replace('(3-','(3)')}).exercise);
+});
+test('packed chords need matching outer notes and a safe cut on every string',()=>{
+  const run=n=>'-'+n+'--'+n+n+'--'+n+n+'--'+n;
+  const text=[...'eBGDAE'].map((s,j)=>s+'|'+(j<3?run(j?2:5):'-'.repeat(run(5).length))+'|').join('\n');
+  const d=preview(text);
+  assert.equal(d.result.targets,6);
+  assert.deepEqual(d.result.exercise.bars[0].map(c=>c.map(n=>n.fret)),Array(6).fill([5,2,2]));
+  assert.equal(preview(text.replace('22--22','12--22')).plan.some(g=>g.title==='Separate repeated chords'),false);
+  assert.equal(preview(text.replaceAll('5','2')).plan.some(g=>g.title==='Separate repeated chords'),false);
+});
+test('a mordent example needs the earlier numbered music and no extra bar',()=>{
+  const text='1  |   .   |\n'+named('0----')+'\n\nNotes & Legend\nmeasure 1 - the mordent -\n\n  1 | . |\n'+named('-232-');
+  assert.equal(preview(text).result.notes,1);
+  for(const bad of [text.replace('measure 1','measure 2'),text.replace('232','232|5')])
+    assert.ok(!preview(bad).text.includes('Example only'));
+});
 test('repeat reminders point to the paired end dots on the score only',()=>{
   const lines=['','', 'G|--*-|','D|--*-|','','','G|--*|','D|--*|'];
   const result={lines,exercise:{open:Array(6),layout:[{line:0},{line:0}]}};

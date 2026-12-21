@@ -48,6 +48,17 @@ test('paired signs, written endings, D.C. al Fine and explicit row counts produc
   assert.equal(plan(melody).value,'1-3');
   assert.match(plan(printed+'\nThe MIDI does not play the repeats.').hint,/omits repeats/);
 });
+test('a Fine inside a row needs an aligned double bar and an explicit return',()=>{
+  const text='1 |   Fine |   .\n'+group('-1----||-2-----')+'\n\n'+group('--0--');
+  const plan=s=>{
+    const r=importTextTab({text:s}),original=s.split('\n');
+    original[original.length-2]+='|_D.C._al_Fine';
+    return suggestOrder(r.exercise,r.printed,original).value;
+  };
+  assert.equal(plan(text),'1-3, 1');
+  assert.equal(plan(text.replaceAll('||','|-')),'1-3');
+  assert.equal(plan(text.replace('Fine','    ')),'1-3');
+});
 test('Even practice keeps every chord together and breaks dense bars into small measures',()=>{
   const text=group('-12'.repeat(39),{1:'-10'.repeat(39)});
   const w=importTextTab({text});

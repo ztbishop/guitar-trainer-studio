@@ -104,7 +104,7 @@ Text TAB import is **experimental**. Check the generated notes against the origi
 
 Keep the tuning and symbol legend when pasting. The editor can restore complete groups of named strings if line breaks were lost. Lyrics, chords and comments can stay on the sheet. Only written fret rows become notes.
 
-If the file lists two arrangements, the editor may offer **Use version 1** and **Use version 2**. Check the credits and tuning. Only the chosen version goes into the draft, saved copy and PDF. **Undo last TAB correction** immediately brings both back.
+For two or three listed arrangements, look for **Use version 1**, **Use version 2** or **Use version 3**. For a duet with matching pairs of six-line groups, choose **Practice Guitar 1** or **Practice Guitar 2** to follow one part throughout. Only your selection goes into the draft, saved copy and PDF. **Undo last TAB correction** immediately restores the original. Check the tuning and any attached MIDI.
 
 If **Preview whole-song repairs** appears, open it to review suggested fixes together. Expand each group to compare the lines, check the tuning and choose any uncertain notes. **Apply repairs to draft** uses the selected edits. **Cancel** keeps the original. **Undo last TAB correction** immediately reverses a batch.
 

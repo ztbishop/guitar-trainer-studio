@@ -7,7 +7,7 @@ import {previewOrder,evenPractice} from './text-tab-order.js';
 import {validateMidi,maxMidiAttacks,maxMidiNotes} from './midi-attacks.js';
 import {prepareRows,identifyGroups,alignLabels,alignParsedRows,chordTable} from './text-tab-rows.js';
 import {notationKey,readDecorations} from './text-tab-notation.js';
-import {guitarParts} from './text-tab-parts.js';
+import {guitarParts,stackedDuet} from './text-tab-parts.js';
 import {readBends} from './text-tab-bends.js';
 import {arrangementBoundary,arrangementChoices,surveyStrings,checkCoverage,checkAttacks,setupInstruction,correctionChoices} from './text-tab-review.js';
 import {readDirections,tuningDiagram,rhythmGuide,fingeringGuide} from './text-tab-directions.js';
@@ -117,7 +117,8 @@ function settings(lines,tuning,capo,choices,locations,adjustments,parts){
   let seenMusic=false,relativeDrop=false;
   for(let [i,line] of lines.entries()){
     if(parts&&parts.headers.has(i))continue;
-    const instruction=setupInstruction(line);
+    const dashed=line.match(/^\s*tuning\s+-\s+([a-g][b#]?(?: +[a-g][b#]?){3,5})\s*$/i);
+    const instruction=dashed?{tuning:dashed[1]}:setupInstruction(line);
     if(instruction?.uncertain&&tuning==='auto'){
       locations.push(i);
       throw Error('The author asks for a lower tuning. Choose the intended tuning manually before practice.');
@@ -200,6 +201,12 @@ function settings(lines,tuning,capo,choices,locations,adjustments,parts){
       continue;
     }
     if(/^\s*(?:no\s+)?capo\b|\bcapo\s*[:=\d]|\b(?:use|with)\s+(?:a\s+)?capo\b/i.test(raw)){
+      if(seenMusic&&capo==='auto'&&/\bplays (?:this|it) with a capo on the \d+(?:st|nd|rd|th) fret\b/i.test(raw)&&
+          lines.some(s=>/\(transcribed\)\s+key\s*:/i.test(s))){
+        adjustments.push({start:i,end:i+1,line:i,column:0,length:line.length,warning:true,
+          reason:'Kept the transcribed key. The capo describes a performance. Choose that capo manually to match the performer.'});
+        continue;
+      }
       if(absoluteFrets&&capo==='auto'&&capos.size===1&&capos.has(0)&&/\bwith a capo at \d/i.test(raw)&&
           !/^\s*(?:tuning|capo)\b/i.test(raw)){
         adjustments.push({start:i,end:i+1,line:i,column:0,length:line.length,warning:true,
@@ -318,6 +325,12 @@ function fretRow(line,marks,record,continued){
     change(x,s,'Kept the labelled dive bomb on the sheet. Check the pitch effect after the attack.','warning');
     return '---';
   });
+  if(marks.prefixHarmonic)body=body.replace(/(?<=[-|]|^)<>-?(5|7|12)(?=[-|]|$)/g,(token,n,x)=>{
+    const gap=token.length-n.length;
+    (row.harmonics??=new Map()).set(row[1].length+1+x+gap,({5:24,7:19,12:12})[n]);
+    change(x,token,'Used the natural harmonic key before the touch fret. Check the sounding pitch.','warning');
+    return '-'.repeat(gap)+n;
+  });
   if(marks.naturalBrackets||marks.naturalAngles)body=body.replace(/\[(5|7|12)\]|<(5|7|12|19|24)>/g,(all,square,angle,x)=>{
     if(+angle>12&&(!marks.naturalAngles?.has(+angle)||/\d/.test(body[x-1])))return all;
     if(!marks.naturalBrackets&&(square||!marks.naturalAngles.has(+angle)))return all;
@@ -380,6 +393,21 @@ function fretRow(line,marks,record,continued){
   if(marks.underscoreHold)body=body.replace(/(?<=\d)_{2,}(?=[-|\d]|$)/g,(s,x)=>{
     change(x,s,'Held the preceding note. Check the duration and any repeated pick.','warning');
     return blank(s);
+  });
+  if(marks.plusTie&&!marks.harmonic)body=body.replace(/(?<!\d)(\d{1,2})\+(-*)(\d{1,2})(?!\d)/g,(s,a,gap,b,x)=>{
+    if(+a>24||+b>24||String(+a)!==a||String(+b)!==b)return s;
+    const tie=a===b;
+    change(x,s,tie?'Held the tied fret without a second attack. Check the duration.':
+      'The pitches differ under this tie. Kept both frets. Check the connection.','warning');
+    return a+'-'+gap+(tie?blank(b):b);
+  });
+  if(marks.graceFret&&!marks.ghost&&!marks.hold)body=body.replace(/\((\d{1,2})\)(?=\d{1,2}p-)/g,(s,n,x)=>{
+    change(x,s,'Included the marked grace note before the pull-off. Check its timing.','warning');
+    return '-'+n+'-';
+  });
+  if(marks.restKey)body=body.replace(/(?<=-)r(?=-)/gi,(s,x)=>{
+    change(x,s,'Read the rest from the key. Check its duration in playback.','warning');
+    return '-';
   });
   body=readBends(body,marks,change);
   if(marks.slide)body=body.replace(/(?<=\d)s (?=\d)/gi,(s,x)=>{
@@ -675,6 +703,13 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   const main=lines.slice(0,range?.end??(legend<0?lines.length:legend));
   const problem=(start,end,issue)=>report.problems.push({start,end,...(typeof issue==='string'?{reason:issue}:issue)});
   const settingsLines=[];
+  const duet=count===6&&stackedDuet(lines);
+  if(duet&&(!range||duet.bridges.some(i=>range.start<i&&range.end>i+1))){
+    const reason=duet.choices.length?'Simultaneous guitar parts share these measures. Choose one complete part before practice.':
+      'Simultaneous guitar parts have unclear boundaries or tunings. Separate the guitars and check each setup before practice.';
+    problem(duet.line,duet.line+1,reason);
+    throw Error(reason);
+  }
   const boundary=(!range&&arrangementChoices(lines)[0]?.end) || arrangementBoundary(main,range?.start??0,main.length);
   if(boundary>=0){
     const reason='Multiple arrangements share this file. Select one complete version with its tuning and capo before practice.';
@@ -773,6 +808,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     if(key)for(const n of key[1]?[+key[1]]:[5,7,12])angles.add(n);
   }
   if(angles.size)marks.naturalAngles=angles;
+  marks.prefixHarmonic=lines.some(s=>/^\s*<> +NH +- +natural harmonic\s*$/i.test(s));
   marks.upKey=lines.some(s=>/^\s*\|?\s*bu\s*[-:=]?\s*bend up\b/i.test(s));
   marks.trillCaret=!marks.caret&&lines.some(s=>/^\s*\^+\s*[-:=]\s*trill\b/i.test(s));
   marks.bendCaret=lines.some(s=>/^\s*\|?\s*b\^\s*[-:=]?\s*bend\b/i.test(s));
@@ -809,9 +845,12 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     if(!repairs.has(start))repairs.set(start,[]);
     repairs.get(start).push([i,...args]);
   },names=>tuningFor(names,choices));
-  const fingeringKey=lines.some(s=>/^\s*left hand fingering(?: \(lhf\))? below (?:the )?tab\b/i.test(s))||
+  const fingeringKey=lines.some(s=>/^\s*(?:right hand fingering above tab +)?left hand fingering(?: \(lhf\))? below (?:the )?tab\b/i.test(s))||
     [1,2,3,4].every((n,i)=>lines.some(s=>s.trim().toLowerCase()===n+' - '+['index','middle','ring','little'][i]+' finger'));
-  marks.heldKey=lines.some(s=>/^\s*={2,}\s*[-:]\s*note held\b/i.test(s));
+  marks.restKey=lines.some(s=>/^\s*r *= *eighth? rest +R *= *quarter rest\s*$/.test(s));
+  marks.arpUp=lines.some(s=>/^\s*\^ +[-:=] +arpeggio up\s*$/i.test(s));
+  marks.heldKey=lines.some(s=>/^\s*={2,}\s*[-:]\s*(?:length of note, )?note held\b/i.test(s));
+  if(lines.some(s=>/^\s*g\s*[-:=]\s*\(measures? [\d, ]+\)\s*-?\s*grace note\b/i.test(s)))marks.grace=true;
   let used=selected,assumed=false,targets=0,midiNotes=0,previousChord,previousStrings;
   // Lyrics, chord charts, headings, separators and legend prose are not
   // string rows. Still report a missing leading bar or unsupported fret.

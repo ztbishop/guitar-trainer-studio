@@ -2,21 +2,25 @@
 // A file can list multiple complete arrangements at the top, then
 // introduce a separate tuning partway through. Never let that setting
 // silently change earlier music. A selected arrangement can still load.
-// Only offer a split for an explicit two-entry index with a single
-// double rule between two scores. Keep each setup and legend local.
+// Require a numbered index and one double rule between each pair.
+// Keep each setup and legend local.
 export function arrangementChoices(lines){
   const first=lines.slice(0,10).findIndex(s=>/^(?:version 1|1st version) +- +\S/i.test(s));
-  if(first<0||!/^(?:version 2|verison 2|2nd version) +- +\S/i.test(lines[first+1])||
-      !/^(?:\*{10,}|~{10,})\s*$/.test(lines[first+2]))return [];
+  if(first<0||!/^(?:version 2|verison 2|2nd version) +- +\S/i.test(lines[first+1]))return [];
+  const count=/^(?:version 3|3rd version) +- +\S/i.test(lines[first+2])?3:2;
+  const begin=first+count+1;
+  if(!/^(?:\*{10,}|~{10,})\s*$/.test(lines[begin-1]))return [];
   const cuts=[];
-  for(let i=first+3;i<lines.length;i++){
+  for(let i=begin;i<lines.length;i++){
     if(/^(?:version \d|[1-9](?:st|nd|rd|th) version)\b/i.test(lines[i]))return [];
     if(/^\*{10,}\s*$/.test(lines[i])&&/^\*{10,}\s*$/.test(lines[i+1]))cuts.push(i);
   }
-  if(cuts.length===2&&lines.slice(cuts[1]+2).every(row=>!row.trim()))cuts.pop();
-  if(cuts.length!==1)return [];
-  const choices=[[first+3,cuts[0]],[cuts[0]+2,lines.length]].map(([start,end],i)=>
-    ({start,end,label:lines[first+i].trim(),text:lines.slice(start,end).join('\n')}));
+  if(cuts.length===count&&lines.slice(cuts.at(-1)+2).every(row=>!row.trim()))cuts.pop();
+  if(cuts.length!==count-1)return [];
+  const choices=[begin,...cuts.map(x=>x+2)].map((start,i)=>{
+    const end=cuts[i]??lines.length;
+    return {start,end,label:lines[first+i].trim(),text:lines.slice(start,end).join('\n')};
+  });
   return choices.every(c=>c.text.split('\n').filter(row=>/^\s*(?:[a-g][#b]? *)?[-|].*-.*\|/i.test(row)).length>=6)?choices:[];
 }
 

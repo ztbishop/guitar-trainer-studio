@@ -10,7 +10,11 @@ The main page and PDF + recording load `js/asset-revision.js` before their first
 
 ## Native text TAB
 
-For a blocked whole source, `arrangementChoices` recognizes a two-entry index with a unique double divider between scores. The editor shows line ranges and lets the player replace the draft with one complete arrangement. It rebuilds the section list and reparses from scratch so the other setup and legend cannot affect it. The original remains available for immediate undo. Mixed versions never count as a successful whole-file import.
+For a blocked whole source, `arrangementChoices` requires a two- or three-entry index with a double divider between each pair of scores. The editor shows line ranges and lets the player replace the draft with one complete arrangement. It rebuilds the section list and reparses from scratch so the other setup and legend cannot affect it. The original remains available for immediate undo. Mixed versions never count as a successful whole-file import.
+
+`stackedDuet` distinguishes simultaneous guitars from consecutive passages. It checks a duet heading, part labels or matching tuning headers, a shared measure guide, six strings on each side of every divider and matching barlines. An unmatched pair blocks the combined score. The editor keeps one chosen guitar from every pair, with the shared directions and setup. The normal reader and repair checks run again on that draft.
+
+The notation reader checks stacked strokes against the chord and uses local keys for rests, ties, grace frets and prefixed natural harmonics. A reported performance capo after the music does not override a marked transcription key. Recommended splits of repeated chords require an invalid top fret, matching single attacks on both ends and safe separation across the other strings. Captioned variations and ornaments need an earlier numbered measure before the planner can label them as examples. The optional return to Fine can follow a mark touching an internal double bar. Written order stays the default.
 
 `text-tab-spacing.js` inserts separators across complete systems. Aligned octave shapes require matching digits and muted strings. A bracketed descending run needs a rhythm key and a continuous staircase of attacks. Other compact readings, tuning conflicts, vertical rests and alternate endings require explicit choices. The repair preview shows the changed text before the normal reader checks it. No MIDI reference selects a repair.
 

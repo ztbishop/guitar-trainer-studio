@@ -91,6 +91,19 @@ export function suggestOrder({layout,open},lines,beforeRepair=lines){
         start=undefined;
       }
     }
+    // A Fine inside a system belongs to the double bar it touches.
+    // Skip unanchored text and require a return at the end of the score.
+    const guide=lines[line-1]||'';
+    if(!split&&strings.every(s=>s.slice(y,y+2)==='||')){
+      const inline=/^\s*\d+ +\|/.test(guide)&&!/\bFine\.?\s*$/i.test(guide)?guide:'';
+      const below=lines[line+open.length]||'';
+      const aligned=[inline,/^\s*Fine\b/i.test(below)?below:''].some(s=>
+        [...s.matchAll(/\bFine\b/gi)].some(m=>m.index<=y&&m.index+4>=y));
+      if(aligned){
+        if(fine)ambiguous=true;
+        fine=n;
+      }
+    }
     if(layout[i+1]?.line!==line){
       const counts=new Set(strings.map(s=>s.match(/\|\s*x([2-9])\s*$/i)?.[1]).filter(Boolean));
       if(counts.size){
@@ -107,7 +120,8 @@ export function suggestOrder({layout,open},lines,beforeRepair=lines){
         fine=n;
       }
       if(n===layout.length)dc=beforeRepair.slice(line,line+open.length+1).some(s=>
-        /\bD\.\s*C\.(?:\s*al Fine\.?)?\s*$/i.test(s)||/\|-+D\.C\.-+\(Da-Capo\)-+\|/i.test(s));
+        /\bD\.\s*C\.(?:\s*al Fine\.?)?\s*$/i.test(s)||/\|-+D\.C\.-+\(Da-Capo\)-+\|/i.test(s)||
+        /\|[-_ ]*D\.C\.[-_ ]+(?:sin[-_ ]+)?al[-_ ]+Fine[-_ |]*$/i.test(s));
     }
   }
   if(beforeRepair.some(s=>/\b(?:D\.\s*S\.|Dal Segno|Coda|D\.\s*C\.|Da Capo)|\b[12]_+|\|\s*x\d+\s*$/i.test(s)))
@@ -115,6 +129,10 @@ export function suggestOrder({layout,open},lines,beforeRepair=lines){
   const written=span(1,layout.length);
   if(beforeRepair.some(s=>/\bMIDI (?:does not play|omits|skips) (?:the )?repeats\b/i.test(s)))
     warnings.add('The sheet says its MIDI omits repeats. Keep written order to follow that recording.');
+  if(start===1&&dc&&fine&&!sections.length){
+    warnings.add('The opening repeat has no closing dots. Check that D.C. is the only return.');
+    start=undefined;
+  }
   if(ambiguous||start)return {value:written,hint:'Repeat signs overlap or are incomplete. Enter the passes manually.'};
   const parts=[];
   let from=1;

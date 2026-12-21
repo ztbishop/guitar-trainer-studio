@@ -21,7 +21,8 @@
 - [x] [Investigate the 13 MIDI differences and retest the same 200](DEV-NOTES.md#repeat-order-and-whole-song-retest). Point out paired repeat signs and recover more aligned groups, holds and rhythm guides.
 - [x] Add [approved repeat ranges and Even practice](DEV-NOTES.md#repeat-preview-and-even-practice) with optional simple ghost frets. Keep written order as the default. Preserve source locations, downloads and saved order.
 - [x] [Retest the remaining layouts and all 200 saved sheets](DEV-NOTES.md#arrangement-selection-and-offline-import-checks). Separate choices about notes, tuning or complete arrangements from the recommended repair totals.
-- [ ] Review the 20 unresolved files for supporting evidence on nonstandard harmonics, guitar parts, compressed notation and conflicting instructions. Keep them blocked when pitch, attack count or string assignment is uncertain.
+- [x] [Retest 300 saved sheets offline](DEV-NOTES.md#offline-retest-of-300-text-tabs). Handle stacked duet choices, three arrangements, setup and notation keys, repeated chords and captioned examples.
+- [ ] Review the 24 unresolved files for supporting evidence on nonstandard harmonics, guitar parts, compressed notation and conflicting instructions. Keep them blocked when pitch, attack count or string assignment is uncertain. Check source and reference disagreements separately, especially alternate passes and rolled chords.
 - [ ] Check bass octaves, trills, alternate endings and dense rows with a player and Fishman input. Evaluate demand for barline editing separately. Even practice needs no manual measure placement.
 - [ ] Verify generalization on unseen local songs. Check repeat order, multi-part arrangements, the lowest string of a Drop D repair, undo and saved draft playback with a Fishman. Keep optional pitch decisions separate from recommended repair counts.
 

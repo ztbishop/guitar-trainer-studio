@@ -1,5 +1,22 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Offline retest of 300 text TABs
+
+Compared the current reader with `1031c14` using 300 saved texts and 200 local MIDI references. The original 153 playable results from the first 200 kept identical exercise bars, MusicXML and practice MIDI. One now carries a warning. In the newer set, 32 more files opened and two previously counted duets now require part selection. That moves the new set from 54 to 84 before manual choices.
+
+| Saved source | Automatic | With warnings | Recommended repairs | Subtotal | Further choices | Unresolved |
+|---|---:|---:|---:|---:|---:|---:|
+| Ultimate Guitar | 33 | 27 | 8 | 68 | 15 | 17 |
+| ClassTab original | 21 | 17 | 47 | 85 | 12 | 3 |
+| ClassTab additional | 15 | 18 | 51 | 84 | 12 | 4 |
+| Total | 69 | 62 | 106 | 237 | 39 | 24 |
+
+The 39 include 24 optional readings, one capo choice, 11 files with at least one usable arrangement and three duets with both parts individually playable. These checks simulated choices. Another version can still fail, and a proposed reading may be musically wrong. No excerpt, ignored passage or original MIDI fallback counted. `node tests/run-text-tab-offline.mjs` checks saved hashes and preview totals from the original and, when present, additional private folder. Its version counter uses recommended repairs only. The separate manual checks also exercised the capo choice and one more version with a harmonic decision.
+
+Corrected an overlooked Drop D header and separated a performer's capo from the printed transcription. Checked both parts of three stacked duets. For the two previously combined duets, aligning the selected parts by printed columns matched 38 of 40 and 51 of 51 reference pitch groups. Two written low E frets differed from the MIDI. Kept the source. Of the 169 ClassTab results in the subtotal, 128 reached 90% similarity in written or proposed repeat order. This compares ordered pitch groups using twice the longest common subsequence divided by the combined lengths. It cannot verify rhythm, articulation, fingering or author intent. The reader never consults this statistic to choose pitches or passes.
+
+Offline checks rendered the subtotal through the final bar, compared native Wait events with the generated string, fret and pitch groups, and checked Even practice and proposed repeats. Headless Chrome covered 300 previews, 106 assisted drafts with undo and 51 individual selection paths. Library, cache upgrade and dense Wait playback checks passed. The regression suite passed 1,675 tests with five optional fixture checks skipped. Physical Fishman input and listening checks remain open. Keep private files and individual results outside Git.
+
 ## Arrangement selection and offline import checks
 
 Rechecked all 200 private texts from disk. The original 146 generated exercises, MusicXML files and practice MIDI files stayed identical. Seven more files opened using evidence in the sheet, including a wrapped direction, keyed tremolo and held bends, labelled harmonics, triplet and trill guides and symbol examples. Recommended edits still require approval.
