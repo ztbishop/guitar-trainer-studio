@@ -1630,6 +1630,9 @@ body.has-score .pdf-practice-hint { display:none; }
   padding-top:.45rem; margin-top:.45rem;
 }
 #pdf-highlight-review .pdf-review-actions label { margin-right:auto; }
+@media(max-width:540px) {
+  #pdf-highlight-review .pdf-review-actions label { flex-basis:100%; }
+}
 #pdf-highlight-review [data-field="placed"] { flex-basis: 100%; font-size: .9rem; font-weight: 600; }
 #pdf-highlight-review [data-field="warning"] {
   flex:1 0 100%; font-weight:600; font-size:.9rem; line-height:1.3;

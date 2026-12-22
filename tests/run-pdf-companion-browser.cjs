@@ -198,10 +198,34 @@ function twoBarMidi() {
     await cursorSetup();
     assert.equal(await field('bar').locator('option').count(),3);
     assert(await field('save').isDisabled());
+    assert(await field('undo').isDisabled());
+    await field('auto-next-missing').check();
+    await field('picture').click();
+    await field('picture').click();
+    assert.equal(await field('bar').inputValue(),'3');
+    if(process.env.GTS_PDF_SCREENSHOT){
+      const dialog=page.locator('#pdf-highlight-review');
+      await dialog.screenshot({path:process.env.GTS_PDF_SCREENSHOT+'-undo.png'});
+    }
+    await page.setViewportSize({width:375,height:740});
+    assert.equal((await field('undo').boundingBox()).y,(await field('save').boundingBox()).y);
+    if(process.env.GTS_PDF_SCREENSHOT){
+      await page.locator('#pdf-highlight-review').screenshot({path:process.env.GTS_PDF_SCREENSHOT+'-undo-mobile.png'});
+    }
+    await field('undo').click();
+    await page.setViewportSize({width:1280,height:720});
+    assert.equal(await field('bar').inputValue(),'2');
+    assert(await field('save').isEnabled());
+    await page.keyboard.press('Control+z');
+    assert.equal(await field('bar').inputValue(),'1');
+    assert(await field('save').isDisabled());
+    assert(await field('undo').isDisabled());
+    await field('auto-next-missing').uncheck();
     await field('picture').click();
     await field('cancel').click();
     await cursorSetup();
     assert(await field('save').isDisabled(),'Cancel discards a manual draft');
+    assert(await field('undo').isDisabled());
     await field('picture').click();
     await field('save').click();
     await page.locator('.pdf-note-cursor').waitFor();

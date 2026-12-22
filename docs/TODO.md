@@ -361,6 +361,7 @@
 
 ## Printed note positions, December 12, 2026
 
+- [x] Undo individual note position changes across measures in the open review. [Browser checks](DEV-NOTES.md#undo-pdf-note-positions)
 - [x] Keep Mark measures focused on boxes. Group optional Audiveris setup, import, scan reuse and saved position management under Precise note cursor.
 - [x] Align markers to strong five-line notation matches within boxes. Use verified TAB columns to fill gaps and short dashed estimates where uncertain.
 - [ ] Check the automatic guide on a physical tablet during playback and verify a fresh local run through **Add note positions… → Audiveris options** (or **Edit note positions…** after saving).

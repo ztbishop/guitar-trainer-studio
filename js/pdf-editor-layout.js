@@ -201,6 +201,7 @@ export function mountPdfEditor(view, companion=false) {
               <div data-field="placed" role="status" hidden></div>
               <div data-field="warning" role="alert" hidden></div>
               <label><input type="checkbox" data-field="enabled"> Show precise note cursor</label>
+              <button type="button" data-field="undo" title="Undo the last note position change (Ctrl+Z or ⌘Z)" disabled>Undo</button>
               <button type="button" data-field="save">Save positions</button>
               <button type="button" data-field="cancel">Cancel</button>
             </div>

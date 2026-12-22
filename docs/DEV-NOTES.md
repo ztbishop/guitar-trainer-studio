@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Undo PDF note positions
+
+The [position review](../js/pdf-highlight-review.js) supports Undo and Ctrl+Z or ⌘Z across measures in the current draft. The [suggestions test](../tests/run-pdf-positions-browser.cjs) with `--suggestions` checks restoring estimates, ignoring an empty clear, undoing accepted suggestions across measures and saving corrected positions. The [companion PDF test](../tests/run-pdf-companion-browser.cjs) places marks manually, follows auto-advance, undoes back to an empty draft and verifies Cancel resets history. Checked desktop and phone widths in Chrome. No physical device or fresh Audiveris scan was used.
+
 ## Counted text TAB repeats
 
 The [importer](../README.md#practice-from-text-tab) lets players choose total plays for a selection, named section or written range. See [how a repeat is stored and rendered](ARCHITECTURE.md#native-text-tab). Only applied orders affect practice.
