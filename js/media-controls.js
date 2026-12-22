@@ -1,3 +1,4 @@
+import {bindTimingFiles,parseTimingText} from './media-timing-file.js';
 import {initProfileManager} from './profile-manager.js';
 import {printedMeasure} from './printed-measure.js';
 // Media UI, browser players and profile intents. Native calls stay in the host.
@@ -43,7 +44,6 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   get('view-options').before(get('profiles'));
   get('options-back').addEventListener('click',()=>{closeMenu();get('load-options').focus();});
   get('popup').firstElementChild.append(get('extra-tools'));
-  get('extra-tools').before(get('paste-sync'));
   const fitButton=document.createElement('button');
   fitButton.id='media-fit-sync';fitButton.type='button';fitButton.hidden=true;
   fitButton.textContent='Fit to recording for review';
@@ -528,6 +528,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     // A plan has two distinct times at a commentary boundary. Ordinary anchor
     // editing cannot represent that; keep its tools unavailable for this plan.
     if(timingPlan||draftTiming)for(const key of ['remove-point','apply-time','add-point','apply-pasted-sync','undo','redo'])get(key).disabled=true;
+    get('open-timing').hidden=Boolean(timingPlan || continuous || draftTiming);
+    get('open-timing').disabled=get('choose-timing').disabled=get('apply-pasted-sync').disabled;
     get('add-point').textContent=targetIndex()>=0?'Update sync point':'Add sync point';
     const movable=movementRange(selected)!==null;
     const scope=get('move-scope').value;
@@ -1504,8 +1506,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     if(!player || busy || AppState.media.returning || !AppState.playbackTimeline)throw new Error('Load a score and recording before applying sync points.');
     if(continuous)throw Error('Reset timing before replacing a bounded performance with pasted points.');
     const text=get('sync-json').value.trim();
-    if(text.length>1000000)throw new Error('Use at most 1 MB of sync-point JSON.');
-    try{return JSON.parse(text);}catch{throw new Error('Paste a complete Soundslice sync-point JSON array.');}
+    if(text.length>1000000)throw new Error('Use at most 1 MB of timing data.');
+    return parseTimingText(text);
   }
   function offerTimingFit(){
     fitButton.hidden=true;
@@ -1526,6 +1528,19 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     get('paste-status').textContent='The original times are shown here. Only the editable preview has been shortened.';
     openEditor();sync();
   }
+  bindTimingFiles(get,{
+    getPoints:()=>points,
+    review(name){
+      fitButton.hidden=true;
+      try{
+        const next=soundslicePoints(pastedTiming(),AppState.playbackTimeline,player.backingTrackDuration);
+        return name+' · '+next.length+' sync points. Choose Apply sync points to replace the current timing.';
+      }catch(error){
+        offerTimingFit();
+        return error.message;
+      }
+    }
+  });
   get('sync-json').addEventListener('input',offerTimingFit);
   fitButton.addEventListener('click',action(async()=>{
     if(fitButton.hidden || fitButton.disabled)return;

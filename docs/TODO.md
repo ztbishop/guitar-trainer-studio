@@ -117,6 +117,11 @@
 
 - [x] Receive [MIDI from Lesson Bridge](LESSON-BRIDGE.md#standard-midi-files), keep the original file and convert it for practice. Local Chrome checks included a companion PDF and replacement of an open score.
 
+## Timing files in Media Sync
+
+- [x] [Open or drop timing](MEDIA-SYNC.md#open-a-timing-file), review before applying and keep the toolbar row count unchanged.
+- [ ] Owner check with a familiar score and recording. Try a file on the usual laptop, listen across a repeat and check Undo.
+
 ## Media Sync editor · 2026-12-18
 
 - [x] Put Sync Range before Mode, then Auto-sync and Review matches. Distinguish the two recording modes from the choice to review matches before applying them.

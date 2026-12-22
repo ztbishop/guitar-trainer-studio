@@ -11,15 +11,15 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
-    <link rel="stylesheet" href="./style.css?rev=tab-guide-10" />
+    <link rel="stylesheet" href="./style.css?rev=timing-files-11" />
     <link rel="stylesheet" href="./menu-controls.css" />
     <link rel="stylesheet" href="./assets/library-import.css" />
-    <link rel="stylesheet" href="./media-sync.css" />
+    <link rel="stylesheet" href="./media-sync.css?rev=timing-files-11" />
     <link rel="stylesheet" href="./workspace-panels.css" />
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
     <link rel="stylesheet" href="./assets/toolbar.css" />
     <link rel="preload" as="fetch" href="./assets/vendor/alphatab/vendor-manifest.json" crossorigin />
-    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=tab-guide-10" />
+    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=timing-files-11" />
   </head>
   <body inert>
     <dialog id="text-tab-dialog" aria-labelledby="text-tab-heading">
@@ -983,6 +983,18 @@
       <div id="media-mode-controls" class="media-actions" aria-label="Playback source"><span>Playback:</span><button id="media-practice" type="button" aria-pressed="true" title="Use synthesized score audio with the main Play button">Synth audio</button><button id="media-listen" type="button" aria-pressed="false" title="Use this recording with the main Play button and Tempo percentage; grading is paused while editing sync" disabled>Recording</button></div>
       <p id="media-status" role="status" class="field-help">Load a score, then choose a recording.</p>
       </div>
+      <details class="menu-section" id="media-paste-sync">
+        <summary>Open or paste timing</summary>
+        <div class="media-actions">
+          <button type="button" id="media-choose-timing" disabled>Open timing…</button>
+          <input type="file" id="media-timing-file" accept=".json,.txt" hidden>
+          <label for="media-sync-json">Sync points (.json or .txt)</label>
+        </div>
+        <textarea id="media-sync-json" rows="4" maxlength="1000000" spellcheck="false" placeholder="[[0,9.9],[95,199.8],[96,201.8]]"></textarea>
+        <p class="field-help">Load the score and recording first. Drop a file here or paste timing. Use Soundslice JSON or one bar and time in seconds per line. Start at bar 0 and include the end.</p>
+        <button id="media-apply-pasted-sync" type="button" disabled>Apply sync points</button>
+        <p id="media-paste-status" class="field-help" role="status"></p>
+      </details>
       <details id="media-view-options" class="menu-section">
         <summary>Video &amp; editor layout <span id="media-view-summary" class="menu-status"></span></summary>
         <div class="media-view-card">
@@ -1308,6 +1320,7 @@
                title="Open the Media Sync guide in a new tab" aria-label="Open the Media Sync guide in a new tab"><span aria-hidden="true">?</span></a>
           </div>
           <button type="button" id="media-load-options" data-launch-panel="media-popup">Load / options</button>
+          <button type="button" id="media-open-timing" title="Open a .json or .txt timing file, or drop one on the editor" disabled>Open timing…</button>
           <button type="button" id="media-editor-reset-timing" aria-haspopup="dialog" aria-controls="media-reset-dialog" title="Start over with just Start and End. Keep the score, recording and saved profiles." disabled>Reset timing</button>
           <span id="media-selection" class="field-help"><strong id="media-editor-view">Sync points</strong> · Grading and loops paused</span>
           <div id="media-editor-save" class="media-actions" role="group" aria-label="Profile"></div>
@@ -1352,7 +1365,6 @@
           <button id="media-fill-jump" type="button">Fill anyway</button>
           <button id="media-keep-gaps" type="button">Keep separate</button>
         </div>
-        <details class="sync-editor-help" id="media-paste-sync"><summary>Paste sync points</summary><label for="media-sync-json">Soundslice sync points (JSON)</label><textarea id="media-sync-json" rows="4" maxlength="1000000" spellcheck="false" placeholder="[[0,9.9],[95,199.8],[96,201.8]]"></textarea><p class="field-help">Load the matching score and recording first. Applying replaces this recording's current alignment; Undo can restore it. Save profile to keep changes.</p><button id="media-apply-pasted-sync" type="button" disabled>Apply pasted sync points</button><p id="media-paste-status" class="field-help" role="status"></p></details>
         <div id="media-point-tools" class="media-sync-fields">
           <label>Measure<select id="media-measure"></select></label>
           <label>Beat<input id="media-beat" type="number" min="1" step="0.01" value="1" /></label>
@@ -1434,7 +1446,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=tab-guide-10"></script>
+    <script src="./js/asset-revision.js?rev=timing-files-11"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

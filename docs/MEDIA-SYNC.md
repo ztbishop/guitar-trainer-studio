@@ -33,6 +33,14 @@ With the score open, choose **Media Sync** in the toolbar or under **⋯ More**.
 
 Loading selects **Recording** and leaves playback paused. The initial Start and End markers can be just an estimate. Check where the music actually begins.
 
+### Open a timing file
+
+With the matching score and recording loaded, choose **Open timing…** beside **Load / options** or drop one `.json` or `.txt` file anywhere in the sync editor. On a smaller screen, use **Load / options → Open or paste timing**. You can also paste the points there.
+
+Review the times, then choose **Apply sync points**. **Undo** restores your previous points. Listen through the first beat, repeats and ending before choosing **Save profile**.
+
+Use [Soundslice JSON or one bar and time per line](MEDIA-SYNC-REFERENCE.md#timing-file-formats). For a saved profile export, use **Saved profiles → Transfer sync profiles only → Import profiles**. If you’re editing timed measures, save or export that work before using **Reset timing** to return to sync points.
+
 ### Video position
 
 In **Load / options → Video & editor layout**, choose where the video sits beside the score. **Show timeline below toolbar** gives the seek bar the full window width. Drag the divider above the editor for more space. The fretboard hides while you edit and returns afterward if enabled.

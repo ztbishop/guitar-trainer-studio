@@ -213,6 +213,8 @@ Make a playable score follow a performance or a video lesson. [Try the illustrat
 3. Press **Play** and check the beginning, middle and end. Adjust **Sync points** if the beat drifts. Use **Timed measures** when you need to move one measure’s start or end around a break. [Compare the two editors](docs/MEDIA-SYNC.md#which-editor-am-i-looking-at)
 4. Choose **Save profile** to keep the timing, then **Finish editing** to restore grading and loops. Select **Recording** and practice in **Realtime**. **Scores → Save to Library** keeps the score and recording together.
 
+Already have sync points? Choose **Open timing…** in the editor or [drop a timing file](docs/MEDIA-SYNC.md#open-a-timing-file) on it. Review the points and choose **Apply sync points**.
+
 For YouTube or a recording that can’t be analyzed, [place sync points by hand](docs/MEDIA-SYNC.md#sync-points).
 
 ## Download for local and offline practice

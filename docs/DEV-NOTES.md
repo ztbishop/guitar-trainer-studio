@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Open and drop timing in Media Sync
+
+The [timing picker](MEDIA-SYNC.md#open-a-timing-file) and file drops open the existing review field. Players can check a Soundslice array or plain bar and seconds pairs before applying them. The shortcut appears at 1280 CSS pixels and wider for ordinary point editing. Narrower windows use the same picker under Load / options. At laptop widths the source buttons keep their names and omit the redundant Playback label.
+
+Isolated Chrome checked file selection, drops on the timeline and text field, a slow read superseded by typing, invalid and oversized files, duration and Fit handling, Undo and unchanged recording identity. The session row kept its height around both laptop breakpoints with unsaved changes. The 390 px layout retained the options picker. Media review, profile reload, the guide demos and the cache upgrade from origin/main passed. The three affected guide screenshots use the two-bar demo. Node passed 1,717 tests with six skips. Owner listening and normal browser checks remain open.
+
 ## Guided Notes Only corrections
 
 The [offline comparison](../tests/run-text-tab-offline.mjs) reran all 400 saved sheets. Standard retained 238 direct and 43 recommended drafts. Notes Only retained all 324 previous ordered note sequences. Margin brackets outside closed bars and matching ghost starts before labelled slides can be ignored with a warning. Neither alone completed another file.

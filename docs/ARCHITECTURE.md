@@ -185,6 +185,12 @@ The editor starts a draft from one row of saved boxes. The repair planner number
 
 `score-playback.js` keeps the native timeline for playback and filters the practice projection to integer MIDI pitches from 0 to 127. This keeps playable chord members. An all-muted group still takes a single unpitched stroke. Wait, Realtime, Poly and Hex use the same eligible targets.
 
+## Timing files in Media Sync
+
+`media-timing-file.js` handles one local .json or .txt file up to 1 MB. File drops on the editor and its options panel prevent the document score handler from opening a Trainer file or TAB. Elsewhere score drops are unchanged. The toolbar shortcut and the existing options disclosure use the same input. A newer request, manual input or replaced point set supersedes a pending read.
+
+The field accepts Soundslice arrays and plain playback-bar/seconds pairs. The latter use the same zero-based performed measure order. File review checks against the current timeline and duration without editing. Apply and explicit Fit revalidate through the existing point and timing review paths in `media-controls.js`. Timed measures, drafts and bounded Continuous alignments keep their existing editing restrictions. Profile transfer remains separate.
+
 ## Resetting timing in Media Sync
 
 After confirmation, `media-controls.js` keeps the current player, recording source and score. It uses `defaultPoints` for just the start and end of the entire performed score. It leaves an active explanation plan through the normal synth transition before reselecting the same player. A reset cannot finish on a different score or recording.

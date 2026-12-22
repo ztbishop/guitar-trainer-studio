@@ -74,6 +74,19 @@ body.media-editor-visible.fretboard-visible .app-main { grid-template-rows:minma
 .media-editor .field-help { font-size:12px; margin:4px 0; }
 /* Three rows share one full-width timeline. Let individual groups wrap
    before reducing the usable size of any input or touch target. */
+/* The same picker is available under Load / options on smaller screens. */
+@media(max-width:1279px) {
+  #media-open-timing { display:none; }
+}
+@media(min-width:1280px) and (max-width:1440px) {
+  #media-editor-toolbar:has(#media-open-timing:not([hidden])) #media-mode-controls > span { display:none; }
+}
+#media-paste-sync #media-sync-json { margin-block:8px; }
+#media-popup #media-paste-status { margin-top:6px; overflow-wrap:anywhere; }
+#media-editor.timing-drop-active, #media-popup.timing-drop-active {
+  outline:3px dashed var(--accent,#1263a0);
+  outline-offset:-4px;
+}
 .media-popup-title { justify-content:space-between; }
 .media-popup-title h2 { margin:0; }
 #media-loaded-name { flex:1 1 200px; overflow-wrap:anywhere; }
