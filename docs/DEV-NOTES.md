@@ -1,5 +1,23 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Notes Only ornament review
+
+Reviewed the 83 remaining files from the [incoming preview checks](#incoming-tab-previews-and-effects). The [offline comparison](../tests/run-text-tab-offline.mjs) checks the saved hashes, generated MIDI attack groups, PDF measure counts and agreement with Standard. The files stayed on disk. No new catalog requests.
+
+| Saved set | Standard direct | Standard assisted | Notes Only direct | Notes Only assisted | Notes Only remaining |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar first | 62 | 6 | 70 | 5 | 25 |
+| ClassTab first | 62 | 23 | 66 | 20 | 14 |
+| ClassTab second | 71 | 13 | 73 | 13 | 14 |
+| Ultimate Guitar latest | 43 | 1 | 75 | 2 | 23 |
+| Total | 238 | 43 | 284 | 40 | 76 |
+
+Direct includes warnings. Assisted counts additional complete drafts after approving recommended edits. All 317 earlier Notes Only drafts retained their ordered note groups. Seven more opened directly. They cover articulation words, recurring trill and grace patterns, matching bend returns, labelled releases and keyed natural harmonics. Headless Chrome loaded all seven and matched 3,832 attack groups to the generated exercises. An independent check of printed fret sequences accounted for 5,158 notes, allowing for bend targets, ghosts, directions and harmonic pitches.
+
+The three new ClassTab drafts have separate reference MIDI. An ordered comparison of simultaneous pitch sets matched 249 of 267 written targets on c012, 371 of 428 on n047 and 256 of 286 on n073. The comparison permits skips in both sequences, so it cannot verify timing or repeated attacks. Check trill repetitions, strummed chords and the bass line in n047. At lines 70–75 the text places four attacks on the A string while the reference pitches are five semitones higher. The trainer follows the printed string. The other four additions lack reference MIDI. Listen for bend returns and harmonic pitches with a player.
+
+First outstanding problem after recommended edits, counting each file once, was notation or effects on 22, versions or parts on 17, fret digits on 13, tuning or string setup on 12 and layout or endings on 12. Choosing the first manual options in a separate trial opened 20 of these files. Those choices still need confirmation and are excluded from the totals.
+
 ## Incoming TAB previews and effects
 
 The receiver previously declined a new offer while the TAB editor was open. It now refreshes an untouched incoming preview in place. A replacement choice hides the inactive editor until the player decides. Local and edited drafts remain protected. Accepted non-TAB lessons dismiss the editor without discarding the draft. [Headless handoff checks](../tests/run-lesson-import-browser.cjs) cover successive offers, keeping or replacing edits, invalid input, regular lesson review and reopening.

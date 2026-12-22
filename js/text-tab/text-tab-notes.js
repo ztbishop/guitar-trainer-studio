@@ -60,6 +60,24 @@ export function bareGroups(lines,count,from){
   return starts;
 }
 
+// Only infer a convention when the same pattern occurs on independent
+// string lines. An isolated ornament or a conflicting key needs review.
+export function noteConventions(lines,main){
+  const strings=main.filter(s=>/^(?:[a-g][#b]?\s*)?\|.*-/i.test(s.trimStart()));
+  const repeated=pattern=>strings.filter(s=>pattern.test(s)).length>=2;
+  const pairedGrace=repeated(/\dg\d{1,2}g-/)&&
+    !lines.some(s=>/^\s*\|?\s*g\s*[-:= ]\s*[a-z]/i.test(s));
+  const pairedTrill=repeated(/\dtr\d/)&&
+    !lines.some(s=>/^\s*\|?\s*tr\b|tremolo/i.test(s));
+  // Asterisk is also a repeat sign or a pinch harmonic. Require a
+  // specific key and corroborating touch positions before using it.
+  const stars=new Set(strings.flatMap(s=>[...s.matchAll(/(\d+)\*/g)].map(m=>m[1])));
+  const keyedStars=stars.size>=2&&[...stars].every(n=>['5','7','12'].includes(n))&&
+    lines.some(s=>/^\s*\|?\s*\*\s*[-:=]?\s*natural harmonics?\.?\s*$/i.test(s))&&
+    !lines.some(s=>/^\s*\|?\s*\*\s*[-:=]?\s*(?!natural\b)[a-z]|\*\d/i.test(s));
+  return {pairedGrace,pairedTrill,keyedStars};
+}
+
 // Work only inside a recognized string, after numbered bends are resolved.
 // Preserve offsets for chord alignment and for the printed reference.
 function simplifyEffects(body,blank,warn,numbered){
@@ -90,14 +108,33 @@ function simplifyEffects(body,blank,warn,numbered){
   });
 }
 
+// A parenthesized pitch followed by a release can continue a bend
+// across the end of a row. Only pair exact endpoints on the same string.
+function bendReturns(body,previous,blank,warn){
+  return body.replace(/(?<![^ ~-])\((\d{1,2})\)(?:-+\(\1\))*([rb])(\d{1,2})(?!\d)/gi,
+    (token,up,mark,base,x)=>{
+      if(+up<=+base||+up>24||+up-+base>2||String(+base)!==base||String(+up)!==up)return token;
+      const left=body.slice(0,x);
+      const before=/^[- ~]*$/.test(left)?previous:left;
+      const pair=new RegExp('(?<!\\d)'+base+'b\\('+up+'\\)','i');
+      if(new RegExp(pair.source+'[-| ~]*$','i').test(before)){
+        warn('Held the bend through its matching return. Check the release across rows.');
+        return blank(token);
+      }
+      if(mark.toLowerCase()!=='r'||!pair.test(before))return token;
+      warn('Used the release fret for a separate pre-bend. Check the starting pitch.');
+      return base+blank(token.slice(base.length));
+    });
+}
+
 // Keep original column offsets. A bar, a blank or a masked technique
 // can separate two attacks but never contributes a beat or a measure.
-export function noteRows(lines,marks){
+export function noteRows(lines,marks,previous){
   if(lines.some(s=>s.length>150))return;
   const rows=lines.map(row=>row.match(/^(\s*(?:[a-g][#b]?)?\s*)([|+-])(.+)$/i));
   if(rows.some(r=>!r||r[1].length!==rows[0][1].length))return;
   if(!rows.every(r=>r[1].trim())&&!rows.every(r=>!r[1].trim()))return;
-  const reasons=new Set(),bodies=[];
+  const reasons=new Set(),bodies=[],sources=[];
   const warn=text=>reasons.add(text);
   const blank=token=>'-'.repeat(token.length);
   const plus=rows.some(r=>r[2]==='+');
@@ -106,7 +143,7 @@ export function noteRows(lines,marks){
     if(!rows.every(r=>r[2]!=='-'&&bars(r[3])===bars(rows[0][3])))return;
     warn('Read aligned + signs as barlines. Check the chord columns.');
   }else if(!rows.every(r=>r[2]===rows[0][2]))return;
-  for(const [,,edge,raw] of rows){
+  for(const [i,[,label,edge,raw]] of rows.entries()){
     const rest=plus?raw.replace(/\+$/,'|'):raw;
     const last=rest.lastIndexOf('|');
     let body=rest;
@@ -134,9 +171,28 @@ export function noteRows(lines,marks){
       warn('Check the repeat count. This group plays once.');
       return blank(token);
     }).replace(/ +>-+$/,blank);
+    body=body.replace(/(?<![^ -])(?:tenuto|staccato|legato|let ring|ring out|vibrato|sustain)\.?(?=[ -]|$)/gi,token=>{
+      warn('Kept the frets and left articulation instructions on the sheet.');
+      return blank(token);
+    });
     body=body.replace(/[–—]|\((?:let ring|hold|sustain|vibrato)\)|\[silent\]|\\vib\b|\btriols\b|\blet ring\b|\(pick[- ]slide\)|\^hold\b/gi,token=>{
       warn('Check the spacing and sustain against the printed line.');
       return blank(token);
+    });
+    const harmonics=new Map();
+    sources.push({harmonics});
+    if(marks.hold&&!marks.ghost)body=body.replace(/<(\d{1,2})>(\|-*)\(\1\)/g,(all,n,gap)=>{
+      if(!marks.naturalAngles?.has(+n))return all;
+      warn('Held the labelled harmonic across the bar without another attack.');
+      return '<'+n+'>'+gap+blank('('+n+')');
+    });
+    // Resolve the pitch after grouping by the printed width of the fret.
+    body=body.replace(/(?<!\d)(?:<(5|7|12|19|24)>|(5|7|12)\*)(?!\d)/g,(token,angle,star,x)=>{
+      if(angle&&!marks.naturalAngles?.has(+angle)||star&&!marks.keyedStars)return token;
+      const n=angle||star;
+      harmonics.set(rows[0][1].length+1+x+Number(!!angle),({5:24,7:19,12:12,19:19,24:24})[n]);
+      warn('Used the sounding pitch for labelled natural harmonics. Check the touch positions.');
+      return (angle?'-':'')+n+'-';
     });
     if(marks.octaveStar)body=body.replace(/(?<!\d)12\*/g,()=>{
       warn('Used the octave pitch at fret 12. Check the marked harmonics.');
@@ -155,6 +211,10 @@ export function noteRows(lines,marks){
         return n+blank(token.slice(n.length));
       }).replace(/(?<=\d)fb(?=[-~]|$)/gi,blank);
     }
+    if(marks.release&&/\)\s*[rb]\d/i.test(body)){
+      const prior=previous?.[i];
+      body=bendReturns(body,prior?.startsWith(label+'|')?prior:'',blank,warn);
+    }
     // Release, then bend again on the same string. Collapse a separated
     // return only when it agrees with both printed endpoints.
     body=body.replace(/(?<!\d)(\d{1,2})b(\d{1,2})(?:_+\2|[-_]+)r\1(?:b\2)?(?!\d)/gi,(token,n,target)=>{
@@ -169,9 +229,26 @@ export function noteRows(lines,marks){
       warn('Played the pre-bend at its release fret. Check the starting pitch.');
       return n+blank(token.slice(n.length));
     });
+    if(marks.pairedGrace||marks.pairedTrill)body=body.replace(/(?<!\d)(\d{1,2})(tr|g)(\d{1,2})(g?)(?=[- ~]|$)/g,(all,a,mark,b,end)=>{
+      const trill=mark==='tr';
+      if(trill&&(!marks.pairedTrill||end||+b<=+a))return all;
+      if(!trill&&(!marks.pairedGrace||!end))return all;
+      if(+a>24||+b>24||String(+a)!==a||String(+b)!==b)return all;
+      if(Math.abs(+b- +a)>2||+b===+a)return all;
+      warn(trill?'Played both frets of repeated trill figures once. Check the alternation.':
+        'Played both frets in paired g marks once. Check the grace notes.');
+      return a+blank(mark)+b+blank(end);
+    });
     if(marks.printedTrill)body=body.replace(/(?<=\d)tr(?=\d)/gi,()=>{
       warn('Played both written trill frets once. Check the alternation.');
       return '--';
+    });
+    // A caret alone can also mean a slur. Require the full excursion
+    // and an explicit return to the same fret, even across a divider.
+    if(!marks.trillCaret&&!marks.fractionBend)body=body.replace(/(?<!\d)(\d{1,2})\^-?\((\d{1,2})\)\1(?!\d)/g,(all,n,up)=>{
+      if(+up<=+n||+up>24||+up-+n>2||String(+up)!==up)return all;
+      warn('Played the caret bend once at the starting fret. Check the printed return.');
+      return n+blank(all.slice(n.length));
     });
     // A bend destination is a pitch to reach, not a new picked fret.
     // Mask only complete chains and only releases back to the base.
@@ -196,6 +273,10 @@ export function noteRows(lines,marks){
       return n+blank(ties);
     });
     body=simplifyEffects(body,blank,warn,numbered);
+    if(marks.release)body=body.replace(/(?<!\d)(\d{1,2})r(?=[- ~]|$)/gi,(all,n)=>{
+      warn('Used the written fret for a release without a destination. Check the pitch.');
+      return n+'-';
+    });
     if(/[br]\(?\d|\dr|[x×]\s*\d|\d+\s*x\s*$|[=^]-*\(/i.test(body))return;
     body=body.replace(/(?<=-)L(?=-)/g,()=>{
       warn('Treated L between dashes as a hold. Check the sustained notes.');
@@ -220,7 +301,7 @@ export function noteRows(lines,marks){
   const labels=rows.map(r=>r[1].trim().toUpperCase());
   const start=rows[0][1].length+1;
   if(new Set(bodies.map(b=>b.length)).size>1)warn('Uneven string lengths. Check which notes play together.');
-  return {labels,start,bodies,reasons};
+  return {labels,start,bodies,reasons,sources};
 }
 
 // A shortened group has to identify a unique set of strings in the
@@ -267,7 +348,7 @@ export function readFretColumns(rows,line,open,strings,adjust){
     }
   }
   if(!events.size)return {line,reason:'No pitched frets found. Check the strings or mark the group as non-music.'};
-  const group=groupFretColumns(events,line,start,adjust);
+  const group=groupFretColumns(events,line,start,adjust,rows.sources);
   if(group.reason)return group;
   for(const chord of group.notes)for(const note of chord)note.string=strings[note.string-1];
   const width=Math.max(...bodies.map(s=>s.length))+1;

@@ -385,7 +385,7 @@ function wireFilePicker(closeMenu,textTab) {
     if(!frame || file){
       frame=document.createElement('iframe');
       frame.title='PDF and recording practice';
-      frame.src='assets/pdf-recording.html?rev=tab-handoff-8';
+      frame.src='assets/pdf-recording.html?rev=tab-ornaments-9';
       if(file)frame.addEventListener('load',openPair,{once:true});
       room.append(frame);
     }

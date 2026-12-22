@@ -5,6 +5,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {importTextTab} from '../js/text-tab/text-tab-import.js';
+import {midiAttacks} from '../js/text-tab/midi-attacks.js';
 import {planRepairs,previewRepairs} from '../js/text-tab/text-tab-repair.js';
 import {arrangementChoices} from '../js/text-tab/text-tab-review.js';
 import {stackedDuet} from '../js/text-tab/text-tab-parts.js';
@@ -45,6 +46,10 @@ function checkNotesOnly(source,request,standard,id){
   if(result.exercise){
     assert.ok(result.options.written&&!result.problems.length);
     assert.ok(result.exercise.bars.every(bar=>bar.length<=8));
+    const {practiceMidi,positions}=result.options.written;
+    const expected=result.exercise.bars.flat().map(chord=>[...new Set(chord.map(n=>n.midi))]);
+    assert.deepEqual(midiAttacks(practiceMidi).entries.map(([,keys])=>keys),expected,'Practice MIDI attacks for '+id);
+    assert.equal(positions.measureCount,result.exercise.bars.length,'PDF measure count for '+id);
     assert.equal(result.adjustments.filter(a=>a.warning&&a.reason.startsWith('Notes Only')).length,result.simplifiedGroups||0);
   }
 }

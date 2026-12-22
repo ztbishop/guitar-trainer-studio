@@ -4,7 +4,7 @@
 import {beatGrid,printableLines,practiceLine,readSystem,tabXml,positionedTabPdf,textPdf} from './text-tab-core.js';
 import {midiRhythm,practiceMidi} from './text-tab-midi.js';
 import {previewOrder,evenPractice,compactTab} from './text-tab-order.js';
-import {noteHeaders,noteGuide,bareGroups,noteRows,stringNumbers,readFretColumns} from './text-tab-notes.js';
+import {noteHeaders,noteGuide,bareGroups,noteConventions,noteRows,stringNumbers,readFretColumns} from './text-tab-notes.js';
 import {validateMidi,maxMidiAttacks,maxMidiNotes} from './midi-attacks.js';
 import {prepareRows,restoreMargins,identifyGroups,alignLabels,alignParsedRows,chordTable} from './text-tab-rows.js';
 import {notationKey,readDecorations} from './text-tab-notation.js';
@@ -1020,14 +1020,15 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   // A star can be a repeat dot in one system and a harmonic in
   // another. Simplifying a different system cannot resolve that pitch.
   marks.octaveStar=report.notesOnly&&lines.some(s=>/\*\s*[-:=]?\s*(?:natural )?harmonics?\b/i.test(s));
-  const starHarmonics=marks.octaveStar&&
+  if(report.notesOnly)Object.assign(marks,noteConventions(lines,main));
+  const starHarmonics=marks.octaveStar&&!marks.keyedStars&&
     main.some(s=>/\d\*|\*\d/.test(s.replace(/(?<!\d)12\*/g,'---')));
   // Accept attacks directly from printed columns. Do not route this
   // result through fretRow, readSystem or any barline reconstruction.
   function columns(start,end,plain=false,issue){
     if(parts||unclear||declared||config.switches.length||starHarmonics||appendix>=0&&start>=appendix)return;
     const source=lines.slice(start,end);
-    const rows=noteRows(source,marks);
+    const rows=noteRows(source,marks,end-start===count?previousStrings:undefined);
     if(!rows)return;
     const full=end-start===count;
     const named=!!rows.labels[0];
@@ -1096,12 +1097,17 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     for(let i=start;i<line;i+=count){
       const block=main.slice(i,i+count);
       const wide=block.findIndex(row=>row.length>150);
+      // The regular reader also accepts stars as repeat dots. Do not let
+      // that interpretation turn a labelled touch into an ordinary fret.
+      const touch=marks.keyedStars||starHarmonics?block.findIndex(row=>/\d\*|\*\d/.test(row)):-1;
       // Straight fret columns need no notation parser. For richer TAB
       // preserve known techniques when the full reader understands them.
       if(report.notesOnly&&wide<0&&!repairs.has(i)&&block.every(s=>/^[a-g]?\|[-\d]+\|$/i.test(s)&&
           !/\d\d\d/.test(s)&&s.length===block[0].length)&&columns(i,i+count,true)===true)continue;
       let reason=wide>=0?{line:i+wide,column:150,
-        reason:'This TAB is wider than 150 columns. Split all strings at the same barline.'}:system(i);
+        reason:'This TAB is wider than 150 columns. Split all strings at the same barline.'}:
+        touch>=0?{line:i+touch,column:block[touch].search(/(?<=\d)\*|\*(?=\d)/),
+          reason:'Check the starred harmonic. Confirm the touch fret and its sounding pitch before practice.'}:system(i);
       if(reason&&report.notesOnly&&wide<0){
         const attempt=columns(i,i+count,false,reason);
         if(attempt===true)continue;

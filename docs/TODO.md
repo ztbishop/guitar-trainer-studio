@@ -30,6 +30,8 @@
 
 ## Native text TAB import
 
+- [x] [Review the 83 outstanding Notes Only sheets](DEV-NOTES.md#notes-only-ornament-review). Seven more open directly. Preserve note sequences for the previous 317.
+
 - [x] [Refresh incoming TAB previews and simplify effects](DEV-NOTES.md#incoming-tab-previews-and-effects). Protect edits, highlight the disputed text and check how much Notes Only can read before offering it.
 - [ ] Verify two successive real sends, the edited-draft choice and a different lesson with the owner’s setup. Compare targetless bends and matching releases in Wait for Me by ear and with Fishman input.
 
@@ -49,7 +51,7 @@
 - [x] [Retest 300 saved sheets offline](DEV-NOTES.md#offline-retest-of-300-text-tabs). Handle stacked duet choices, three arrangements, setup and notation keys, repeated chords and captioned examples.
 - [x] [Review 41 MIDI differences and 24 unresolved sheets](DEV-NOTES.md#text-tab-accuracy-review). Separate study examples, check printed returns and offer five more player decisions.
 - [x] Add the [independent fret reader](DEV-NOTES.md#independent-fret-reader) and check all 400 local files in both modes. Preserve the 303 previous Notes Only sequences and all Standard scores.
-- [ ] Keep Notes Only experimental. Revisit the 17 MIDI differences and 42 unresolved files when better evidence is available. Check omitted strings, packed attacks, tuning and simplified bends with a player.
+- [ ] Keep Notes Only experimental. Check the seven new drafts with a player, especially the bass discrepancy in n047. Revisit the earlier MIDI differences and the 76 sheets needing further decisions as evidence becomes available.
 - [ ] Check bass octaves, trills, alternate endings and dense rows with a player and Fishman input. Evaluate demand for barline editing separately. Even practice needs no manual measure placement.
 - [ ] Verify generalization on unseen local songs. Check repeat order, multi-part arrangements, the lowest string of a Drop D repair, undo and saved draft playback with a Fishman. Keep optional pitch decisions separate from recommended repair counts.
 
