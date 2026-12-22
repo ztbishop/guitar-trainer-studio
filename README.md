@@ -108,7 +108,7 @@ For two or three listed arrangements, look for **Use version 1**, **Use version 
 
 If **Whole-song repairs ready** appears, check the summary and choose **Apply repairs to draft**. To compare individual lines first, open **Review or change repairs**. If you see **Preview whole-song repairs**, open it to resolve the remaining choices. **Undo last TAB correction** immediately reverses a batch.
 
-**Written TAB** plays each row once by default. For a playable whole song, open **Preview repeat order**. The editor can suggest passes from printed directions. Check or edit the measure ranges before choosing **Apply order**. For example, `1-4, 1-3, 5` skips the first ending on the second pass. **Use written order** restores the original sequence.
+**Written TAB** plays each row once by default. In **Whole text**, highlight complete groups of strings and choose **Repeat section…**, or pick a named section. Set **Total plays** (including the first pass), choose **Add repeat**, then **Apply order**. A riff played 12 times appears once with a ×12 marking. Check suggested repeats and endings in [Preview repeat order](docs/PLAYER-REFERENCE.md#text-tab-and-optional-midi).
 
 For long rows or uncertain timing, try **Even practice for Wait mode**. It divides the score into short measures with up to eight evenly spaced notes or chords each. You can include simple parenthesized ghost frets when the legend identifies them. Select **Wait for Me** in Practice to advance at your own pace. Realtime will use the same estimated spacing.
 

@@ -3,7 +3,7 @@
 // and written positions. The caller owns file access, review and delivery.
 import {beatGrid,printableLines,practiceLine,readSystem,tabXml,positionedTabPdf,textPdf} from './text-tab-core.js';
 import {midiRhythm,practiceMidi} from './text-tab-midi.js';
-import {previewOrder,evenPractice} from './text-tab-order.js';
+import {previewOrder,evenPractice,compactTab} from './text-tab-order.js';
 import {noteHeaders,noteGuide,bareGroups,noteRows,stringNumbers,readFretColumns} from './text-tab-notes.js';
 import {validateMidi,maxMidiAttacks,maxMidiNotes} from './midi-attacks.js';
 import {prepareRows,restoreMargins,identifyGroups,alignLabels,alignParsedRows,chordTable} from './text-tab-rows.js';
@@ -1219,6 +1219,7 @@ export function importTextTab({text,title='',instrument='guitar',tuning='auto',c
     const trial=previewOrder(exercise,order);
     result.writtenExercise=exercise;
     result.order=trial.order;
+    result.sections=trial.sections;
     exercise=trial.exercise;
   }
   if(even){
@@ -1232,12 +1233,15 @@ export function importTextTab({text,title='',instrument='guitar',tuning='auto',c
   result.targets=bars.reduce((n,bar)=>n+bar.length,0);
   result.notes=bars.flat(2).length;
   function practice(rhythm,description){
-    const tab={...exercise,rhythm};
+    const performed={...exercise,rhythm};
+    const tab=compactTab(performed,result.writtenExercise,result.sections);
+    if(tab.starts)description+=' · Counted repeats';
+    else if(result.sections?.length)description+=' · Separate passes to preserve MIDI timing';
     let positions;
     const pdf=positionedTabPdf(tab,prefix,text,map=>{positions=map;});
-    if(!positions||positions.measureCount!==layout.length)throw Error('Could not position every measure. Check the TAB rows.');
+    if(!positions||positions.measureCount!==tab.layout.length)throw Error('Could not position every measure. Check the TAB rows.');
     result.pdf=pdf;
-    return {score:tabXml(tab),practiceMidi:practiceMidi(tab),positions,description,tempo:rhythm?.tempo};
+    return {score:tabXml(tab),practiceMidi:practiceMidi(performed),positions,description,tempo:rhythm?.tempo};
   }
   options.written=practice(exercise.rhythm,notesOnly?'Notes Only · experimental, estimated timing':
     even?'Even practice · up to 8 targets per measure':exercise.rhythm?'Printed 3/8 beat marks':'Evenly spaced notes');

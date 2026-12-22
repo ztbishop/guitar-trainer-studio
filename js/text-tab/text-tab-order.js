@@ -8,12 +8,15 @@ export const practiceSize=8;
 export function orderRanges(value){
   if(typeof value!=='string'||!value.trim()||value.length>2000)
     throw Error('Enter a measure order of up to 2,000 characters.');
+  // Counts include the first pass.
   return value.split(',').map(part=>{
-    const match=part.trim().match(/^([1-9]\d{0,4})(?:\s*[-–]\s*([1-9]\d{0,4}))?$/);
-    if(!match)throw Error('Separate measures or ranges with commas, for example 1-4, 1-3, 5.');
+    const match=part.trim().match(/^([1-9]\d{0,4})(?:\s*[-–]\s*([1-9]\d{0,4}))?(?:\s*[x×]\s*([1-9]\d{0,4}))?$/i);
+    if(!match)throw Error('Use commas between ranges, for example 1-4, 5-8 x12, 9.');
     const first=+match[1],last=+(match[2]||first);
     if(last<first)throw Error('Each range must run forward. Check '+part.trim()+'.');
-    return [first,last];
+    const times=Number(match[3]||1);
+    if(match[3]&&(times<2||times>12000))throw Error('Choose 2 to 12,000 total plays.');
+    return [first,last,times];
   });
 }
 
@@ -21,11 +24,11 @@ export function previewOrder(exercise,value){
   const {bars,layout,rhythm}=exercise;
   const ranges=orderRanges(value),visits=[];
   let covered=0,targets=0,notes=0;
-  for(const [first,last] of ranges){
+  for(const [first,last,times] of ranges){
     if(last>bars.length)throw Error('Use measures 1 through '+bars.length+'.');
     if(first>covered+1)throw Error('Include measure '+(covered+1)+' before moving on to '+first+'.');
-    if(visits.length+last-first+1>12000)throw Error('Shorten the repeat order to 12,000 measures or less.');
-    for(let n=first;n<=last;n++){
+    if(visits.length+(last-first+1)*times>12000)throw Error('Shorten the repeat order to 12,000 measures or less.');
+    for(let pass=0;pass<times;pass++)for(let n=first;n<=last;n++){
       visits.push(n);
       targets+=bars[n-1].length;
       for(const chord of bars[n-1])notes+=new Set(chord.map(note=>note.midi)).size;
@@ -36,9 +39,66 @@ export function previewOrder(exercise,value){
   }
   if(covered<bars.length)throw Error('Include measure '+(covered+1)+' through the end of the song.');
   const pick=list=>visits.map(n=>list[n-1]);
-  const order=ranges.map(([a,b])=>span(a,b)).join(',');
-  return {order,targets,exercise:{...exercise,visits,bars:pick(bars),layout:pick(layout),
+  const order=ranges.map(([a,b,times])=>span(a,b)+(times>1?' x'+times:'')).join(',');
+  return {order,targets,sections:countedSections(ranges),exercise:{...exercise,visits,bars:pick(bars),layout:pick(layout),
     rhythm:rhythm&&{...rhythm,bars:pick(rhythm.bars)}}};
+}
+
+// A simple order walks the written music once with independent repeats.
+// Jumps and overlapping ranges stay in the advanced editor.
+function countedSections(ranges){
+  let next=1;
+  const sections=[];
+  for(const [first,last,times] of ranges){
+    if(first!==next)return null;
+    if(times>1)sections.push({first,last,times});
+    next=last+1;
+  }
+  return sections;
+}
+
+export function sectionOrder(sections,length){
+  const parts=[];
+  let next=1;
+  for(const {first,last,times} of sections){
+    if(first<next)throw Error('These sections overlap. Choose separate measures or use Advanced playback order.');
+    if(first>next)parts.push(span(next,first-1));
+    parts.push(span(first,last)+' x'+times);
+    next=last+1;
+  }
+  if(next<=length)parts.push(span(next,length));
+  return parts.join(', ');
+}
+
+// PDF positions and MusicXML share a single written layout. Keep every
+// performed attack for MIDI and grading, even when the score is compact.
+export function compactTab(performed,written,sections){
+  if(!sections?.length)return performed;
+  const base=performed.even?evenPractice(written):written;
+  const starts=new Set(),ends=new Map(),indices=[];
+  let writtenIndex=0,playedIndex=0;
+  const rhythm=performed.rhythm;
+  const bar=i=>base.visits?.[i]??i+1;
+  for(const {first,last,times} of sections){
+    while(bar(writtenIndex)<first){indices.push(playedIndex++);writtenIndex++;}
+    const start=writtenIndex;
+    while(writtenIndex<base.bars.length&&bar(writtenIndex)<=last){
+      indices.push(playedIndex++);
+      writtenIndex++;
+    }
+    const size=writtenIndex-start;
+    starts.add(start);
+    ends.set(writtenIndex-1,times);
+    const next=playedIndex+size*(times-1);
+    // A different performance on a later pass needs its own written bar.
+    if(rhythm?.midi)for(let i=playedIndex;i<next;i++){
+      const current=rhythm.bars[i].durations,prior=rhythm.bars[i-size].durations;
+      if(current.length!==prior.length||current.some((d,j)=>d!==prior[j]))return performed;
+    }
+    playedIndex=next;
+  }
+  while(playedIndex<performed.bars.length)indices.push(playedIndex++);
+  return {...base,starts,ends,rhythm:rhythm&&{...rhythm,bars:indices.map(i=>rhythm.bars[i])}};
 }
 
 // Translate an author's explicit itinerary only when the printed
@@ -229,8 +289,8 @@ export function suggestOrder(exercise,lines,beforeRepair=lines){
               warnings.add('Check first and second endings. The second pass skips the first ending.');
             }
           }
-          const count=beforeRepair[line-1]?.match(/ +([2-9])x(?= +[WHQEST]\b| *$)/);
-          const times=count&&paired(y-1)&&strings.every(s=>s[y+1]==='|')&&
+          const count=beforeRepair[line-1]?.match(/ +([1-9]\d{0,4})x(?= +[WHQEST]\b| *$)/);
+          const times=count&&+count[1]>=2&&paired(y-1)&&strings.every(s=>s[y+1]==='|')&&
             Math.abs(count.index+count[0].length-y)<=2?+count[1]:2;
           if(times>2)warnings.add('Check the printed count of '+times+' passes.');
           sections.push({start,end:n,through,times,inset});
@@ -252,9 +312,22 @@ export function suggestOrder(exercise,lines,beforeRepair=lines){
       }
     }
     if(layout[i+1]?.line!==line){
-      const counts=new Set(strings.map(s=>s.match(/\|\s*x([2-9])\s*$/i)?.[1]).filter(Boolean));
+      const counts=new Set();
+      const readCount=text=>{
+        const match=text?.trim().match(/^(?:[x×]\s*([1-9]\d{0,4})|([1-9]\d{0,4})\s*[x×]|(?:repeat|play)\s+([1-9]\d{0,4})\s+times?)[.!]?$/i);
+        const times=match&&Number(match[1]||match[2]||match[3]);
+        if(times>=2)counts.add(times);
+      };
+      for(const s of strings)if(s.includes('|'))readCount(s.slice(s.lastIndexOf('|')+1));
+      readCount(lines[line+open.length]);
       if(counts.size){
-        if(counts.size!==1||start||sections.at(-1)?.end>=rowStart)ambiguous=true;
+        const prior=sections.at(-1);
+        if(counts.size!==1||start)ambiguous=true;
+        else if(prior?.end===n&&prior.through===n){
+          const times=[...counts][0];
+          if(prior.times>2&&prior.times!==times)ambiguous=true;
+          else prior.times=times;
+        }else if(prior?.end>=rowStart)ambiguous=true;
         else{
           const times=Number([...counts][0]);
           sections.push({start:rowStart,end:n,through:n,times});
@@ -305,8 +378,13 @@ export function suggestOrder(exercise,lines,beforeRepair=lines){
   const parts=[];
   let from=1;
   for(const {start,end,through,times=2} of sections){
-    parts.push(span(from,end));
-    for(let j=1;j<times;j++)parts.push(span(start,through));
+    if(through===end){
+      if(from<start)parts.push(span(from,start-1));
+      parts.push(span(start,end)+' x'+times);
+    }else{
+      parts.push(span(from,end));
+      parts.push(span(start,through)+(times>2?' x'+(times-1):''));
+    }
     from=end+1;
   }
   if(from<=layout.length)parts.push(span(from,layout.length));

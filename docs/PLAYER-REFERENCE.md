@@ -44,11 +44,16 @@ When **Whole-song repairs ready** appears, the editor has already tested a compl
 3. Choose **Apply repairs to draft** to update the editor. If more problems remain, **Apply edits and keep reviewing** changes only the draft. Continue with the first remaining issue. **Undo last TAB correction** reverses the entire last batch immediately.
 4. Check **Written TAB** and the marked lines before opening the practice score. Saved scores use the edited draft. Keep a copy of the original text for later comparison.
 
-**Preview repeat order** appears when **Whole text** is playable without excluded lines. Review paired dots, trailing counts, endings and jumps. The preview can suggest simple repeats, adjacent first and second endings and some **D.C. al Fine** returns. Check **D.S.** (return to the sign), codas and nested repeats manually. Enter any missing passes.
+**Preview repeat order** appears in **Standard** mode when **Whole text** is playable without excluded lines. Each section plays once until you apply an order.
 
-1. Use the written measure numbers in the preview. These can differ from the author’s numbering, especially after pickups and long runs. For example, `1-4, 1-3, 5-8` plays the first ending at 4, returns to 1, then skips 4 on the second pass. Every written measure must appear in sequence at least once.
-2. Check the arrows, total measures and Wait targets. **Cancel** discards unapproved changes. **Apply order** updates Written TAB and its downloads. Repeated visits point back to the original PDF. **Original MIDI** is unchanged.
-3. Use the measure arrows to compare each visit with its written measure. **Use written order** removes repeats. Editing the text or changing the passage resets the order. **Save to Library** keeps the approved order with the score.
+1. In **TAB text**, highlight one or more complete groups of strings and click **Repeat section…**. To pick a named section such as Chorus, click **Repeat section…** without highlighting any lines, then choose the section. You can also enter a first and last written measure.
+2. Set **Total plays** to include the first pass. For example, if you set measures 2–3 to **12**, the player plays measure 1, plays 2 and 3 twelve times, then continues to 4. Choose **Add repeat**. You can **Edit** or **Remove** a range or add another separate section.
+3. Check the proposed order and total practice measures, then choose **Apply order**. Choose **Written TAB** and **Open practice score**. MusicXML shows the repeated section once with repeat signs. During practice, **Pass 3 of 12** tells you where you are. The PDF follows the same lines each time.
+4. Choose **Use written order** to clear an applied order. **Cancel** discards pending changes. Editing the source or changing the passage resets the order. **Save to Library** keeps the applied order with the score.
+
+Check suggestions from printed counts, repeat dots, first and second endings and returns to Fine. For jumps, open **Advanced playback order**. Use the preview’s written numbers, which can differ from the author’s numbering. For example, `1-4, 1-3, 5-8` skips the first ending at 4 on the second pass. Include each written measure in sequence at least once. Check nested repeats and codas manually.
+
+Practice MIDI includes all passes. **Original MIDI** stays unchanged. Advanced jumps and passes with different matched MIDI timing can require separate written measures. The editor checks the full performance against its limits of 12,000 measures, 12,000 targets and 24,000 MIDI notes.
 
 **Even practice for Wait mode** spaces the recognized attacks evenly, with at most eight targets per practice measure. Each chord stays together. The repeat preview uses written measure numbers before this extra split. Select **Wait for Me** to play at your pace. Realtime uses estimated timing. Turn off Even practice for MIDI timing or supported printed rhythm.
 
@@ -93,7 +98,7 @@ If a web copy spells a symbol as `&lt;` or `&gt;`, the measure preview and PDF d
 
 Check the adjustments when a repeated fret or a matching chord in parentheses is read as a hold. To play it again, replace the parentheses with dashes and preview. Two stacked `x` marks or one `x` aligned with at least two frets can indicate muted strings. A palm-muted fret marked `PM` with a legend still has a pitch target.
 
-Put repeat counts after the closing barline, for example `| x4`. Check the repeat preview before applying it. A trailing count can cover the entire string group. A double barline adds no rest. The importer can recognize capital `I` marks aligned across the strings and close a final measure when all strings end together.
+Put a count such as `x12`, `16x`, `Repeat 8 times` or `Play 12 times` after the closing barline or on the line immediately below the strings. Check the suggested range. A trailing count can cover the entire group of strings. A double barline adds no rest. The importer can recognize capital `I` marks aligned across the strings and close a final measure when all strings end together.
 
 Check **Review automatic adjustments** for a single missing barline restored from the other strings or a space between frets read as a dash. A slide between two explicitly muted notes adds no pitch target. One unresolved group blocks the whole selected passage. For partial practice, **Practice an incomplete score → Use playable rows** skips every flagged group, including any music in it. Check **Excluded lines** and restore any music you want to correct.
 

@@ -6,6 +6,7 @@
 
 ## PDF repeat corrections
 
+- [x] Add a divider between the two measure ranges on wide screens. [Layout checks](DEV-NOTES.md#counted-text-tab-repeats)
 - [x] Preview both ranges above a temporary split view, select the starting PDF box by clicking, restore the previous view on Done and open note positions from Mark measures. [Browser checks](../tests/run-pdf-companion-browser.cjs)
 - [x] Show **Correct repeats and endings…** beside Done marking and in Scores → PDF. Preview automatic shifts and support gaps, editing, removal and restore. [Player guide](PLAYER-REFERENCE.md#correct-repeats-and-endings) · [Checks](DEV-NOTES.md#pdf-repeat-corrections)
 - [ ] Confirm first and second endings and the precise note cursor on a personal arrangement with a physical MIDI guitar.
@@ -25,6 +26,8 @@
 
 ## Native text TAB import
 
+- [x] Let players choose total plays for separate sections and keep counted repeats compact in MusicXML and the PDF. [Implementation and checks](DEV-NOTES.md#counted-text-tab-repeats)
+- [ ] Check a personal riff with a physical MIDI guitar, including the transition from the final repeat into the next section.
 - [x] [Test a fresh 100 Ultimate Guitar sheets](DEV-NOTES.md#new-ultimate-guitar-sample-on-d8cd449) on a fixed build. Reuse all 400 saved files offline and report the new group separately.
 - [x] Add [Notes Only and compare all 400 saved files](DEV-NOTES.md#notes-only-offline-comparison). Preserve Standard and separate written practice, recommended edits and explicit musical choices.
 

@@ -3,7 +3,8 @@ import {importTextTab,restoreTabLines,sectionHeading,tuningChoices} from './text
 import {applyCorrection,arrangementChoices} from './text-tab-review.js';
 import {stackedDuet} from './text-tab-parts.js';
 import {planRepairs,previewRepairs} from './text-tab-repair.js';
-import {previewOrder,suggestOrder,practiceSize} from './text-tab-order.js';
+import {suggestOrder} from './text-tab-order.js';
+import {showRepeats} from './text-tab-repeats.js';
 
 const labels={written:'Written TAB',timed:'TAB with MIDI rhythm',original:'Original MIDI'};
 // Report only paired repeat dots inside the playable systems. A legend
@@ -41,6 +42,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   const notesOnly=()=>importMode.value==='notes';
   function showImportMode(){
     get('tab-notes-help').hidden=!notesOnly();
+    get('tab-repeat-lines').hidden=notesOnly();
     get('tab-even-settings').hidden=notesOnly();
   }
   importMode.onchange=()=>{
@@ -505,7 +507,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     resetRepairs();
     orderPanel.hidden=true;
     orderPanel.open=false;
-    orderApply.onclick=orderReset.onclick=orderInput.oninput=null;
+    openRepeat=null;
     priorText=undefined;
     undo.hidden=true;
     clearChoice();
@@ -603,42 +605,24 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     }[status];
     level.hidden=false;
   }
-  const orderPanel=get('tab-order'),orderInput=get('tab-order-input'),orderApply=get('tab-order-apply');
-  const orderReset=get('tab-order-reset'),orderStatus=get('tab-order-result');
+  const orderPanel=get('tab-order');
+  let openRepeat;
   function showOrder(){
     const written=result.writtenExercise||result.exercise;
     const suggestion=suggestOrder(written,result.printed,repeatSource?.lines);
-    const current=result.order;
-    const initial=current||suggestion.value;
-    orderPanel.hidden=false;
-    orderReset.hidden=!current;
-    get('tab-order-hint').textContent=written.bars.length+' written measure'+(written.bars.length===1?'':'s')+'. '+
-      (current?'This order is active for the TAB. Editing the source or setup resets it.':suggestion.hint);
-    const check=()=>{
-      orderApply.disabled=true;
-      orderApply.onclick=null;
-      try{
-        const trial=previewOrder(written,orderInput.value);
-        const visits=trial.exercise.visits;
-        const size=even.checked?trial.exercise.bars.reduce((n,b)=>n+Math.max(1,Math.ceil(b.length/practiceSize)),0):visits.length;
-        orderStatus.textContent=size+' practice measures · '+trial.targets+' Wait targets\n'+
-          trial.order.split(',').join(' → ')+(visits.length===written.bars.length?'\nNo repeated measures.':'');
-        if(trial.order===current||visits.length===written.bars.length)return;
-        orderApply.disabled=false;
-        orderApply.onclick=()=>previewTab('written',trial.order);
-      }catch(error){orderStatus.textContent=error.message;}
-    };
-    orderInput.oninput=check;
-    orderReset.onclick=()=>previewTab('written');
-    get('tab-order-cancel').onclick=()=>{
-      orderInput.value=initial;
-      check();
-      orderPanel.open=false;
-      orderPanel.querySelector('summary').focus();
-    };
-    orderInput.value=initial;
-    check();
+    openRepeat=showRepeats(get,written,result.order||suggestion.value,result.order,suggestion.hint,
+      order=>previewTab('written',order));
   }
+  get('tab-repeat-lines').onclick=async()=>{
+    const selection=input.selectionStart!==input.selectionEnd?selectedRange():null;
+    if(section.value||ignored.size){
+      message.textContent='Choose Whole text and restore excluded lines before adding a repeat.';
+      message.scrollIntoView({block:'nearest'});
+      return;
+    }
+    if(!openRepeat)await previewTab();
+    openRepeat?.(selection);
+  };
   async function previewTab(preferred,order){
     invalidate();
     const token=revision;

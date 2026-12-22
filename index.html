@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
-    <link rel="stylesheet" href="./style.css?rev=edition-labels-1" />
+    <link rel="stylesheet" href="./style.css?rev=tab-repeats-1" />
     <link rel="stylesheet" href="./menu-controls.css" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css" />
@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
     <link rel="stylesheet" href="./assets/toolbar.css" />
     <link rel="preload" as="fetch" href="./assets/vendor/alphatab/vendor-manifest.json" crossorigin />
-    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=edition-labels-1" />
+    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=tab-repeats-1" />
   </head>
   <body inert>
     <dialog id="text-tab-dialog" aria-labelledby="text-tab-heading">
@@ -54,9 +54,10 @@
           <textarea id="tab-text" rows="13" spellcheck="false" wrap="off" autocomplete="off" placeholder="e|-----0---2---|&#10;B|---1---------|&#10;G|-0-----------|&#10;D|-------------|&#10;A|-------------|&#10;E|-------------|"></textarea>
           <div class="tab-tools tab-selection">
             <button type="button" id="tab-lines">Use selected lines</button>
+            <button type="button" id="tab-repeat-lines">Repeat section…</button>
             <button type="button" id="tab-ignore">Mark as non-music</button>
           </div>
-          <small>Edit the text here, then click Preview TAB. Highlight whole lines to practice them or mark them as non-music. Both stay in the PDF.</small>
+          <small>Edit the text here, then click Preview TAB. Highlight complete groups of strings to repeat them within the song. Choose Use selected lines to practice just the highlighted passage.</small>
           <details id="tab-exclusions" hidden>
             <summary id="tab-ignored-count"></summary>
             <div class="tab-ranges" id="tab-ignored-list"></div>
@@ -92,10 +93,28 @@
           <details id="tab-order" hidden>
             <summary>Preview repeat order</summary>
             <small id="tab-order-hint"></small>
-            <label>Written measures in playing order
-              <input id="tab-order-input" type="text" maxlength="2000" autocomplete="off" aria-describedby="tab-order-help">
-            </label>
-            <small id="tab-order-help">Use the preview’s measure numbers. For example, 1-4, 1-3, 5 plays measure 4 only on the first pass. Include every measure. Original MIDI stays unchanged.</small>
+            <div id="tab-repeat-list"></div>
+            <button type="button" id="tab-repeat-add">Add repeat…</button>
+            <div id="tab-repeat-editor" hidden>
+              <label>Section<select id="tab-repeat-section"></select></label>
+              <div class="tab-repeat-fields">
+                <label>From measure<input id="tab-repeat-first" type="number" min="1"></label>
+                <label>Through<input id="tab-repeat-last" type="number" min="1"></label>
+                <label>Total plays<input id="tab-repeat-times" type="number" min="2" max="12000" value="2"></label>
+              </div>
+              <small id="tab-repeat-help" role="status"></small>
+              <div class="tab-tools">
+                <button type="button" id="tab-repeat-save">Add repeat</button>
+                <button type="button" id="tab-repeat-cancel">Cancel</button>
+              </div>
+            </div>
+            <details id="tab-advanced">
+              <summary>Advanced playback order</summary>
+              <label>Written measures in playing order
+                <input id="tab-order-input" type="text" maxlength="2000" autocomplete="off" aria-describedby="tab-order-help">
+              </label>
+              <small id="tab-order-help">Include every measure. For example, 1-4, 5-8 x12, 9 plays measures 5–8 twelve times. Use 1-4, 1-3, 5 to play measure 4 only on the first pass.</small>
+            </details>
             <p id="tab-order-result" role="status"></p>
             <div class="tab-tools">
               <button type="button" id="tab-order-apply">Apply order</button>
@@ -161,7 +180,8 @@
             <label><input type="radio" name="tab-option" id="tab-timed" value="timed" disabled> TAB with MIDI rhythm<small id="tab-timed-note">Add a matching MIDI for timing and automatic positions.</small></label>
             <label><input type="radio" name="tab-option" id="tab-original" value="original" disabled> Original MIDI<small id="tab-original-note">Add a MIDI for original playback. Reference PDF only.</small></label>
           </fieldset>
-          <p class="hint" id="tab-limit">TAB plays each passage once unless you apply a repeat order. Holds and techniques are simplified. No recording sync.</p>
+          <p class="hint" id="tab-limit">Apply a repeat order to Written TAB to play a section more than once. Original MIDI stays unchanged. Holds and techniques are simplified. No recording sync.</p>
+          <button type="button" id="tab-finish-repeats">Finish repeat changes…</button>
           <button type="button" id="tab-apply" disabled>Open practice score</button>
           <small>Save to Library keeps the score, full PDF, editable text and any MIDI you added. A different passage or an edit saves separately.</small>
           <div class="tab-tools" id="tab-exports" hidden><a id="tab-save-score">Download MusicXML</a><a id="tab-save-midi">Download practice MIDI</a><a id="tab-save-pdf">Download PDF</a></div>
@@ -894,7 +914,7 @@
       <p>For grading, select a MIDI pickup or audio-to-MIDI converter in <strong>Settings</strong>. You can listen without one.</p>
       <details class="menu-section"><summary>PDFs and score layout</summary>
       <ul class="menu-help-list">
-        <li>Under Scores, choose Import text TAB for six-string guitar or four- or five-string bass. Paste or drop a .txt file with an optional matching MIDI. Whole text is the default. In Review problems, choose Edit to correct the text, then Preview TAB. Ignore skips a group in practice and keeps it in the PDF. Check the tuning, frets and any automatic adjustments before opening the score. Choose Save to Library to keep the source. Use the saved song’s ⋯ → Edit text TAB to revise it or choose another section.</li>
+        <li>Under Scores, choose Import text TAB for six-string guitar or four- or five-string bass. Paste or drop a .txt file with an optional matching MIDI. In Whole text, highlight complete groups of strings and choose Repeat section… Set Total plays, choose Add repeat, then Apply order. In Review problems, choose Edit to correct the text, then Preview TAB. Ignore skips a group in practice and keeps it in the PDF. Check the tuning, frets and any automatic adjustments before opening the score. Choose Save to Library to keep the source. Use the saved song’s ⋯ → Edit text TAB to revise it or choose another section.</li>
         <li>Choose <strong>Scores → PDF → Open PDF or images…</strong> to reopen a favorite, paste a screenshot or select excerpts across pages. Drag the edges to resize. Choose Use PDF to pair your sheet with a score or recording, or try experimental recognition of standard notation. Check the notes and guitar octave before grading.</li>
         <li>Open, drop or paste PNG, JPEG or WebP pages. Check the order, crop and rotation in the preview, then choose <strong>Use PDF</strong> to continue.</li>
         <li>For an existing scan, choose <strong>Scores → PDF → Clean up scanned PDF</strong>. Review the attached PDF or choose a file if none is attached. The image copy needs its own measure boxes, note positions and timing. Open digital PDFs directly to keep their embedded text.</li>
@@ -1210,6 +1230,7 @@
       <section class="score-stage panel viewer-panel">
         <div class="score-overlay-controls" aria-label="Score view controls">
           <button type="button" id="media-reconnect" hidden>Reconnect recording</button>
+          <span id="tab-current-pass" hidden></span>
           <button type="button" id="btn-floating-pause" aria-label="Pause and show toolbar" title="Pause and show toolbar" hidden>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <rect x="5" y="3.5" width="5" height="17" rx="1"/><rect x="14" y="3.5" width="5" height="17" rx="1"/>
@@ -1407,7 +1428,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=edition-labels-1"></script>
+    <script src="./js/asset-revision.js?rev=tab-repeats-1"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

@@ -43,7 +43,7 @@ export function checkTabSource(source,score,midis){
   }
   if(order!==undefined){
     check(!passage&&!ignored.length&&mode!=='original');
-    check(orderRanges(order).reduce((sum,[first,last])=>sum+last-first+1,0)<=12000);
+    check(orderRanges(order).reduce((sum,[first,last,times])=>sum+(last-first+1)*times,0)<=12000);
     result.order=order;
   }
   if(instrument!=='guitar')result.instrument=instrument;

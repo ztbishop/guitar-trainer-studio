@@ -36,7 +36,7 @@ async function scoreScanLayout(file,writtenCount) {
   } catch { return null; }
 }
 
-function playbackVisitAt(measures, tick) {
+export function playbackVisitAt(measures, tick) {
   let low = 0, high = measures?.length ?? 0;
   while (low < high) {
     const mid = (low + high) >>> 1;

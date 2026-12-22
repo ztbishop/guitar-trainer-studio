@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Counted text TAB repeats
+
+The [importer](../README.md#practice-from-text-tab) lets players choose total plays for a selection, named section or written range. See [how a repeat is stored and rendered](ARCHITECTURE.md#native-text-tab). Only applied orders affect practice.
+
+[Order tests](../tests/text-tab-order.test.js) cover printed counts, the full practice MIDI sequence, PDF positions, separate adjacent sections, Even practice subdivisions, differing MIDI timing and stored limits. The [library browser test](../tests/run-text-tab-library-browser.cjs) covers selected lines, named sections, overlapping ranges, phone width, PDF pass selection and reopening the editable source. A four-measure import with measures 2–3 played twelve times produced four written bars and 26 performed bars. In isolated Chrome, simulated Wait and Realtime grading each accepted all 26 attacks. Adjacent sections and a twelve-pass whole song also followed the requested sequence. The existing offline regression replayed 400 local inputs. This checks import consistency, without assessing musical accuracy by ear or physical MIDI hardware.
+
+The [companion PDF check](../tests/run-pdf-companion-browser.cjs) also passed. At 1280 px a vertical divider separates the two range selectors. At 320 px the stacked fields omit it.
+
 ## PDF repeat corrections
 
 [Correct repeats and endings](PLAYER-REFERENCE.md#correct-repeats-and-endings) changes PDF highlights while the digital score keeps its own playback order. [Storage and offset rules](ARCHITECTURE.md#pdf-repeat-corrections) preserve older assignments and let players undo a correction without clearing their boxes or markers.

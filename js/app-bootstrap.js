@@ -1,4 +1,4 @@
-import {initPdfCompanion} from './pdf-companion.js';
+import {initPdfCompanion,playbackVisitAt} from './pdf-companion.js';
 import {initTrackVisibilityControls} from './track-visibility-controls.js';
 import {applyVisibleTracks} from './alphatab-host.js';
 import {applyAppearance} from './appearance.js';
@@ -324,6 +324,29 @@ function wireScoreStageUi() {
 let pendingOpen = null,lessonImport=null;
 let pendingCompanion=null;
 let openedTab=null;
+// Read the same performed measure as the PDF cursor, including Wait pauses.
+let countedTab=false,passTimeline;
+const tabPassCounts=new Map();
+function showTabPass(trainer){
+  const label=document.getElementById('tab-current-pass');
+  if(!countedTab||AppState.media.editing){
+    if(!label.hidden)label.hidden=true;
+    return;
+  }
+  const timeline=AppState.playbackTimeline;
+  if(timeline!==passTimeline){
+    passTimeline=timeline;
+    tabPassCounts.clear();
+    for(const bar of timeline?.measures??[])tabPassCounts.set(bar.measureNumber,bar.occurrence);
+  }
+  const tick=AppState.mode==='wait'&&trainer?.currentEvent?trainer.currentEvent.startTick:AppState.tickPosition;
+  const bar=playbackVisitAt(timeline?.measures,tick);
+  const total=bar&&tabPassCounts.get(bar.measureNumber);
+  const text=total>1?'Pass '+bar.occurrence+' of '+total:'';
+  if(label.textContent!==text)label.textContent=text;
+  if(label.hidden===!!text)label.hidden=!text;
+}
+
 async function loadScoreFile(file, {companion=null,creation=null,positions=null,tab=null,libraryRow,lesson=false,scorePulse=libraryRow?.scorePulse,isCurrent}={}) {
   if(!lesson)lessonImport?.scoreRequested();
   const request = {companion,creation,positions,tab,libraryRow,isCurrent};
@@ -1013,6 +1036,7 @@ function renderTrainerUi() {
   setNotationFeedback(AppState.media.editing?[]:marks,{notation:AppState.ui.showNotationFeedback,tabCircles:AppState.ui.showTabCircles,tabFrets:AppState.ui.showTabMistakes});
   renderPracticeFretboard(trainer);
   pdfCompanion?.sync(trainer);
+  showTabPass(trainer);
   syncPlaybackToolbar?.();
   const playButton=document.getElementById('play-pause-button');
   if(playButton && !(AppState.media.editing && (document.body.classList.contains('draft-timing-active') || document.body.classList.contains('media-take-audition')))) {
@@ -1269,6 +1293,8 @@ export async function bootstrap() {
         AppState.listenOnly=false;
         pendingLibraryRow=pendingOpen?.libraryRow ?? null;
         const tab=pendingOpen?.tab;
+        countedTab=!!(tab?.textTab??pendingLibraryRow?.textTab)?.order;
+        passTimeline=undefined;
         openedTab=tab?{file:AppState.currentScoreFile,tab}:null;
         if(tab){
           AppState.currentScoreFile.copyId=tab.copyId;

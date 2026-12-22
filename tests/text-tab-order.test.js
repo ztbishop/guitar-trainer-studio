@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {importTextTab} from '../js/text-tab/text-tab-import.js';
-import {previewOrder,suggestOrder} from '../js/text-tab/text-tab-order.js';
+import {previewOrder,suggestOrder,compactTab} from '../js/text-tab/text-tab-order.js';
 import {midiAttacks} from '../js/text-tab/midi-attacks.js';
 import {checkTabSource} from '../js/text-tab-library.js';
 
@@ -22,7 +22,7 @@ test('a restored margin keeps PDF columns, end dots and the full repeated passag
   assert.equal(bar.left+bar.columns[0],2.5);
   assert.ok(r.adjustments.some(a=>a.line===7&&a.column===0&&a.warning));
   const order=suggestOrder(r.exercise,r.printed).value;
-  assert.equal(order,'1-2, 1-2');
+  assert.equal(order,'1-2 x2');
   assert.deepEqual(importTextTab({text,order}).exercise.bars,[...r.exercise.bars,...r.exercise.bars]);
   assert.ok(!importTextTab({text:ending}).exercise);
   assert.ok(!importTextTab({text:text+'\n-----|'}).exercise);
@@ -45,9 +45,59 @@ test('an approved order copies the same chords and revisits the original PDF pos
   assert.ok(timed.options.timed);
   assert.equal(importTextTab({text:melody,order:preview.order,midi:base.options.written.practiceMidi}).options.timed,undefined);
 });
+
+test('counted sections reuse written MusicXML and PDF bars while practice MIDI plays every pass',()=>{
+  const text=group('-1--|-2--|-3--|-4--');
+  const r=importTextTab({text,order:'1,2-3 ×12,4'});
+  assert.equal(r.order,'1,2-3 x12,4');
+  assert.equal(r.targets,26);
+  const xml=new TextDecoder().decode(r.options.written.score);
+  assert.equal(xml.match(/<measure /g).length,4);
+  assert.match(xml,/<measure number="2"><barline location="left"><repeat direction="forward"\/>/);
+  assert.match(xml,/<repeat direction="backward" times="12"\/><\/barline><\/measure><measure number="4">/);
+  assert.deepEqual(r.options.written.positions,importTextTab({text}).options.written.positions);
+  assert.deepEqual(pitches(r),[[65],...Array(12).fill([[66],[67]]).flat(),[68]]);
+  const source={title:'Song',text,tuning:'auto',capo:'auto',mode:'written',passage:'',order:r.order};
+  const file={fileName:'song.musicxml'};
+  assert.deepEqual(checkTabSource(source,file,new Set()),source);
+  assert.throws(()=>checkTabSource({...source,order:'1-4 x3001'},file,new Set()));
+});
+
+test('trailing counts and standalone directions suggest total plays without changing the source',()=>{
+  for(const [mark,n] of [[' x16',16],[' 16x',16],['\nPlay 12 times',12],['\nRepeat 8 times',8]]){
+    const text=group('-1--')+'\n'+group('-2--|-3--')+mark+'\n'+group('-4--');
+    const r=importTextTab({text});
+    assert.equal(r.targets,4);
+    assert.equal(suggestOrder(r.exercise,r.printed).value,'1, 2-3 x'+n+', 4');
+    assert.equal(r.printed.join('\n'),text);
+  }
+});
+
+test('adjacent sections use separate signs and Even practice wraps all splits in the repeat',()=>{
+  const text=group('-1-2-3-4-5-6-7-8-9--|-1--|-2--');
+  const r=importTextTab({text,even:true,order:'1 x3,2-3 x12'});
+  const xml=new TextDecoder().decode(r.options.written.score);
+  assert.equal(r.options.written.positions.measureCount,4);
+  assert.equal(r.targets,51);
+  assert.equal(pitches(r).length,51);
+  assert.match(xml,/times="3"\/><\/barline><\/measure><measure number="3"><barline location="left">/);
+  assert.match(xml,/times="12"\/>/);
+});
+
+test('different MIDI rhythms on repeated passes preserve the full performance',()=>{
+  const r=importTextTab({text:melody,order:'1,2 x3,3'});
+  const bars=[1,2,2,2,3].map(n=>({durations:[n]}));
+  const performed={...r.exercise,rhythm:{midi:true,bars}};
+  const short=compactTab(performed,r.writtenExercise,r.sections);
+  assert.equal(short.bars.length,3);
+  assert.deepEqual(short.rhythm.bars,[bars[0],bars[1],bars[4]]);
+  bars[3].durations=[3];
+  assert.equal(compactTab(performed,r.writtenExercise,r.sections),performed);
+});
+
 test('missing, reversed, out-of-range and oversized orders fail before practice',()=>{
   const {exercise}=importTextTab({text:melody});
-  for(const value of ['','2,1-3','1,3','1-2','1-4','3-1','0','1.5','1-3,','1-3x3','1-3,'.repeat(600)])
+  for(const value of ['','2,1-3','1,3','1-2','1-4','3-1','0','1.5','1-3,','1-3x0','1-3 x1','1-3 x2.5','1-3 x4001','1-3,'.repeat(600)])
     assert.throws(()=>previewOrder(exercise,value));
   assert.throws(()=>importTextTab({text:melody,range:{start:0,end:6},order:'1-3'}),/whole song/);
   const dense=importTextTab({text:group('1-'.repeat(32))}).exercise;
@@ -61,7 +111,7 @@ test('paired signs, written endings, D.C. al Fine and explicit row counts produc
     return suggestOrder(r.exercise,r.printed);
   };
   assert.equal(plan(printed).value,'1-2, 1, 3');
-  assert.equal(plan(melody+' x3').value,'1-3, 1-3, 1-3');
+  assert.equal(plan(melody+' x3').value,'1-3 x3');
   assert.equal(plan('Fine.\n'+melody+'\n\n'+group('---1--')+'\nD.C. al Fine.').value,'1-4, 1-3');
   assert.equal(plan(melody).value,'1-3');
   assert.match(plan(printed+'\nThe MIDI does not play the repeats.').hint,/omits repeats/);
@@ -107,8 +157,8 @@ test('a counted repeat needs a paired end and the count near that double bar',()
     const r=importTextTab({text});
     return suggestOrder(r.exercise,r.printed).value;
   };
-  assert.equal(plan(' Q  Q   3x H\n'+print),'1-2, 1-2, 1-2');
-  assert.equal(plan(' 3x H\n'+print),'1-2, 1-2');
+  assert.equal(plan(' Q  Q   3x H\n'+print),'1-2 x3');
+  assert.equal(plan(' 3x H\n'+print),'1-2 x2');
 });
 test('numbered sign and Coda need corroborating printed symbols at both destinations',()=>{
   const music='$\n1  | . |\n'+group('-1--')+'\n\n+\n2  | . |\n'+group('-2--')+

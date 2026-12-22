@@ -221,7 +221,7 @@ function midiDurations(interval){
   return parts;
 }
 
-export function tabXml({bars,open,rhythm,capo=0}){
+export function tabXml({bars,open,rhythm,capo=0,starts,ends}){
   const bass=open.length<6,instrument=bass?'Electric Bass':'Guitar';
   const title='TAB'+(rhythm?.midi?' - MIDI rhythm':rhythm?' - printed rhythm':' - evenly spaced Wait practice');
   let xml='<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>'+title+
@@ -231,6 +231,7 @@ export function tabXml({bars,open,rhythm,capo=0}){
     '</score-part></part-list><part id="P1">';
   for(const [i,bar] of bars.entries()){
     xml+='<measure number="'+(i+1)+'">';
+    if(starts?.has(i))xml+='<barline location="left"><repeat direction="forward"/></barline>';
     const grid=rhythm?.bars[i],beats=grid?.beats??(bar.length||8);
     if(!i||beats!==(rhythm?.bars[i-1].beats??(bars[i-1].length||8))||grid?.unit!==rhythm?.bars[i-1]?.unit){
       xml+='<attributes><divisions>'+(rhythm?.midi?16:grid?8:2)+'</divisions><time><beats>'+beats+'</beats><beat-type>'+(grid?.unit??8)+'</beat-type></time>';
@@ -254,6 +255,7 @@ export function tabXml({bars,open,rhythm,capo=0}){
         }
       }
     }
+    if(ends?.has(i))xml+='<barline location="right"><repeat direction="backward" times="'+ends.get(i)+'"/></barline>';
     xml+='</measure>';
   }
   return new TextEncoder().encode(xml+'</part></score-partwise>');
