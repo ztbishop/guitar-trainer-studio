@@ -1,5 +1,23 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Muted string timing in Realtime
+
+The owner confirmed that the pick crosses the muted fifth string on the repeated pitched chords. In the 21:16 UTC report, separating raw attacks at gaps of at least 110 ms gave 128 groups for 128 written strokes. The 32 X onsets averaged 111.9 BPM against a 112 BPM score. Of the 96 pitched groups, string 5 registered on 93, string 6 on 65, string 4 on 62, string 3 on 52 and string 2 on 62. An attack on the skipped string is useful timing evidence. It cannot establish the other pitches.
+
+The six soft strokes with all four pitches still verified occurred within 33 ms of the midpoint between neighboring X onsets. The [new Realtime check](ARCHITECTURE.md#recognizing-a-repeated-hex-stroke) uses only the earlier X and full chord. It does not wait for the next X. The other blank chord had no active low A. The [duplicate fixes](ARCHITECTURE.md#realtime-chord-retriggers) preserve a short physical release after a 0.507-semitone wheel change and across a separately forgiven 5 ms neighboring note. The original held key still ends when pitch leaves its range.
+
+| 21:16 replay with grouping on | Correct | Missed | Extras | Fully red chords | Score |
+| --- | --- | --- | --- | --- | --- |
+| Previous build 66fb31d | 379 | 37 | 2 | 7 | 91% |
+| Duplicate fixes only | 380 | 36 | 0 | 7 | 91% |
+| Including the six inferred repeats | 404 | 12 | 0 | 1 | 97% |
+
+The 404 include 131 held pitches. All 32 X strokes still registered. The twelve misses comprise one blank chord and eight single pitches. This score measures agreement under the selected tolerances. It cannot establish physical playing accuracy. All 15 other reports and every grouping-off replay matched 66fb31d across six clock schedules. All 77 offsets of 10, 17 and 50 ms timers gave 404/12/0 for this take. Altering each of the six strokes separately to omit the attack or earlier X, release a required note, play a wrong fret, use the outer string or shift the strike 90 ms either way blocked full credit in each case. An exactly timed brush can still mimic a deliberate strum. Skipped strings only disabled all six recoveries.
+
+All 572 logged attacks during playback received a decision. Among those attacks, median browser timestamp to listener delay was 13.2 ms, with 95% within 33.9 ms. From listener entry to outcome the corresponding figures were 1.5 and 2.3 ms. Input compensation of 0, 25, 50 and 100 ms gave 97%, 97%, 95% and 91%. The new export compares raw listener and logged attack counts on future recordings. Existing reports cannot prove delivery before that listener or isolate the pickup. Keep the physical input and clean audio comparison open.
+
+Node 24 with Playwright passed 1,789 tests. Five optional external fixture tests were skipped. Isolated Chrome checked MIDI capture and download at the 10,000-message limit (5,000 raw attacks and 5,000 logged), tolerance controls, Realtime timing, both guide viewers and offline demos. Reviewed the MIDI and media guides. No preset, latency preference or Wait timing changed.
+
 ## Repeated comping strokes in Hex
 
 The [recognition rules](ARCHITECTURE.md#recognizing-a-repeated-hex-stroke) address four cases. Realtime can confirm a short duplicate even when the other string arrives later. Such a duplicate stays with its strum instead of starting the next repeated chord early. Both modes can recognize a very specific new stroke while every written pitch is still active. Wait can reach a mute after three clean fresh notes in a repeated four-note chord with the fourth charged as a miss.

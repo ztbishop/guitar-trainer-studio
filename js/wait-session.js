@@ -741,7 +741,7 @@ export class WaitSession {
   updatePitch(note,at,currentIndex,allowCorrection) {
     if(!Number.isInteger(note.bendValue) || note.bendValue < -8192 || note.bendValue > 8191)return null;
     if(this.hex && note.bendValue!==0){
-      this.invalidateRelease(note);
+      this.invalidateRelease(note,at);
       this.singlePrecursors.delete(note.channel);
     }
     // Continuous bends do not create attacks. Only reconcile a wrong onset

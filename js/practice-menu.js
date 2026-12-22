@@ -94,7 +94,7 @@ function heldNoteHelp(state,wait,hex){
   const four=Math.max(1,4-limit),six=Math.max(1,6-limit);
   if(hex && limit>=3 && state.groupChordStrums && state.extraStringTolerance==='all' &&
       (!wait || state.waitChord?.mode==='collect')){
-    const signal=wait?'two extra strings struck together':'two extra strings or a strong repeated strike on a skipped string';
+    const signal=wait?'two extra strings struck together':'two extra strings or a skipped string struck again in rhythm';
     return 'On a four-note chord, strike one note again. If all four still ring, '+signal+
       ' can also signal the beat. On a six-note chord, strike at least '+words[six]+'.';
   }

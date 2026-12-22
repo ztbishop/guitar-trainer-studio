@@ -218,7 +218,7 @@ async function checkPresetSwitching(browser,base){
   assert.equal((await practice()).extraStringTolerance,'all');
   await page.keyboard.press('Escape');
   await allowance.selectOption('three');
-  assert.match(await helpText.innerText(),/strong repeated strike on a skipped string/);
+  assert.match(await helpText.innerText(),/skipped string struck again in rhythm/);
   await allowance.selectOption('two');
   await page.keyboard.press('Escape');
   await page.locator('#btn-options').click();

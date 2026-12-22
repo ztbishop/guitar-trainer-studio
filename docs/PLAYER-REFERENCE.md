@@ -604,7 +604,7 @@ With **Hex** and grouping on, small pitch fluctuations on a held chord note can 
 **When only extra strings register in Hex.** Sometimes you strum Am7 again and the pickup reports new attacks only on strings outside the written chord. With grouping on, **Three notes** or more and **All unwritten strings**, the trainer can recognize one repeat if you just played the full chord and every pitch is still ringing on its original string. This cannot bridge an X or count two repeats in a row.
 
 - **One at a time** needs two separated strings struck together. **Together** still needs a fresh chord note.
-- **Realtime** checks the rhythm too. A single strong strike on a skipped string can mark the beat only if the same string sounded briefly at the same pitch in the previous strum and repeats in time.
+- **Realtime** checks the rhythm too. A strong strike on a skipped string can mark the beat when the same string sounded briefly at that pitch in the previous strum and repeats in time. A softer strike can also count in an evenly spaced **X → full chord → same four-note chord** pattern. The X must register on multiple strings, the skipped string must sound clearly in the full chord and all four chord notes must still be ringing. The skipped string helps time the repeat. It supplies no chord pitches.
 - An accidental brush can sound the same to MIDI. Select **Skipped strings only** to require a new chord note while still forgiving extra strings inside the chord.
 
 In **Realtime** with grouping on and at least Two held notes allowed, a missed repeat can still leave notes ringing for the next strum of the same chord. The missed beat stays missed. In Hex, if one required string sends a wrong pitch, other strings that are still ringing can keep their credit.
@@ -628,6 +628,8 @@ Other MIDI tracking options handle different messages.
 - **Filter confirmed tracking spikes (Hex)** filters false starts and rapid retriggers. In Realtime, a pickup can report a chord tone twice. The trainer can keep the first hit without an extra penalty if the same string reports the same pitch more strongly within 45 ms. The first note must last at most 30 ms with grouping on or 20 ms with it off. The release gap must be at most 30 ms and another chord tone must confirm the strum. With grouping on, two maximum-strength messages can qualify if the first lasts at most 15 ms and the gap is at most 10 ms. Turn this off if you want to count an intentional extra pick that fits this pattern.
 - **Forgive quick one-fret corrections (Hex)** starts off. Try it for strummed chords if a wrong fret flashes just before the correct one. The first note must release quickly and the stronger correct note must arrive on the same string within 25 ms. Leave it off to catch real slips that follow this pattern.
 - **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes.
+
+If a strum looks wrong, use **Settings → Record MIDI & feedback** and save the report. The first lines compare the attacks the browser delivered with the number logged before grading. A held duplicate is an attack on a key that's already down. The timing figures measure browser delivery and processing. They cannot tell how long the pickup took to detect a note or whether it detected every pick. Search for `timedFromRake` to find repeats confirmed using the rhythm after X.
 
 ### Written notes
 

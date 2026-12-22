@@ -2,7 +2,7 @@
 // Owns: MIDI device setup and normalized note events
 // Do NOT: decide correctness here
 
-import {captureMidiEvent,captureMidiOutcome} from './midi-capture.js';
+import {captureMidiEvent,captureMidiOutcome,countMidiAttack} from './midi-capture.js';
 
 import { AppState } from './app-state.js';
 import { channelToStringHint, midiToNoteName } from './note-utils.js';
@@ -117,6 +117,7 @@ function setActiveInput(input,restore=null) {
     activeListener = (message) => {
       if(epoch!==listenerEpoch || activeInput!==source || source.state==='disconnected')return;
       const receivedAt=performance.now();
+      countMidiAttack(message?.data);
       const normalized = normalizeMidiMessage(message, {
         inputMode: AppState.inputMode,
         hexChannelBase: AppState.midi.hexChannelBase,

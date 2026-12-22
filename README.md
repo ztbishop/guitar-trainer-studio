@@ -80,6 +80,8 @@ If a held note briefly reads one fret high or low, try **MIDI tolerance → Allo
 
 If a squeak keeps counting as a note, try **Ignore brief off-target notes** at **30 ms**. Both settings can hide a genuine quick mistake. Compare the same two measures before and after changing one setting. Changing tolerance starts a fresh attempt.
 
+If notes seem to disappear, **Settings → Record MIDI & feedback** saves a [report comparing incoming and logged attacks](docs/PLAYER-REFERENCE.md#midi-tracking).
+
 [See what each tolerance control forgives](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 
 ### Tempo and Loop

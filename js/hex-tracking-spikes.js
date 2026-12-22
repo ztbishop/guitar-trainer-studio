@@ -5,6 +5,15 @@ export const HEX_SPIKE_LIMITS=Object.freeze({velocity:20,durationMs:70,followMs:
 // string arrives before or after the second signal.
 export function chordRetriggerCandidate(record,note,release,at,grouped) {
   const {event,slots}=record;
+  // A short wheel excursion or a separately forgiven transient can
+  // preserve a physical release for this check only, never held credit.
+  const prior=release?.retrigger;
+  if(prior){
+    if(!grouped || !(Math.abs(note.channelBendValue*note.pitchBendRange/8192)<0.5) ||
+        (prior.transient && (!(note.velocity>prior.transient.velocity) ||
+          at<prior.transient.end || at-prior.transient.end>10)))return null;
+    release=prior;
+  }
   if(!release || event.isPercussive || event.mixedTracks || event.gracePitches ||
       slots.length<2 || event.notes.some(n=>n.bendRange || n.trillMidi!=null || n.hasVibrato) ||
       !Number.isInteger(note.stringHint) || note.stringHint<1 || note.stringHint>6 ||
@@ -25,7 +34,8 @@ export function chordRetriggerCandidate(record,note,release,at,grouped) {
   if(first.rawMidi!==note.midi && !(Math.abs(first.soundingMidi-note.midi)<=(grouped?0.125:0.1)))return null;
   return {slot,trackingSpike:{reason:'released-chord-retrigger',rawMidi:first.rawMidi,midi:note.midi,
     channel:note.channel,stringHint:note.stringHint,velocity:first.velocity,replacementVelocity:note.velocity,
-    durationMs,releaseGapMs,followMs,attackAt:release.start,at}};
+    durationMs,releaseGapMs,followMs,attackAt:release.start,at,
+    ...(prior?{interruption:prior.transient?'brief-neighbor':'wheel'}:{})}};
 }
 
 export function confirmedChordRetrigger(record,note,release,at,groupingMs,grouped=false) {

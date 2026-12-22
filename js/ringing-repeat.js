@@ -20,6 +20,7 @@ export function rememberExtra(session,index,note,at){
   // More than two signals, even on the same string, are ambiguous.
   if(extras.length>2)return;
   const signal={at,channel:note.channel,string:note.stringHint,midi:note.rawMidi??note.midi,velocity:note.velocity};
+  if(session.inputClock)signal.scoreMs=session.inputClock.scoreMs;
   extras.push(signal);
   // Its pitch may wander even after the pitch tracker discards the key.
   // Count duration from the physical channel's Note On/Off pair only.
@@ -44,13 +45,33 @@ function timedInterior(prior,signal,strings,start,end,interval){
     s.releasedAt<=signal.at-MIN_GAP_MS);
 }
 
+// A muted string inside a chord can give a soft, unstable pitch. Trust
+// its timing only in a measured X / full chord / identical repeat rhythm.
+// Use past attacks exclusively so the next beat never has to repair this one.
+function followsRake(session,r,prior,signal,strings,start,end,interval,speed){
+  const rake=session.mutedStroke;
+  if(strings.length!==4 || !rake?.multiString || rake.index!==r.index-2 ||
+      rake.record.skipped || rake.record.event.mixedTracks || prior.event.practiceBreakBefore ||
+      signal.string<=Math.min(...strings) || signal.string>=Math.max(...strings) ||
+      !(signal.velocity>=10 && lasted(session,signal,signal.at+40)))return false;
+  const x=rake.record.slots[0].hitAt;
+  if(!Number.isFinite(x) || rake.lastAt-x>STRUM_SPAN_MS || start-rake.lastAt<MIN_GAP_MS ||
+      Math.abs((prior.timeMs-rake.record.timeMs)/speed-interval)>1 ||
+      Math.abs(signal.at-x-2*interval)>40 ||
+      !(session.window(r.index,speed).end-signal.scoreMs>=60*speed))return false;
+  return prior.strumExtras?.some(s=>s.string===signal.string && s.channel===signal.channel &&
+    s.at>=start-20 && s.at<=end+20 && s.velocity>=40 && Math.abs(s.midi-signal.midi)<=1 &&
+    s.releasedAt-s.at>=40 && s.releasedAt-s.at<=100 && signal.at-s.releasedAt>=MIN_GAP_MS &&
+    Math.abs(s.at-x-interval)<=40 && Math.abs(signal.at-s.at-interval)<=40);
+}
+
 export function ringingRepeat(session,index,at,speed=null){
   const r=session.records[index],extras=r.strumExtras;
   if(!extras?.length || extras.length>2 || r.burst || r.partial || r.skipped || r.retries ||
       r.wrongNotes.length || r.slots.some(s=>s.hit || s.missed))return null;
   const first=extras[0],second=extras[1],age=at-first.at;
   const realtime=speed!==null;
-  if(!Number.isFinite(age) || age<REPEAT_SETTLE_MS || age>(realtime?400:150))return null;
+  if(!Number.isFinite(age) || age<(realtime && !second?60:REPEAT_SETTLE_MS) || age>(realtime?400:150))return null;
   const event=session.events[index],previous=session.events[index-1],prior=session.records[index-1];
   if(!plainChord(previous) || previous.stringCount!==6 || previous.mutedStrings?.length ||
       event.practiceBreakBefore || prior.skipped || prior.partial || prior.ringingStroke || prior.wrongNotes.length ||
@@ -75,13 +96,20 @@ export function ringingRepeat(session,index,at,speed=null){
       prior.strumExtras?.some(s=>first.at-s.at<MIN_GAP_MS))return null;
   const interval=realtime?(r.timeMs-prior.timeMs)/speed:null;
   if(realtime && Math.abs(first.at-start-interval)>STRUM_SPAN_MS)return null;
+  let timedFromRake=false;
   if(second){
     if(second.channel===first.channel || Math.abs(second.string-first.string)<2 ||
         !(first.velocity>=10 && second.velocity>=10) || second.at<first.at || second.at-first.at>60 ||
         !extras.every(s=>lasted(session,s,second.at+30)))return null;
-  }else if(!realtime || !timedInterior(prior,first,strings,start,end,interval))return null;
+  }else{
+    if(!realtime)return null;
+    if(age<REPEAT_SETTLE_MS || !timedInterior(prior,first,strings,start,end,interval)){
+      if(!followsRake(session,r,prior,first,strings,start,end,interval,speed))return null;
+      timedFromRake=true;
+    }
+  }
 
-  r.ringingStroke={strings:extras.map(s=>s.string),at:first.at};
+  r.ringingStroke={strings:extras.map(s=>s.string),at:first.at,...(timedFromRake?{timedFromRake:true}:{})};
   const noteIds=[];
   for(const {slot,channel,originAt} of supports){
     slot.hit=realtime?{at,channel}:true;

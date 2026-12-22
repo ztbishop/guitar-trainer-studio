@@ -37,6 +37,92 @@ function setup(mode,hex,options={},events=[chord(0),chord(1),chord(2),chord(3)])
 }
 const hits=r=>r.slots.filter(z=>z.hit).length;
 
+test('Realtime a tiny wheel excursion preserves only a confirmed re-key, never held credit',()=>{
+  for(const issue of ['clean','big bend','stays bent','late','no off','pause','quiet','no support','disabled']){
+    const h=setup('realtime',true,{filterHexSpikes:issue!=='disabled'});
+    h.on(2,0,60,52);
+    if(issue!=='no support')h.on(3,3);
+    h.bend(2,7,issue==='big bend'?-1:-0.507);
+    assert(!h.s.held.has('3:60'),issue);
+    if(issue==='pause')h.s.pauseEvidence();
+    const end=issue==='late'?22:16;
+    if(issue!=='no off')h.off(2,end);
+    if(issue!=='stays bent')h.bend(2,end+2,-0.44);
+    const result=h.on(2,end+4,60,issue==='quiet'?50:82);
+    h.advance(140);
+    assert.equal(h.s.stats().wrong,issue==='clean'?0:1,issue);
+    if(issue==='clean'){
+      assert.equal(result.trackingSpike.interruption,'wheel');
+      assert.equal(h.s.records[0].slots[2].heldRefresh.at,20);
+    }
+  }
+});
+test('Realtime a separately forgiven transient can preserve one stronger chord re-key',()=>{
+  for(const issue of ['clean','counted','spike off','no grouping','pause','too long','not adjacent',
+    'intervening','weak','gap','wrong stays on','no support']){
+    const h=setup('realtime',true,{ignoreBriefErrors:issue!=='counted',minErrorMs:30,
+      filterHexSpikes:issue!=='spike off',groupChordStrums:issue!=='no grouping'});
+    h.on(3,0,64,33);
+    if(issue!=='no support')h.on(2,5);
+    h.off(3,15);
+    const pitch=issue==='not adjacent'?66:65;
+    h.on(3,19,pitch,56);
+    if(issue!=='wrong stays on')h.off(3,issue==='too long'?25:24,pitch);
+    if(issue==='pause')h.s.pauseEvidence();
+    if(issue==='intervening'){h.on(3,25,65,38);h.off(3,27,65);}
+    const result=h.on(3,issue==='gap'?35:28,64,issue==='weak'?55:114);
+    h.advance(120);
+    if(issue!=='clean'){
+      assert(h.s.stats().wrong>=1,issue);
+      assert.equal(result.trackingSpike,undefined,issue);
+      continue;
+    }
+    assert.equal(h.s.stats().wrong,0);
+    assert.equal(result.trackingSpike.interruption,'brief-neighbor');
+    assert.equal(h.s.records[0].briefErrorDecisions[0].type,'ignored-brief-off-target');
+    h.on(0,268);h.on(1,276);h.on(2,283);h.advance(348);
+    assert.equal(h.s.records[1].slots[3].originAt,28);
+  }
+});
+
+test('Realtime uses a played X and a full stroke to confirm a soft interior string on the next repeat',()=>{
+  for(const issue of ['clean','still down','one fret','late timer','fast close','faint','short','outer',
+    'silence','quiet prior','no prior','different channel','different pitch','irregular','early',
+    'single X','late X tail','no X','pause after X','break','wrong','released','two','off','internal','prior incomplete']){
+    const events=[chord(0,{isPercussive:true}),chord(1,{practiceBreakBefore:issue==='break'}),chord(2),chord(3)];
+    const h=setup('realtime',true,{heldNoteTolerance:issue==='two'?'two':'three',
+      groupChordStrums:issue!=='off',extraStringTolerance:issue==='internal'?'internal':'all'},events);
+    if(issue!=='no X'){
+      h.on(0,0,46);
+      if(issue!=='single X')h.on(2,issue==='late X tail'?100:16,61);
+      h.off(0,112,46);
+      if(issue!=='single X')h.off(2,113,61);
+      if(issue==='pause after X')h.s.pauseEvidence();
+    }
+    if(issue!=='prior incomplete')h.on(0,268);
+    const string=issue==='outer'?1:5;
+    const priorString=issue==='different channel'?1:string;
+    if(issue!=='no prior')h.extra(priorString,268,issue==='quiet prior'?18:79,49);
+    h.on(1,274);h.on(2,283);h.on(3,292);
+    if(issue!=='no prior')h.extra(priorString,332,0,49);
+    const t=issue==='irregular'?581:issue==='early'?490:536;
+    const midi=issue==='one fret'?48:issue==='different pitch'?47:49;
+    if(issue!=='silence')h.extra(string,t,issue==='faint'?6:16,midi);
+    if(issue==='wrong')h.on(2,t+9,61);
+    if(issue==='released')h.off(3,t+15);
+    if(!['still down','silence'].includes(issue))h.extra(string,t+(issue==='short'?39:50),0,midi);
+    if(issue==='fast close')h.s.advance(804,1,t+85);
+    else h.advance(issue==='late timer'?851:804);
+    const r=h.s.records[2],ok=['clean','still down','one fret','late timer','fast close'].includes(issue);
+    assert.equal(Boolean(r.ringingStroke?.timedFromRake),ok,issue);
+    assert.equal(hits(r),ok?4:0,issue);
+    if(ok)assert.equal(h.s.feedbackHistory()[2].supportedHeldNotes.length,4);
+    if(issue==='no X')assert.equal(hits(h.s.records[0]),0);
+    if(issue==='wrong')assert.equal(h.s.stats().wrong,1);
+    h.advance(1072);assert.equal(hits(h.s.records[3]),0,issue);
+  }
+});
+
 test('Realtime keeps a short corrected re-key and the rest of its strum on one beat',()=>{
   for(const support of ['before','after','absent']){
     const h=setup('realtime',true);
