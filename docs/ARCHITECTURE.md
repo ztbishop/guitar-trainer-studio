@@ -1,5 +1,13 @@
 # Guitar Trainer Studio architecture
 
+## Wait chord duplicates
+
+Both sessions share the [brief release evidence](#realtime-chord-retriggers) in `WaitSession`. A narrow wheel excursion can still end a ringing pitch. The separately observed release can identify a stronger return on that same string. An adjacent note can bridge the release only after the brief error filter actually forgave it. Another attack on that channel consumes the evidence. Clearing the input, pausing or starting over clears it.
+
+While collecting a chord, Wait already ignores a pitch it has credited. Once the cursor moves, `waitChordRetrigger` checks only the completed chord and its immediate identical successor in grouped Hex with spike filtering and ringing enabled. Both must be plain chords. The next chord must still be empty for a confirmed interrupted attack to return to the previous chord. The same release, velocity and neighboring string checks as Realtime apply. This refreshes the previous ringing source without a new hit, retry or timer. One further rapid release and return can neither refresh it again nor turn a rapid hit into support for the whole chord. A fresh complete strum still advances immediately.
+
+The [fifth-string simulation](DEV-NOTES.md#wait-duplicates-and-fifth-string-simulation) stays outside the app. Wait has no new rhythm estimator or polling loop. A single skipped string cannot advance a pitched chord in Wait.
+
 ## Recognizing a repeated Hex stroke
 
 `ringing-repeat.js` can confirm the timing of one repeat when no new chord pitch arrived. It requires grouped six-string Hex, All unwritten strings, a held allowance of at least the chord size minus one and at least four distinct written pitches. Both targets must be the same plain shape with no written mutes, errors, skips or intervening break. Every pitch must have been attacked on the previous target in an 80 ms strum and remain active on its credited string, channel and onset. A stop, pitch change, pause or new attempt breaks that evidence. No inferred stroke can seed another.

@@ -37,6 +37,92 @@ function setup(mode,hex,options={},events=[chord(0),chord(1),chord(2),chord(3)])
 }
 const hits=r=>r.slots.filter(z=>z.hit).length;
 
+// Reorder the last string of a strum so the two observed interruptions
+// occur just AFTER Wait selects the next identical chord.
+function waitReturn(mode,kind,issue='clean'){
+  const next=chord(1,{practiceBreakBefore:issue==='break',mixedTracks:issue==='mixed'});
+  if(issue==='changed')next.notes[0].midi++;
+  const h=setup('wait',true,{mode,windowMs:200,ignoreBriefErrors:issue!=='counted',minErrorMs:30,
+    filterHexSpikes:issue!=='spikes off',groupChordStrums:issue!=='grouping off'},
+    [chord(0),next,chord(2,{isPercussive:true}),chord(3)]);
+  const j=kind==='wheel'?2:3,m=pitches[j];
+  h.on(0,0);h.on(1,3);h.on(j===2?3:2,6);
+  h.on(j,9,m,kind==='wheel'?52:33);
+  assert.equal(h.wait.index,1);
+  if(kind==='wheel'){
+    h.bend(j,16,issue==='large'?-1:-0.507);
+    assert(!h.s.held.has('3:60'));
+    if(issue!=='no off')h.off(j,25);
+    if(issue!=='still bent')h.bend(j,27,-0.44);
+  }else{
+    h.off(j,24);
+    h.on(j,28,65,56);h.off(j,issue==='long'?34:33,65);
+  }
+  if(issue==='pause')h.s.clearInputEvidence();
+  const t=issue==='late'?90:kind==='wheel'?29:37;
+  if(issue==='new stroke')h.on(0,t-1);
+  const result=h.on(j,t,m,issue==='weak'?50:114);
+  return {...h,result,j,t};
+}
+for(const mode of ['collect','together']){
+  for(const kind of ['wheel','brief-neighbor']){
+    test('Wait '+mode+' keeps a confirmed '+kind+' return with the finished stroke',()=>{
+      const h=waitReturn(mode,kind);
+      h.advance(250);
+      assert.equal(h.wait.index,1);
+      assert.equal(hits(h.s.records[1]),0);
+      assert.equal(h.s.stats().retries,0);
+      assert.equal(h.s.stats().wrong,0);
+      assert.equal(h.result.eventId,'c0');
+      assert.equal(h.result.trackingSpike.interruption,kind);
+      assert.equal(h.s.records[0].slots[h.j].heldRefresh.at,h.t);
+      // Another string genuinely starts a repeat. The refreshed string
+      // can support it, but the X still requires its own new attack.
+      h.on(0,268);h.advance(468);
+      assert.equal(h.wait.index,2);
+      assert.equal(h.s.records[1].slots[h.j].originAt,h.t);
+      h.on(1,536,57);assert.equal(h.wait.index,3);
+    });
+    test('Wait '+mode+' requires evidence for the '+kind+' return',()=>{
+      for(const issue of ['break','changed','mixed','new stroke','spikes off','grouping off','weak','pause','late',
+        ...(kind==='wheel'?['large','still bent','no off']:['long','counted'])]){
+        const h=waitReturn(mode,kind,issue);
+        assert.equal(h.result.trackingSpike?.interruption,undefined,issue);
+        assert.equal(h.result.eventId,'c1',issue);
+        assert.equal(h.s.records[0].slots[h.j].heldRefresh,undefined,issue);
+        if(issue==='new stroke'){
+          for(let j=1;j<4;j++)if(j!==h.j)h.on(j,h.t+j);
+          assert.equal(h.wait.index,2,issue);
+          assert.equal(h.s.stats().supportedHeld,0,issue);
+        }
+      }
+    });
+  }
+  test('Wait '+mode+' keeps a short release through a small wheel update and accepts a genuine fast chord',()=>{
+    for(const full of [false,true]){
+      const h=setup('wait',true,{mode,windowMs:200});
+      h.strum(0);h.off(3,42);h.bend(3,43,-0.13);h.on(3,48);
+      if(full)for(let j=0;j<3;j++){h.off(j,51+j);h.on(j,52+j);}
+      assert.equal(h.wait.index,full?2:1);
+      h.advance(260);assert.equal(h.wait.index,full?2:1);
+      assert.equal(h.s.stats().supportedHeld,0);
+    }
+  });
+  test('Wait '+mode+' a second immediate return cannot borrow a chord or block the next strum',()=>{
+    for(const kind of ['wheel','brief-neighbor','rapid']){
+      const h=kind==='rapid'?setup('wait',true,{mode}):waitReturn(mode,kind);
+      if(kind==='rapid'){h.strum(0);h.off(3,42);h.on(3,48);}
+      const j=h.j??3,t=h.t??48;
+      h.off(j,t+4);h.on(j,t+10);
+      h.advance(260);
+      assert.equal(h.wait.index,1,kind);
+      assert.equal(h.s.stats().supportedHeld,0,kind);
+      h.strum(268);assert.equal(h.wait.index,2,kind);
+      assert.equal(h.s.stats().wrong,0,kind);
+    }
+  });
+}
+
 test('Realtime a tiny wheel excursion preserves only a confirmed re-key, never held credit',()=>{
   for(const issue of ['clean','big bend','stays bent','late','no off','pause','quiet','no support','disabled']){
     const h=setup('realtime',true,{filterHexSpikes:issue!=='disabled'});

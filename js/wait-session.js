@@ -5,10 +5,10 @@ import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {TimingDefaults} from './practice-timing.js';
 import {heldNoteLimit} from './held-note-tolerance.js';
 import {rememberExtra,ringingRepeat,REPEAT_SETTLE_MS} from './ringing-repeat.js';
-import {plainChord,chordSettleAt,heldSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,chordTailBeforeRake,missingBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
+import {plainChord,chordSettleAt,heldSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,waitChordRetrigger,chordTailBeforeRake,missingBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
 import {MidiPitchState,PITCH_SETTLE_MS,DEFAULT_PITCH_SETTLING_MS,validPitchSettling} from './midi-pitch.js';
 import {outsideScoreRange} from './score-range-filter.js';
-import {HEX_SPIKE_LIMITS,spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset} from './hex-tracking-spikes.js';
+import {HEX_SPIKE_LIMITS,spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset,confirmedChordRetrigger} from './hex-tracking-spikes.js';
 import {acceptsSlot,matchesRecord,attackAssignment} from './bend-matching.js';
 import {BendGestures} from './bend-gestures.js';
 import {BendPractice,bendAccuracy} from './bend-practice.js';
@@ -31,7 +31,7 @@ export class WaitSession {
     });
     this.ignoreBriefErrors=ignoreBriefErrors===true;this.minErrorMs=briefErrorMs(minErrorMs);this.pendingErrors=new Map();this.activeBriefErrors=new Map();
     this.hex=hex;this.lastFeedback=null;this.liveWrong=new Map();this.held=new Map();
-    this.releases=new Map();this.extraKeys=new Map();
+    this.releases=new Map();this.retriggerKeys=new Map();this.extraKeys=new Map();
     this.bendAccuracy=bendAccuracy(accuracy,allowWrittenBendRanges);
     this.allowWrittenBendRanges=this.bendAccuracy!=='written';this.bendGestures=new BendGestures();
     this.filterScoreRange=filterScoreRange;this.rangeStaves=rangeStaves;
@@ -52,7 +52,7 @@ export class WaitSession {
     this.bends.clear();
     this.legato=null;this.landing=null;
     for(const channel of this.pitchAttacks.keys())this.endPitchAttack(channel);
-    this.held.clear();this.releases.clear();this.extraKeys.clear();this.pitch.reset();
+    this.held.clear();this.releases.clear();this.retriggerKeys.clear();this.extraKeys.clear();this.pitch.reset();
     if(this.tail){delete this.tail.lastTone;delete this.tail.repeatUntil;}
     this.bendGestures.clear();this.spikeCandidates.clear();this.singlePrecursors.clear();
   }
@@ -110,6 +110,7 @@ export class WaitSession {
   }
   gradeAttack(index,note,at,recoverRangeOnset) {
     this.extraKeys.delete(note.channel);
+    if(this.retriggerKeys.size)this.retriggerKeys.delete(note.channel);
     const key=this.releaseKey(note),release=this.releases.get(key);
     this.releases.delete(key);
     const burst=this.records[index]?.burst;
@@ -192,6 +193,13 @@ export class WaitSession {
     }
     if(feedback?.type==='wrong' && feedback.wrongPitch) {
       const record=this.records[index],entry=record.wrongNotes.at(-1);
+      // An adjacent blip can intervene between two reports of one chord
+      // tone. Keep the first release only if the brief filter forgives it.
+      if(this.groupChordStrums && this.hex && this.filterHexSpikes && this.ignoreBriefErrors &&
+          release && !release.retrigger && plainChord(this.events[index]) &&
+          played.rawMidi===played.midi && Math.abs(played.midi-release.midi)===1 &&
+          at>=release.end && at-release.end<=10)
+        this.retriggerKeys.set(note.channel,{midi:note.midi,start:at,release,record,velocity:note.velocity});
       if(this.hex || entry.settling)this.pitchAttacks.set(note.channel,{note:{...note,at},index,at,
         feedback,entry,neighbor:entry.settling,retries:record.retries});
       if(entry.pending)return this.lastFeedback={...feedback,type:'pending-off-target',minimumMs:this.errorDelay(entry)};
@@ -370,6 +378,14 @@ export class WaitSession {
       (event.isPercussive || plainChord(event));
     this.held.set(note.channel+':'+note.midi,{...note,at,groupedChord});
   }
+  creditChordRetrigger(r,repeat,note,at) {
+    const {slot,trackingSpike}=repeat;
+    // Keep the first hit and its timing. Only the new attack is ringing.
+    slot.heldRefresh={channel:note.channel,at};
+    (r.trackingSpikes??=[]).push(trackingSpike);
+    return this.lastFeedback={type:'ignored-collected-tone',eventId:r.eventId,midi:note.midi,
+      noteIds:slot.noteIds,trackingSpike,complete:false,freshAttack:false};
+  }
   grade(index,note,at,correcting=false,release=null) {
     const record=this.records[index];if(!record || record.skipped) return null;
     const event=this.events[index],key=this.hex?`${note.channel}:${note.midi}`:String(note.midi);
@@ -378,6 +394,14 @@ export class WaitSession {
       if (ornament) return this.ignoreOrnament(ornament,note);
     }
     this.rememberHeldNote(event,note,at);
+    const repeat=!correcting && release && waitChordRetrigger(this,index,release,note,at);
+    if(repeat){
+      if(!repeat.trackingSpike)return {type:'ignored-collected-tone',eventId:repeat.record.eventId,
+        midi:note.midi,noteIds:repeat.slot.noteIds,complete:false,freshAttack:false};
+      // A forgiven blip alone must not start the next strum's window.
+      if(record.burst && record.burst.at===release.start && record.burst.keys.size===1)record.burst=null;
+      return this.creditChordRetrigger(repeat.record,repeat,note,at);
+    }
     // Collect may finish on the low strings of a fresh strum after earlier partial
     // hits. Its remaining old chord tones belong to that strum, not the next gate.
     // Pitched tails use repeated identities to recognize a new gesture. X tails
@@ -611,6 +635,7 @@ export class WaitSession {
           note.at>=burst.at && note.at-burst.at<=HEX_RELEASE_OVERLAP_MS)burst.releasedTone={...value,releasedAt:note.at};
       this.held.delete(key);
     }
+    if(this.retriggerKeys.size)this.finishRetriggerRelease(note);
     let changed=briefChanged || Boolean(incomplete) || slideChanged || Boolean(resolved);
     for(const [key,value] of this.liveWrong)if(value.channel===note.channel && (value.rawMidi??value.midi)===note.midi){this.liveWrong.delete(key);changed=true;}
     return changed;
@@ -737,7 +762,39 @@ export class WaitSession {
     return this.lastFeedback={type:'legato',eventId:record.eventId,channel,midi:pitch.midi,
       pitch,noteIds:slot.noteIds,continuation:kind,freshAttack:false,complete:true};
   }
-  invalidateRelease(note){this.releases.delete(note.channel);}
+  finishRetriggerRelease(note){
+    const key=this.retriggerKeys.get(note.channel);
+    if(key && key.midi===note.midi){
+      this.retriggerKeys.delete(note.channel);
+      const duration=note.at-key.start;
+      const decision=key.record?.briefErrorDecisions?.at(-1);
+      if(!key.release && duration>=0 && duration<=20){
+        this.releases.set(note.channel,{retrigger:{rawMidi:key.midi,midi:key.midi,start:key.start,end:note.at}});
+      }else if(key.release && duration>=0 && duration<=HEX_SPIKE_LIMITS.transientMs &&
+          decision?.type==='ignored-brief-off-target' && decision.channel===note.channel &&
+          decision.attackAt===key.start && decision.rawMidi===key.midi){
+        const release=this.releases.get(note.channel);
+        if(release?.start===key.start)release.retrigger={...key.release,
+          transient:{end:note.at,velocity:key.velocity}};
+      }
+    }
+  }
+  invalidateRelease(note,at){
+    // A small wheel update between Note Off and a same-string re-key
+    // does not erase the release. The re-key still needs independent proof.
+    if(this.groupChordStrums && this.filterHexSpikes && this.pitch.range){
+      const distance=Math.abs(note.bendValue*this.pitch.range/8192);
+      if(distance<0.5)return;
+      // The common pitch tracker still drops this held note. Keep just
+      // enough information to pair its raw Note Off with a quick re-key.
+      const key=this.pitch.active.get(note.channel);
+      const held=key && this.held.get(note.channel+':'+key.rawMidi);
+      this.retriggerKeys.delete(note.channel);
+      if(distance<0.55 && held?.groupedChord && key.at===held.at && at>=key.at && at-key.at<=20)
+        this.retriggerKeys.set(note.channel,{midi:key.rawMidi,start:key.at});
+    }
+    this.releases.delete(note.channel);
+  }
   updatePitch(note,at,currentIndex,allowCorrection) {
     if(!Number.isInteger(note.bendValue) || note.bendValue < -8192 || note.bendValue > 8191)return null;
     if(this.hex && note.bendValue!==0){

@@ -1,5 +1,6 @@
 import {TimingDefaults} from './practice-timing.js';
 import {heldNoteLimit} from './held-note-tolerance.js';
+import {confirmedChordRetrigger} from './hex-tracking-spikes.js';
 export const RETRIGGER_MS=30;
 export const MUTE_SEPARATION_MS=100;
 export const STRUM_SPAN_MS=80;
@@ -49,6 +50,34 @@ export function rapidChordRepeat(prior,record,release,note,at,hex){
   return prior.slots.every(s=>s.hit) && prior.slots.some(s=>s.evidence==='attack' &&
     s.midi===note.midi && s.channel===note.channel && s.hitAt===release.start) &&
     identicalChord(prior.slots,record.slots,hex);
+}
+
+// Wait may already be showing the next chord when a pickup reports the
+// last string again. Never move a hit back from a new stroke or across X.
+export function waitChordRetrigger(session,index,release,note,at){
+  if(!release || note.rapidRepeat || !session.hex || !session.groupChordStrums || !session.filterHexSpikes ||
+      session.heldNoteTolerance==='off' || session.events[index].practiceBreakBefore)return null;
+  const rapid=rapidReattack(release,note,at);
+  if(!release.retrigger && !rapid)return null;
+  const record=session.records[index],prior=session.records[index-1],event=session.events[index-1];
+  if(!prior || prior.skipped || record.retries || record.wrongNotes.length ||
+      !plainChord(event) || !plainChord(session.events[index]) ||
+      !prior.slots.every(s=>s.hit) || !identicalChord(prior.slots,record.slots,true))return null;
+  if(rapid){
+    // One more release/re-key must not turn a rapid repeat into a fresh
+    // strum. Consume it once without extending the original time limit.
+    const same=s=>s.channel===note.channel && s.string===note.stringHint && s.midi===note.midi;
+    const current=record.slots.find(s=>s.hit && s.attackInput?.rapidRepeat && s.hitAt===release.start && same(s));
+    if(current)return {record,slot:current};
+    if(!record.slots.some(s=>s.hit) && prior.trackingSpikes?.some(t=>t.interruption &&
+        t.channel===note.channel && t.at===release.start)){
+      const refreshed=prior.slots.find(s=>s.heldRefresh?.at===release.start && same(s));
+      if(refreshed)return {record:prior,slot:refreshed};
+    }
+  }
+  if(!release.retrigger || record.slots.some(s=>s.hit || s.missed))return null;
+  const repeat=confirmedChordRetrigger({event,slots:prior.slots},note,release,at,TimingDefaults.chordGroupingMs,true);
+  return repeat && {record:prior,...repeat};
 }
 // Collect can finish on the first string of a retry. A later string may
 // sound twice across the chord-to-X boundary. Extend once from that string's

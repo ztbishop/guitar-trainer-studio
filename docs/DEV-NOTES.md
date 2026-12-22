@@ -1,5 +1,27 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Wait duplicates and fifth-string simulation
+
+In the original 21:16 Realtime examples, Wait already ignored the duplicate while collecting a chord. Moving the affected string to the end of the same strum reproduced an early advance in **both** Wait chord modes. One case involved a short pitch wobble and the other a separately forgiven 5 ms neighboring note. With three ringing pitches, one stroke advanced twice on `a868557`. Each now advances once with four hits, no retries and no extra notes. A subsequent real repeat still works. Tests also cover another immediate duplicate, a fast full strum, a practice break, lost input evidence, disabled filters, weak returns and the next written X. See [Wait chord duplicates](ARCHITECTURE.md#wait-chord-duplicates).
+
+Replayed all 16 distinct reports with grouping on and off on six timer schedules. The recorded decisions, scores, progress and held counts in the replay comparison matched the earlier build. The two original stalls remain unexplained by these duplicate patterns. With grouping on the 21:16 Realtime replay remains at 97%. Wait percentages only cover attempts graded so far.
+
+| Wait report (UTC) | Advances with grouping on, before and after | Accuracy on graded notes |
+| --- | ---: | ---: |
+| 19:04 | 32 | 99% |
+| 19:06 | 35 | 98% |
+| 19:08 | 36 | 97% |
+| 21:20 | 8 | 96% |
+| 21:22 | 14 | 100% |
+
+**Offline experiment only.** Tested two One at a time rules using the preceding four evenly spaced targets, actual stroke timing, a full fresh chord, four still-active strings and a separate fifth-string signal. The stricter rule required a matching prior pulse and a clear release. The looser rule also accepted softer or still-active signals after a played multi-string X. Neither helped any of the five original Wait takes across all 77 offsets of 10, 17 and 50 ms clocks. The only isolated fifth-string signal in those takes was #71 at 19:08, using 110 ms gaps to group attacks. The low A released after 80 ms, before the 90 ms decision. Other chord attacks followed about 110 ms after #71.
+
+Removing only the high E attack and release #266 and #269 from 21:22 made a controlled fifth-only example. The stricter rule restored one advance (13 to 14) across all 77 schedules. In seven separate trials with two simulated lead-in strokes before recorded 21:16 fragments, the strict rule accepted one and the looser rule accepted all seven. The loose rule rejected the 3,234 combinations of seven fragments, six deliberate errors and 77 schedules. Errors included a missing attack, a 90 ms shift each way, an outer string, a released chord tone and a wrong pitch. Both rules accepted an exactly timed brush on just the muted string on every schedule. The looser rule also accepted a stuck signal.
+
+The local Node 24 microbenchmark timed 50 warmed batches of 800 eligible evaluations with setup subtracted. Median batch times were about 0.004–0.005 ms per successful check. The decision itself waited 90–139 ms on a normal simulated stroke. These are separate from live browser and pickup latency. **Leave this rule out of Wait.** There was no demonstrated gain on unaltered Wait input and an unintended brush could move the cursor. No experimental processing ships.
+
+Node passed 1,801 tests, with five external fixture checks skipped. Isolated Chrome checked both Wait modes through the MIDI router's normalization with the recorded Hex mapping, the module revision, tolerance settings and both guide viewers. The first browser fixture used the opposite string mapping. Repeating it with base 6 and reverse enabled matched the reports. Physical pickup acceptance remains open.
+
 ## Muted string timing in Realtime
 
 The owner confirmed that the pick crosses the muted fifth string on the repeated pitched chords. In the 21:16 UTC report, separating raw attacks at gaps of at least 110 ms gave 128 groups for 128 written strokes. The 32 X onsets averaged 111.9 BPM against a 112 BPM score. Of the 96 pitched groups, string 5 registered on 93, string 6 on 65, string 4 on 62, string 3 on 52 and string 2 on 62. An attack on the skipped string is useful timing evidence. It cannot establish the other pitches.

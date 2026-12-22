@@ -2,6 +2,8 @@
 
 ## Comping response
 
+- [x] Protect both Wait chord modes from two confirmed Hex duplicates just after chord completion. Tested fifth-string timing offline and kept single-string recognition exclusive to Realtime. [Wait checks and decision](DEV-NOTES.md#wait-duplicates-and-fifth-string-simulation)
+- [ ] On the Fishman in both Wait chord modes, check that one compact Am7 advances once, a deliberate repeat advances again and a brush on just the skipped fifth string cannot spend a pitched repeat. Play a separate X. Compare a slow pass with a pass at tempo.
 - [x] Confirm a soft interior-string repeat from an earlier multi-string X and a full intervening chord, fix two duplicate penalties and compare logged attacks with browser input. [Replay and timing checks](DEV-NOTES.md#muted-string-timing-in-realtime)
 - [ ] Capture another physical Hex run with a simultaneous clean guitar recording. Compare **Web MIDI attacks received** with **Logged**, and inspect the timing of repeats marked `timedFromRake`. Try a deliberate on-beat brush on the skipped string as a negative control.
 - [x] Keep short confirmed Hex duplicates with the original strum, recognize a distinct repeat with all pitches verified and let Wait reach X with three confirmed fresh notes and one miss. Keep existing presets and add tolerance shortcuts. [Comping replays and limits](DEV-NOTES.md#repeated-comping-strokes-in-hex)

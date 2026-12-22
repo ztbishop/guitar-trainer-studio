@@ -5,7 +5,7 @@ import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {WaitSession} from './wait-session.js';
 import {rememberExtra,ringingRepeat} from './ringing-repeat.js';
 import {identicalChord,plainChord,supportedHeldTone,MUTE_SEPARATION_MS,STRUM_SPAN_MS} from './wait-chord-gesture.js';
-import {chordRetriggerCandidate,confirmedChordRetrigger,HEX_SPIKE_LIMITS} from './hex-tracking-spikes.js';
+import {chordRetriggerCandidate,confirmedChordRetrigger} from './hex-tracking-spikes.js';
 import {matchesRecord,attackAssignment} from './bend-matching.js';
 import {realtimeOrnament} from './ornament-rules.js';
 import {legatoArrival} from './legato.js';
@@ -35,7 +35,7 @@ export class RealtimeSession extends WaitSession {
       firstHitMs:null,wrong:0,wrongNotes:[],retries:0,burst:null,finalized:false,
       skipped:realtimeWindowExpired(this.window(index,speed),scoreMs)}));
     this.mutedStroke=null;this.lastAttack=null;this.pendingRetrigger=null;
-    this.retriggerKeys=new Map();
+    this.retriggerKeys=clean.retriggerKeys;
     this.legato=null;this.landing=null;
     this.fromMs=scoreMs;
     this.ornaments=this.records.filter(r=>r.event.optionalAttacks?.length || r.event.gracePitches || r.event.notes.some(n=>n.trillMidi!=null));
@@ -62,26 +62,6 @@ export class RealtimeSession extends WaitSession {
     return window;
   }
   pauseEvidence(){this.mutedStroke=null;this.lastAttack=null;this.pendingRetrigger=null;this.clearInputEvidence();}
-  clearInputEvidence(){
-    this.retriggerKeys.clear();
-    super.clearInputEvidence();
-  }
-  invalidateRelease(note,at){
-    // A small wheel update between Note Off and a same-string re-key
-    // does not erase the release. The re-key still needs independent proof.
-    if(this.groupChordStrums && this.filterHexSpikes && this.pitch.range){
-      const distance=Math.abs(note.bendValue*this.pitch.range/8192);
-      if(distance<0.5)return;
-      // The common pitch tracker still drops this held note. Keep just
-      // enough information to pair its raw Note Off with a quick re-key.
-      const key=this.pitch.active.get(note.channel);
-      const held=key && this.held.get(note.channel+':'+key.rawMidi);
-      this.retriggerKeys.delete(note.channel);
-      if(distance<0.55 && held?.groupedChord && key.at===held.at && at>=key.at && at-key.at<=20)
-        this.retriggerKeys.set(note.channel,{midi:key.rawMidi,start:key.at});
-    }
-    super.invalidateRelease(note);
-  }
   breakEvidence(){
     this.pauseEvidence();this.tail=null;this.clearLiveWrong();
     for(const record of this.records)record.burst=null;
@@ -296,14 +276,7 @@ export class RealtimeSession extends WaitSession {
     }
     if(this.hex && this.filterHexSpikes && !correcting && release){
       const repeat=confirmedChordRetrigger(r,note,release,at,this.timing.chordGroupingMs,this.groupChordStrums);
-      if(repeat){
-        const {slot,trackingSpike}=repeat;
-        // Keep the first hit and its timing. Only the new attack is ringing.
-        slot.heldRefresh={channel:note.channel,at};
-        (r.trackingSpikes??=[]).push(trackingSpike);
-        return this.lastFeedback={type:'ignored-collected-tone',eventId:r.eventId,midi:note.midi,
-          noteIds:slot.noteIds,trackingSpike,complete:false,freshAttack:false};
-      }
+      if(repeat)return this.creditChordRetrigger(r,repeat,note,at);
     }
     if(event.isPercussive){
       // A very soft unwritten string can arrive just across the X boundary.
@@ -374,13 +347,6 @@ export class RealtimeSession extends WaitSession {
     const wrong={type:'wrong',eventId:r.eventId,midi:note.midi,rawMidi:note.rawMidi,channel:note.channel,stringHint:note.stringHint??null,at,scoreMs,wrongPitch:!matchesRecord(r,note,this.allowWrittenBendRanges)};
     if(!this.hex&&wrong.wrongPitch)wrong.inferredNoteIds=inferPolyExpectedNoteIds(r.slots);
     this.recordWrong(r,wrong,note);r.burst.wrong=true;
-    // An adjacent blip can intervene between two reports of one chord
-    // tone. Keep the first release only if the brief filter forgives it.
-    if(this.groupChordStrums && this.hex && this.filterHexSpikes && this.ignoreBriefErrors &&
-        !correcting && wrong.wrongPitch && release && !release.retrigger && plainChord(event) &&
-        note.rawMidi===note.midi && Math.abs(note.midi-release.midi)===1 &&
-        at>=release.end && at-release.end<=10)
-      this.retriggerKeys.set(note.channel,{midi:note.midi,start:at,release,record:r,velocity:note.velocity});
     if(this.groupChordStrums && this.hex && this.filterHexSpikes && !correcting && !wrong.wrongPitch &&
         chordRetriggerCandidate(r,note,release,at,true))
       this.pendingRetrigger={record:r,note,release,at,wrong};
@@ -388,23 +354,7 @@ export class RealtimeSession extends WaitSession {
   }
   noteOff(note,index){
     this.mutedStroke?.pending.delete(note.channel+':'+note.midi);
-    const key=this.retriggerKeys.get(note.channel);
-    const result=super.noteOff(note,index);
-    if(key && key.midi===note.midi){
-      this.retriggerKeys.delete(note.channel);
-      const duration=note.at-key.start;
-      const decision=key.record?.briefErrorDecisions?.at(-1);
-      if(!key.release && duration>=0 && duration<=20){
-        this.releases.set(note.channel,{retrigger:{rawMidi:key.midi,midi:key.midi,start:key.start,end:note.at}});
-      }else if(key.release && duration>=0 && duration<=HEX_SPIKE_LIMITS.transientMs &&
-          decision?.type==='ignored-brief-off-target' && decision.channel===note.channel &&
-          decision.attackAt===key.start && decision.rawMidi===key.midi){
-        const release=this.releases.get(note.channel);
-        if(release?.start===key.start)release.retrigger={...key.release,
-          transient:{end:note.at,velocity:key.velocity}};
-      }
-    }
-    return result;
+    return super.noteOff(note,index);
   }
   pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true,
       scoreMs=this.scoreTime(note.at??at),speed=this.anchor?.speed??1){

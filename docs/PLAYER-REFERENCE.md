@@ -595,7 +595,9 @@ On a **six-note chord**, Three needs at least three new notes, Four needs two an
 
 **Group notes from the same strum** lets you strum without stopping each string first. You still need a new attack. For example, on a repeated Am7 with Three held notes, a fresh G can complete the chord if A, C and E are still active. If E has ended, Realtime can count A, C and G and leave E missing. A later pluck in the same stroke can replace a ringing note once without an extra penalty. Turn this option off for deliberately spread chords or if the trainer groups two quick picks. Choose **Off** for held notes to require a new attack on every pitch.
 
-**Wait for Me → One at a time** can confirm a compact repeated chord of four or more notes after 90 ms with grouping on and at least Two held notes allowed. It checks every required pitch and briefly keeps late strings with the completed stroke. A full set of fresh notes still advances immediately. A pickup retrigger alone cannot finish the repeat. You still have unlimited time to pick missing notes. **Together** keeps your chosen window.
+**Wait for Me → One at a time** can confirm a compact repeated chord of four or more notes after 90 ms with grouping on and at least Two held notes allowed. It checks every required pitch and briefly keeps late strings with the completed stroke. A full set of fresh notes still advances immediately. You still have unlimited time to pick missing notes. **Together** keeps your chosen window.
+
+If **Wait for Me** jumps two chords on one strum, leave **Group notes from the same strum** and **Filter confirmed tracking spikes** on. In both Wait modes, a Hex pickup can report the last string twice after a small pitch wobble. When the trainer confirms a duplicate, it keeps that note with the chord you just finished. This also works when **Ignore brief off-target notes** already filtered out a split-second neighboring pitch between the two signals.
 
 **Am7 → X → Am7** is an example of the same chord returning after a mute. In Hex with grouping on, play the X and then strum Am7 again. If the pickup still reports the same pitches on the same strings, they can count up to your held-note limit. This works in Wait and Realtime. A string that stops needs to sound again. A different chord after X needs its own notes. Poly cannot verify individual strings across X.
 
@@ -603,7 +605,7 @@ With **Hex** and grouping on, small pitch fluctuations on a held chord note can 
 
 **When only extra strings register in Hex.** Sometimes you strum Am7 again and the pickup reports new attacks only on strings outside the written chord. With grouping on, **Three notes** or more and **All unwritten strings**, the trainer can recognize one repeat if you just played the full chord and every pitch is still ringing on its original string. This cannot bridge an X or count two repeats in a row.
 
-- **One at a time** needs two separated strings struck together. **Together** still needs a fresh chord note.
+- **One at a time** needs two separated extra strings struck together. Brushing the skipped fifth string alone cannot complete the repeated Am7, even at the displayed tempo. **Together** still needs a fresh chord note.
 - **Realtime** checks the rhythm too. A strong strike on a skipped string can mark the beat when the same string sounded briefly at that pitch in the previous strum and repeats in time. A softer strike can also count in an evenly spaced **X → full chord → same four-note chord** pattern. The X must register on multiple strings, the skipped string must sound clearly in the full chord and all four chord notes must still be ringing. The skipped string helps time the repeat. It supplies no chord pitches.
 - An accidental brush can sound the same to MIDI. Select **Skipped strings only** to require a new chord note while still forgiving extra strings inside the chord.
 
