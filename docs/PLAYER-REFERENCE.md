@@ -217,7 +217,22 @@ For remaining mismatches, **Show issue** jumps to the first likely extra or miss
 
 Automatic corrections use print breaks and measure widths in the digital score. They apply only to whole-score scans and skip pages with saved boxes. Different editions can disagree. Check each proposed change against the printed page. The usual numbering checks still apply without layout data. No Audiveris setup is needed.
 
-Written repeats reuse their printed box automatically. When a MIDI writes out a repeated passage, choose **Scores → PDF → Map repeats and endings**. Visits count measures in playback order. For example, to send visits 41–48 back to printed measures 33–40, choose **From visit 41**, **Through visit 48**, **First printed measure 33**, then **Map range**. Map the following run separately if its numbers are also offset. Use the same controls for alternate endings and coda jumps, or **Leave unmapped** for visits with no printed counterpart. Choose **Done marking** to practice. After clicking a box used more than once, **Scores → PDF → Score visit** selects another eligible pass. **Jump to** selects a note within that pass.
+### Correct repeats and endings
+
+**Skip this if the PDF already follows the music.** Most scores handle repeats automatically. If you hear the wrong ending or a missing repeat, check the digital score. PDF corrections only change which measure lights up.
+
+Suppose the PDF has four measures and a repeat after measure 2. Your MIDI file plays six measures because it writes out both passes. The PDF should follow **1, 2, 1, 2, 3, 4**. Mark each of the four PDF measures once.
+
+1. Pause where the highlight goes wrong. Choose **Scores → PDF → Correct repeats and endings…** or use the button beside **Done marking** after saving the boxes.
+2. Set **Digital score measures** to **3** through **4**. The first number counts measures as you hear them, including each pass. When the score uses repeat signs, the list also identifies the written bar and pass where needed.
+3. Under **Correspond to PDF measures**, choose **1**. The end fills in as **2**. Check that the preview says digital measure 5 will show PDF measure 3.
+4. Choose **Apply correction**. The following measures shift automatically up to the next correction. Choose **Done**. If you’re marking boxes, choose **Done marking** to return to practice.
+
+For a different ending, select the same start and end for a single measure and choose the PDF box for that ending. For an introduction missing from the page, select its digital measures and check **These measures don’t appear on my PDF**. The music continues without a highlight and the first PDF box follows the introduction.
+
+You can turn **Beat markers & feedback** on before or after correcting repeats. The markers follow the corrected boxes. For the precise cursor, correct repeats before placing or importing note positions when possible. Existing positions stay saved, but the cursor can skip a position if the music assigned to that box changes. Check both passes after a correction.
+
+Under **Your corrections**, use **Edit** or **Remove** to change one assignment. **Restore automatic highlighting** removes all repeat corrections and keeps your boxes and note positions. To jump to another pass without changing any assignments, click a repeated box and choose **Scores → PDF → Playback pass**. **Jump to** selects a note within that pass.
 
 With a companion PDF attached, use **View** beside **Scores** to choose **Notation**, **PDF**, or **Side by side** at the current practice position. Side by side puts notation on the left and the PDF on the right, each with its own scrollbars. Drag the divider and release it to resize the panes. You can also focus the divider and use the left and right arrow keys. Both panes follow the same playback, practice results and loop.
 
@@ -257,9 +272,9 @@ With **Practice → Visual feedback → Staff feedback** enabled, correct held n
 
 Choose **Scores → Save to Library** with the companion PDF attached. If you already saved the MIDI or other playable score before attaching the PDF, choose **Save to Library** again. This updates the existing library entry with the PDF and its current measure boxes. Do the same whenever you replace the PDF with a different edition.
 
-Once the PDF is saved with the score, **measure boxes, saved note positions and repeat mappings save automatically**. They travel with a library backup. For a session opened directly from files, reattaching the same pair recalls its local markings and repeat mapping.
+Once the PDF is saved with the score, **measure boxes, saved note positions and repeat corrections save automatically**. They travel with a library backup. For a session opened directly from files, reattaching the same pair recalls its local markings and repeat corrections.
 
-To start over, choose **Scores → PDF → Reset all PDF markings…** and confirm the two filenames. This clears measure boxes, saved positions for every track and repeat mappings for that score and PDF. The PDF stays attached on page 1. The menu stays open with **Mark measures** at the top. Choose it when you want to draw or scan again. Reopening a cleared pair keeps it in reading mode.
+To start over, choose **Scores → PDF → Reset all PDF markings…** and confirm the two filenames. This clears measure boxes, saved positions for every track and repeat corrections for that score and PDF. The PDF stays attached on page 1. The menu stays open with **Mark measures** at the top. Choose it when you want to draw or scan again. Reopening a cleared pair keeps it in reading mode.
 
 ### Place notes without Audiveris
 
@@ -275,7 +290,7 @@ Neither option runs Audiveris. If you have no boxes yet, Audiveris can propose b
 
 ### Optional desktop PDF analysis
 
-When a matching score is open, the review uses its pitches and timing to check the Audiveris transcription. It can recover skipped measure numbers when the score layout and PDF boxes agree. An export warning means the recognized music differs from the score, even when the cursor is in the right place. Repeated visits reuse the printed position. If the editions take different routes, check **Map repeats and endings**.
+When a matching score is open, the review uses its pitches and timing to check the Audiveris transcription. It can recover skipped measure numbers when the score layout and PDF boxes agree. An export warning means the recognized music differs from the score, even when the cursor is in the right place. Repeated visits reuse the printed position. If the editions take different routes, check **Correct repeats and endings…**.
 
 Open the matching digital score and PDF, choose your part in **Practice** and check the measure numbering and repeats. Choose **Scores → PDF → Add note positions… → Audiveris options**. If you already saved marks, start with **Edit note positions…**.
 
@@ -288,7 +303,7 @@ When a PDF includes different accompaniment or leaves out a part, check that the
 
 Under **Scores → PDF**, uncheck **Beat markers & feedback** to hide the marks above the music without erasing anything. They appear automatically during practice once measures are marked. Two buttons let you clear saved markings separately.
 
-- **Clear measure boxes…** removes the rectangles and the automatic beat markers that depend on them. Saved note positions and repeat mappings stay in place.
+- **Clear measure boxes…** removes the rectangles and the automatic beat markers that depend on them. Saved note positions and repeat corrections stay in place.
 - **Clear note positions…** removes saved positions for the current practice selection and turns off its precise cursor. Measure boxes and automatic beat markers remain. Check **Precise note cursor** to resume automatic placement.
 
 Boxes are shared. Each solo track and each combination of practice tracks has its own saved note positions and cursor switch. The cursor skips gaps and incompatible repeat visits. On combined systems the cursor follows standard notation above the TAB. To see fret numbers on the fretboard, use **Use attached TAB PDF** separately.

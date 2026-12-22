@@ -162,6 +162,7 @@ export async function validateBackup(data) {
         const mapping=score.pdf.mapping;
         if(!Array.isArray(mapping) || !mapping.length || !mapping.every(n=>n===null || Number.isSafeInteger(n) && n>0))throw new Error('Invalid PDF repeat mapping.');
         saved.pdf.mapping=mapping;
+        if(Array.isArray(score.pdf.corrections))saved.pdf.corrections=score.pdf.corrections;
       }
     }
     if(data.version>=4 && score.recording){
@@ -452,6 +453,7 @@ export class LibraryStore {
             stores.pdfs.put({id:hash,blob:file});
             score.pdf={hash,fileName:file.name,boxes};
             if(mapping)score.pdf.mapping=mapping;
+            if(attachments.pdf.corrections)score.pdf.corrections=attachments.pdf.corrections;
             if(attachments.pdf.markers)score.pdf.markers=attachments.pdf.markers;
             if(score.fingering?.kind==='pdf' && score.fingering.hash!==hash){
               delete score.fingering;delete score.fingeringHandle;
@@ -574,13 +576,14 @@ export class LibraryStore {
       };
     });
   }
-  updatePdfBoxes(scoreHash,pdfHash,boxes,mapping,markers,copyId){
+  updatePdfBoxes(scoreHash,pdfHash,boxes,mapping,markers,copyId,corrections){
     return this.transaction(['scores'],'readwrite',({scores})=>{
       readEdition(scores,scoreHash,copyId,score=>{
         if(score?.pdf?.hash===pdfHash){
           score.pdf.boxes=boxes;
           if(markers)score.pdf.markers=markers;else delete score.pdf.markers;
           if(mapping)score.pdf.mapping=mapping;else delete score.pdf.mapping;
+          if(corrections)score.pdf.corrections=corrections;else delete score.pdf.corrections;
           scores.put(score);
         }
       });

@@ -1221,7 +1221,7 @@ export async function bootstrap() {
       if(!saved || score!==AppState.currentScoreFile)return;
       if(fingeringRevision===fingeringControls.revision)void fingeringControls.restore(saved);
       if(saved.pdf && revision===pdfCompanion.revision){
-        if(saved.pdf.blob)await pdfCompanion.open(new File([saved.pdf.blob],saved.pdf.fileName,{type:'application/pdf'}),saved.pdf.boxes,saved.pdf.mapping,saved.pdf.markers);
+        if(saved.pdf.blob)await pdfCompanion.open(new File([saved.pdf.blob],saved.pdf.fileName,{type:'application/pdf'}),saved.pdf.boxes,saved.pdf.mapping,saved.pdf.markers,null,saved.pdf.corrections);
         else document.getElementById('library-status').textContent='The saved PDF is missing. Attach the original PDF again.';
       }
       if(saved.recording && score===AppState.currentScoreFile && mediaRevision===mediaControls.recordingRevision)

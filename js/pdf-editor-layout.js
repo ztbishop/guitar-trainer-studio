@@ -4,6 +4,7 @@ export function mountPdfEditor(view, companion=false) {
           <div class="pdf-tools" id="pdf-toolbar">
             <label>Page <select id="pdf-page"></select></label>
             <button id="pdf-map" type="button" aria-pressed="false">Mark measures</button>
+            <button type="button" id="pdf-correct" disabled hidden>Correct repeats and endings…</button>
             <span id="pdf-edit" hidden><label><span id="pdf-number-label">Measure</span> <select id="pdf-measure"></select></label>
               <label>Tool <select id="pdf-tool">
                 <option value="draw">Draw boxes</option><option value="split">Split at click</option>
@@ -31,16 +32,37 @@ export function mountPdfEditor(view, companion=false) {
               <button id="pdf-correct-page" type="button" hidden>Correct this page</button>
               <button id="pdf-use" type="button">Use page boxes</button><button id="pdf-cancel" type="button">Cancel</button></span></span>
             <label id="pdf-position" hidden>Jump to <select id="pdf-note"></select></label>
-            <details id="pdf-order" hidden><summary>Map repeats and endings</summary>
-              <p>Visits count measures in playback order. Link a range of visits to consecutive printed measures.</p>
-              <label>From visit <select id="pdf-from"></select></label>
-              <label>Through visit <select id="pdf-through"></select></label>
-              <label>First printed measure <select id="pdf-first"></select></label>
-              <button id="pdf-apply-range" type="button">Map range</button>
-              <button id="pdf-unmap" type="button">Leave unmapped</button>
-            </details>
           </div>
           ${companion ? `
+          <dialog id="pdf-order" aria-labelledby="pdf-order-heading" aria-describedby="pdf-order-help">
+            <h2 id="pdf-order-heading">Correct repeats and endings</h2>
+            <p id="pdf-order-help">Most scores handle repeats automatically. Use this only if the music plays correctly but the PDF highlights the wrong measures. Corrections won’t change playback.</p>
+            <p id="pdf-target"></p>
+            <div class="pdf-order-fields">
+              <label for="pdf-from">Digital score measures</label>
+              <div><select id="pdf-from" aria-label="First digital measure"></select>
+                through <select id="pdf-through" aria-label="Last digital measure"></select></div>
+              <label for="pdf-first">Correspond to PDF measures</label>
+              <div><select id="pdf-first" aria-label="First PDF measure"></select>
+                through <output id="pdf-last" aria-label="Last PDF measure"></output></div>
+            </div>
+            <p id="pdf-order-count" hidden>Count each played measure in order, including repeats. The score number and pass identify the music.</p>
+            <label class="pdf-order-gap"><input type="checkbox" id="pdf-unmap"> These measures don’t appear on my PDF</label>
+            <p id="pdf-order-preview" aria-live="polite"></p>
+            <div class="pdf-order-actions">
+              <button type="button" id="pdf-apply-range">Apply correction</button>
+              <button type="button" id="pdf-cancel-edit" hidden>Cancel edit</button>
+            </div>
+            <p id="pdf-order-status" role="status"></p>
+            <section id="pdf-order-saved" hidden>
+              <h3>Your corrections</h3>
+              <ul id="pdf-corrections"></ul>
+            </section>
+            <div class="pdf-order-actions pdf-order-footer">
+              <button type="button" id="pdf-restore-order">Restore automatic highlighting</button>
+              <button type="button" id="pdf-order-done">Done</button>
+            </div>
+          </dialog>
           <dialog id="pdf-cursor-setup" aria-labelledby="pdf-cursor-heading" aria-describedby="pdf-cursor-help">
             <h2 id="pdf-cursor-heading">Add note positions</h2>
             <p id="pdf-cursor-help"></p>

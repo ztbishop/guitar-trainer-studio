@@ -61,7 +61,8 @@ export function initPdfPositions(state, reader, context) {
     resume.textContent=canEdit?'Edit note positions…':'Add note positions…';
     el('cursor-heading').textContent=canEdit?'Edit note positions':'Add note positions';
     resume.disabled=blocked;
-    el('start-order').disabled=blocked;
+    el('correct').hidden=blocked;
+    el('correct').disabled=el('start-order').disabled=blocked || (!hasBoxes && !hasAny() && !mapping);
     resume.title=blocked?'Finish reviewing measure boxes first.':'';
     el('edit-positions').hidden=!canEdit;
     el('reuse').hidden=!scan;
@@ -181,7 +182,7 @@ export function initPdfPositions(state, reader, context) {
     const title=(track.includes(',')?'Tracks ':'Track ')+track.split(',').map(id=>Number(id)+1).join(', ')+
       (source.name?' · '+source.name:'');
     dialog.querySelector('[data-field="track"]').textContent=title+
-      (skipped?' · '+skipped+(skipped===1?' measure':' measures')+' left out. Check Map repeats and endings.':'');
+      (skipped?' · '+skipped+(skipped===1?' measure':' measures')+' left out. Check Correct repeats and endings.':'');
     if (setup.open) setup.close();
     review(rows,pdf,n=>printedMeasure(state.score,n),draft=>{
       if (version!==revision || track!==practiceTrackKey(state) || timeline!==state.playbackTimeline) {
@@ -346,13 +347,13 @@ export function initPdfPositions(state, reader, context) {
   showBoxes.onchange=()=>{saved.showBoxes=showBoxes.checked; context.saveVisibility();};
   showBeats.onchange=()=>{saved.showBeats=showBeats.checked; context.saveVisibility();};
   clearNotes.onclick=()=>{
-    if (!context.confirmClear('Clear saved note positions for this practice selection?', 'Measure boxes and repeat mappings will stay.')) return;
+    if (!context.confirmClear('Clear saved note positions for this practice selection?', 'Measure boxes and repeat corrections will stay.')) return;
     delete parts()[track];
     context.commit();
     el('start-marking').focus({preventScroll:true});
   };
   clearBoxes.onclick=()=>{
-    if (!context.confirmClear('Clear all measure boxes?', 'Saved note positions and repeat mappings will stay.')) return;
+    if (!context.confirmClear('Clear all measure boxes?', 'Saved note positions and repeat corrections will stay.')) return;
     context.clearBoxes();
     context.commit();
     el('start-marking').focus({preventScroll:true});

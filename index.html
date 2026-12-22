@@ -276,9 +276,9 @@
             <div id="pdf-reading-controls" hidden>
               <div class="pdf-actions">
                 <button id="pdf-start-marking" type="button">Mark measures</button>
-                <button id="pdf-start-order" type="button">Map repeats and endings</button>
+                <button id="pdf-start-order" type="button">Correct repeats and endings…</button>
               </div>
-              <label id="pdf-pass-label" hidden>Score visit <select id="pdf-pass"></select></label>
+              <label id="pdf-pass-label" hidden>Playback pass <select id="pdf-pass"></select></label>
             </div>
             <fieldset id="pdf-marker-controls" hidden>
               <legend>Practice markers</legend>
@@ -297,9 +297,9 @@
               </label>
             </div>
             <div id="pdf-clear-controls" class="pdf-actions" hidden>
-              <button id="pdf-clear-boxes" type="button" disabled title="Keep saved note positions and repeat mappings">Clear measure boxes…</button>
+              <button id="pdf-clear-boxes" type="button" disabled title="Keep saved note positions and repeat corrections">Clear measure boxes…</button>
               <button id="pdf-clear-notes" type="button" disabled title="Clear saved positions for this practice selection only">Clear note positions…</button>
-              <button id="pdf-forget" type="button" disabled title="Clear boxes, note positions for all tracks and repeat mappings for this score and PDF">Reset all PDF markings…</button>
+              <button id="pdf-forget" type="button" disabled title="Clear boxes, note positions for all tracks and repeat corrections for this score and PDF">Reset all PDF markings…</button>
             </div>
             <button id="pdf-attach" type="button" hidden disabled>Attach PDF or images…</button>
             <div class="pdf-actions">
@@ -906,7 +906,7 @@
         <li>Under Scores → PDF, Beat markers &amp; feedback shows your results above the music. Pause to review mistakes. Precise note cursor follows matched notes and rests. Dashed marks are approximate.</li>
         <li>After marking measures, choose Add note positions or Edit note positions. Use Find notes automatically with any playable score, or Place manually to click the printed notes. Review before saving. Audiveris is optional.</li>
         <li>Choose View → Side by side to practice with notation and the printed PDF together. Drag the divider to resize the panes. Use PDF zoom under the page and Display for notation zoom. Auto-scroll follows the current music in each pane.</li>
-        <li>If your MIDI plays a passage twice and the PDF prints it once, use Scores → PDF → Map repeats and endings. Select the first and last playback visits and the first printed measure, then choose Map range. Map the following passage too if its numbering has shifted. After clicking a repeated box, use Score visit in the PDF menu to choose a pass.</li>
+        <li>If playback is right but the PDF highlights the wrong measures, pause and choose Scores → PDF → Correct repeats and endings… Select the digital measures and the first matching PDF measure. Apply correction shifts the following measures automatically. To jump to another pass, click a repeated measure and choose Playback pass in the PDF menu.</li>
       </ul>
       </details>
       <details class="menu-section"><summary>Practice and display</summary>

@@ -6,6 +6,12 @@ The main page and PDF + recording load `js/asset-revision.js` before their first
 
 The Help & Guide panel uses [app-edition.js](../js/app-edition.js) to display **Web edition** and the active module revision under **Build details** on public hosts. On loopback, private networks and local hostnames, it reads the bundled `version.json` without blocking startup. Missing metadata leaves **Local edition**. Both download labels use the GitHub `/releases/latest` redirect. No startup request checks GitHub. Keep current release numbers out of player instructions.
 
+## PDF repeat corrections
+
+[PDF repeat corrections](../js/pdf-repeat-controls.js) use one-based positions in playback order and consecutive PDF box IDs. Each explicit range sets the offset from its last written measure for subsequent bars, so written jumps retain their direction and size. A passage absent from the PDF reduces the offset by its length. Out-of-range destinations have no highlight. The next explicit PDF assignment sets its own offset. Overlapping changes split existing ranges, preserving untouched portions.
+
+The existing `mapping` array remains authoritative. Optional `corrections` records preserve the selected bounds in local storage, library entries and backups. On load, use them only if replay reproduces every saved destination. Otherwise group the differences as local overrides so old assignments stay intact until edited. The digital timeline, sound, grading and box coordinates are independent of these corrections. The standalone PDF + recording editor continues to use its own timing controls.
+
 ## v1.13 distribution
 
 `version.json` identifies the release. The browser and both local launchers serve the same static modules. [Text TAB sources](#saved-tab-sources) use the existing library with an updated schema. The companion PDF editor and PDF + recording share controls, but direct row splitting and joining belong to the companion editor. Its layout rules must respect the controls’ hidden state during recording setup and area selection.

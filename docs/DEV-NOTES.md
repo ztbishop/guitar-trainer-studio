@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## PDF repeat corrections
+
+[Correct repeats and endings](PLAYER-REFERENCE.md#correct-repeats-and-endings) changes PDF highlights while the digital score keeps its own playback order. [Storage and offset rules](ARCHITECTURE.md#pdf-repeat-corrections) preserve older assignments and let players undo a correction without clearing their boxes or markers.
+
+The full Node run passed 1,700 tests with six skips, including [range and legacy cases](../tests/pdf-repeat-controls.test.js). In isolated Chrome the [companion PDF regression](../tests/run-pdf-companion-browser.cjs) checked both entry points, a 320 px layout, automatic continuation, editing, a gap, removal, restore and a portable library round trip. A Wait test moved the active beat to a different PDF box and toggled beat feedback. Restoring the order brought the manually placed cursor back with its original saved positions. Beat placement, standalone PDF + recording and the guide/demo checks also passed. Personal scores, physical MIDI and mobile hardware remain untested.
+
 ## Edition and download checks
 
 The [edition module](ARCHITECTURE.md#browser-cache-across-deployments) keeps the displayed version independent of the latest GitHub download. Use [the edition test](../tests/app-edition.test.js) for local addresses, public hosts, missing metadata and the release link. The full Node suite passed. The menu check now verifies the local version and skips the hidden web disclosure when opening sections.
