@@ -1,5 +1,30 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Realtime comping and click level
+
+The 2026-12-22 20:06 UTC Am7 report reproduced at 358 hits, 58 misses and seven extra notes. The four passes earned 103, 97, 84 and 74 hits out of 104. The percentage by the BPM was speed. The MIDI report measured 85% accuracy. Thirty of 32 rakes registered. On the other two, four releases arrived without a new attack. Each missed X colors four written notes and costs one target.
+
+Independently grouping raw Note Ons by gaps over 110 ms and fitting a 112 BPM pulse placed all 421 selected playing attacks on their logged targets. Median first-attack offsets were 127, 124, 121 and 135 ms past the score clock by pass. This comparison includes the player and the audio path. It cannot measure pickup latency. The 428 selected attacks including those after playback each had a matching octave copy on channels 11–16. Six repeats had only the skipped fifth string, with the nearest other attack at least 201 ms away. Another chord had no attack. No MIDI report can establish the acoustic performance.
+
+Swept Realtime input compensation from 0 to 200 ms in 5 ms steps through the recorded grader. The original 85% held through 75 ms, fell to 84% at 100 ms and to 77% at 150 ms. Moving raw input timestamps earlier against a uniform fitted clock also never exceeded 85%. No offset improved the revised 88% either. Kept the existing latency preference and the requirement for a new attack on X and a new chord pitch on a repeat.
+
+On the 20:06 take the revised grader recovers ten notes after an empty repeat and five on channels unaffected by a wrong pitch. A separate boundary fix prevents a slow timer from missing a held-note decision that already fit inside the beat. Replays used recorded attack offsets, interpolation, a final pending-error flush, the existing Three held notes and grouping enabled. A 10 ms clock and five phases of a 50 ms clock now agree on all six totals. The three Wait reports still gave 32, 35 and 32 advances and 99%, 97% and 98%.
+
+| Realtime recording | Before | After | Correct | Missed | Extra |
+| --- | --- | --- | --- | --- | --- |
+| Alternating from pass 2 | 93% | 93% | 295 | 17 | 4 |
+| Alternating from start | 91% | 92% | 389 | 27 | 5 |
+| Downstrokes | 86% | 87% | 362 | 54 | 1 |
+| Am7 at 20:06 | 85% | 88% | 373 | 43 | 7 |
+| Capo 5 at 20:23 | 78% | 86% | 361 | 55 | 6 |
+| Capo 5 with fretboard hidden at 20:26 | 72% | 82% | 345 | 71 | 4 |
+
+The player strummed all six strings without muting against the same score with Xs. The two capo reports contained 1,245 and 798 pitch-wheel messages. Previously even a tiny nonzero movement removed a ringing source. Keeping grouped Hex pitches within the same semitone recovered 30 of the 32 additional hits in the first capo take. The 507 and 423 selected attacks during playback fell into 126 and 125 estimated strokes, with six separate strings reporting new attacks on only ten and five strokes. Every playing Note On matched the independently estimated beat. The missed Xs at positions 23 and 127 in the first capo take and 91 in the second had no new attack. The other two empty positions in the second were pitched chords. Hiding the fretboard coincided with a median Note On handler time of 1.5 ms versus 2.0 ms, but these are separate performances. No evidence here attributes the missing signals to visual rendering.
+
+The old score still requires fresh attacks after X. Of the remaining 55 and 71 missed targets, 28 and 35 came directly after X. Changing just the score to four-note Am7 eighths without Xs gave 91% and 89% in simulation. Requiring six fresh or supported pitches on every stroke gave 86% and 77% with the Three limit. These are different exercises. Both private Guitar Pro files were exported and read back with 128 targets at 112 BPM. The two capo tests did not verify clean muted strokes or establish latency from the physical pick.
+
+Rendered the full exercise at maximum master and click levels with both bundled sound banks. Subtracting a render without the click confirmed gains of 2.5× and 5×. The mixed peaks were 0.948 Standard and 0.644 High quality with no clipped samples on this score. The isolated Chrome checks cover bank switches, mute and recording synchronization. Actual listening and physical Fishman acceptance remain open. The reports, practice file and interactive timing review stay private.
+
 ## Grouped strums and saved presets
 
 On 2026-12-22 the player reported improved slow Wait practice, stalls at tempo and low Realtime scores with alternating and downstrokes. Replayed six distinct private Fishman Hex reports through the actual controllers and the 112 BPM Am7 practice timeline. Kept the saved Three held notes, 80 ms settling and other options fixed. With grouping off the original scores and logged attack decisions reproduced. With grouping on, the updated sessions gave these results.

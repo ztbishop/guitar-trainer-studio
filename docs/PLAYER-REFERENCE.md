@@ -430,7 +430,7 @@ When a MusicXML tie continues in a different voice on the same staff, both modes
 
 **Listen only** plays the score without grading, even with a MIDI device connected. Changing this option pauses playback and clears the current results. It turns off when you switch to Wait or load another score.
 
-The score moves at the selected tempo. Realtime gives you the current written note or chord span to play the required pitches, up to the next required attack or the written end/rest, whichever comes first. Pitches can also arrive up to 120 ms early for the immediately upcoming target. If both targets need the same pitch, an unfinished current target usually gets it first. **Keep strums together** can recognize a separate new stroke close to a repeated beat. See [Chords & strums](#chords--strums) for muted beats. Missed notes turn red on the score only after their opportunity closes and still affect your result.
+The score moves at the selected tempo. Realtime gives you the current written note or chord span to play the required pitches, up to the next required attack or the written end/rest, whichever comes first. Pitches can also arrive up to 120 ms early for the immediately upcoming target. If both targets need the same pitch, an unfinished current target usually gets it first. **Group notes from the same strum** can recognize a separate new stroke close to a repeated beat. See [Chords & strums](#chords--strums) for muted beats. Missed notes turn red on the score only after their opportunity closes and still affect your result.
 
 Chord tones can arrive separately anywhere within that span; they do not need to fit a tight strum window. Repeated notes still need fresh attacks, except for the existing held-note tolerance described below. Wrong pitches still count as mistakes. Slow down in Tempo and work on a smaller Loop if needed.
 
@@ -579,7 +579,7 @@ Named presets live in this browser profile at this site address. Library backups
 | **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Two | All unwritten strings | On | On in Hex |
 | **Soloing** | Melodies, scales and strict chord drills | 65 ms | Off | Off | Off | Off |
 
-All three turn on **Keep strums together** and leave the bend and slide settings unchanged. They filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
+All three turn on **Group notes from the same strum** and leave the bend and slide settings unchanged. They filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
 
 The highlighted column matches your current settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
 
@@ -591,11 +591,15 @@ Expand **MIDI tolerance** to adjust individual settings. The controls follow you
 
 Start with **Chords** and **Two held notes**. Green marks can appear separately as MIDI reports each string. If the pickup sends only one fresh note when you repeat a four-note chord, try **Three held notes**. That can also hide a missed reattack.
 
-**Keep strums together** lets you strum without stopping each string first. You still need a new attack. For example, on a repeated Am7 with Three held notes, a fresh G can complete the chord if A, C and E are still active. If E has ended, Realtime can count A, C and G and leave E missing. A later pluck in the same stroke can replace a ringing note once without an extra penalty. Turn this option off for deliberately spread chords or if the trainer groups two quick picks. Choose **Off** for held notes to require a new attack on every pitch.
+**Group notes from the same strum** lets you strum without stopping each string first. You still need a new attack. For example, on a repeated Am7 with Three held notes, a fresh G can complete the chord if A, C and E are still active. If E has ended, Realtime can count A, C and G and leave E missing. A later pluck in the same stroke can replace a ringing note once without an extra penalty. Turn this option off for deliberately spread chords or if the trainer groups two quick picks. Choose **Off** for held notes to require a new attack on every pitch.
 
 **Wait for Me → One at a time** can confirm a compact repeated chord of four or more notes after 90 ms with grouping on and Two or Three held notes. It checks every required pitch and briefly keeps late strings with the completed stroke. A full set of fresh notes still advances immediately. A pickup retrigger alone cannot finish the repeat. You still have unlimited time to pick missing notes. **Together** keeps your chosen window. A ringing pitch cannot carry across a muted X.
 
-**Realtime** can recognize a separate muted **X** up to 60 ms early after a completed chord when at least 100 ms separates the attacks. Keep each stroke distinct. A fresh attack can still replace credit for a ringing note. After the X, release the strings cleanly so the next chord can register even if you start a little early. In Hex, a string left out of one chord can start the next chord early when its pitch matches.
+With **Hex** and grouping on, small pitch fluctuations on a held chord note can keep its credit in both modes. Releasing the string or bending it into another pitch ends that support.
+
+In **Realtime** with grouping on and Two or Three held notes, a missed repeat can still leave notes ringing for the next strum of the same chord. The missed beat stays missed. In Hex, if one required string sends a wrong pitch, other strings that are still ringing can keep their credit. A new attack on a chord note is still required. A skipped string alone cannot confirm the chord.
+
+**Realtime** can recognize a separate muted **X** up to 60 ms early after a completed chord when at least 100 ms separates the attacks. One missed rake can turn several Xs red but counts as one miss. Releasing strings alone cannot confirm a rake. After the X, release the strings cleanly so the next chord can register even if you start a little early. In Hex, a string left out of one chord can start the next chord early when its pitch matches.
 
 - **Ignore extra chord strings (Hex)** can forgive selected unwritten strings in chords. It does not supply missing required pitches.
 - **Count ringing notes before X** can give partial credit for a repeated chord just before a mute in Wait. Choose Two or Three held notes to enable it.
@@ -637,7 +641,9 @@ Use **Tempo** to adjust playback speed or beats per minute (BPM). At 80% speed, 
 
 The status button keeps the BPM visible while paused and while looping. **Loop** shows the active measure range. On smaller screens, a ↻ beside the mode indicates an active loop. Open **More → Loop** to check or change the range.
 
-Use **Click volume** in Tempo to adjust the count-in even when the metronome is off. With **Recording** selected in Realtime, the metronome follows your sync points. It stays quiet during sync editing and outside the mapped music, including marked spoken breaks. **Audio → Synced media volume** affects both the click and the count-in. You can turn the synth volume all the way down and still hear them.
+Use **Tempo → Click volume** to balance the metronome against the guitar. Realtime boosts the click to suit each synth sound bank. Start around 50% and adjust while playing. **Synth master volume** affects both the music and the synth click. Click volume also adjusts the count-in even when the metronome is off.
+
+With **Recording** selected in Realtime, the metronome follows your sync points. It stays quiet during sync editing and outside the mapped music, including marked spoken breaks. **Audio → Synced media volume** affects both the click and the count-in. You can turn the synth volume all the way down and still hear them.
 
 In **Tempo → Count-in**, choose **Play** for a fresh start, including after Reset or a jump to a new position. Choose **Resume** for continuing after Pause. Both start on. To count in only at the beginning, leave **Play** checked and uncheck **Resume**. An older saved Play and Resume choice initially applies to both switches.
 

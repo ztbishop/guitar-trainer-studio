@@ -94,7 +94,14 @@ export class RealtimeSession extends WaitSession {
       // Events are in onset order. Future windows cannot settle held evidence;
       // avoid revisiting the rest of a long score on every audio-clock update.
       if(scoreMs<window.start)break;
-      if(realtimeWindowExpired(window,scoreMs))continue;
+      if(realtimeWindowExpired(window,scoreMs)){
+        // A timer can step over both the held-note check and the end of
+        // the beat. The original attack and its full settling interval
+        // must fit. This never reopens the window to a new attack.
+        if(!this.groupChordStrums || !Number.isFinite(r.burst?.scoreMs) ||
+            scoreMs>window.end+TimingDefaults.chordGroupingMs*speed ||
+            realtimeWindowExpired(window,r.burst.scoreMs+this.timing.chordGroupingMs*speed))continue;
+      }
       const support=supportedHeldTone(this.events,this.records,this.held,i,this.clockAt,{hex:this.hex,
         groupChordStrums:this.groupChordStrums,heldNoteTolerance:this.heldNoteTolerance,realtime:true,chordWindowMs:this.timing.chordGroupingMs});
       if(support){
@@ -252,8 +259,7 @@ export class RealtimeSession extends WaitSession {
   grade(index,note,at,correcting=false,release=null){
     const r=this.records[index],event=r.event,{scoreMs,speed}=this.inputClock;
     if(!r||r.skipped)return null;
-    if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
-    this.held.set(note.channel+':'+note.midi,{...note,at});
+    this.rememberHeldNote(event,note,at);
     if(ignoresMutedString(event,note,this.hex,this.extraStringTolerance))return {type:'ignored-muted-string',eventId:r.eventId,midi:note.midi};
     if(this.hex && this.filterHexSpikes && !correcting && release){
       const repeat=confirmedChordRetrigger(r,note,release,at,this.timing.chordGroupingMs,this.groupChordStrums);
@@ -282,7 +288,7 @@ export class RealtimeSession extends WaitSession {
       if(r.slots[0].hit)return {type:'ignored-strum-tail',eventId:r.eventId,midi:note.midi};
     }
     if(!correcting){
-      if(!r.burst||at-r.burst.at>this.timing.chordGroupingMs)r.burst={at,lastAt:at,wrong:false};
+      if(!r.burst||at-r.burst.at>this.timing.chordGroupingMs)r.burst={at,lastAt:at,scoreMs,wrong:false};
       r.burst.at=Math.min(r.burst.at,at);
       r.burst.lastAt=Math.max(r.burst.lastAt,at);
     }

@@ -95,6 +95,40 @@ for(const hex of [true,false]){
     assert.equal(h.s.stats().missed,1);
     assert.equal(h.s.stats().wrong,0);
   });
+  test(input+' Realtime keeps ringing evidence across one missed repeat without crediting silence',()=>{
+    for(const issue of ['none','released','two misses','break','wrong','changed','off','limit','pause']){
+      const events=[chord(0),chord(1,{practiceBreakBefore:issue==='break'}),chord(2),chord(3)];
+      if(issue==='changed')events[0].notes[3].midi=65;
+      const h=setup('realtime',hex,{groupChordStrums:issue!=='off',filterScoreRange:false,
+        heldNoteTolerance:issue==='limit'?'two':'three'},events);
+      h.strum(0);
+      if(issue==='released')h.off(3,300);
+      if(issue==='wrong')h.on(2,300,62);
+      if(issue==='pause')h.s.pauseEvidence();
+      const i=issue==='two misses'?3:2;
+      h.advance(i*268);
+      h.on(0,i*268);h.advance(i*268+65);
+      assert.equal(hits(h.s.records[1]),0,issue);
+      assert.equal(h.s.records[1].slots.filter(s=>s.missed).length,4,issue);
+      assert.equal(hits(h.s.records[i]),issue==='none'?4:issue==='released'?3:1,issue);
+    }
+  });
+  test(input+' Realtime checks ringing notes due before the boundary even if the timer runs just after',()=>{
+    for(const issue of ['on time','between ticks','at boundary','long stall','released','disabled']){
+      const h=setup('realtime',hex,{groupChordStrums:issue!=='disabled'});
+      h.strum(0);
+      h.on(0,issue==='at boundary'?476:440);
+      h.advance(490);
+      if(issue==='released')h.off(3,495);
+      h.advance(issue==='on time'?500:issue==='long stall'?650:540);
+      assert.equal(hits(h.s.records[1]),['on time','between ticks'].includes(issue)?4:issue==='released'?3:1,issue);
+      assert.equal(hits(h.s.records[2]),0,issue);
+      if(issue==='between ticks'){
+        assert.equal(h.on(3,545).eventId,'c2');
+        assert.equal(h.s.stats().wrong,0);
+      }
+    }
+  });
   test(input+' Realtime separates an early repeat from an incomplete chord and keeps it together',()=>{
     for(const enabled of [true,false]){
       const h=setup('realtime',hex,{groupChordStrums:enabled});
@@ -116,7 +150,43 @@ for(const hex of [true,false]){
   });
 }
 
+test('an off-pitch Hex attack leaves only its own target missing on a grouped Realtime repeat',()=>{
+  for(const issue of ['one string','unwritten','disabled','only wrong']){
+    const h=setup('realtime',true,{groupChordStrums:issue!=='disabled',filterScoreRange:false,
+      extraStringTolerance:'off',pitchSettlingMs:0});
+    h.strum(0);
+    if(issue!=='only wrong')h.on(0,268);
+    if(issue==='unwritten')h.s.noteOn({type:'note-on',midi:50,channel:5,stringHint:5,at:280,velocity:96},280);
+    else h.on(2,280,61);
+    h.advance(340);
+    assert.equal(h.s.stats().supportedHeld??0,issue==='one string'?2:0,issue);
+    assert.equal(h.s.stats().wrong,1,issue);
+    assert.equal(Boolean(h.s.records[1].slots[2].hit),false,issue);
+    h.advance(536);
+    assert.equal(h.s.stats().missed,issue==='one string'?1:issue==='only wrong'?4:3,issue);
+  }
+});
+
 for(const mode of ['wait','realtime']){
+  test(mode+' grouped Hex chords retain small pitch fluctuations without creating attacks',()=>{
+    for(const issue of ['steady','bend','release','disabled','corrected','reset']){
+      const h=setup(mode,true,{groupChordStrums:issue!=='disabled'});
+      const corrected=['corrected','reset'].includes(issue);
+      if(corrected){
+        h.on(3,0,65);h.bend(3,6,-1);
+        for(let j=0;j<3;j++)h.on(j,10+j*10);
+      }else h.strum(0);
+      h.bend(3,110,corrected?-0.92:0.14);
+      h.bend(3,180,corrected?-1.08:-0.33);
+      if(issue==='release')h.off(3,200);
+      if(issue==='bend'){h.bend(3,200,0.6);h.bend(3,215,0);}
+      if(issue==='reset')h.bend(3,200,0);
+      assert.equal(h.s.stats().correct,4,issue);
+      h.on(0,268);h.advance(368);h.advance(430);
+      assert.equal(hits(h.s.records[1])===4,issue==='steady'||issue==='corrected',issue);
+      assert.equal(h.s.stats().wrong,0,issue);
+    }
+  });
   test(mode+' a fast Hex pitch correction moves a single onset without creating another hit',()=>{
     for(const issue of ['valid','late','disabled','release','bend','wrong pitch','disabled settling']){
       const h=setup(mode,true,{groupChordStrums:issue!=='disabled',pitchSettlingMs:issue==='disabled settling'?0:80});

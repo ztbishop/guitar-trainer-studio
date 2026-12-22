@@ -2632,7 +2632,11 @@ export function startCountIn(tick,onComplete) {
 
 export function setMetronomeVolume(volume, options = {}) {
   if (!alphaTabApi || !Number.isFinite(volume) || volume < 0 || volume > 1) return false;
-  const nativeVolume = options.wait || AppState.media.preview ? 0 : volume;
+  // The native percussion sample is quiet beside full chords, particularly
+  // in GeneralUser. Only this synth channel needs gain. The other clocks
+  // use a separate recorded click and the slider's original 0–1 range.
+  const clickGain = AppState.audio.soundFont === 'high' ? 5 : 2.5;
+  const nativeVolume = options.wait || AppState.media.preview ? 0 : volume * clickGain;
   if (alphaTabApi.metronomeVolume !== nativeVolume) alphaTabApi.metronomeVolume = nativeVolume;
   if (options.wait || !options.enabled || !options.running) cancelRealtimePulses();
   if(recordingClickEnabled() && options.enabled && options.running && !recordingClock && !recordingClockLoading)prepareRecordingClock();

@@ -360,6 +360,12 @@ export class WaitSession {
       note.velocity>0 && note.velocity<=HEX_SPIKE_LIMITS.velocity &&
       at-burst.at<=120 && at-burst.lastAt<=80 && burst.lastAt>burst.at;
   }
+  rememberHeldNote(event,note,at) {
+    // Only one key per Hex string can supply evidence for a repeat.
+    if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
+    const groupedChord=this.hex && this.groupChordStrums && this.heldNoteTolerance!=='off' && plainChord(event);
+    this.held.set(note.channel+':'+note.midi,{...note,at,groupedChord});
+  }
   grade(index,note,at,correcting=false,release=null) {
     const record=this.records[index];if(!record || record.skipped) return null;
     const event=this.events[index],key=this.hex?`${note.channel}:${note.midi}`:String(note.midi);
@@ -367,10 +373,7 @@ export class WaitSession {
       const ornament=waitOrnament(this.events,this.records,index,note.midi,at,this.fromTick??0,this.chordWindowMs);
       if (ornament) return this.ignoreOrnament(ornament,note);
     }
-    // Hex channels describe monophonic strings. A changed pitch invalidates the
-    // old held evidence even if the source omitted its release.
-    if(this.hex)for(const [heldKey,value] of this.held)if(value.channel===note.channel)this.held.delete(heldKey);
-    this.held.set(`${note.channel}:${note.midi}`,{...note,at});
+    this.rememberHeldNote(event,note,at);
     // Collect may finish on the low strings of a fresh strum after earlier partial
     // hits. Its remaining old chord tones belong to that strum, not the next gate.
     // Pitched tails use repeated identities to recognize a new gesture. X tails
@@ -803,8 +806,16 @@ export class WaitSession {
           complete:attack.index===currentIndex && Boolean(result.complete)};
       }
     }
-    if(note.bendValue===0)return null;
-    for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
+    for(const [key,value] of this.held)if(value.channel===note.channel){
+      // Hex pickups can send many small wheel changes on a ringing note.
+      // Compare with the original key, including any onset correction.
+      // Once it leaves the pitch, returning the wheel cannot recreate it.
+      if(value.groupedChord && this.pitch.range){
+        const pitch=(value.rawMidi??value.midi)+note.bendValue*this.pitch.range/8192;
+        if(Math.abs(pitch-value.midi)<0.5)continue;
+      }else if(note.bendValue===0)continue;
+      this.held.delete(key);
+    }
     return null;
   }
   clearLiveWrong() { this.liveWrong.clear(); }

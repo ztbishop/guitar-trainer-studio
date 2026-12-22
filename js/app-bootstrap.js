@@ -1357,7 +1357,10 @@ export async function bootstrap() {
         if(!AppState.media.returning && !AppState.media.editing && AppState.mode==='realtime')handlePlaybackState();
         renderTrainerUi();
       },
-      onSoundFontChanged: () => audioControls?.syncAvailability(),
+      onSoundFontChanged: () => {
+        audioControls?.syncAvailability();
+        transportControls?.sync();
+      },
       onScoreDisplayChanged: () => {displayControls.sync();pdfCompanion.sync();},
       onPlayerReady: () => {
         if(restoreLoopOnReady) {

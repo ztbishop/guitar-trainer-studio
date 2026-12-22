@@ -62,7 +62,7 @@ A ringing string, a squeak or a missed chord tone can make MIDI disagree with wh
 
 Open **Practice** and find **MIDI tolerance**. Click **?** to return to this guide or **Presets…** to compare settings. Try **General** for mixed playing, **Chords** for strumming and muted beats, or **Soloing** for scales and cleaner individual attacks. Fishman Hex in Wait starts with Chords on first use. Saved choices take priority.
 
-When comping, let the strings ring between repeated chords and give each muted **X** its own stroke. Leave **Keep strums together** on. If MIDI sends just one new note on a four-note repeat, try **Three notes** under **Allow held notes in repeated chords**. See [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums).
+When comping, let the strings ring between repeated chords and give each muted **X** its own stroke. Leave **Group notes from the same strum** on. If MIDI sends just one new note on a four-note repeat, try **Three notes** under **Allow held notes in repeated chords**. See [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums).
 
 Choose **Presets… → Save current…** to name your settings in this browser. Choose a name from **My presets** to preview it, then **Apply** under **Saved** to switch. [Managing presets](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 
@@ -84,7 +84,7 @@ If a squeak keeps counting as a note, try **Ignore brief off-target notes** at *
 
 ### Tempo and Loop
 
-1. Lower **Tempo** to 70–80% and turn on **Metronome** if it helps. Adjust the **Play** and **Resume** count-ins separately.
+1. Lower **Tempo** to 70–80% and turn on **Metronome** if it helps. Use **Click volume** to hear the beat over the guitar. Adjust the **Play** and **Resume** count-ins separately.
 2. Drag across the score, or set the first and last measures under **Loop** and choose **Enable Loop**. Include a measure before the difficult part to practice the transition.
 3. Pause and open the status button beside **Settings** for **Practice results**. Choose a suggested **Loop to review**. **History** keeps up to 50 completed attempts and loop passes with MIDI input.
 

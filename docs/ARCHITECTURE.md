@@ -1,5 +1,13 @@
 # Guitar Trainer Studio architecture
 
+## Realtime repeats and synth metronome
+
+- In both modes `WaitSession.rememberHeldNote` flags grouped plain Hex chords when held credit is enabled. An ordinary wheel update keeps its original onset only while the raw key plus the configured bend offset stays strictly within half a semitone of the credited pitch. This also checks a return to center after a corrected onset. A pitch change or Note Off removes the evidence. Wheel movement alone cannot recreate it. The pitch-settling criteria for a fresh attack are unchanged.
+- **Group notes from the same strum** keeps the existing `groupChordStrums` setting. Realtime with Two or Three held notes can trace a still-active pitch across one empty repeat of the identical plain chord. The empty beat keeps all its misses. A wrong attack on that intervening beat, a practice break, a skipped target, X or a changed shape blocks this lookup. A fresh credited pitch on the current beat and the original live MIDI key are still required.
+- On a grouped Hex repeat, an incorrect pitch on a required string with a missing target leaves that miss and the wrong note intact. The other channels can supply independently verified held pitches. An unrelated extra note still blocks support. Wait rules and Poly pitch matching are unchanged.
+- A Realtime timer tick can pass both the 60 ms held-note decision and the written boundary. The burst records its latency-adjusted score time. Check a still-active source on that tick only when the full settling interval fit inside the window, the record is still open and both clock checks are within their 60 ms limits. Attack selection and finalization deadlines stay unchanged.
+- `alphatab-host.js` multiplies the native Realtime synth metronome level by 2.5 for Standard or 5 for High quality. The selected bank is rechecked after changes and fallback. The existing 0–100% control and preferences stay unchanged. Count-in, Wait and recording clocks use their original sample gain. See [the sound bank checks](ALPHATAB-UPGRADES.md#qualifying-19-and-later-releases).
+
 ## Grouped strums and saved presets
 
 All three built-in recipes set `groupChordStrums` on. The separate saved held-note limit remains authoritative. The practice profile, active Fishman Hex Wait profile and MIDI report carry the switch. Low-level session callers can omit it to reproduce legacy captures. No normalizer, transport, display or playback clock changes are required.

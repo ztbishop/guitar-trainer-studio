@@ -34,6 +34,13 @@ async function checkMidScoreBankSwitch(browser,url) {
   });
   const play=page.locator('#play-pause-button');
   const bank=page.getByLabel('Synth sound bank (quality)');
+  await page.click('#btn-tempo');
+  await page.check('#metronome-enabled');
+  const click=page.locator('#metronome-volume-slider');
+  await click.focus();
+  await click.press('End');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>api.metronomeVolume),5);
   for(const [tick,choice,ready] of [[2200,'standard','Standard is ready.'],[4400,'high','High quality is ready.']]) {
     await play.click();
     await page.waitForFunction(tick=>app.isPlaying && app.tickPosition>=tick,tick);
@@ -44,9 +51,14 @@ async function checkMidScoreBankSwitch(browser,url) {
     const paused=await page.evaluate(()=>({tick:app.tickPosition,results:JSON.stringify(app.trainer.results)}));
     await bank.selectOption(choice);
     await page.locator('#synth-soundfont-status').filter({hasText:ready}).waitFor();
+    assert.equal(await page.evaluate(()=>api.metronomeVolume),choice==='high'?5:2.5);
     assert.deepEqual(await page.evaluate(()=>({tick:app.tickPosition,results:JSON.stringify(app.trainer.results)})),paused);
     await page.keyboard.press('Escape');
   }
+  await page.click('#btn-tempo');
+  await page.uncheck('#metronome-enabled');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>api.metronomeVolume),0);
   await play.click();
   // The guitar drops out after bar five. The snare must keep sounding.
   await page.waitForFunction(()=>app.isPlaying && app.tickPosition>=6*3840);

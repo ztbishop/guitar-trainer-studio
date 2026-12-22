@@ -85,10 +85,27 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   if(!grouped && !prior.slots.every(s=>s.hit))return null;
   if(hex && (event.stringCount!==6 || previous.stringCount!==6 || [...record.slots,...prior.slots].some(s=>!Number.isInteger(s.string)||s.string<1||s.string>6)))return null;
   if(!identicalChord(record.slots,prior.slots,hex))return null;
+  // A pickup can report no chord pitches for one stroke. Leave that beat
+  // missed, but don't lose an uninterrupted ringing source on the next
+  // real strum. Look across at most one empty, identical repeat.
+  let ringingSource=prior;
+  if(independent && extended && !previous.practiceBreakBefore && !prior.wrongNotes.length &&
+      !prior.slots.some(s=>s.hit) && plainChord(events[index-2])){
+    const earlier=records[index-2];
+    if(!earlier.skipped && identicalChord(prior.slots,earlier.slots,hex))ringingSource=earlier;
+  }
   const pending=record.slots.filter(s=>!s.hit && !s.missed),burst=record.burst;
   const window=realtime||chordMode==='together'?chordWindowMs:Math.min(200,chordWindowMs);
-  if(!pending.length || (!ringingBeforeRake && !independent && pending.length>limit) || burst.wrong ||
-      record.wrongNotes.some(n=>!n.pending) || burst.lastAt-burst.at>window)return null;
+  if(!pending.length || (!ringingBeforeRake && !independent && pending.length>limit) ||
+      burst.lastAt-burst.at>window)return null;
+  // In Hex, an off-pitch attack on one required string cannot invalidate
+  // the still-sounding notes on other channels. Keep both the wrong attack
+  // and its missing target. An unrelated extra attack still blocks support.
+  const errors=record.wrongNotes;
+  if(burst.wrong || errors.some(n=>!n.pending)){
+    if(!independent || !hex || !errors.length || !errors.every(n=>n.wrongPitch &&
+        pending.some(s=>s.string===n.stringHint)))return null;
+  }
   const readyAt=heldSettleAt(record,window,realtime || chordMode==='together',heldNoteTolerance,grouped);
   if(at<readyAt || (realtime && at-readyAt>TimingDefaults.chordGroupingMs))return null;
   const latest=s=>extended && s.heldRefresh?s.heldRefresh:{channel:s.channel,at:s.hitAt};
@@ -111,8 +128,9 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   const supports=[];
   let missing=null,usedRelease=false;
   for(const slot of pending){
-    const source=prior.slots.find(s=>s.midi===slot.midi && (!hex || s.string===slot.string));
+    const source=ringingSource.slots.find(s=>s.midi===slot.midi && (!hex || s.string===slot.string));
     const evidence=extended && source.heldRefresh?source.heldRefresh:{channel:source.channel,at:source.originAt??source.hitAt};
+    if(independent && hex && errors.some(n=>n.channel===evidence.channel || n.stringHint===slot.string))continue;
     const onset=evidence.at;
     let releasedAt;
     // An incomplete previous chord can still establish a particular ringing
