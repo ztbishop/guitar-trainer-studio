@@ -1,5 +1,9 @@
 # Guitar Trainer Studio status and to-do
 
+## Help and downloads
+
+- [x] Show the bundled version for local copies and **Web edition** with optional build details on public sites. Both download labels follow the latest stable release. [Checks](DEV-NOTES.md#edition-and-download-checks)
+
 ## PDF practice sheets and recognition on dev
 
 - [x] Bring over the [Piano handoff](https://github.com/ztbishop/piano-trainer-studio/blob/91e75c7/docs/AUDIVERIS_GUITAR_HANDOFF.md) for PDF menus, pasted images, excerpts, five recent books and favorites, masks, browser homr and installed converters. Keep original TAB, recording-only practice, score pairing, scan reuse and native playback. See [test evidence](DEV-NOTES.md#pdf-practice-sheets-and-recognition).

@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
-    <link rel="stylesheet" href="./style.css?rev=tab-columns-7" />
+    <link rel="stylesheet" href="./style.css?rev=edition-labels-1" />
     <link rel="stylesheet" href="./menu-controls.css" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css" />
@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
     <link rel="stylesheet" href="./assets/toolbar.css" />
     <link rel="preload" as="fetch" href="./assets/vendor/alphatab/vendor-manifest.json" crossorigin />
-    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=tab-columns-7" />
+    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=edition-labels-1" />
   </head>
   <body inert>
     <dialog id="text-tab-dialog" aria-labelledby="text-tab-heading">
@@ -925,7 +925,12 @@
       <p>For a TriplePlay with high E on channel 1, select Hexaphonic, enable Reverse channel order and check that Base string channel reads 6 for low E. For Guitarcatcher or MIDI Guitar 3, use Poly with standard MIDI output. Check pickup sensitivity or interface gain, then try a slow, even strum in Wait → One at a time. <a href="./README.html?guide=midi" target="_blank" rel="noopener">MIDI setup and playing tests</a>.</p>
       <p class="field-help">Both MIDI modes grade pitch; Poly fret estimates are guidance, not detected positions. Left-handed display does not reverse MIDI channels. Back up your browser score library from Scores.</p>
       </details>
-      <p><a href="https://github.com/ztbishop/guitar-trainer-studio/releases" target="_blank" rel="noopener">Downloads &amp; releases</a> — view published versions on GitHub. See the Full Guide for local update steps and the current project ZIP.</p>
+      <h3>About</h3>
+      <p><strong id="app-version-display"></strong><br><a id="app-releases-link" href="https://github.com/ztbishop/guitar-trainer-studio/releases/latest" target="_blank" rel="noopener">Download latest release</a></p>
+      <details id="app-build-details" class="menu-section" hidden>
+        <summary>Build details</summary>
+        <code id="app-build-id"></code>
+      </details>
       <p><a href="README.html#license-and-source" target="_blank" rel="noopener">License &amp; Source</a> — copyright © 2026 ztbishop and contributors. Free software under AGPL v3 or later, with separately licensed components. You may redistribute it under the applicable licenses; provided without warranty.</p>
     </div></section>
 
@@ -1402,7 +1407,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=tab-columns-7"></script>
+    <script src="./js/asset-revision.js?rev=edition-labels-1"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Edition and download checks
+
+The [edition module](ARCHITECTURE.md#browser-cache-across-deployments) keeps the displayed version independent of the latest GitHub download. Use [the edition test](../tests/app-edition.test.js) for local addresses, public hosts, missing metadata and the release link. The full Node suite passed. The menu check now verifies the local version and skips the hidden web disclosure when opening sections.
+
+In isolated Chrome, the local launcher showed its bundled version. The same files served under a simulated GitHub Pages origin showed **Web edition**, and **Build details** revealed the active revision. Checked keyboard access, narrow and desktop layouts, the guides and offline navigation. Verified the GitHub redirect independently. Public deployment and physical device testing were outside this check.
+
 ## Independent fret reader
 
 Notes Only can now read targets directly from the printed columns. It can follow unbarred text, short labelled groups with a unique string mapping, clear count guides, matching setup instructions and more bend, hold and strum patterns. The preview shows the affected lines. Realtime spacing is estimated. Keep the option experimental and use Wait for Me for player checks.

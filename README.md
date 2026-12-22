@@ -215,15 +215,17 @@ For YouTube or a recording that can’t be analyzed, [place sync points by hand]
 
 ## Download for local and offline practice
 
-1. [Download the ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) and extract the entire folder. Install [Node.js 22 or newer](https://nodejs.org/) for the included launchers.
+1. Open the [latest stable release](https://github.com/ztbishop/guitar-trainer-studio/releases/latest), choose **Source code (zip)** under **Assets** and extract the entire folder. Install [Node.js 22 or newer](https://nodejs.org/) for the included launchers.
 2. In **Launchers**, open **Guitar Trainer - Windows.bat** or **Guitar Trainer - Mac.command**. Keep the launcher running. It opens [localhost:8081](http://localhost:8081/). Double-clicking `index.html` on disk won’t start the app.
 3. Press **Enter** in the launcher to reopen the browser or **Ctrl+C** to stop the server. If you already use VS Code Live Server, serve the extracted folder directly.
 
 The app, sounds, demos and player guides work offline with local files. Online videos and links need internet access. [Launcher help and Mac permissions](docs/PLAYER-REFERENCE.md#download-for-local-and-offline-practice)
 
+Open **Help & Guide → About** to check your local version. The website shows **Web edition**. Open **Build details** for the identifier to include in a bug report.
+
 ### Updating your local copy
 
-Back up your library first and keep your original recordings. Close other Trainer tabs before the library updates. Download and extract a fresh copy from [Releases](https://github.com/ztbishop/guitar-trainer-studio/releases), close the old launcher and start the new one. Use the same browser profile and address to keep your library and settings. Older versions may be unable to open the updated library or backups with editable text TAB.
+Back up your library first and keep your original recordings. Close other Trainer tabs before the library updates. Choose **Download latest release** in **Help & Guide → About**. Extract the new copy, close the old launcher and start the new one. Use the same browser profile and address to keep your library and settings. Older versions may be unable to open the updated library or backups with editable text TAB.
 
 ## Troubleshooting
 

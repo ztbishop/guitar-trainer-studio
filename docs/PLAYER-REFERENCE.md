@@ -680,7 +680,7 @@ Open the [hosted Guitar Trainer Studio](https://ztbishop.github.io/guitar-traine
 
 The included launchers use Node.js to serve the app on your computer. Node.js is needed for these launchers only; hosted use and an existing local web server such as Live Server do not require it. A local web server is needed because opening the HTML file directly is not supported.
 
-1. [Download the project ZIP from GitHub](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) and extract the whole folder. Do not run it from inside the ZIP.
+1. Open the [latest stable release](https://github.com/ztbishop/guitar-trainer-studio/releases/latest), choose **Source code (zip)** under **Assets** and extract the whole folder. Do not run it from inside the ZIP.
 2. Install [Node.js](https://nodejs.org/) version 22 or newer if needed. Do this while you have internet access. No npm installation is needed.
 3. Open the extracted folder's **Launchers** folder:
    - Windows: double-click **Guitar Trainer - Windows.bat**.
@@ -709,11 +709,13 @@ Keep using it. Open this folder, start Live Server for `index.html`, and use `lo
 
 ## Updating your local copy
 
-Open **Help & Guide → Downloads & releases** to visit the [GitHub Releases page](https://github.com/ztbishop/guitar-trainer-studio/releases). Choose a named release and download **Source code (zip)** for a runnable local copy with its licenses, guide, demos and launchers. Beta releases are marked **Pre-release**. The [current project ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) follows the latest work on the main branch and can include changes since a published release.
+Open **Help & Guide → About**. On the website, **Web edition** includes **Build details** for bug reports. Choose **Download desktop version** to get a local copy. Local copies show their installed version and **Download latest release**. Both links open the latest stable release on GitHub.
+
+For older versions or betas, see [all releases](https://github.com/ztbishop/guitar-trainer-studio/releases). The [current project ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) follows the latest work on the main branch and can include changes since a published release.
 
 Local updates are manual. The app does not check for new versions or replace your files automatically.
 
-**Updating to v1.13** adds editable text TAB to the browser library. Close other Trainer tabs before opening the new version. Earlier versions may be unable to open the updated library or import backups containing editable TAB or independent song copies. Keep your pre-update backup and local recordings. If you’re coming from before v1.12, check older Guitar Pro scores and recording alignments with the official alphaTab 1.9.0 reader. See the [backup and recovery guide](STOCK-READER.md).
+**Updating from a copy without editable text TAB?** The app will update the browser library. Close other Trainer tabs before opening the new version. Earlier versions may be unable to open the updated library or import backups containing editable TAB or independent song copies. Keep your pre-update backup and local recordings. If you’re coming from before v1.12, check older Guitar Pro scores and recording alignments with the official alphaTab 1.9.0 reader. See the [backup and recovery guide](STOCK-READER.md).
 
 1. In **Scores → Library backup & restore**, choose **Backup Library** and keep the downloaded backup somewhere safe. It includes saved scores, sync profiles, saved loops and practice history. Keep your original scores and recordings too. App preferences stay in the browser.
 2. Stop your local launcher or Live Server, then download and extract the whole updated project into a separate folder. Keep your previous copy until the update works.

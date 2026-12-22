@@ -11,6 +11,7 @@ import {createLivePitchGauge} from './pitch-gauge-live.js';
 import {initPitchMonitor} from './pitch-monitor.js';
 import {bendAccuracy} from './bend-practice.js';
 import {slideMode} from './slide-practice.js';
+import {initEdition} from './app-edition.js';
 import {practiceTrackKey} from './practice-tracks.js';
 import {initToleranceGuide,syncPracticeMenuSummary} from './practice-menu.js';
 import {clearPracticeReview,showMidiConnection,showPracticeOverview} from './practice-overview.js';
@@ -361,7 +362,7 @@ function wireFilePicker(closeMenu,textTab) {
     if(!frame || file){
       frame=document.createElement('iframe');
       frame.title='PDF and recording practice';
-      frame.src='assets/pdf-recording.html?rev=tab-columns-7';
+      frame.src='assets/pdf-recording.html?rev=edition-labels-1';
       if(file)frame.addEventListener('load',openPair,{once:true});
       room.append(frame);
     }
@@ -1137,6 +1138,7 @@ function wireMidiControls() {
 }
 
 export async function bootstrap() {
+  void initEdition();
   await loadStockReader();
   AppState.midi.pitchBendRange=readPitchRange();
   const preferences=readPracticePreferences();
