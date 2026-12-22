@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Realtime chord retriggers
+
+The nine archived Wait takes were replayed in Realtime at 112 BPM. A simulation artifact in the earlier comparison put the seventh stroke about 0.0000000000002 ms before its onset when subtracting the clock offset. Reusing the exact score time for a stroke placed on its beat corrected this. The original clock gave 84% before and 87% after the [retrigger filter](ARCHITECTURE.md#realtime-chord-retriggers). With exact onsets, the Chords preset gave 206 correct, 28 missed and 10 extra attacks before, then 208 correct, 26 missed and three extra attacks after, or **84% to 88%**. A 1 ms later start gave the same counts. The seven duplicate penalties were stronger same-string repeats 9–41 ms after the credited attack. One followed a wheel correction. Keeping the new ringing source also recovered two hits in a later repeat.
+
+Of the 26 remaining misses, 22 pitches were already sounding on the correct channel as the stroke began. One released 6 ms later. Three held notes recovered 15 of the 26, bringing accuracy to 94%. Of the other four pitches absent at the start, one had an out-of-range raw onset and a wheel movement to the expected note. Wait recovers this case and Realtime currently does not. Three had no matching attack. All three remaining penalties were brief one-fret approaches. The optional quick correction filter with Three held notes gave 95%. Neither the captures nor this selected replay can establish physical fingering or separate omitted picks from converter behavior.
+
+In the wider 29-take Wait replay, 145 of 148 fresh completions advanced on the final attack. The earlier 158 ms median measured only 65 held or partial decisions. In the nine exact-onset Realtime replays, the median from first credited attack to held credit was 79 ms across 17 chords using a 50 ms clock. Realtime keeps moving during these checks.
+
+The [strum tests](../tests/midi-strums.test.js) cover timing, velocity, score position, releases, earlier pitch corrections, independent channels, opt-out and deliberate repeat controls. Five full-song simulations including deliberate errors retained identical totals against dev `a8a719a`. All 29 Wait takes retained the same outcomes. Node passed 1,733 tests with five external fixture skips. Live pickup verification remains open.
+
 ## Comping response
 
 The [fretboard and chord changes](ARCHITECTURE.md#comping-response) keep the player's settings and pitch grading. The neck stays attached while individual green marks and played rings change. The two timing changes address different cases. Wait can confirm a fully supported repeat before the player damps it. Realtime can separate an early muted stroke or a newly written Hex string from the previous chord.

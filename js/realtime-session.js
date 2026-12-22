@@ -4,6 +4,7 @@ import {inferPolyExpectedNoteIds} from './poly-feedback.js';
 import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {WaitSession} from './wait-session.js';
 import {supportedHeldTone} from './wait-chord-gesture.js';
+import {confirmedChordRetrigger} from './hex-tracking-spikes.js';
 import {matchesRecord,attackAssignment} from './bend-matching.js';
 import {realtimeOrnament} from './ornament-rules.js';
 import {legatoArrival} from './legato.js';
@@ -233,12 +234,23 @@ export class RealtimeSession extends WaitSession {
       this.records[this.mutedStroke.index+1]===record;
     return {...result,deltaMs:(correctedMs-record.timeMs)/speed,...(earlyAfterMute?{earlyAfterMute:true}:{})};
   }
-  grade(index,note,at,correcting=false){
+  grade(index,note,at,correcting=false,release=null){
     const r=this.records[index],event=r.event,{scoreMs,speed}=this.inputClock;
     if(!r||r.skipped)return null;
     if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
     this.held.set(note.channel+':'+note.midi,{...note,at});
     if(ignoresMutedString(event,note,this.hex,this.extraStringTolerance))return {type:'ignored-muted-string',eventId:r.eventId,midi:note.midi};
+    if(this.hex && this.filterHexSpikes && !correcting && release){
+      const repeat=confirmedChordRetrigger(r,note,release,at,this.timing.chordGroupingMs);
+      if(repeat){
+        const {slot,trackingSpike}=repeat;
+        // Keep the first hit and its timing. Only the new attack is ringing.
+        slot.heldRefresh={channel:note.channel,at};
+        (r.trackingSpikes??=[]).push(trackingSpike);
+        return this.lastFeedback={type:'ignored-collected-tone',eventId:r.eventId,midi:note.midi,
+          noteIds:slot.noteIds,trackingSpike,complete:false,freshAttack:false};
+      }
+    }
     if(event.isPercussive){
       // A bend can invalidate held credit without releasing the raw note.
       if(this.mutedStroke?.record!==r)this.mutedStroke={record:r,index,pending:new Set(),separated:false};

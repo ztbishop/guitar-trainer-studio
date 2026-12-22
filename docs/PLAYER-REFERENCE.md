@@ -603,7 +603,7 @@ Start with **Chords** and **Two held notes**. Green marks can appear separately 
 
 Other MIDI tracking options handle different messages.
 
-- **Filter confirmed tracking spikes (Hex)** filters specific MIDI sequences that indicate tracking artifacts.
+- **Filter confirmed tracking spikes (Hex)** filters false starts and rapid retriggers. In Realtime, a pickup can report a chord tone twice. When the first note lasts at most 20 ms and the same string reports the same pitch more strongly within 45 ms of the first attack, the trainer can keep the original hit without an extra penalty. It also needs a release gap of at most 30 ms and another chord tone in the same strum. A written repeat still takes priority. Turn this off if you want to count an intentional extra pick that fits this pattern.
 - **Forgive quick one-fret corrections (Hex)** starts off. Try it for strummed chords if a wrong fret flashes just before the correct one. The first note must release quickly and the stronger correct note must arrive on the same string within 25 ms. Leave it off to catch real slips that follow this pattern.
 - **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes.
 

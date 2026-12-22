@@ -1,5 +1,11 @@
 # Guitar Trainer Studio architecture
 
+## Realtime chord retriggers
+
+With **Filter confirmed tracking spikes** enabled, Realtime Hex checks for a released chord tone reported twice on one channel. Target selection runs first, so an eligible written repeat still receives its attack. The filter needs a unique credited pitch on the same written string and channel, a release within 20 ms, a gap of at most 30 ms and a stronger exact pitch within 45 ms of the original attack. Another credited pitch on a different channel must be within the 60 ms grouping interval. A corrected first attack must have reached the pitch within 0.10 semitone. Mixed parts, grace groups, trills, vibrato, bends and ambiguous unisons are excluded.
+
+The session keeps the original hit and timing, refreshes its ringing source for Two or Three held notes and records `released-chord-retrigger` in the tracking history. The second attack returns `ignored-collected-tone` for the existing fretboard and capture paths. It cannot start a chain. No timer was added. [Replay evidence](DEV-NOTES.md#realtime-chord-retriggers)
+
 ## Comping response
 
 The fretboard reads its content size at first render and after resize. Without ResizeObserver it measures on each render. A change to the available size, string count, tuning, capo, fret range or orientation replaces the neck. Otherwise the viewport and SVG stay attached. Independent layers update alternate positions, context, targets (including compact fret numbers) and played rings. The panel observer watches viewport replacement and visibility, so feedback inside the SVG no longer triggers workspace sizing. MIDI processing remains synchronous and independent of painting.

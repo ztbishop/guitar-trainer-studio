@@ -592,7 +592,7 @@
             </div>
             <div class="practice-filter-option" data-filter="filterHexSpikes">
               <label class="toggle-row" for="filter-hex-spikes"><input id="filter-hex-spikes" type="checkbox" checked aria-describedby="spike-filter-help" /><span>Filter confirmed tracking spikes <small>Hex only</small></span></label>
-              <p id="spike-filter-help" class="field-help">Filters confirmed false starts and soft-note retriggers on the same string.</p>
+              <p id="spike-filter-help" class="field-help">Filters confirmed false starts and rapid same-string retriggers, including duplicate chord tones in Realtime.</p>
             </div>
             <div class="practice-filter-option" data-filter="filterHexSemitones">
               <label class="toggle-row" for="filter-hex-semitones"><input id="filter-hex-semitones" type="checkbox" aria-describedby="semitone-filter-help" /><span>Forgive quick one-fret corrections <small>Hex only</small></span></label>
@@ -1446,7 +1446,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=comping-12"></script>
+    <script src="./js/asset-revision.js?rev=comping-13"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

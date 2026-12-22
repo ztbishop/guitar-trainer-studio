@@ -284,6 +284,76 @@ test('Hex gives a separate early chord its newly written string without acceptin
   }
 });
 
+test('Realtime Hex keeps the first chord hit and uses the stronger re-key as the new ringing source',()=>{
+  for(const [raw,release,follow] of [[55,5,9],[55,15,41],[55,20,45],[55,15,45],[50,17,21]]){
+    const s=realtime(true,[chord(0),chord(1)]);
+    s.noteOn(note(true,1,0,raw,65),0);
+    if(raw!==55)assert.equal(s.pitchBend({channel:4,bendValue:3413,at:3},3).type,'pitch-corrected');
+    s.noteOn(note(true,0,4),4);
+    s.noteOff(note(true,1,release,raw,0));
+    const repeat=s.noteOn(note(true,1,follow,55,120),follow);
+    assert.equal(repeat.type,'ignored-collected-tone');
+    assert.equal(repeat.freshAttack,false);
+    assert.deepEqual(repeat.noteIds,['0-1']);
+    assert.equal(repeat.trackingSpike.reason,'released-chord-retrigger');
+    assert.equal(repeat.trackingSpike.releaseGapMs,follow-release);
+    assert.deepEqual(s.feedbackHistory()[0].trackingSpikes,[repeat.trackingSpike]);
+    assert.equal(s.records[0].slots[1].hit.at,0);
+    assert.equal(s.stats().correct,2);
+    assert.equal(s.stats().wrong,0);
+    for(const i of [2,3])s.noteOn(note(true,i,50+i),50+i);
+    for(const i of [0,2,3]){
+      s.noteOff(note(true,i,125+i,pitches[i],0));
+      s.noteOn(note(true,i,268+i),268+i);
+    }
+    s.advance(334,1,334);
+    assert.equal(s.stats().supportedHeld,1);
+    assert.equal(s.records[1].slots[1].originAt,follow);
+    assert.equal(s.stats().accuracy,100);
+  }
+});
+
+test('Realtime keeps unconfirmed repeats and actual mistakes, even with the spike filter on',()=>{
+  for(const issue of ['Poly','disabled','single','alone','different channel','other pitch','different string',
+    'quiet','equal','unreleased','long','late','gap','pause','interrupted','chain','unison','trill','mixed','vibrato']){
+    const a=chord(0),hex=issue!=='Poly';
+    if(issue==='single')a.notes=[a.notes[1]];
+    if(issue==='unison')a.notes.push({id:'more',string:5,midi:55});
+    if(issue==='trill')a.notes[1].trillMidi=57;
+    if(issue==='mixed')a.mixedTracks=true;
+    if(issue==='vibrato')a.notes[1].hasVibrato=true;
+    const s=realtime(hex,[a],{filterHexSpikes:issue!=='disabled',pitchSettlingMs:0});
+    s.noteOn(note(hex,1,0,55,80),0);
+    if(!['single','alone'].includes(issue))s.noteOn(note(hex,0,4),4);
+    const release=issue==='long'?21:issue==='late'?20:10;
+    if(issue!=='unreleased')s.noteOff(note(hex,1,release,55,0));
+    if(issue==='pause')s.pauseEvidence();
+    if(issue==='interrupted')s.noteOn(note(hex,1,12,49),12);
+    if(issue==='chain'){
+      assert.equal(s.noteOn(note(hex,1,12,55,95),12).type,'ignored-collected-tone');
+      s.noteOff(note(hex,1,15,55,0));
+    }
+    const at=issue==='late'?46:issue==='gap'?41:25;
+    const input=note(hex,1,at,issue==='other pitch'?54:55,issue==='quiet'?79:issue==='equal'?80:120);
+    if(issue==='different channel')input.channel=5;
+    if(issue==='different string')input.stringHint=5;
+    const result=s.noteOn(input,at);
+    assert.equal(result.type,'wrong',issue);
+    assert.equal(result.trackingSpike,undefined,issue);
+  }
+});
+
+test('Realtime gives a written early repeat priority over Hex spike filtering',()=>{
+  const s=realtime(true,[chord(0),chord(1)]);
+  s.noteOn(note(true,0,126),126);
+  s.noteOn(note(true,1,130,55,60),130);
+  s.noteOff(note(true,1,145,55,0));
+  const result=s.noteOn(note(true,1,150,55,120),150);
+  assert.equal(result.eventId,'beat1');
+  assert.equal(result.type,'correct');
+  assert.equal(s.stats().correct,3);
+});
+
 test('Hex held unison requires an independent channel for each reattack',()=>{
   const events=[0,1].map(i=>chord(i,{notes:[...chord(i).notes,{id:i+'-4',midi:64,string:1}]}));
   for(const channel of [1,2]){
