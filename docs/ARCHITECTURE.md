@@ -2,6 +2,8 @@
 
 ## Held notes on larger chords and after a mute
 
+`practice-menu.js` uses the saved allowance to show the minimum number of notes to strike again on four-note and six-note chords. The examples refresh on a selection, preset or profile change. Wait also explains the existing exception for Two before X. This display reads `heldNoteLimit` without writing preferences or changing the session.
+
 The stored held-note choices now include Four and Five. `held-note-tolerance.js` shares the limits and validation across grading, practice preferences, the Fishman Wait profile and named presets. The existing Two default, explicit saved choices, built-in recipes and pre-X exception for Two remain unchanged. Every repeat still requires a fresh chord pitch. When the number of verified candidates exceeds the allowance, the trainer does not arbitrarily choose which strings to mark green.
 
 With grouping and held credit enabled, Hex compares the two plain chords on either side of a single played X. The pitches and written strings must match. A previously credited string can stay active or be struck again at the same pitch and position during the first 80 ms of the mute. The key must still be held when checked. The next chord needs a separate fresh attack at least 100 ms after the first X attack and 60 ms after its last string. No credit crosses a skipped or missed X, a break, a change of shape or two successive mutes. This check supplies ringing evidence only. It cannot satisfy X itself or grade an extra string as a required pitch. Wait gives full verified support priority over the existing partial-after-X fallback. Poly keeps the existing mute boundary.

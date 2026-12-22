@@ -441,7 +441,7 @@ The app stays on each target until the required pitches are supplied. Score acco
 - **One at a time** collects the required notes without a time limit. This is the default.
 - **Together** shows the chord window (200 ms on first use). Play the required attacks within that time. Switching back to **One at a time** hides the window and remembers the duration.
 
-**Allow held notes in repeated chords** sets how many notes can keep ringing when you strum the same chord again. Choose Off or One through Five. Two is the initial choice. Always strike at least one chord note again. See [Chords & strums](#chords--strums).
+**Allow notes to keep ringing on repeated chords** sets how many notes can carry over when you strum the same chord again. Choose Off or One through Five. Two is the initial choice. The examples below the menu update to show how many notes to strike again on four-note and six-note chords. See [Chords & strums](#chords--strums).
 
 In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack.
 
@@ -589,7 +589,7 @@ Expand **MIDI tolerance** to adjust individual settings. The controls follow you
 
 ### Chords & strums
 
-Start with **Chords** and **Two held notes**. Green marks can appear separately as MIDI reports each string. If the pickup sends only one fresh note when you repeat a four-note chord, try **Three held notes**. That can also hide a missed reattack.
+Start with **Chords**. Under **Allow notes to keep ringing on repeated chords**, the preset selects **Two notes**. Green marks can appear separately as MIDI reports each string. If the pickup sends only one new note when you repeat a four-note chord, try **Three notes**. Four and Five give the same result on a four-note chord because you always need to strike at least one chord note again.
 
 On a **six-note chord**, Three needs at least three new notes, Four needs two and Five needs one. Try Four first for full strums. Five can accept a single picked note if the other five are still ringing. If more notes need to carry over than your limit allows, the trainer waits for more new notes. In Realtime, those unconfirmed notes turn red when the beat ends.
 

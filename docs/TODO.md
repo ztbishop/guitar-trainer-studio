@@ -2,6 +2,7 @@
 
 ## Comping response
 
+- [x] Explain how many notes to strike again on four-note and six-note chords as the player changes the ringing allowance. [Menu checks](DEV-NOTES.md#ringing-note-examples)
 - [x] Add Four and Five held notes without changing saved settings. Check verified ringing strings across one played X between identical Hex chords in both modes. [Straight-eighth reports and X comparisons](DEV-NOTES.md#six-string-repeats-and-ringing-notes-after-x)
 - [ ] Test Four on repeated six-note chords at fret 5, then play Am7 → X → Am7 with the original Three setting. Compare a natural strum with a deliberately released string and a skipped X.
 - [x] Keep a held Hex chord tone through pitch fluctuations within the same semitone in both modes. Compare the two capo recordings with the previous four Realtime takes, including the missing Xs. [Capo evidence](DEV-NOTES.md#realtime-comping-and-click-level)

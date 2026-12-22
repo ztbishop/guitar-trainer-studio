@@ -80,6 +80,8 @@ async function checkPresetSwitching(browser,base){
   await attempt.dispose();
   assert.deepEqual(await active(),['Soloing']);
   assert.equal(await page.locator('#held-note-tolerance').inputValue(),'off');
+  const helpText=page.locator('#held-note-help');
+  assert.match(await helpText.textContent(),/^Strike every note again/);
   assert(!(await page.locator('#partial-after-rake').isChecked()));
   assert(!(await page.locator('#ringing-before-rake').isChecked()));
   assert.equal(await page.locator('#extra-string-tolerance').inputValue(),'off');
@@ -121,12 +123,25 @@ async function checkPresetSwitching(browser,base){
   await page.locator('#filter-hex-semitones').check();
   await page.locator('#group-chord-strums').uncheck();
   const allowance=page.locator('#held-note-tolerance');
+  assert.equal(await allowance.getAttribute('aria-describedby'),'held-note-help');
+  assert.equal(await page.locator('label[for="held-note-tolerance"]').innerText(),'Allow notes to keep ringing on repeated chords');
+  const checkExample=async(four,six)=>{
+    const text=await helpText.innerText();
+    assert(text.startsWith(`On a four-note chord, strike at least ${four} again. On a six-note chord, strike at least ${six}. All remaining notes must still be ringing.`),text);
+  };
+  await checkExample('two notes','four');
+  assert.match(await helpText.innerText(),/just before a muted strum/);
+  await allowance.selectOption('one');
+  await checkExample('three notes','five');
   await allowance.selectOption('three');
+  await checkExample('one note','three');
   assert.equal((await practice()).fishmanHexWait.heldNoteTolerance,'three');
   await allowance.selectOption('four');
+  await checkExample('one note','two');
   assert.equal((await practice()).fishmanHexWait.heldNoteTolerance,'four');
   assert(await page.locator('#ringing-before-rake').isEnabled());
   await allowance.selectOption('five');
+  await checkExample('one note','one');
   assert.match(await page.locator('#practice-tolerance-summary').textContent(),/^Custom/);
   await open.click();
   assert.deepEqual(await active(),[]);
@@ -152,6 +167,7 @@ async function checkPresetSwitching(browser,base){
   const general=await session();
   await selection.selectOption('Quiet comping');
   assert(await same(general));
+  await checkExample('two notes','four');
   assert(await page.locator('#group-chord-strums').isChecked());
   assert(await guide.locator('.midi-guide-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await button('saved preset').click();
@@ -160,6 +176,7 @@ async function checkPresetSwitching(browser,base){
   assert(await page.locator('#ignore-brief-errors').isChecked());
   assert.equal((await practice()).fishmanHexWait.heldNoteTolerance,'five');
   assert.equal(await allowance.inputValue(),'five');
+  await checkExample('one note','one');
   const applied=await session();
   await guide.locator('#delete-tolerance').click();
   await guide.locator('#cancel-tolerance').click();
@@ -174,9 +191,11 @@ async function checkPresetSwitching(browser,base){
   assert(!(await page.locator('#ignore-brief-errors').isChecked()));
   assert.equal(await page.locator('#extra-string-tolerance').inputValue(),'internal');
   assert.equal(await page.locator('#held-note-tolerance').inputValue(),'two');
+  await checkExample('two notes','four');
   assert.deepEqual(await settings(),device);
   await page.keyboard.press('Escape');
   await page.locator('input[name=practice-mode][value=realtime]').check();
+  assert.doesNotMatch(await helpText.textContent(),/just before a muted strum/);
   assert(await page.locator('#midi-latency-ms').isEnabled());
   assert.equal(await page.locator('#midi-latency-ms').inputValue(),'25');
   assert(await page.locator('#partial-after-rake').isHidden());

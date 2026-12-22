@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Ringing note examples
+
+Renamed the setting to **Allow notes to keep ringing on repeated chords** in Practice and the preset comparison. The text below the selector shows the minimum number of notes to strike again on four-note and six-note chords. Off asks for every note. Wait with Two explains the existing allowance before X. The browser regression covers all six settings, saved preset preview and application, and mode changes. Grading, preset values and saved selections are unchanged.
+
 ## Six-string repeats and ringing notes after X
 
 On 2026-12-22 the 20:38 six-string recording reproduced 719 hits, 49 misses and one extra note, or 93%. On pass four, bar two, the second half of beat three had new A2 and E4 attacks 36 ms apart. Four matching strings stayed on. Three was selected, so none of the four could be chosen without guessing which string to exclude. The other seven strokes were complete. The same chord was green on passes two and three. Captured feedback for the fourth visit shows two correct and four pending, followed by those four misses in the final snapshot. There is no recorded loss of a correct hit on that visit. The log does not contain every screen frame.

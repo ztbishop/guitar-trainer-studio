@@ -62,7 +62,7 @@ A ringing string, a squeak or a missed chord tone can make MIDI disagree with wh
 
 Open **Practice** and find **MIDI tolerance**. Click **?** to return to this guide or **Presets…** to compare settings. Try **General** for mixed playing, **Chords** for strumming and muted beats, or **Soloing** for scales and cleaner individual attacks. Fishman Hex in Wait starts with Chords on first use. Saved choices take priority.
 
-When comping, give each muted **X** its own stroke. Leave **Group notes from the same strum** on. For repeated chords, try **Three notes** on a four-note chord or **Four notes** on a six-note chord under **Allow held notes in repeated chords**. See [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums).
+When comping, give each muted **X** its own stroke. Leave **Group notes from the same strum** on. Under **Allow notes to keep ringing on repeated chords**, try **Three notes** for a four-note chord or **Four notes** for a six-note chord. The examples show how many notes to strike again. See [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums).
 
 Choose **Presets… → Save current…** to name your settings in this browser. Choose a name from **My presets** to preview it, then **Apply** under **Saved** to switch. [Managing presets](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 

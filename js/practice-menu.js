@@ -1,4 +1,5 @@
 import {isPitchedTrack} from './practice-tracks.js';
+import {heldNoteLimit} from './held-note-tolerance.js';
 import {applicableValue, matchingPresets, presetChanges, presetNames, tolerancePresets} from './tolerance-presets.js';
 import {initSavedToleranceMenu} from './saved-tolerance-menu.js';
 const savedMenus=new WeakMap();
@@ -86,12 +87,24 @@ function syncToleranceGuide(guide,matches,locked) {
   });
 }
 
-// Only revisit the individual controls when the input, mode or track scope
-// changes. The same preset rules determine the rows in the comparison.
+function heldNoteHelp(choice,wait){
+  const limit=heldNoteLimit(choice);
+  if(!limit)return 'Strike every note again, whether the chord has four notes or six.';
+  const words=['','one','two','three','four','five'];
+  const four=Math.max(1,4-limit),six=Math.max(1,6-limit);
+  const example=`On a four-note chord, strike at least ${words[four]} ${four===1?'note':'notes'} again. `+
+    `On a six-note chord, strike at least ${words[six]}. All remaining notes must still be ringing.`;
+  return wait && limit===2?example+' In Wait, a third note can keep ringing just before a muted strum (X).':example;
+}
+
+// Refresh the examples on manual changes, preset application and profile switches.
 function syncPracticeOptions(state,panel,wait,hex,multi){
-  const context=[wait,hex,multi,Boolean(state.midi.activeInputId)].join('/');
+  const context=[wait,hex,multi,Boolean(state.midi.activeInputId),state.heldNoteTolerance].join('/');
   if(panel.dataset.practiceContext===context)return;
   panel.dataset.practiceContext=context;
+  const help=panel.querySelector('#held-note-help');
+  const explanation=heldNoteHelp(state.heldNoteTolerance,wait);
+  if(help.textContent!==explanation)help.textContent=explanation;
   panel.querySelector('#practice-input-label').textContent=hex?'Hex':'Poly';
   panel.querySelector('#practice-fret-row').hidden=multi;
   panel.querySelector('#practice-poly-row').hidden=multi || hex;

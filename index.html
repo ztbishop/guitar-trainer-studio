@@ -519,8 +519,8 @@
                 </thead>
                 <tbody>
                   <tr data-setting="heldNoteTolerance">
-                    <th scope="row">Allow held notes in repeated chords
-                      <span>Lets notes ring into a repeat. Strike at least one again.</span></th>
+                    <th scope="row">Allow notes to keep ringing on repeated chords
+                      <span>Strike at least one chord note again. Off requires you to strike every note again.</span></th>
                   </tr>
                   <tr data-setting="groupChordStrums">
                     <th scope="row">Group notes from the same strum
@@ -572,16 +572,16 @@
             <button type="button" id="jump-pitch-gauges">Bend and slide gauges ↓</button>
             <h3>Chords &amp; strums</h3>
             <div class="practice-filter-option practice-filter-select" data-filter="heldNoteTolerance">
-              <label for="held-note-tolerance">Allow held notes in repeated chords</label>
+              <label for="held-note-tolerance">Allow notes to keep ringing on repeated chords</label>
               <select id="held-note-tolerance" aria-describedby="held-note-help">
-                <option value="off">Off — fresh attacks required</option>
+                <option value="off">Off</option>
                 <option value="one">One note</option>
                 <option value="two" selected>Two notes</option>
                 <option value="three">Three notes</option>
                 <option value="four">Four notes</option>
                 <option value="five">Five notes</option>
               </select>
-              <p id="held-note-help" class="field-help">How many notes can keep ringing when you strum the same chord again? On a six-note chord, Four needs two new notes and Five needs one. You always have to strike at least one chord note again.</p>
+              <p id="held-note-help" class="field-help" aria-live="polite" aria-atomic="true"></p>
             </div>
             <div class="practice-filter-option" data-filter="groupChordStrums">
               <label class="toggle-row" for="group-chord-strums"><input type="checkbox" id="group-chord-strums" aria-describedby="group-chord-strums-help" checked /><span>Group notes from the same strum</span></label>
