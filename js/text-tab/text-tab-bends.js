@@ -4,6 +4,13 @@ const blank=s=>'-'.repeat(s.length);
 // Preserve the printed width and any intervening barline. Match whole
 // frets so a bad release cannot become valid by matching its last digit.
 export function readBends(body,marks,change){
+  if(marks.underscoreHold&&marks.bend)
+    body=body.replace(/(?<!\d)([0-9]|1\d|2[0-3])_{2,}b([1-9]|1\d|2[0-4])(?=[-|]|$)/gi,(s,a,b,x)=>{
+      if(+b<=+a)return s;
+      marks.bent=true;
+      change(x,s,'Held the attack before bending to fret '+b+'. Check the timing.','warning');
+      return a+blank(s.slice(a.length));
+    });
   // A matching return supplies evidence for the bend even when the
   // destination alone is in parentheses. Never consume a different fret.
   body=body.replace(/(?<!\d)(\d{1,2})b\((\d{1,2})\)r\1(?!\d)/gi,(s,a,b,x)=>{
@@ -48,6 +55,12 @@ export function readBends(body,marks,change){
     return blank(all);
   });
   if(!marks.bend)return body;
+  if(marks.release)body=body.replace(/(?<!\d)(\d{1,2})b(\d{1,2})r\1b-*\|-*r\1(?=-|\||$)/gi,(s,a,b,x)=>{
+    if(+b<=+a||+b>24||String(+b)!==b)return s;
+    marks.bent=true;
+    change(x,s,'Kept one attack for a bend, return and second bend across the barline. Check both releases.','warning');
+    return a+s.slice(a.length).replace(/[^|]/g,'-');
+  });
   if(marks.release)body=body.replace(/(?<!\d)(\d{1,2})(?:b(\d{1,2})r\1)b\2r\1(?!\d)/gi,(s,a,b,x)=>{
     if(+b<=+a||+b>24||String(+b)!==b)return s;
     marks.bent=true;
@@ -190,7 +203,8 @@ export function readBends(body,marks,change){
         steps.some((step,i)=>step!==(i%2?start:target))||
         release&&(!marks.release||release!==start||steps.length%2===0))return all;
       marks.bent=true;
-      change(offset,all,'Play the starting fret once for the bend.');
+      if(target===start)change(offset,all,'The same fret appears on both sides of b. Used one attack. If picked twice, replace b with a dash.','warning');
+      else change(offset,all,'Play the starting fret once for the bend.');
       return start+tail.replace(/[^|]/g,'-');
     });
 }

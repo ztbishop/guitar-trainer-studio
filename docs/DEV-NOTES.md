@@ -1,5 +1,192 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Stable v1.14
+
+[Release notes](releases/v1.14.md) cover the changes since v1.13, including earlier website updates. The [upgrade test](../tests/run-cache-upgrade-browser.cjs) uses the unchanged appearance module to check reuse. The library module now has a revision and must refresh with the editor.
+
+## Undo PDF note positions
+
+The [position review](../js/pdf-highlight-review.js) supports Undo and Ctrl+Z or ⌘Z across measures in the current draft. The [suggestions test](../tests/run-pdf-positions-browser.cjs) with `--suggestions` checks restoring estimates, ignoring an empty clear, undoing accepted suggestions across measures and saving corrected positions. The [companion PDF test](../tests/run-pdf-companion-browser.cjs) places marks manually, follows auto-advance, undoes back to an empty draft and verifies Cancel resets history. Checked the taller dialog and the missing count above the action buttons at desktop and phone widths in Chrome. No physical device or fresh Audiveris scan was used.
+
+## Counted text TAB repeats
+
+The [importer](../README.md#practice-from-text-tab) lets players choose total plays for a selection, named section or written range. See [how a repeat is stored and rendered](ARCHITECTURE.md#native-text-tab). Only applied orders affect practice.
+
+[Order tests](../tests/text-tab-order.test.js) cover printed counts, the full practice MIDI sequence, PDF positions, separate adjacent sections, Even practice subdivisions, differing MIDI timing and stored limits. The [library browser test](../tests/run-text-tab-library-browser.cjs) covers selected lines, named sections, overlapping ranges, phone width, PDF pass selection and reopening the editable source. A four-measure import with measures 2–3 played twelve times produced four written bars and 26 performed bars. In isolated Chrome, simulated Wait and Realtime grading each accepted all 26 attacks. Adjacent sections and a twelve-pass whole song also followed the requested sequence. The existing offline regression replayed 400 local inputs. This checks import consistency, without assessing musical accuracy by ear or physical MIDI hardware.
+
+The [companion PDF check](../tests/run-pdf-companion-browser.cjs) also passed. At 1280 px a vertical divider separates the two range selectors. At 320 px the stacked fields omit it.
+
+## PDF repeat corrections
+
+[Correct repeats and endings](PLAYER-REFERENCE.md#correct-repeats-and-endings) changes PDF highlights while the digital score keeps its own playback order. [Storage and offset rules](ARCHITECTURE.md#pdf-repeat-corrections) preserve older assignments and let players undo a correction without clearing their boxes or markers.
+
+The full Node run passed 1,700 tests with six skips, including [range and legacy cases](../tests/pdf-repeat-controls.test.js). In isolated Chrome the [companion PDF regression](../tests/run-pdf-companion-browser.cjs) checked both entry points, side-by-side preview, picking a PDF box without seeking, returning to marking, the note positions shortcut, a 320 px layout, automatic continuation, editing, a gap, removal, restore and a portable library round trip. A Wait test moved the active beat to a different PDF box and toggled beat feedback. Restoring the order brought the manually placed cursor back with its original saved positions. Beat placement, standalone PDF + recording and the guide/demo checks also passed. Personal scores, physical MIDI and mobile hardware remain untested.
+
+## Edition and download checks
+
+The [edition module](ARCHITECTURE.md#browser-cache-across-deployments) keeps the displayed version independent of the latest GitHub download. Use [the edition test](../tests/app-edition.test.js) for local addresses, public hosts, missing metadata and the release link. The full Node suite passed. The menu check now verifies the local version and skips the hidden web disclosure when opening sections.
+
+In isolated Chrome, the local launcher showed its bundled version. The same files served under a simulated GitHub Pages origin showed **Web edition**, and **Build details** revealed the active revision. Checked keyboard access, narrow and desktop layouts, the guides and offline navigation. Verified the GitHub redirect independently. Public deployment and physical device testing were outside this check.
+
+## Independent fret reader
+
+Notes Only can now read targets directly from the printed columns. It can follow unbarred text, short labelled groups with a unique string mapping, clear count guides, matching setup instructions and more bend, hold and strum patterns. The preview shows the affected lines. Realtime spacing is estimated. Keep the option experimental and use Wait for Me for player checks.
+
+The disk-only retest covered the same 400 saved sheets and checked all saved hashes, including 200 MIDI files. Direct includes warnings. Assisted counts only additional whole sheets after approving recommended edits. Each file counts once within each mode.
+
+| Saved set | Standard direct | Standard assisted | Notes Only direct | Notes Only assisted | Previous Notes Only total | New total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar first | 62 | 6 | 68 | 5 | 72 | 73 |
+| ClassTab first | 62 | 23 | 65 | 20 | 85 | 85 |
+| ClassTab second | 71 | 13 | 71 | 13 | 84 | 84 |
+| Ultimate Guitar latest | 43 | 1 | 73 | 2 | 62 | 75 |
+| Total | 238 | 43 | 277 | 40 | 303 | 317 |
+
+All 281 Standard outputs retained their bar, MusicXML and MIDI hashes. The 303 previously playable Notes Only files retained identical ordered string, fret and pitch groups. Local headless previews agreed across both modes, including assisted apply and undo. Native rendering reached the final measure. Wait positions and pitches, generated MIDI attacks and PDF measure boxes matched the generated exercises, including 77,657 Notes Only targets. Physical Fishman acceptance is still pending.
+
+All 14 additions are Ultimate Guitar sheets without independent MIDI. A separate check located 6,248 isolated frets in order on their strings within the printed groups, with no labelled fretted rows outside those groups. A first comparison miscounted a divider as a string. Checking by group and string resolved the discrepancy. Check omitted strings, alternate tuning, packed attacks, trills and bend returns by ear. All 169 ClassTab comparisons were unchanged. Written order reached 90% pitch-group similarity on 77, with 75 more reaching it using suggested Standard repeats and 17 still below in both orders.
+
+Among the remaining 83 files, 41 opened in separate trials requiring explicit musical choices, setup, a version or a part. These are outside the whole-sheet totals. Of the latest 25 unresolved by default, one opened after confirming a split fret pair. Overall 42 files still lacked a tested path. This is a development sample, with no new catalog requests.
+
+## Notes Only offline comparison
+
+Standard remains the default. Notes Only retries complete rejected groups, reports the affected lines and uses even spacing in written order. The original text stays editable. Retain this as an experimental Wait option. The latest Ultimate Guitar set still falls short of 70 complete drafts per 100. Pause further exception tuning unless a player supplies better evidence.
+
+The offline runner checked hashes for all 400 text files and 200 ClassTab MIDI files. Direct includes warnings. Assisted means a complete draft after one simulated approval of recommended edits. The two modes overlap.
+
+| Saved set | Standard direct | Standard assisted | Notes Only direct | Notes Only assisted | Additional complete drafts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar original | 62 | 6 | 67 | 5 | 4 |
+| ClassTab original | 62 | 23 | 64 | 21 | 0 |
+| ClassTab second | 71 | 13 | 71 | 13 | 0 |
+| Ultimate Guitar latest | 43 | 1 | 61 | 1 | 18 |
+| Total | 238 | 43 | 263 | 40 | 22 |
+
+All 281 Standard scores retained identical bars, MusicXML and practice MIDI hashes. Both modes preserved the same string, fret and pitch groups for these files. Three previously assisted files opened directly in Notes Only. Of the 97 remaining files, 23 produced a score after explicit notation choices, three after a setup choice and 17 after choosing a version or part. These 43 trials are separate from complete drafts. No tested path opened the last 54. Four of Standard’s 47 manual trials now open directly with matching attacks.
+
+Local native rendering reached the final bar. Wait events, generated MIDI attacks and PDF measure counts matched the generated exercises across 68,005 Standard targets and 72,252 Notes Only targets. Local headless Chrome reproduced both previews for all 400, with assisted apply and undo. Independent checks of isolated numeric frets on the Ultimate Guitar drafts found no missing anchors after distinguishing a triplet guide from string lines. These checks cannot prove intended chords, effects, tuning or song order. No independent MIDI was available for the 22 additional drafts.
+
+Of 169 playable ClassTab files, 77 reached 90% pitch-group sequence similarity with saved MIDI in written order. Testing proposed repeat routes in Standard raised the number reaching that threshold in either order to 152. The same 17 still need review. The comparison uses the longest common subsequence of simultaneous pitch sets divided by the average sequence length. It does not score timing or establish which arrangement is correct. One blocked multi-version file has a MIDI with trailing bytes, outside the 169. Physical Fishman playback remains unverified.
+
+## New Ultimate Guitar sample on d8cd449
+
+Selected 100 previously untested public text TAB versions from a shuffled pool of 208 candidates on catalog pages 42, 48, 55, 61 and 69 ordered by total hits (seed 812207). Excluded previously seen IDs and normalized titles. The collection used serial public requests without a login, at least 25 seconds apart for individual sheets and 90 seconds between groups of 25. No block or rate limit occurred. Future runs use the private copies under `Text TAB tests/ultimate-guitar-100-d8cd449`. Keep song data and the per-title report outside Git.
+
+The fixed reader opened 33 directly and 10 with warnings. One complete draft opened after approval. The previous development set of 100 Ultimate Guitar files reached 62 directly including warnings and 68 after approval. This draw samples a different part of the catalog. Keep the two sets separate when measuring changes.
+
+Of the remaining 56, one opened with the muffled-note reading offered by the editor. Two more opened with an explicit standard tuning confirmed by both headers. These last two were separate manual trials outside the default offline runner. Of the 53 still blocked, first issues involved 22 layouts or barlines, 12 notation marks, 10 playing techniques, seven setup or string labels and two packed fret sequences. A file can have further issues.
+
+The offline runner verified the saved hashes and replayed all 400 inputs. Headless Chrome reproduced the 100 new previews and the draft, undo and choice checks. Native rendering through the end, Wait positions and pitches, generated MIDI and PDF measure counts passed on the 44 direct or recommended scores, covering 10,646 written targets and 18,288 notes. Six offered repeat previews. These checks measure internal consistency. No independent reference recordings or physical MIDI tests were used.
+
+## First pass text TAB import
+
+Replayed all 300 local files against `e77ca4e` with 200 saved MIDI references. First pass includes warnings. The 68 new first-pass scores all carry warnings, with the original text available in the editor. The remaining 42 recommended drafts require one explicit click, with line review and individual choices still available.
+
+| Source | Previous first pass | Clear | Warning | New first pass | Recommended draft | Further choices | Blocked |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Ultimate Guitar | 60 | 33 | 29 | 62 | 6 | 16 | 16 |
+| Original ClassTab | 35 | 19 | 43 | 62 | 23 | 13 | 2 |
+| Newest ClassTab | 32 | 15 | 56 | 71 | 13 | 15 | 1 |
+| Total | 127 | 67 | 128 | 195 | 42 | 44 | 19 |
+
+The same 237 exercises kept identical bars, MusicXML and practice MIDI. Tuning, capo, repeat proposals, Even practice counts and all reference comparisons stayed unchanged. The optional-order comparison still reaches 90% for 152 of 169. The 17 differences and 19 blocked sources remain open. A source audit accounted for the labelled diagrams, numbered rhythm guides, measure numbers inside jumps and padded sharp labels separately from fret attacks. Across 18 files, reusing margin dashes keeps 1,322 measure positions aligned with the original text where the previous draft added a column.
+
+Headless Chrome checked every import, both application paths and undo on all 42 complete drafts, plus 57 variants across 44 other sources. The previous cached site, library round trip and player preview passed. Confirm physical Wait input at a restored margin and across a return with the Fishman. These are repeat tests on known material. They cannot establish an unseen-song success rate.
+
+## Text TAB accuracy review
+
+Compared with `df13623` offline. All 300 saved texts and 200 MIDI references matched their saved hashes. First pass means opening the original text, including openings with warnings. The newest 100 first produced 25 first-pass results and 29 recommended drafts on `1031c14`. The later 84 included 33 first-pass results and 51 drafts. Four previously immediate imports across both ClassTab batches now require review of appended examples.
+
+| Source | Automatic | With warnings | Recommended draft | Subtotal | Further choices | Blocked |
+|---|---:|---:|---:|---:|---:|---:|
+| Ultimate Guitar | 33 | 27 | 8 | 68 | 16 | 16 |
+| Original ClassTab | 19 | 16 | 50 | 85 | 13 | 2 |
+| Newest ClassTab | 15 | 17 | 52 | 84 | 15 | 1 |
+| Total | 67 | 60 | 110 | 237 | 44 | 19 |
+
+The same 237 still yield scores before discretionary choices. In 227 the exercise bars, MusicXML and practice MIDI remained identical. The other ten kept every pre-appendix bar unchanged after approving the study examples. The five extra decisions cover a choice of arrangement with a repaired margin, an arrangement with octave markings, one continuous guitar part, literal bracketed frets and artificial harmonic practice. These trials establish that a score can open. An alternative version may be incomplete and practicing the lower frets of artificial harmonics can differ substantially from the recording.
+
+Of 169 comparable scores, 77 reached 90% ordered pitch-group similarity in written order and a further 75 with the optional order preview. The better of the two rose from 128 to 152 with no decrease for any individual score. Three written-only comparisons dropped 1.3 to 2.1 percentage points after excluding examples that also occur in repeated passages. All three exceeded 94% with the proposed passes. Of the original 41 differences, two crossed the threshold in written order and 22 more with proposed passes. The other 17 include rolled or separated chords, ornaments, ambiguous returns and different passages. Keep written pitch and order unless the player approves changes. This comparison cannot verify tempo, attack timing or articulation. No MIDI reference was used to choose notes or passes in the importer.
+
+Offline Chrome checked 300 previews, applied and undid 110 recommended batches and exercised 57 variants across 44 other files. Native score checks included rendering through the last bar and comparing Wait positions, frets and pitches. Cached upgrade, library and Mayer checks passed. Physical MIDI, sound and musical interpretation still need player review.
+
+## Offline retest of 300 text TABs
+
+Compared the current reader with `1031c14` using 300 saved texts and 200 local MIDI references. The original 153 playable results from the first 200 kept identical exercise bars, MusicXML and practice MIDI. One now carries a warning. In the newer set, 32 more files opened and two previously counted duets now require part selection. That moves the new set from 54 to 84 before manual choices.
+
+| Saved source | Automatic | With warnings | Recommended repairs | Subtotal | Further choices | Unresolved |
+|---|---:|---:|---:|---:|---:|---:|
+| Ultimate Guitar | 33 | 27 | 8 | 68 | 15 | 17 |
+| ClassTab original | 21 | 17 | 47 | 85 | 12 | 3 |
+| ClassTab additional | 15 | 18 | 51 | 84 | 12 | 4 |
+| Total | 69 | 62 | 106 | 237 | 39 | 24 |
+
+The 39 include 24 optional readings, one capo choice, 11 files with at least one usable arrangement and three duets with both parts individually playable. These checks simulated choices. Another version can still fail, and a proposed reading may be musically wrong. No excerpt, ignored passage or original MIDI fallback counted. `node tests/run-text-tab-offline.mjs` checks saved hashes and preview totals from the original and, when present, additional private folder. Its version counter uses recommended repairs only. The separate manual checks also exercised the capo choice and one more version with a harmonic decision.
+
+Corrected an overlooked Drop D header and separated a performer's capo from the printed transcription. Checked both parts of three stacked duets. For the two previously combined duets, aligning the selected parts by printed columns matched 38 of 40 and 51 of 51 reference pitch groups. Two written low E frets differed from the MIDI. Kept the source. Of the 169 ClassTab results in the subtotal, 128 reached 90% similarity in written or proposed repeat order. This compares ordered pitch groups using twice the longest common subsequence divided by the combined lengths. It cannot verify rhythm, articulation, fingering or author intent. The reader never consults this statistic to choose pitches or passes.
+
+Offline checks rendered the subtotal through the final bar, compared native Wait events with the generated string, fret and pitch groups, and checked Even practice and proposed repeats. Headless Chrome covered 300 previews, 106 assisted drafts with undo and 51 individual selection paths. Library, cache upgrade and dense Wait playback checks passed. The regression suite passed 1,675 tests with five optional fixture checks skipped. Physical Fishman input and listening checks remain open. Keep private files and individual results outside Git.
+
+## Arrangement selection and offline import checks
+
+Rechecked all 200 private texts from disk. The original 146 generated exercises, MusicXML files and practice MIDI files stayed identical. Seven more files opened using evidence in the sheet, including a wrapped direction, keyed tremolo and held bends, labelled harmonics, triplet and trill guides and symbol examples. Recommended edits still require approval.
+
+| Saved source | Automatic | With warnings | Recommended repairs | Total | Further review |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar | 33 | 27 | 8 | 68 | 32 |
+| ClassTab | 22 | 16 | 47 | 85 | 15 |
+| Combined | 55 | 43 | 55 | 153 | 47 |
+
+Of the 47, 19 generated complete practice drafts with unselected choices simulated, one more needed a manual capo setting and seven contained two versions. Each version was tested separately. Eleven versions opened directly or with recommended edits and three needed further choices. That leaves 20 files without a tested complete path. The 27 choice-dependent files are outside the recommended total. A different reading could change pitches, attacks, tuning or endings.
+
+The disk runner checks saved input hashes. Additional offline checks used native rendering through the final measure, Wait events, MIDI pitches, strings and frets, PDF positions, Even practice and an isolated headless editor. Four newly recovered files had reference MIDI. Written attack sequence agreement was 87%, 95%, 92% and 59% respectively. The last rose to 86% with proposed repeats. The comparison uses ordered pitch groups and can differ with repeats, ornamentation or arrangement. This checks consistency and flags differences for listening. Physical MIDI, musical accuracy and success on new songs remain unverified.
+
+## Repeat preview and Even practice
+
+Retested the same private 200 texts from disk with `node tests/run-text-tab-offline.mjs` and separate headless and native score checks. Kept all 137 existing exercise, MusicXML and practice MIDI hashes unchanged. Recovered nine additional songs. Improvements include keyed trills and harmonics, stacked strokes, matched bend releases, boxed counts, held notes crossing dividers and captioned fingering or trill examples in the legend. Examples require review against a numbered earlier measure and stay visible on the PDF.
+
+| Source | Automatic | Warnings only | Added with approval | Whole written scores | Blocked |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar | 33 | 26 | 6 | 65 | 35 |
+| ClassTab | 22 | 16 | 43 | 81 | 19 |
+| Combined | 55 | 42 | 49 | 146 | 54 |
+
+Approval was simulated once for recommended repairs only. Four additional explicit decisions remain outside the totals. All 200 previews ran headlessly, including apply and undo of the 49 drafts. Checked all playable songs in Even practice and all 46 proposed repeat orders. Compared the predicted visits against native score events, generated MIDI, PDF position counts and final rendered measure. Among the 29 suggested orders with reference MIDI, 28 improved [ordered pitch-group agreement](#layout-and-notation-comparison), 24 reached 90% and eight matched exactly. One sheet explicitly says its MIDI omits repeats. Suggestions are optional. The 17 other orders have no MIDI reference.
+
+A separate personal file produced 225 Wait targets and 333 notes. Even practice retained them in 33 shorter measures. Including its 36 ghost frets and approving the marked repeat produced 266 targets and 412 notes in 39 measures. Checked the final target and saved library reload in isolated Chrome. Physical MIDI, audible timing and unseen songs remain pending. Neither private inputs nor personal exports are shipped.
+
+## Repeat order and whole-song retest
+
+Ran `node tests/run-text-tab-offline.mjs` on the same 200 local texts and verified the stored hashes, including the 100 companion MIDI files. No song downloads. The approval column simulates accepting the suggested edits once. It excludes four additional drafts that need explicit decisions. This is a development sample.
+
+| Source | Automatic | Warnings only | Added with approval | Whole written scores | Blocked |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar | 33 | 24 | 5 | 62 | 38 |
+| ClassTab | 22 | 14 | 39 | 75 | 25 |
+| Combined | 55 | 38 | 44 | 137 | 63 |
+
+All 116 previous exercise, MusicXML and practice MIDI hashes matched. The 21 gains include four unedited imports and 17 assisted drafts. Checked 8,939 note starts against source rows across 406 new systems, accounting for marked ghost notes, harmonic pitches, measure numbers in jump instructions and the one-attack interpretation of a repeated bend fret. That check verifies the chosen reading. It cannot confirm a second pick, timing or the intended sound.
+
+Of the 13 previously flagged assisted ClassTab songs, four matched the MIDI pitch groups exactly and six more reached 90% or higher after separately simulating likely printed repeats and returns. One starting repeat was inferred. Three remained below 90%, with differences in bass entries, octaves and chord grouping. Of the 18 new ClassTab gains, nine reached 90% in written order (three exact). Six of the other nine reached 90% under candidate repeat orders. The three new Ultimate Guitar gains have no reference MIDI. See [the metric](#layout-and-notation-comparison). These comparisons did not change the imports.
+
+For all 137 playable results checked final measure rendering, Wait events, string, fret, pitch, practice MIDI, PDF positions and adjustment ranges. Headless Chrome checked all 200 previews and applied and undid all 44 assisted drafts. Tested the cached upgrade from `95caed0`. Listening, physical Fishman checks and testing new local material remain pending.
+
+## Offline whole-song repairs
+
+Tested the same 200 private local files with `node tests/run-text-tab-offline.mjs`. Applied the preselected groups once to a temporary draft of each blocked sheet. No reference MIDI, manual pitch choices, exclusions or passages influenced these results. This is a development sample and simulates approval. Player confirmation and an unseen local sample remain pending.
+
+| Files | Automatic | Warnings only | Added by recommended edits | Total opened | Still blocked |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar | 33 | 22 | 4 | 59 | 41 |
+| ClassTab | 21 | 13 | 23 | 57 | 43 |
+| Combined | 54 | 35 | 27 | 116 | 84 |
+
+The 89 unedited scores preserved exercise notes, MusicXML and practice MIDI hashes. For all 116 checked native rendering to the final measure, Wait events, string, fret and pitch, generated MIDI, PDF counts and adjustment ranges. For the 27 additions, independently compared 9,360 starts in order per string across 301 written systems, interpreting repeated digits and natural harmonic pitches. Timing, chord grouping and intended repeats remain separate concerns. Four additional files could open with explicit choices. They remain in the blocked count.
+
+Of the 23 assisted ClassTab drafts, ten reached 90% ordered pitch-group agreement with local MIDI, including five exact matches. In four more, all written pitch groups appeared in order with extra groups in the MIDI. The other nine need closer comparison. See [the metric](#layout-and-notation-comparison). The four new Ultimate Guitar scores have no reference MIDI. An apparent duet gain was excluded because sequential parts can misrepresent simultaneous playing.
+
+Headless Chrome checked the 200 previews and applied and undid all 27 additions. The cache upgrade test exercised the repair selector and cancellation from `1bb3b0e`. The source files and personal reports remain outside Git.
+
 ## Cached startup after the PDF update
 
 With scripts and styles cached from main at `93aff4f`, the new page ran an old bootstrap that queried the removed PDF choice dialog. Chrome stopped before the toolbar was usable. The [upgrade test](../tests/run-cache-upgrade-browser.cjs) reproduced that failure before the change. With the revised URLs it passed the previous, returning and fresh visits under a site subdirectory. It checks the fretboard, PDF chooser, recording editor and changed asset requests, and verifies that an unchanged module is still served from cache on return. No player data needs clearing.

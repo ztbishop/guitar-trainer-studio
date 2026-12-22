@@ -47,7 +47,7 @@ export function beatGrid(text,layout,stringCount=6){
   return {bars,tempo:bpm>=40&&bpm<=480?bpm/2:undefined};
 }
 
-export function readSystem(rows,line,open,adjust=()=>{},spill,pairs){
+export function readSystem(rows,line,open,adjust=()=>{},spill,pairs,even=false){
   const parts=rows.map(r=>r[2].split('|'));
   // Use the majority to find an outlier even on the highest string.
   function mismatch(values,reason){
@@ -60,7 +60,7 @@ export function readSystem(rows,line,open,adjust=()=>{},spill,pairs){
   const count=mismatch(parts.map(r=>r.length),(n,want)=>
     'Found '+(n+1)+' barlines. Align all '+(want+1)+' vertical bars (|) across the strings.');
   if(count)return count;
-  if(parts[0].filter(s=>s.trim()).length>16)return {line,reason:'More than 16 bars on one row. Start a new group of strings at a barline.'};
+  if(!even&&parts[0].filter(s=>s.trim()).length>16)return {line,reason:'More than 16 bars on one row. Try Even practice or start a new group at a barline.'};
   const opening=mismatch(rows.map(r=>r[1].length),(_,want)=>
     'Adjust spacing before the opening | to align it at column '+(want+1)+'.');
   if(opening)return {...opening,column:rows[opening.line-line][1].length};
@@ -124,7 +124,6 @@ export function readSystem(rows,line,open,adjust=()=>{},spill,pairs){
 function readBar(rows,open,line,start,adjust,pairs,source){
   const events=new Map();
   const tokens=readRuns(rows,line,start,adjust,pairs,source);
-  let aligned=0;
   for(const {row,x,digits,compact} of tokens){
     if(compact)adjust(line+row,start+x,digits.length,
       'Read adjacent digits as separate frets, one per column. Check the attacks.','warning');
@@ -140,6 +139,13 @@ function readBar(rows,open,line,start,adjust,pairs,source){
   }
   if(!events.size&&!rows.every(row=>/^-+$/.test(row)))
     return {line,reason:'No frets in this bar. Add a fret or use only dashes on every string for a rest.'};
+  return groupFretColumns(events,line,start,adjust,source);
+}
+
+// Both readers share the same chord and unison decisions after extracting
+// the individual string attacks. This step has no measure or rhythm rules.
+export function groupFretColumns(events,line,start,adjust,source){
+  let aligned=0;
   const columns=[],notes=[];
   // Three or more successive two-digit starts make a staggered run.
   // Preserve the first-digit order instead of combining them into chords.
@@ -171,7 +177,7 @@ function readBar(rows,open,line,start,adjust,pairs,source){
     for(const n of chord){
       // Resolve octave and fifth harmonics after grouping by printed
       // digit width. Their sounding frets can take an extra column.
-      const fret=source[n.string-1].harmonics?.get(start+x+(next?.includes(n)?1:0));
+      const fret=source?.[n.string-1].harmonics?.get(start+x+(next?.includes(n)?1:0));
       if(fret!==undefined){
         n.midi+=fret-n.fret;
         n.fret=fret;
@@ -215,7 +221,7 @@ function midiDurations(interval){
   return parts;
 }
 
-export function tabXml({bars,open,rhythm,capo=0}){
+export function tabXml({bars,open,rhythm,capo=0,starts,ends}){
   const bass=open.length<6,instrument=bass?'Electric Bass':'Guitar';
   const title='TAB'+(rhythm?.midi?' - MIDI rhythm':rhythm?' - printed rhythm':' - evenly spaced Wait practice');
   let xml='<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>'+title+
@@ -225,6 +231,7 @@ export function tabXml({bars,open,rhythm,capo=0}){
     '</score-part></part-list><part id="P1">';
   for(const [i,bar] of bars.entries()){
     xml+='<measure number="'+(i+1)+'">';
+    if(starts?.has(i))xml+='<barline location="left"><repeat direction="forward"/></barline>';
     const grid=rhythm?.bars[i],beats=grid?.beats??(bar.length||8);
     if(!i||beats!==(rhythm?.bars[i-1].beats??(bars[i-1].length||8))||grid?.unit!==rhythm?.bars[i-1]?.unit){
       xml+='<attributes><divisions>'+(rhythm?.midi?16:grid?8:2)+'</divisions><time><beats>'+beats+'</beats><beat-type>'+(grid?.unit??8)+'</beat-type></time>';
@@ -248,6 +255,7 @@ export function tabXml({bars,open,rhythm,capo=0}){
         }
       }
     }
+    if(ends?.has(i))xml+='<barline location="right"><repeat direction="backward" times="'+ends.get(i)+'"/></barline>';
     xml+='</measure>';
   }
   return new TextEncoder().encode(xml+'</part></score-partwise>');
@@ -314,11 +322,11 @@ export function positionedTabPdf(exercise,prefix,text,positions){
   const printable=prefix+text,rhythm=exercise.rhythm;
   const offset=prefix.split('\n').length-1;
   const map={boxes:{},measureCount:exercise.bars.length,pageCount:0};
-  const size=exercise.open.length;
-  const systems=exercise.layout.map(({line})=>({start:offset+line,size}));
+  const systems=exercise.layout.map(({line,rowCount})=>({start:offset+line,size:rowCount??exercise.open.length}));
   const bytes=textPdf(printable,({page,start,end,advance,starts})=>{
     map.pageCount=page;
-    for(const [index,{line,left,width,columns}] of exercise.layout.entries()){
+    for(const [index,{line,left,width,columns,rowCount}] of exercise.layout.entries()){
+      const size=rowCount??exercise.open.length;
       const row=starts[offset+line];
       if(row<start||row+size>end)continue;
       // Courier text starts at (30,805) on a 612 x 842 point page.

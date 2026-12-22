@@ -63,6 +63,8 @@ Stable v1.0.0 was explicitly authorized on 2026-10-29. Preserve the earlier beta
 
 Beta v0.0.4 was explicitly authorized on 2026-10-24, lifting the prior documentation/licensing hold. Its checks and publication result belong in DEV-NOTES.md and the task handoff; physical hardware acceptance and actual public hosting are separate from automated evidence.
 
+The [v1.14 stable release](releases/v1.14.md) includes text TAB repeats, PDF practice sheets and revised marking tools. [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.14)
+
 The v1.13 stable release uses the existing GitHub Pages source, the root of `main`. [Release notes](releases/v1.13.md) · [GitHub release](https://github.com/ztbishop/guitar-trainer-studio/releases/tag/v1.13) · [Hosted trainer](https://ztbishop.github.io/guitar-trainer-studio/)
 
 The [v1.12 release](releases/v1.12.md) introduced the official alphaTab 1.9.0 package.

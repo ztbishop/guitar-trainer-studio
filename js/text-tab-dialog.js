@@ -30,7 +30,7 @@ export function initTextTab({closeMenu,openScore,busy}){
       void editor.load(source);
     }else{
       editor.setSheet(source);
-      editor.preview(source.mode);
+      editor.preview(source.mode,source.order);
     }
   }
   function show(source){

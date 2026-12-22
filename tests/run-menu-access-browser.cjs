@@ -151,9 +151,14 @@ async function openMappedPage(page) {
           await page.click('[data-launch-panel="'+name+'-popup"]');
         }
         const selector='#'+name+'-popup';
-        if(name==='help')assert(await page.locator('#help-popup a[href="./README.html"]').isVisible());
+        if(name==='help'){
+          assert(await page.locator('#help-popup a[href="./README.html"]').isVisible());
+          assert.equal(await page.innerText('#app-version-display'),'Version: '+require('../version.json').version);
+          assert.equal(await page.innerText('#app-releases-link'),'Download latest release');
+          assert(await page.isHidden('#app-build-details'));
+        }
         await fits(selector);
-        const sections=page.locator(selector+' .menu-section > summary');
+        const sections=page.locator(selector+' .menu-section:not([hidden]) > summary');
         for(const heading of await sections.all())await heading.click();
         await fits(selector);
         for(const heading of await sections.all())await heading.click();

@@ -28,7 +28,7 @@ const {createAppServer}=require('../local-web-server.cjs');
       await page.evaluate(async()=>{
         const {highlightReview}=await import('/js/pdf-highlight-review.js');
         const row=number=>({
-          number,box:{page:1,x:.1,y:.2,w:.4,h:.1},labels:new Map(),
+          number,estimated:new Set([1]),box:{page:1,x:.1,y:.2,w:.4,h:.1},labels:new Map(),
           referenceNotes:new Map([[0,[]],[1,[]],[2,[]]]),
           points:[{t:0,x:null,candidates:[.2]},{t:1,x:.5},{t:2,x:null,candidates:[.8]}]
         });
@@ -38,14 +38,33 @@ const {createAppServer}=require('../local-web-server.cjs');
           rows=>{window.accepted=rows.map(r=>r.points.map(p=>p.x));},1);
       });
       const selection=async()=>[await field('bar').inputValue(),await field('attack').inputValue()];
+      assert(await field('undo').isDisabled());
+      await field('attack').selectOption('1');
+      assert.match(await field('attack').locator('option:checked').innerText(),/estimated/);
+      await field('clear').click();
+      await field('clear').click();
+      await field('undo').click();
+      assert(await field('undo').isDisabled(),'clearing an empty spot takes no undo step');
+      assert.match(await field('attack').locator('option:checked').innerText(),/estimated/);
+      assert.equal(await field('slider').inputValue(),'0.5');
+      await field('attack').selectOption('0');
       await field('auto-suggest').check();
       await field('auto-next-missing').check();
       await field('accept').click();
       assert.deepEqual(await selection(),['1','2']);
-      assert.equal(await field('placed').innerText(),'Marked measure 1, attack 1. 3 left.');
+      assert.equal(await field('placed').innerText(),'Marked measure 1, attack 1.');
+      assert.match(await field('status').innerText(),/3 missing positions · 1 in this measure/);
       assert(await field('accept').isVisible());
       await field('accept').click();
       assert.deepEqual(await selection(),['2','0']);
+      await page.keyboard.press('Control+z');
+      assert.deepEqual(await selection(),['1','2']);
+      assert.match(await field('status').textContent(),/3 missing/);
+      await field('undo').click();
+      assert.deepEqual(await selection(),['1','0']);
+      assert(await field('undo').isDisabled());
+      await field('accept').click();
+      await field('accept').click();
       await field('auto-next-missing').uncheck();
       await field('accept').click();
       assert.deepEqual(await selection(),['2','0']);
@@ -53,7 +72,8 @@ const {createAppServer}=require('../local-web-server.cjs');
       await field('auto-next-missing').check();
       await field('accept').click();
       assert.deepEqual(await selection(),['2','2']);
-      assert.equal(await field('placed').innerText(),'Marked measure 2, attack 3. All placed.');
+      assert.equal(await field('placed').innerText(),'Marked measure 2, attack 3.');
+      assert.equal(await field('status').innerText(),'All positions placed.');
       assert(await field('missing').isDisabled());
       await field('save').click();
       assert.deepEqual(await page.evaluate(()=>window.accepted),[[.2,.5,.8],[.2,.5,.8]]);

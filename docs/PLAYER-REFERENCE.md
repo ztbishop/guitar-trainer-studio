@@ -25,6 +25,48 @@ Text TAB import is **experimental**. Check the first and last notes of each sect
 
 If you receive a text TAB draft, review the passage and any attached MIDI before choosing **Open practice score**.
 
+For two or three listed arrangements with clear dividers, look for **Use version 1**, **Use version 2** or **Use version 3**. Each button shows the source lines. Check the credits, tuning and capo for the arrangement you want.
+
+For a duet printed as matching pairs of six strings, choose **Practice Guitar 1** or **Practice Guitar 2** to follow that guitar across the entire piece. If only Guitar 2 also has the solo sections, the editor offers that part alone. A MIDI recording of both parts may have extra notes. Use **Written TAB** to practice your part alone. If the pairings or tunings are unclear, separate the parts in the text first.
+
+Either choice replaces the draft. Its PDF and saved copy contain only the selected music. Use **Undo last TAB correction** immediately to restore the original. Keep the original file for trying another part later.
+
+Review proposed changes to repeated chords and numbered examples after the music. If you approve the examples, they stay on the PDF and playback stops at the written ending. Check the string labels and the first and last notes of each repaired passage. A rolled chord can appear as one Wait target. Check the repeat preview against the printed order, including any pickup numbered 0, returns to Fine and jumps to a Coda. Practice measures start at 1.
+
+Leave uncertain harmonics unchanged until you know what to play. Choose an ordinary fret only if the brackets have a different meaning in that TAB. Practicing the fretted part of an artificial harmonic can sound an octave below the recording.
+
+When **Whole-song repairs ready** appears, the editor has already tested a complete draft. Check the proposed changes, tuning, capo and note counts. Choose **Apply repairs to draft** to accept them in one step or **Review or change repairs** to inspect individual lines. The text stays unchanged until you apply the draft.
+
+**Preview whole-song repairs** appears when the full text is blocked and the editor finds changes it can propose. Choose **Whole text** and restore excluded lines first. Choices that need your input appear first. Each optional group starts on **Keep original**. For example, splitting `031` plays three notes starting with an open string. Use it only if the zero really is a note. A suggested harmonic may sound higher than the printed touch fret. Trills and tremolo picking can use one main attack. When offered, an appended alternate ending is a separate practice bar. Check the original before practicing a full performance.
+
+1. Open the repair preview. Check each group and expand its line count to see every original and replacement line. Choose **Keep original** to leave a group out. Some changes, such as choosing a fret or reversing strings, require an explicit choice.
+2. Check the proposed tuning, capo, targets and notes. Verify that repeated sections and simultaneous parts will play in the order you want. A playable preview can still differ from a recording. **Cancel** resets the choices and keeps your original text.
+3. Choose **Apply repairs to draft** to update the editor. If more problems remain, **Apply edits and keep reviewing** changes only the draft. Continue with the first remaining issue. **Undo last TAB correction** reverses the entire last batch immediately.
+4. Check **Written TAB** and the marked lines before opening the practice score. Saved scores use the edited draft. Keep a copy of the original text for later comparison.
+
+**Preview repeat order** appears in **Standard** mode when **Whole text** is playable without excluded lines. Each section plays once until you apply an order.
+
+1. In **TAB text**, highlight one or more complete groups of strings and click **Repeat section…**. To pick a named section such as Chorus, click **Repeat section…** without highlighting any lines, then choose the section. You can also enter a first and last written measure.
+2. Set **Total plays** to include the first pass. For example, if you set measures 2–3 to **12**, the player plays measure 1, plays 2 and 3 twelve times, then continues to 4. Choose **Add repeat**. You can **Edit** or **Remove** a range or add another separate section.
+3. Check the proposed order and total practice measures, then choose **Apply order**. Choose **Written TAB** and **Open practice score**. MusicXML shows the repeated section once with repeat signs. During practice, **Pass 3 of 12** tells you where you are. The PDF follows the same lines each time.
+4. Choose **Use written order** to clear an applied order. **Cancel** discards pending changes. Editing the source or changing the passage resets the order. **Save to Library** keeps the applied order with the score.
+
+Check suggestions from printed counts, repeat dots, first and second endings and returns to Fine. For jumps, open **Advanced playback order**. Use the preview’s written numbers, which can differ from the author’s numbering. For example, `1-4, 1-3, 5-8` skips the first ending at 4 on the second pass. Include each written measure in sequence at least once. Check nested repeats and codas manually.
+
+Practice MIDI includes all passes. **Original MIDI** stays unchanged. Advanced jumps and passes with different matched MIDI timing can require separate written measures. The editor checks the full performance against its limits of 12,000 measures, 12,000 targets and 24,000 MIDI notes.
+
+**Even practice for Wait mode** spaces the recognized attacks evenly, with at most eight targets per practice measure. Each chord stays together. The repeat preview uses written measure numbers before this extra split. Select **Wait for Me** to play at your pace. Realtime uses estimated timing. Turn off Even practice for MIDI timing or supported printed rhythm.
+
+If the legend defines ghost notes, **Include simple ghost frets marked in the legend** lets you play individual parenthesized numbers such as `(5)`. Check optional bass notes against the song. Muted strings, bend destinations, holds and complex ghost techniques can still be skipped or simplified. Neither option fills in missing music or resolves unclear frets.
+
+For a sheet that still needs corrections, keep **Whole text** and choose **Import mode → Notes Only (experimental)**. The reader can follow fret columns without matching barlines. A short group with clear labels can still play. For example, `e`, `G` and `A` in standard tuning identify strings 1, 3 and 5. Check that the omitted strings really are silent. A lone `E` is ambiguous, so add the missing string lines to show which E you mean.
+
+The original text and reference PDF remain available. In **Review adjustments**, check the simplified groups first. Use **Show** to select the strings or **Edit** to change the source, then **Preview TAB**. Check tuning, capo, repeated digits and chord alignment. A bend can play at its starting fret, a hold can play once and muted marks can disappear from practice. Resolve any remaining problems before playing the whole sheet.
+
+Choose **Wait for Me** for this mode. Notes Only plays in written order with up to eight evenly spaced notes or chords per practice measure. Realtime rhythm is approximate. Switch to **Standard** for the repeat preview, ghost setting or MIDI timing. Saving the written score to Library remembers the mode. **Clear** resets the editor to Standard.
+
+When reviewing suggestions, check that a number above the strings marks rhythm, that any added dash aligns the notes with the beat, and that the lowest string matches the printed tuning. A held note should have one attack. If you see the same fret on both sides of a bend mark, such as `6b6`, the preview uses one attack. Change it to `6-6` for two plain picks.
+
 **Review problems** gives a reason for each flagged group of strings. Choose **Edit** to jump to the problem in **TAB text**. When the importer can identify a specific fret or symbol, it selects it for replacement. For example, if you meant fret 2 followed by fret 9 instead of `29`, type `2-9` and remove one nearby dash to keep the barlines aligned. Click **Preview TAB** to check again. **Show** selects the whole group. **Ignore** leaves that group out of practice.
 
 **Quick edits** are optional. Each button changes the draft and previews it again. Use **Undo last TAB correction** immediately to reverse that change. Further edits or settings changes clear that undo. Check the tuning and capo against the author's directions, especially when a part uses a different setup.
@@ -32,7 +74,7 @@ If you receive a text TAB draft, review the passage and any attached MIDI before
 - For `(7)`, check the legend before choosing **Play 7** or **No attack**. Review the listed lines before applying the same choice throughout a section.
 - For `<7>`, choose **Harmonic pitch 19** only for a natural harmonic. Touch fret 7 to play it. The score uses fret 19 to represent the sounding pitch. **Play fret 7** means an ordinary fretted note.
 - For `29-`, **Split as 2-9** uses the dash to separate two picked notes. Check the other strings for chord alignment. **Play open string** turns a letter o into zero. Keep repeat dots separate from open strings.
-- For missing rows, compare the group with the original before adding anything. Keep silent strings. Check triplet guides above the strings and finger numbers below them. If you see **D.C. al Coda**, write out the repeated music for that playback order.
+- For missing rows, compare the group with the original before adding anything. Keep silent strings. Check triplet guides above the strings and finger numbers below them. For **D.C. al Coda**, enter the return and ending in **Preview repeat order**.
 
 **Other ways to open the whole song** lists alternatives. Open an existing Guitar Pro or MusicXML score directly when available. Guitar Pro 8 and TablEdit are paid editors. The links never send your text. Review a site's privacy terms before choosing to upload anything. Check a converted score for missing passages, extra notes, tuning and rhythm.
 
@@ -56,7 +98,7 @@ If a web copy spells a symbol as `&lt;` or `&gt;`, the measure preview and PDF d
 
 Check the adjustments when a repeated fret or a matching chord in parentheses is read as a hold. To play it again, replace the parentheses with dashes and preview. Two stacked `x` marks or one `x` aligned with at least two frets can indicate muted strings. A palm-muted fret marked `PM` with a legend still has a pitch target.
 
-Put repeat counts after the closing barline, for example `|x4` or `| Play 3 times`. The instruction stays on the PDF and the written music plays once. A double barline adds no rest. The importer can recognize capital `I` marks aligned across the strings and close a final measure when all strings end together.
+Put a count such as `x12`, `16x`, `Repeat 8 times` or `Play 12 times` after the closing barline or on the line immediately below the strings. Check the suggested range. A trailing count can cover the entire group of strings. A double barline adds no rest. The importer can recognize capital `I` marks aligned across the strings and close a final measure when all strings end together.
 
 Check **Review automatic adjustments** for a single missing barline restored from the other strings or a space between frets read as a dash. A slide between two explicitly muted notes adds no pitch target. One unresolved group blocks the whole selected passage. For partial practice, **Practice an incomplete score → Use playable rows** skips every flagged group, including any music in it. Check **Excluded lines** and restore any music you want to correct.
 
@@ -180,7 +222,25 @@ For remaining mismatches, **Show issue** jumps to the first likely extra or miss
 
 Automatic corrections use print breaks and measure widths in the digital score. They apply only to whole-score scans and skip pages with saved boxes. Different editions can disagree. Check each proposed change against the printed page. The usual numbering checks still apply without layout data. No Audiveris setup is needed.
 
-Written repeats reuse their printed box automatically. When a MIDI writes out a repeated passage, choose **Scores → PDF → Map repeats and endings**. Visits count measures in playback order. For example, to send visits 41–48 back to printed measures 33–40, choose **From visit 41**, **Through visit 48**, **First printed measure 33**, then **Map range**. Map the following run separately if its numbers are also offset. Use the same controls for alternate endings and coda jumps, or **Leave unmapped** for visits with no printed counterpart. Choose **Done marking** to practice. After clicking a box used more than once, **Scores → PDF → Score visit** selects another eligible pass. **Jump to** selects a note within that pass.
+### Correct repeats and endings
+
+**Skip this if the PDF already follows the music.** Most scores handle repeats automatically. If you hear the wrong ending or a missing repeat, check the digital score. PDF corrections only change which measure lights up.
+
+Suppose the PDF has four measures and a repeat after measure 2. Your MIDI file plays six measures because it writes out both passes. The PDF should follow **1, 2, 1, 2, 3, 4**. Mark each of the four PDF measures once.
+
+1. Pause where the highlight goes wrong. Choose **Scores → PDF → Correct repeats and endings…** or use the button beside **Done marking** after saving the boxes. The controls open above the digital score and PDF, temporarily showing both side by side.
+2. Set **Digital measures** to **3** through **4**. The first number counts measures as you hear them, including each pass. When the score uses repeat signs, the list also identifies the written bar and pass where needed.
+3. Click measure **1** on the PDF or choose **1** under **PDF measures**. The end fills in as **2**. Check that the preview says digital measure 5 will show PDF measure 3.
+4. Compare the blue highlights on both sides. The panes scroll to the selected measures. You can scroll each side independently. Clicking a PDF box here only selects it for the preview.
+5. Choose **Apply correction**. The following measures shift automatically up to the next correction. **Done** returns to your previous view and discards any unapplied selection. If you opened the controls during marking, you can now draw and resize boxes again.
+
+For a different ending, select the same start and end for a single measure and choose the PDF box for that ending.
+
+If the digital score starts with two empty measures missing from the PDF, select digital measures 1 through 2 and check **These measures don’t appear on my PDF**. Apply the correction and the first PDF box will match digital measure 3. If only the PDF has extra measures, leave them unboxed and resume marking at the next measure that plays.
+
+You can turn **Beat markers & feedback** on before or after correcting repeats. The markers follow the corrected boxes. For the precise cursor, correct repeats before placing or importing note positions when possible. Existing positions stay saved, but the cursor can skip a position if the music assigned to that box changes. Check both passes after a correction.
+
+Once you’ve applied a change, expand **Your corrections** to **Edit** or **Remove** one assignment. **Remove all repeat corrections** puts the PDF back in the digital score’s original order and keeps your boxes and note positions. To jump to another pass without changing any assignments, click a repeated box and choose **Scores → PDF → Playback pass**. **Jump to** selects a note within that pass.
 
 With a companion PDF attached, use **View** beside **Scores** to choose **Notation**, **PDF**, or **Side by side** at the current practice position. Side by side puts notation on the left and the PDF on the right, each with its own scrollbars. Drag the divider and release it to resize the panes. You can also focus the divider and use the left and right arrow keys. Both panes follow the same playback, practice results and loop.
 
@@ -220,15 +280,15 @@ With **Practice → Visual feedback → Staff feedback** enabled, correct held n
 
 Choose **Scores → Save to Library** with the companion PDF attached. If you already saved the MIDI or other playable score before attaching the PDF, choose **Save to Library** again. This updates the existing library entry with the PDF and its current measure boxes. Do the same whenever you replace the PDF with a different edition.
 
-Once the PDF is saved with the score, **measure boxes, saved note positions and repeat mappings save automatically**. They travel with a library backup. For a session opened directly from files, reattaching the same pair recalls its local markings and repeat mapping.
+Once the PDF is saved with the score, **measure boxes, saved note positions and repeat corrections save automatically**. They travel with a library backup. For a session opened directly from files, reattaching the same pair recalls its local markings and repeat corrections.
 
-To start over, choose **Scores → PDF → Reset all PDF markings…** and confirm the two filenames. This clears measure boxes, saved positions for every track and repeat mappings for that score and PDF. The PDF stays attached on page 1. The menu stays open with **Mark measures** at the top. Choose it when you want to draw or scan again. Reopening a cleared pair keeps it in reading mode.
+To start over, choose **Scores → PDF → Reset all PDF markings…** and confirm the two filenames. This clears measure boxes, saved positions for every track and repeat corrections for that score and PDF. The PDF stays attached on page 1. The menu stays open with **Mark measures** at the top. Choose it when you want to draw or scan again. Reopening a cleared pair keeps it in reading mode.
 
 ### Place notes without Audiveris
 
 With a playable score and its PDF attached, mark the measures. Under **Scores → PDF → Practice markers**, enable **Measure box** and **Beat markers & feedback** for the horizontal marks. **Precise note cursor** adds a vertical line at matched notes and works independently. During Realtime playback, the line follows verified ties and stays on a chord while one voice continues, even when another voice rests. A new note takes priority. During rests the line moves to a recognizable rest symbol or shows a dashed estimate. It travels across a fully silent bar to help you count. Rests add no practice targets or grades. If the automatic positions look right, skip **Add note positions**. Save a review to keep manual corrections or filled gaps.
 
-Choose **Scores → PDF → Add note positions…**, or **Edit note positions…** if you already saved marks. These tools work with all supported playable score formats. A PDF paired only with a recording uses measure taps instead.
+Choose **Scores → PDF → Add note positions…**, or **Edit note positions…** if you already saved marks. Once you’ve marked a measure, the same shortcut is available in **Mark measures** beside **Correct repeats and endings…**. These tools work with all supported playable score formats. A PDF paired only with a recording uses measure taps instead.
 
 - **Find notes automatically** searches the marked measures. Check the draft against the PDF. A clear five-line staff and matching part give the best results. The small reference staff shows the expected notes and may look different from your PDF. Check positions labeled **estimated** before saving.
 - **Place manually…** opens the editor without scanning. Select a measure and a note or chord, then click its position in the preview. **Next missing** finds a gap. You can also use these controls to correct an automatic match.
@@ -238,20 +298,24 @@ Neither option runs Audiveris. If you have no boxes yet, Audiveris can propose b
 
 ### Optional desktop PDF analysis
 
-When a matching score is open, the review uses its pitches and timing to check the Audiveris transcription. It can recover skipped measure numbers when the score layout and PDF boxes agree. An export warning means the recognized music differs from the score, even when the cursor is in the right place. Repeated visits reuse the printed position. If the editions take different routes, check **Map repeats and endings**.
+When a matching score is open, the review uses its pitches and timing to check the Audiveris transcription. It can recover skipped measure numbers when the score layout and PDF boxes agree. An export warning means the recognized music differs from the score, even when the cursor is in the right place. Repeated visits reuse the printed position. If the editions take different routes, check **Correct repeats and endings…**.
 
 Open the matching digital score and PDF, choose your part in **Practice** and check the measure numbering and repeats. Choose **Scores → PDF → Add note positions… → Audiveris options**. If you already saved marks, start with **Edit note positions…**.
 
 - **Analyze PDF with Audiveris** runs on your computer. Install [Audiveris](https://github.com/Audiveris/audiveris) separately and restart Guitar Trainer with its included launcher. The launcher processes every page (up to 100 MB). Choose **Exclude non-music areas** before analysis to hide text or graphics from the scan. Measure boxes alone do not limit recognition. You can follow progress, cancel or choose a movement if prompted. If automatic setup fails, set the GTS_AUDIVERIS environment variable to the executable path before starting the launcher.
 - **Import Audiveris MXL…** also works on the website and Live Server. Open the same PDF in Audiveris, transcribe and export the book as compressed MusicXML (.mxl) with page layout. Import that export (up to 32 MB) here. An ordinary score export may lack the printed coordinates.
 
-In **Edit note positions**, compare the selected chord with the print. Click its position to move the vertical line. Use **Next missing** for gaps. **Auto-advance after filling a gap** moves to the next missing position when you fill a gap by clicking the print or choosing **Use suggestion**. Moving an existing mark, using the slider and filling the final gap keep the selection in place. A confirmation above **Save positions** shows which attack changed and how many gaps remain. With **Show suggestions automatically** also on, the next suggestion appears if one is available. Both start off. Check the alignment even where a line is already present. Place notes from left to right. If a position would cross another line, the editor keeps the previous position and shows which attack conflicts. You can clear an uncertain spot and save with gaps. **Save positions** accepts the draft. Cancel discards it. Return with **Scores → PDF → Edit note positions… → Review saved positions** without running recognition again.
+The count above **Save positions** shows how many marks are missing overall and in the current measure. It stays visible when you scroll through the preview.
+
+Use **Undo** beside **Save positions** (Ctrl+Z or ⌘Z) to reverse a placement, move, accepted suggestion or **Clear spot**. One slider drag counts as one change. Undo returns to the affected measure and attack, even after auto-advance. You can keep undoing back to the start of this editing session. Saving or closing the editor ends the session.
+
+In **Edit note positions**, compare the selected chord with the print. Click its position to move the vertical line. Use **Next missing** for gaps. **Auto-advance after filling a gap** moves to the next missing position when you fill a gap by clicking the print or choosing **Use suggestion**. Moving an existing mark, using the slider and filling the final gap keep the selection in place. A confirmation above **Save positions** shows which attack changed and how many gaps remain. With **Show suggestions automatically** also on, the next suggestion appears if one is available. Both start off. Check the alignment even where a line is already present. Place notes from left to right. If a position would cross another line, the editor keeps the previous position and shows which attack conflicts. To remove one mark, select its measure and attack, then choose **Clear spot** beside **Selected position**. You can save with gaps. **Save positions** accepts the draft. Cancel discards it. Return with **Scores → PDF → Edit note positions… → Review saved positions** without running recognition again.
 
 When a PDF includes different accompaniment or leaves out a part, check that the printed measures line up with the score. In **Scores → PDF → Practice markers**, keep **Measure box** on and turn off **Beat markers & feedback** and **Precise note cursor**. That hides the beat and the green and red strips, including paused results. Grades and saved positions stay intact.
 
 Under **Scores → PDF**, uncheck **Beat markers & feedback** to hide the marks above the music without erasing anything. They appear automatically during practice once measures are marked. Two buttons let you clear saved markings separately.
 
-- **Clear measure boxes…** removes the rectangles and the automatic beat markers that depend on them. Saved note positions and repeat mappings stay in place.
+- **Clear measure boxes…** removes the rectangles and the automatic beat markers that depend on them. Saved note positions and repeat corrections stay in place.
 - **Clear note positions…** removes saved positions for the current practice selection and turns off its precise cursor. Measure boxes and automatic beat markers remain. Check **Precise note cursor** to resume automatic placement.
 
 Boxes are shared. Each solo track and each combination of practice tracks has its own saved note positions and cursor switch. The cursor skips gaps and incompatible repeat visits. On combined systems the cursor follows standard notation above the TAB. To see fret numbers on the fretboard, use **Use attached TAB PDF** separately.
@@ -643,7 +707,7 @@ Open the [hosted Guitar Trainer Studio](https://ztbishop.github.io/guitar-traine
 
 The included launchers use Node.js to serve the app on your computer. Node.js is needed for these launchers only; hosted use and an existing local web server such as Live Server do not require it. A local web server is needed because opening the HTML file directly is not supported.
 
-1. [Download the project ZIP from GitHub](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) and extract the whole folder. Do not run it from inside the ZIP.
+1. Open the [latest stable release](https://github.com/ztbishop/guitar-trainer-studio/releases/latest), choose **Source code (zip)** under **Assets** and extract the whole folder. Do not run it from inside the ZIP.
 2. Install [Node.js](https://nodejs.org/) version 22 or newer if needed. Do this while you have internet access. No npm installation is needed.
 3. Open the extracted folder's **Launchers** folder:
    - Windows: double-click **Guitar Trainer - Windows.bat**.
@@ -672,11 +736,13 @@ Keep using it. Open this folder, start Live Server for `index.html`, and use `lo
 
 ## Updating your local copy
 
-Open **Help & Guide → Downloads & releases** to visit the [GitHub Releases page](https://github.com/ztbishop/guitar-trainer-studio/releases). Choose a named release and download **Source code (zip)** for a runnable local copy with its licenses, guide, demos and launchers. Beta releases are marked **Pre-release**. The [current project ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) follows the latest work on the main branch and can include changes since a published release.
+Open **Help & Guide → About**. On the website, **Web edition** includes **Build details** for bug reports. Choose **Download desktop version** to get a local copy. Local copies show their installed version and **Download latest release**. Both links open the latest stable release on GitHub.
+
+For older versions or betas, see [all releases](https://github.com/ztbishop/guitar-trainer-studio/releases). The [current project ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) follows the latest work on the main branch and can include changes since a published release.
 
 Local updates are manual. The app does not check for new versions or replace your files automatically.
 
-**Updating to v1.13** adds editable text TAB to the browser library. Close other Trainer tabs before opening the new version. Earlier versions may be unable to open the updated library or import backups containing editable TAB or independent song copies. Keep your pre-update backup and local recordings. If you’re coming from before v1.12, check older Guitar Pro scores and recording alignments with the official alphaTab 1.9.0 reader. See the [backup and recovery guide](STOCK-READER.md).
+**Updating from a copy without editable text TAB?** The app will update the browser library. Close other Trainer tabs before opening the new version. Earlier versions may be unable to open the updated library or import backups containing editable TAB or independent song copies. Keep your pre-update backup and local recordings. If you’re coming from before v1.12, check older Guitar Pro scores and recording alignments with the official alphaTab 1.9.0 reader. See the [backup and recovery guide](STOCK-READER.md).
 
 1. In **Scores → Library backup & restore**, choose **Backup Library** and keep the downloaded backup somewhere safe. It includes saved scores, sync profiles, saved loops and practice history. Keep your original scores and recordings too. App preferences stay in the browser.
 2. Stop your local launcher or Live Server, then download and extract the whole updated project into a separate folder. Keep your previous copy until the update works.

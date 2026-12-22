@@ -4,6 +4,8 @@ export function mountPdfEditor(view, companion=false) {
           <div class="pdf-tools" id="pdf-toolbar">
             <label>Page <select id="pdf-page"></select></label>
             <button id="pdf-map" type="button" aria-pressed="false">Mark measures</button>
+            <button type="button" id="pdf-correct" disabled hidden>Correct repeats and endings…</button>
+            <button type="button" id="pdf-mark-positions" disabled hidden>Add note positions…</button>
             <span id="pdf-edit" hidden><label><span id="pdf-number-label">Measure</span> <select id="pdf-measure"></select></label>
               <label>Tool <select id="pdf-tool">
                 <option value="draw">Draw boxes</option><option value="split">Split at click</option>
@@ -31,16 +33,37 @@ export function mountPdfEditor(view, companion=false) {
               <button id="pdf-correct-page" type="button" hidden>Correct this page</button>
               <button id="pdf-use" type="button">Use page boxes</button><button id="pdf-cancel" type="button">Cancel</button></span></span>
             <label id="pdf-position" hidden>Jump to <select id="pdf-note"></select></label>
-            <details id="pdf-order" hidden><summary>Map repeats and endings</summary>
-              <p>Visits count measures in playback order. Link a range of visits to consecutive printed measures.</p>
-              <label>From visit <select id="pdf-from"></select></label>
-              <label>Through visit <select id="pdf-through"></select></label>
-              <label>First printed measure <select id="pdf-first"></select></label>
-              <button id="pdf-apply-range" type="button">Map range</button>
-              <button id="pdf-unmap" type="button">Leave unmapped</button>
-            </details>
           </div>
           ${companion ? `
+          <section id="pdf-order" hidden aria-labelledby="pdf-order-heading">
+            <div class="pdf-order-heading">
+              <h2 id="pdf-order-heading">Correct repeats and endings</h2>
+              <p id="pdf-order-help">Use only if the music plays correctly but the PDF highlights the wrong measures. Playback won’t change.</p>
+              <button type="button" id="pdf-order-done">Done</button>
+            </div>
+            <p id="pdf-target" hidden></p>
+            <div class="pdf-order-fields">
+              <div><label for="pdf-from">Digital measures</label>
+                <select id="pdf-from" aria-label="First digital measure"></select>
+                through <select id="pdf-through" aria-label="Last digital measure"></select></div>
+              <div><label for="pdf-first">PDF measures</label>
+                <select id="pdf-first" aria-label="First PDF measure"></select>
+                through <output id="pdf-last" aria-label="Last PDF measure"></output></div>
+              <button type="button" id="pdf-apply-range">Apply correction</button>
+              <button type="button" id="pdf-cancel-edit" hidden>Cancel edit</button>
+            </div>
+            <div class="pdf-order-info">
+              <label class="pdf-order-gap"><input type="checkbox" id="pdf-unmap"> These measures don’t appear on my PDF</label>
+              <p id="pdf-order-preview" aria-live="polite"></p>
+            </div>
+            <p id="pdf-order-count" hidden>Digital measures count each pass in playback order. The written bar appears in parentheses when it differs.</p>
+            <p id="pdf-order-status" role="status"></p>
+            <details id="pdf-order-saved" hidden>
+              <summary>Your corrections</summary>
+              <ul id="pdf-corrections"></ul>
+              <button type="button" id="pdf-restore-order">Remove all repeat corrections</button>
+            </details>
+          </section>
           <dialog id="pdf-cursor-setup" aria-labelledby="pdf-cursor-heading" aria-describedby="pdf-cursor-help">
             <h2 id="pdf-cursor-heading">Add note positions</h2>
             <p id="pdf-cursor-help"></p>
@@ -172,12 +195,16 @@ export function mountPdfEditor(view, companion=false) {
               <button type="button" data-field="accept" hidden>Use suggestion</button>
               <label>Selected position <input data-field="slider" type="range" min="0" max="1" step=".001"></label>
               <button type="button" data-field="clear">Clear spot</button>
-              <p data-field="status" role="status"></p>
+              <p data-field="hint"></p>
             </div>
             <div class="pdf-review-actions">
-              <div data-field="placed" role="status" hidden></div>
+              <div class="pdf-review-progress" role="status">
+                <strong data-field="status"></strong>
+                <span data-field="placed" hidden></span>
+              </div>
               <div data-field="warning" role="alert" hidden></div>
               <label><input type="checkbox" data-field="enabled"> Show precise note cursor</label>
+              <button type="button" data-field="undo" title="Undo the last note position change (Ctrl+Z or ⌘Z)" disabled>Undo</button>
               <button type="button" data-field="save">Save positions</button>
               <button type="button" data-field="cancel">Cancel</button>
             </div>

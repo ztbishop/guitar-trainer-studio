@@ -42,16 +42,21 @@ async function run() {
       assert.doesNotMatch(await page.locator('body').innerText(), /Trainer could not start/);
       await page.locator('#fretboard-content svg').first().waitFor({state:'attached'});
       if (step === 'previous') {
-        assert.ok(hits.includes('/js/library-store.js'));
+        assert.ok(hits.includes('/js/appearance.js'));
       } else {
         // A stable module must come from cache only on the returning visit.
-        assert.equal(hits.includes('/js/library-store.js'), step === 'fresh');
+        assert.equal(hits.includes('/js/appearance.js'), step === 'fresh');
         // A stale editor can still boot successfully but omit the new repair choices.
         await page.click('#btn-scores');
         await page.click('#text-tab-open');
         const harmonic = ['e|-<7>---|', ...'BGDAE'.split('').map(s => s + '|-------|')].join('\n');
         await page.fill('#tab-text', harmonic);
         await page.click('#tab-preview');
+        await page.click('#tab-repairs > summary');
+        await page.locator('#tab-repair-groups select').selectOption('1');
+        assert.match(await page.innerText('#tab-repair-outcome'), /Written TAB available/);
+        await page.click('#tab-repair-cancel');
+        assert.equal(await page.inputValue('#tab-text'), harmonic);
         await page.getByRole('button', {name:'Harmonic pitch 19'}).click();
         assert.equal(await page.inputValue('#tab-text'), harmonic.replace('<7>', '-19'));
         await page.click('#tab-undo-correction');
@@ -61,9 +66,10 @@ async function run() {
         await page.click('[popovertarget=score-pdf-tools]');
         await page.click('#pdf-create-score');
         await page.locator('#pdf-analysis [data-field=arrange]').waitFor();
-        for (const file of ['js/app-bootstrap.js','js/pdf-companion.js','js/pdf-editor-layout.js',
+        for (const file of ['js/app-bootstrap.js','js/library-store.js','js/pdf-companion.js','js/pdf-editor-layout.js',
           'js/text-tab/text-tab-editor.js','js/text-tab/text-tab-import.js',
           'js/text-tab/text-tab-directions.js','js/text-tab/text-tab-review.js',
+          'js/text-tab/text-tab-repair.js','js/text-tab/text-tab-rows.js',
           'style.css','assets/styles/text-tab.css']) {
           assert.ok(hits.some(hit => hit.startsWith('/' + file + '?')), file);
         }

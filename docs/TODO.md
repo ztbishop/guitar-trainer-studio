@@ -1,10 +1,25 @@
 # Guitar Trainer Studio status and to-do
 
+## Help and downloads
+
+- [x] Show the bundled version for local copies and **Web edition** with optional build details on public sites. Both download labels follow the latest stable release. [Checks](DEV-NOTES.md#edition-and-download-checks)
+
+## PDF repeat corrections
+
+- [x] Add a divider between the two measure ranges on wide screens. [Layout checks](DEV-NOTES.md#counted-text-tab-repeats)
+- [x] Preview both ranges above a temporary split view, select the starting PDF box by clicking, restore the previous view on Done and open note positions from Mark measures. [Browser checks](../tests/run-pdf-companion-browser.cjs)
+- [x] Show **Correct repeats and endings…** beside Done marking and in Scores → PDF. Preview automatic shifts and support gaps, editing, removal and restore. [Player guide](PLAYER-REFERENCE.md#correct-repeats-and-endings) · [Checks](DEV-NOTES.md#pdf-repeat-corrections)
+- [ ] Confirm first and second endings and the precise note cursor on a personal arrangement with a physical MIDI guitar.
+
 ## PDF practice sheets and recognition on dev
 
 - [x] Bring over the [Piano handoff](https://github.com/ztbishop/piano-trainer-studio/blob/91e75c7/docs/AUDIVERIS_GUITAR_HANDOFF.md) for PDF menus, pasted images, excerpts, five recent books and favorites, masks, browser homr and installed converters. Keep original TAB, recording-only practice, score pairing, scan reuse and native playback. See [test evidence](DEV-NOTES.md#pdf-practice-sheets-and-recognition).
 - [ ] Check a personal multi-track arrangement with saved markings, Fishman input and recording sync. Try the picker, paste and a short scan on physical iPad and Android devices. Chrome touch emulation covers layout and gestures only.
 - [ ] Before a public release, verify the hosted reader, download sizes, [matching source and license files](HOMR-DISTRIBUTION.md) and desktop setup on a clean Mac and Windows profile. Revisit GPU acceleration separately after cross-device tests. Keep uncertain TAB and muted X recognition under manual review.
+
+## Stable v1.14
+
+- [x] Prepare the [v1.14 release](releases/v1.14.md) and refresh the cached TAB, score and recording views together. Physical device and personal score checks above remain open.
 
 ## Stable v1.13, December 19, 2026
 
@@ -15,9 +30,25 @@
 
 ## Native text TAB import
 
+- [x] Let players choose total plays for separate sections and keep counted repeats compact in MusicXML and the PDF. [Implementation and checks](DEV-NOTES.md#counted-text-tab-repeats)
+- [ ] Check a personal riff with a physical MIDI guitar, including the transition from the final repeat into the next section.
+- [x] [Test a fresh 100 Ultimate Guitar sheets](DEV-NOTES.md#new-ultimate-guitar-sample-on-d8cd449) on a fixed build. Reuse all 400 saved files offline and report the new group separately.
+- [x] Add [Notes Only and compare all 400 saved files](DEV-NOTES.md#notes-only-offline-comparison). Preserve Standard and separate written practice, recommended edits and explicit musical choices.
+
+- [x] [Reduce first-pass corrections](DEV-NOTES.md#first-pass-text-tab-import). Keep original lines visible, offer a one-click complete draft after validation and put uncertain decisions first. Recheck repeat previews separately from generated notes.
+
 - [x] [Compare the layout and notation changes with three converters](DEV-NOTES.md#layout-and-notation-comparison). Keep ASCII experimental. Preserve the existing review levels and require explicit decisions for ambiguous notes.
 - [x] [Investigate the four ClassTab cases](DEV-NOTES.md#offline-text-tab-and-editor-repairs) where tab2gp5 passed both checks. Add reviewable, optional quick edits for specific marks. Use local files only for song tests (`node tests/run-text-tab-offline.mjs`). Do not batch request Ultimate Guitar.
-- [ ] Evaluate repeated structural fixes in the editor with local examples. Measure complete scores rescued after player confirmation separately from unedited scores. Before any whole-song assisted draft, show all differences, require confirmation and verify improvements on unseen local files. Keep scoring strict.
+- [x] [Preview and approve grouped whole-song repairs](DEV-NOTES.md#offline-whole-song-repairs) without relaxing score checks. Replayed the 200 saved files and separated proposed outcomes from untouched imports.
+- [x] [Investigate the 13 MIDI differences and retest the same 200](DEV-NOTES.md#repeat-order-and-whole-song-retest). Point out paired repeat signs and recover more aligned groups, holds and rhythm guides.
+- [x] Add [approved repeat ranges and Even practice](DEV-NOTES.md#repeat-preview-and-even-practice) with optional simple ghost frets. Keep written order as the default. Preserve source locations, downloads and saved order.
+- [x] [Retest the remaining layouts and all 200 saved sheets](DEV-NOTES.md#arrangement-selection-and-offline-import-checks). Separate choices about notes, tuning or complete arrangements from the recommended repair totals.
+- [x] [Retest 300 saved sheets offline](DEV-NOTES.md#offline-retest-of-300-text-tabs). Handle stacked duet choices, three arrangements, setup and notation keys, repeated chords and captioned examples.
+- [x] [Review 41 MIDI differences and 24 unresolved sheets](DEV-NOTES.md#text-tab-accuracy-review). Separate study examples, check printed returns and offer five more player decisions.
+- [x] Add the [independent fret reader](DEV-NOTES.md#independent-fret-reader) and check all 400 local files in both modes. Preserve the 303 previous Notes Only sequences and all Standard scores.
+- [ ] Keep Notes Only experimental. Revisit the 17 MIDI differences and 42 unresolved files when better evidence is available. Check omitted strings, packed attacks, tuning and simplified bends with a player.
+- [ ] Check bass octaves, trills, alternate endings and dense rows with a player and Fishman input. Evaluate demand for barline editing separately. Even practice needs no manual measure placement.
+- [ ] Verify generalization on unseen local songs. Check repeat order, multi-part arrangements, the lowest string of a Drop D repair, undo and saved draft playback with a Fishman. Keep optional pitch decisions separate from recommended repair counts.
 
 - [ ] **First priority** — Keep improving recurring import problems across songs. Preserve editable source marks and avoid guessing pitches or silently dropping music.
 - [x] Revisit the same 95 previously sampled TAB versions together. Whole written imports improved from 69 to 95 in the common-build comparison. See the [test notes](DEV-NOTES.md#text-tab-retest-of-95-versions).
@@ -334,6 +365,7 @@
 
 ## Printed note positions, December 12, 2026
 
+- [x] Undo individual note position changes across measures and keep the missing count visible while scrolling. [Browser checks](DEV-NOTES.md#undo-pdf-note-positions)
 - [x] Keep Mark measures focused on boxes. Group optional Audiveris setup, import, scan reuse and saved position management under Precise note cursor.
 - [x] Align markers to strong five-line notation matches within boxes. Use verified TAB columns to fill gaps and short dashed estimates where uncertain.
 - [ ] Check the automatic guide on a physical tablet during playback and verify a fresh local run through **Add note positions… → Audiveris options** (or **Edit note positions…** after saving).

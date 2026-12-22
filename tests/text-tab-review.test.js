@@ -9,6 +9,54 @@ function group(top,second,labels='eBGDAE'){
 }
 const frets=r=>r.exercise?.bars.flat(2).map(n=>n.fret);
 
+test('labelled touch frets, chord strokes and trill attacks keep the intended columns',()=>{
+  const legend='\nx(y) - harmonic - fret x, point to y';
+  const touch=group('-7(19)---0(7)---');
+  assert.deepEqual(frets(importTextTab({text:touch+legend})),[19,19]);
+  assert.equal(importTextTab({text:touch.replace('19','18')+legend}).exercise,undefined);
+  const chord=group('-^5-','-^3-').replace('G|----','G|-^2-');
+  assert.deepEqual(frets(importTextTab({text:chord})),[5,3,2]);
+  assert.equal(importTextTab({text:group('-^5-')}).exercise,undefined);
+  const trill=group('-3tr5-')+'\ntr - trill';
+  assert.deepEqual(frets(importTextTab({text:trill})),[3]);
+  assert.equal(importTextTab({text:trill.replace('tr5','tr9')}).exercise,undefined);
+});
+test('a second bend ending in the next bar needs the original release fret',()=>{
+  const text=group('-7b9r7b-|--r7--3-')+'\nb Bend\nr Release';
+  assert.deepEqual(frets(importTextTab({text})),[7,3]);
+  assert.equal(importTextTab({text:text.replace('r7--','r6--')}).exercise,undefined);
+});
+
+test('labelled articulations preserve the attack columns and require their keys',()=>{
+  const read=(top,key='')=>importTextTab({text:group(top)+'\n'+key});
+  assert.deepEqual(frets(read('-6b6b6b6b--','b Bend')),[6,6,6,6]);
+  assert.deepEqual(frets(read('-6sb---','sb slight\nb Bend')),[6]);
+  assert.equal(read('-6sb---').exercise,undefined);
+  assert.equal(read('-6b6--','b Bend').reviewLevel,'warning');
+  assert.deepEqual(frets(read('-3---|--L---5-','L - tied note')),[3,5]);
+  assert.equal(read('-----|--L---5-','L - tied note').exercise,undefined);
+  assert.deepEqual(frets(read('-3-{pizz...|...}--5--')),[3,5]);
+  assert.equal(read('-3-{pizz.4.}--5--').exercise,undefined);
+});
+test('only a matching octave touch uses the sounding pitch at the base column',()=>{
+  const read=(n,key)=>importTextTab({text:group('-3<'+n+'>--','-0------')+'\n'+key+' - artificial harmonic'});
+  const r=read(15,'3<15>');
+  assert.deepEqual(frets(r),[15,0]);
+  assert.equal(r.targets,1);
+  assert.equal(r.reviewLevel,'warning');
+  assert.equal(read(14,'3<14>').exercise,undefined);
+  assert.equal(read(15,'4<16>').exercise,undefined);
+});
+test('a final chord held through a whole bar needs matching continuations',()=>{
+  const read=second=>importTextTab({text:group('-3===|====',second)});
+  const r=read('-2===|====');
+  assert.equal(r.targets,1);
+  assert.equal(r.exercise.bars.length,2);
+  assert.equal(r.reviewLevel,'warning');
+  assert.equal(read('-----|----').exercise,undefined);
+  assert.equal(read('-----|====').exercise,undefined);
+});
+
 test('all 45 combinations of chorus margins and string counts retain both sections',()=>{
   for(const [instrument,labels] of [['guitar','eBGDAE'],['bass4','GDAE'],['bass5','GDAEB']]){
     for(const n of [1,2,3]){

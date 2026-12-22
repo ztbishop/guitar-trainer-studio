@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
-    <link rel="stylesheet" href="./style.css?rev=pdf-tab-2" />
+    <link rel="stylesheet" href="./style.css?rev=release-1.14" />
     <link rel="stylesheet" href="./menu-controls.css" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css" />
@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
     <link rel="stylesheet" href="./assets/toolbar.css" />
     <link rel="preload" as="fetch" href="./assets/vendor/alphatab/vendor-manifest.json" crossorigin />
-    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=pdf-tab-2" />
+    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=release-1.14" />
   </head>
   <body inert>
     <dialog id="text-tab-dialog" aria-labelledby="text-tab-heading">
@@ -54,9 +54,10 @@
           <textarea id="tab-text" rows="13" spellcheck="false" wrap="off" autocomplete="off" placeholder="e|-----0---2---|&#10;B|---1---------|&#10;G|-0-----------|&#10;D|-------------|&#10;A|-------------|&#10;E|-------------|"></textarea>
           <div class="tab-tools tab-selection">
             <button type="button" id="tab-lines">Use selected lines</button>
+            <button type="button" id="tab-repeat-lines">Repeat section…</button>
             <button type="button" id="tab-ignore">Mark as non-music</button>
           </div>
-          <small>Edit the text here, then click Preview TAB. Highlight whole lines to practice them or mark them as non-music. Both stay in the PDF.</small>
+          <small>Edit the text here, then click Preview TAB. Highlight complete groups of strings to repeat them within the song. Choose Use selected lines to practice just the highlighted passage.</small>
           <details id="tab-exclusions" hidden>
             <summary id="tab-ignored-count"></summary>
             <div class="tab-ranges" id="tab-ignored-list"></div>
@@ -70,14 +71,72 @@
             <label>Capo <small>Fret</small><select id="tab-capo"><option value="auto">Auto</option></select></label>
           </div>
           <small>Frets are relative to the capo.</small>
+          <div id="tab-even-settings">
+            <label><input type="checkbox" id="tab-even"> Even practice for Wait mode</label>
+            <small>Keep each note or chord in order, up to 8 targets per measure. Realtime uses evenly spaced notes instead of the song’s rhythm.</small>
+            <label id="tab-ghost-setting" hidden><input type="checkbox" id="tab-ghosts"> Include simple ghost frets marked in the legend</label>
+          </div>
         </section>
         <aside id="tab-output">
           <div class="tab-tools"><h3>Practice preview</h3><button id="tab-preview" type="button">Preview TAB</button></div>
+          <label>Import mode
+            <select id="tab-import-mode">
+              <option value="standard">Standard</option>
+              <option value="notes">Notes Only (experimental)</option>
+            </select>
+          </label>
+          <small id="tab-notes-help" hidden>For Wait for Me. Reads frets by column, even without barlines. Check marked lines for omitted strings, chords and simplified effects. Plays once with even spacing. Realtime timing is approximate.</small>
           <p id="tab-message" role="status"></p>
           <p id="tab-level" role="status" hidden></p>
           <button id="tab-undo-correction" type="button" hidden>Undo last TAB correction</button>
           <p id="tab-counts" role="status">Preview TAB creates a playable score. No MIDI file needed.</p>
+          <details id="tab-order" hidden>
+            <summary>Preview repeat order</summary>
+            <small id="tab-order-hint"></small>
+            <div id="tab-repeat-list"></div>
+            <button type="button" id="tab-repeat-add">Add repeat…</button>
+            <div id="tab-repeat-editor" hidden>
+              <label>Section<select id="tab-repeat-section"></select></label>
+              <div class="tab-repeat-fields">
+                <label>From measure<input id="tab-repeat-first" type="number" min="1"></label>
+                <label>Through<input id="tab-repeat-last" type="number" min="1"></label>
+                <label>Total plays<input id="tab-repeat-times" type="number" min="2" max="12000" value="2"></label>
+              </div>
+              <small id="tab-repeat-help" role="status"></small>
+              <div class="tab-tools">
+                <button type="button" id="tab-repeat-save">Add repeat</button>
+                <button type="button" id="tab-repeat-cancel">Cancel</button>
+              </div>
+            </div>
+            <details id="tab-advanced">
+              <summary>Advanced playback order</summary>
+              <label>Written measures in playing order
+                <input id="tab-order-input" type="text" maxlength="2000" autocomplete="off" aria-describedby="tab-order-help">
+              </label>
+              <small id="tab-order-help">Include every measure. For example, 1-4, 5-8 x12, 9 plays measures 5–8 twelve times. Use 1-4, 1-3, 5 to play measure 4 only on the first pass.</small>
+            </details>
+            <p id="tab-order-result" role="status"></p>
+            <div class="tab-tools">
+              <button type="button" id="tab-order-apply">Apply order</button>
+              <button type="button" id="tab-order-reset">Use written order</button>
+              <button type="button" id="tab-order-cancel">Cancel</button>
+            </div>
+          </details>
           <div id="tab-review" hidden>
+            <div id="tab-versions" hidden></div>
+            <div id="tab-repair-summary" hidden></div>
+            <details id="tab-repairs" hidden>
+              <summary>Preview whole-song repairs</summary>
+              <small>Compare the lines and change any selection. The editor keeps your original until you apply the draft.</small>
+              <div id="tab-repair-groups"></div>
+            </details>
+            <div id="tab-repair-actions" hidden>
+              <p id="tab-repair-outcome" role="status"></p>
+              <div class="tab-tools">
+                <button id="tab-repair-apply" type="button" disabled>Apply to draft</button>
+                <button id="tab-repair-cancel" type="button">Cancel</button>
+              </div>
+            </div>
             <details id="tab-problems">
               <summary id="tab-problem-count">Review problems</summary>
               <small>Start with the first issue. Quick edits preview automatically. For manual changes, use Edit, then Preview TAB. Show selects the group. Ignore skips it in practice.</small>
@@ -90,7 +149,8 @@
             </details>
             <details>
               <summary>Other ways to open the whole song</summary>
-              <small>Check the instrument, tuning and capo first. If you have a Guitar Pro or MusicXML version, use Scores → Open File.
+              <small>Check the instrument, tuning and capo first. For evenly spaced practice, try Import mode → Notes Only and review the simplified lines.
+              If you have a Guitar Pro or MusicXML version, use Scores → Open File.
               You can also import ASCII in <a href="https://www.guitar-pro.com/docs/gp8/import-export/import/import-ascii" target="_blank" rel="noreferrer">Guitar Pro 8</a> or
               <a href="https://tabledit.com/help/english/import_ascii.shtml" target="_blank" rel="noreferrer">TablEdit</a> (both paid), or try
               <a href="https://www.note2tabs.com/features/guitar-tab-import-export" target="_blank" rel="noreferrer">Note2Tabs</a> in a browser.
@@ -120,7 +180,8 @@
             <label><input type="radio" name="tab-option" id="tab-timed" value="timed" disabled> TAB with MIDI rhythm<small id="tab-timed-note">Add a matching MIDI for timing and automatic positions.</small></label>
             <label><input type="radio" name="tab-option" id="tab-original" value="original" disabled> Original MIDI<small id="tab-original-note">Add a MIDI for original playback. Reference PDF only.</small></label>
           </fieldset>
-          <p class="hint" id="tab-limit">TAB scores follow each printed passage once. Holds and techniques are simplified. No recording sync.</p>
+          <p class="hint" id="tab-limit">Apply a repeat order to Written TAB to play a section more than once. Original MIDI stays unchanged. Holds and techniques are simplified. No recording sync.</p>
+          <button type="button" id="tab-finish-repeats">Finish repeat changes…</button>
           <button type="button" id="tab-apply" disabled>Open practice score</button>
           <small>Save to Library keeps the score, full PDF, editable text and any MIDI you added. A different passage or an edit saves separately.</small>
           <div class="tab-tools" id="tab-exports" hidden><a id="tab-save-score">Download MusicXML</a><a id="tab-save-midi">Download practice MIDI</a><a id="tab-save-pdf">Download PDF</a></div>
@@ -235,9 +296,9 @@
             <div id="pdf-reading-controls" hidden>
               <div class="pdf-actions">
                 <button id="pdf-start-marking" type="button">Mark measures</button>
-                <button id="pdf-start-order" type="button">Map repeats and endings</button>
+                <button id="pdf-start-order" type="button">Correct repeats and endings…</button>
               </div>
-              <label id="pdf-pass-label" hidden>Score visit <select id="pdf-pass"></select></label>
+              <label id="pdf-pass-label" hidden>Playback pass <select id="pdf-pass"></select></label>
             </div>
             <fieldset id="pdf-marker-controls" hidden>
               <legend>Practice markers</legend>
@@ -256,9 +317,9 @@
               </label>
             </div>
             <div id="pdf-clear-controls" class="pdf-actions" hidden>
-              <button id="pdf-clear-boxes" type="button" disabled title="Keep saved note positions and repeat mappings">Clear measure boxes…</button>
+              <button id="pdf-clear-boxes" type="button" disabled title="Keep saved note positions and repeat corrections">Clear measure boxes…</button>
               <button id="pdf-clear-notes" type="button" disabled title="Clear saved positions for this practice selection only">Clear note positions…</button>
-              <button id="pdf-forget" type="button" disabled title="Clear boxes, note positions for all tracks and repeat mappings for this score and PDF">Reset all PDF markings…</button>
+              <button id="pdf-forget" type="button" disabled title="Clear boxes, note positions for all tracks and repeat corrections for this score and PDF">Reset all PDF markings…</button>
             </div>
             <button id="pdf-attach" type="button" hidden disabled>Attach PDF or images…</button>
             <div class="pdf-actions">
@@ -853,7 +914,7 @@
       <p>For grading, select a MIDI pickup or audio-to-MIDI converter in <strong>Settings</strong>. You can listen without one.</p>
       <details class="menu-section"><summary>PDFs and score layout</summary>
       <ul class="menu-help-list">
-        <li>Under Scores, choose Import text TAB for six-string guitar or four- or five-string bass. Paste or drop a .txt file with an optional matching MIDI. Whole text is the default. In Review problems, choose Edit to correct the text, then Preview TAB. Ignore skips a group in practice and keeps it in the PDF. Check the tuning, frets and any automatic adjustments before opening the score. Choose Save to Library to keep the source. Use the saved song’s ⋯ → Edit text TAB to revise it or choose another section.</li>
+        <li>Under Scores, choose Import text TAB for six-string guitar or four- or five-string bass. Paste or drop a .txt file with an optional matching MIDI. In Whole text, highlight complete groups of strings and choose Repeat section… Set Total plays, choose Add repeat, then Apply order. In Review problems, choose Edit to correct the text, then Preview TAB. Ignore skips a group in practice and keeps it in the PDF. Check the tuning, frets and any automatic adjustments before opening the score. Choose Save to Library to keep the source. Use the saved song’s ⋯ → Edit text TAB to revise it or choose another section.</li>
         <li>Choose <strong>Scores → PDF → Open PDF or images…</strong> to reopen a favorite, paste a screenshot or select excerpts across pages. Drag the edges to resize. Choose Use PDF to pair your sheet with a score or recording, or try experimental recognition of standard notation. Check the notes and guitar octave before grading.</li>
         <li>Open, drop or paste PNG, JPEG or WebP pages. Check the order, crop and rotation in the preview, then choose <strong>Use PDF</strong> to continue.</li>
         <li>For an existing scan, choose <strong>Scores → PDF → Clean up scanned PDF</strong>. Review the attached PDF or choose a file if none is attached. The image copy needs its own measure boxes, note positions and timing. Open digital PDFs directly to keep their embedded text.</li>
@@ -865,7 +926,7 @@
         <li>Under Scores → PDF, Beat markers &amp; feedback shows your results above the music. Pause to review mistakes. Precise note cursor follows matched notes and rests. Dashed marks are approximate.</li>
         <li>After marking measures, choose Add note positions or Edit note positions. Use Find notes automatically with any playable score, or Place manually to click the printed notes. Review before saving. Audiveris is optional.</li>
         <li>Choose View → Side by side to practice with notation and the printed PDF together. Drag the divider to resize the panes. Use PDF zoom under the page and Display for notation zoom. Auto-scroll follows the current music in each pane.</li>
-        <li>If your MIDI plays a passage twice and the PDF prints it once, use Scores → PDF → Map repeats and endings. Select the first and last playback visits and the first printed measure, then choose Map range. Map the following passage too if its numbering has shifted. After clicking a repeated box, use Score visit in the PDF menu to choose a pass.</li>
+        <li>If playback is right but the PDF highlights the wrong measures, pause and choose Scores → PDF → Correct repeats and endings… Select the digital measures and click the first matching PDF box. Compare the highlighted measures side by side. Apply correction shifts later highlights automatically. Done restores your previous view. To jump to another pass, click a repeated measure and choose Playback pass in the PDF menu.</li>
       </ul>
       </details>
       <details class="menu-section"><summary>Practice and display</summary>
@@ -884,7 +945,12 @@
       <p>For a TriplePlay with high E on channel 1, select Hexaphonic, enable Reverse channel order and check that Base string channel reads 6 for low E. For Guitarcatcher or MIDI Guitar 3, use Poly with standard MIDI output. Check pickup sensitivity or interface gain, then try a slow, even strum in Wait → One at a time. <a href="./README.html?guide=midi" target="_blank" rel="noopener">MIDI setup and playing tests</a>.</p>
       <p class="field-help">Both MIDI modes grade pitch; Poly fret estimates are guidance, not detected positions. Left-handed display does not reverse MIDI channels. Back up your browser score library from Scores.</p>
       </details>
-      <p><a href="https://github.com/ztbishop/guitar-trainer-studio/releases" target="_blank" rel="noopener">Downloads &amp; releases</a> — view published versions on GitHub. See the Full Guide for local update steps and the current project ZIP.</p>
+      <h3>About</h3>
+      <p><strong id="app-version-display"></strong><br><a id="app-releases-link" href="https://github.com/ztbishop/guitar-trainer-studio/releases/latest" target="_blank" rel="noopener">Download latest release</a></p>
+      <details id="app-build-details" class="menu-section" hidden>
+        <summary>Build details</summary>
+        <code id="app-build-id"></code>
+      </details>
       <p><a href="README.html#license-and-source" target="_blank" rel="noopener">License &amp; Source</a> — copyright © 2026 ztbishop and contributors. Free software under AGPL v3 or later, with separately licensed components. You may redistribute it under the applicable licenses; provided without warranty.</p>
     </div></section>
 
@@ -1164,6 +1230,7 @@
       <section class="score-stage panel viewer-panel">
         <div class="score-overlay-controls" aria-label="Score view controls">
           <button type="button" id="media-reconnect" hidden>Reconnect recording</button>
+          <span id="tab-current-pass" hidden></span>
           <button type="button" id="btn-floating-pause" aria-label="Pause and show toolbar" title="Pause and show toolbar" hidden>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <rect x="5" y="3.5" width="5" height="17" rx="1"/><rect x="14" y="3.5" width="5" height="17" rx="1"/>
@@ -1361,7 +1428,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=pdf-tab-2"></script>
+    <script src="./js/asset-revision.js?rev=release-1.14"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

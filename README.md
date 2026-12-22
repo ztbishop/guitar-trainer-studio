@@ -104,7 +104,17 @@ Text TAB import is **experimental**. Check the generated notes against the origi
 
 Keep the tuning and symbol legend when pasting. The editor can restore complete groups of named strings if line breaks were lost. Lyrics, chords and comments can stay on the sheet. Only written fret rows become notes.
 
-In **Review problems**, start with the first issue. **Show** selects the strings and **Edit** jumps to the problem. After typing a correction, click **Preview TAB**. Quick edits preview immediately. For example, if `29` means two notes, choose **Split as 2-9** when offered. Check the other strings before accepting the spacing. **Undo last TAB correction** restores the previous draft immediately after a choice.
+For two or three listed arrangements, look for **Use version 1**, **Use version 2** or **Use version 3**. For a duet with matching pairs of six-line groups, choose **Practice Guitar 1** or **Practice Guitar 2** to follow one part throughout. If only Guitar 2 covers the solos, only that part is offered. Only your selection goes into the draft, saved copy and PDF. **Undo last TAB correction** immediately restores the original. Check the tuning and any attached MIDI.
+
+If **Whole-song repairs ready** appears, check the summary and choose **Apply repairs to draft**. To compare individual lines first, open **Review or change repairs**. If you see **Preview whole-song repairs**, open it to resolve the remaining choices. **Undo last TAB correction** immediately reverses a batch.
+
+**Written TAB** plays each row once by default. In **Whole text**, highlight complete groups of strings and choose **Repeat section…**, or pick a named section. Set **Total plays** (including the first pass), choose **Add repeat**, then **Apply order**. A riff played 12 times appears once with a ×12 marking. Check suggested repeats and endings in [Preview repeat order](docs/PLAYER-REFERENCE.md#text-tab-and-optional-midi).
+
+For long rows or uncertain timing, try **Even practice for Wait mode**. It divides the score into short measures with up to eight evenly spaced notes or chords each. You can include simple parenthesized ghost frets when the legend identifies them. Select **Wait for Me** in Practice to advance at your own pace. Realtime will use the same estimated spacing.
+
+If **Standard** still cannot read the whole sheet, choose **Import mode → Notes Only (experimental)**. It can read frets without aligned barlines and use string labels when some strings are omitted. Check **Review adjustments** for silent strings, chords and simplified effects. Use **Wait for Me** to practice once in written order. Switch back to Standard for repeat order or MIDI rhythm.
+
+Under **Review problems**, **Show** selects the strings and **Edit** jumps to a problem. Click **Preview TAB** after typing. Quick edits preview immediately. For example, if `29` means two notes, choose **Split as 2-9** when offered. Check the other strings for alignment.
 
 For the complete song, keep **Whole text** and resolve all music warnings before practice. **Other ways to open the whole song** lists file and conversion options. **Ignore** skips one group. **Practice an incomplete score → Use playable rows** skips every flagged group, including any music in it.
 
@@ -129,13 +139,13 @@ Opening the saved song normally goes straight to the playable score. Library bac
 
 | Score choice | What you practice |
 | --- | --- |
-| Written TAB | Each selected measure once, with automatic measure and note positions. Supported 3/8 beat marks set the rhythm. Otherwise notes are evenly spaced. |
-| TAB with MIDI rhythm | The selected frets and positions with timing from a matching passage or a verified whole-song MIDI. Repeated sections use their first pass. |
+| Written TAB | Written measures or the repeat order you apply, with automatic positions. Supported 3/8 marks can set the rhythm when Even practice is off. |
+| TAB with MIDI rhythm | Turn off Even practice. Timing comes from matching MIDI. Written order uses the first pass of repeats. An applied order needs matching MIDI for all passes. |
 | Original MIDI | Click **Open original MIDI** to open the entire performance with repeats. The PDF is for reference only, even if you chose a short passage. |
 
 **Download practice MIDI** saves the selected passage with the same note starts as the generated score. Timing is estimated when no printed beat grid or matched MIDI is available. The two MIDI choices in the preview require a supplied file.
 
-The importer reads frets 0–24. Confirm the tuning and capo before playing, especially when the string labels suggest an alternate tuning. Play both printed ends of a slide and the starting fret of a bend. Recognized chord shape tables and repeat instructions such as `Play 3 times` stay on the PDF. Written TAB plays each measure once. Chord names alone don’t specify fingering or rhythm.
+The importer reads frets 0–24. Confirm the tuning and capo before playing, especially when the string labels suggest an alternate tuning. Play both printed ends of a slide and the starting fret of a bend. Recognized chord shape tables and repeat instructions stay on the PDF. Chord names alone don’t specify fingering or rhythm.
 
 Keep the song’s symbol key when pasting. It can tell the importer whether a mark means a rest, a bend or another note. Check any tuning instructions in the song itself, including prose that may be missing from the preview.
 
@@ -205,15 +215,17 @@ For YouTube or a recording that can’t be analyzed, [place sync points by hand]
 
 ## Download for local and offline practice
 
-1. [Download the ZIP](https://github.com/ztbishop/guitar-trainer-studio/archive/refs/heads/main.zip) and extract the entire folder. Install [Node.js 22 or newer](https://nodejs.org/) for the included launchers.
+1. Open the [latest stable release](https://github.com/ztbishop/guitar-trainer-studio/releases/latest), choose **Source code (zip)** under **Assets** and extract the entire folder. Install [Node.js 22 or newer](https://nodejs.org/) for the included launchers.
 2. In **Launchers**, open **Guitar Trainer - Windows.bat** or **Guitar Trainer - Mac.command**. Keep the launcher running. It opens [localhost:8081](http://localhost:8081/). Double-clicking `index.html` on disk won’t start the app.
 3. Press **Enter** in the launcher to reopen the browser or **Ctrl+C** to stop the server. If you already use VS Code Live Server, serve the extracted folder directly.
 
 The app, sounds, demos and player guides work offline with local files. Online videos and links need internet access. [Launcher help and Mac permissions](docs/PLAYER-REFERENCE.md#download-for-local-and-offline-practice)
 
+Open **Help & Guide → About** to check your local version. The website shows **Web edition**. Open **Build details** for the identifier to include in a bug report.
+
 ### Updating your local copy
 
-Back up your library first and keep your original recordings. Close other Trainer tabs before the library updates. Download and extract a fresh copy from [Releases](https://github.com/ztbishop/guitar-trainer-studio/releases), close the old launcher and start the new one. Use the same browser profile and address to keep your library and settings. Older versions may be unable to open the updated library or backups with editable text TAB.
+Back up your library first and keep your original recordings. Close other Trainer tabs before the library updates. Choose **Download latest release** in **Help & Guide → About**. Extract the new copy, close the old launcher and start the new one. Use the same browser profile and address to keep your library and settings. Older versions may be unable to open the updated library or backups with editable text TAB.
 
 ## Troubleshooting
 

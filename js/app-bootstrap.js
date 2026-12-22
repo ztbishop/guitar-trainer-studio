@@ -1,4 +1,4 @@
-import {initPdfCompanion} from './pdf-companion.js';
+import {initPdfCompanion,playbackVisitAt} from './pdf-companion.js';
 import {initTrackVisibilityControls} from './track-visibility-controls.js';
 import {applyVisibleTracks} from './alphatab-host.js';
 import {applyAppearance} from './appearance.js';
@@ -11,6 +11,7 @@ import {createLivePitchGauge} from './pitch-gauge-live.js';
 import {initPitchMonitor} from './pitch-monitor.js';
 import {bendAccuracy} from './bend-practice.js';
 import {slideMode} from './slide-practice.js';
+import {initEdition} from './app-edition.js';
 import {practiceTrackKey} from './practice-tracks.js';
 import {initToleranceGuide,syncPracticeMenuSummary} from './practice-menu.js';
 import {clearPracticeReview,showMidiConnection,showPracticeOverview} from './practice-overview.js';
@@ -323,6 +324,29 @@ function wireScoreStageUi() {
 let pendingOpen = null,lessonImport=null;
 let pendingCompanion=null;
 let openedTab=null;
+// Read the same performed measure as the PDF cursor, including Wait pauses.
+let countedTab=false,passTimeline;
+const tabPassCounts=new Map();
+function showTabPass(trainer){
+  const label=document.getElementById('tab-current-pass');
+  if(!countedTab||AppState.media.editing){
+    if(!label.hidden)label.hidden=true;
+    return;
+  }
+  const timeline=AppState.playbackTimeline;
+  if(timeline!==passTimeline){
+    passTimeline=timeline;
+    tabPassCounts.clear();
+    for(const bar of timeline?.measures??[])tabPassCounts.set(bar.measureNumber,bar.occurrence);
+  }
+  const tick=AppState.mode==='wait'&&trainer?.currentEvent?trainer.currentEvent.startTick:AppState.tickPosition;
+  const bar=playbackVisitAt(timeline?.measures,tick);
+  const total=bar&&tabPassCounts.get(bar.measureNumber);
+  const text=total>1?'Pass '+bar.occurrence+' of '+total:'';
+  if(label.textContent!==text)label.textContent=text;
+  if(label.hidden===!!text)label.hidden=!text;
+}
+
 async function loadScoreFile(file, {companion=null,creation=null,positions=null,tab=null,libraryRow,lesson=false,scorePulse=libraryRow?.scorePulse,isCurrent}={}) {
   if(!lesson)lessonImport?.scoreRequested();
   const request = {companion,creation,positions,tab,libraryRow,isCurrent};
@@ -361,7 +385,7 @@ function wireFilePicker(closeMenu,textTab) {
     if(!frame || file){
       frame=document.createElement('iframe');
       frame.title='PDF and recording practice';
-      frame.src='assets/pdf-recording.html?rev=pdf-tab-2';
+      frame.src='assets/pdf-recording.html?rev=release-1.14';
       if(file)frame.addEventListener('load',openPair,{once:true});
       room.append(frame);
     }
@@ -1012,6 +1036,7 @@ function renderTrainerUi() {
   setNotationFeedback(AppState.media.editing?[]:marks,{notation:AppState.ui.showNotationFeedback,tabCircles:AppState.ui.showTabCircles,tabFrets:AppState.ui.showTabMistakes});
   renderPracticeFretboard(trainer);
   pdfCompanion?.sync(trainer);
+  showTabPass(trainer);
   syncPlaybackToolbar?.();
   const playButton=document.getElementById('play-pause-button');
   if(playButton && !(AppState.media.editing && (document.body.classList.contains('draft-timing-active') || document.body.classList.contains('media-take-audition')))) {
@@ -1137,6 +1162,7 @@ function wireMidiControls() {
 }
 
 export async function bootstrap() {
+  void initEdition();
   await loadStockReader();
   AppState.midi.pitchBendRange=readPitchRange();
   const preferences=readPracticePreferences();
@@ -1184,6 +1210,7 @@ export async function bootstrap() {
           if (AppState.isPlaying || AppState.countInActive || (waitController.active && waitController.phase!=='paused'))
             document.getElementById('play-pause-button').click();
         },
+        notationBounds:pitchGaugeNotationBounds,
         written:pdfWrittenPart,
         project:event=>fingeringControls.projection(event,[])?.currentEvent ?? event
       },(...args)=>libraryStore.detachPdf(...args));
@@ -1219,7 +1246,7 @@ export async function bootstrap() {
       if(!saved || score!==AppState.currentScoreFile)return;
       if(fingeringRevision===fingeringControls.revision)void fingeringControls.restore(saved);
       if(saved.pdf && revision===pdfCompanion.revision){
-        if(saved.pdf.blob)await pdfCompanion.open(new File([saved.pdf.blob],saved.pdf.fileName,{type:'application/pdf'}),saved.pdf.boxes,saved.pdf.mapping,saved.pdf.markers);
+        if(saved.pdf.blob)await pdfCompanion.open(new File([saved.pdf.blob],saved.pdf.fileName,{type:'application/pdf'}),saved.pdf.boxes,saved.pdf.mapping,saved.pdf.markers,null,saved.pdf.corrections);
         else document.getElementById('library-status').textContent='The saved PDF is missing. Attach the original PDF again.';
       }
       if(saved.recording && score===AppState.currentScoreFile && mediaRevision===mediaControls.recordingRevision)
@@ -1259,13 +1286,15 @@ export async function bootstrap() {
   let restoreLoopOnReady=false;
   try {
     await initAlphaTab(document.getElementById('alphatab-container'), {
-      onNotationLayoutChanged:gaugeLayout.invalidate,
+      onNotationLayoutChanged(){gaugeLayout.invalidate();pdfCompanion?.refreshRepeatPreview?.();},
       onScoreLoaded: () => {
         gaugeLayout.invalidate();
         restoreLoopOnReady=true;
         AppState.listenOnly=false;
         pendingLibraryRow=pendingOpen?.libraryRow ?? null;
         const tab=pendingOpen?.tab;
+        countedTab=!!(tab?.textTab??pendingLibraryRow?.textTab)?.order;
+        passTimeline=undefined;
         openedTab=tab?{file:AppState.currentScoreFile,tab}:null;
         if(tab){
           AppState.currentScoreFile.copyId=tab.copyId;

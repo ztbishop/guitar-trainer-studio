@@ -245,6 +245,6 @@ async function readPositions(doc,notation,{boxes, guide, fillGaps, score, first,
     });
     if (points.length) rows.push({number,estimated,box:{page:box.page,x:box.x,y:box.y,w:box.w,h:box.h},clickBox,source,signature,points,needsReview});
   }
-  if (!rows.length) throw Error(skipped ? 'Check Map repeats and endings. Each printed measure needs a matching set of attacks.' : 'There are no pitched attacks on the selected practice track in this selection.');
+  if (!rows.length) throw Error(skipped ? 'Check Correct repeats and endings. Each printed measure needs a matching set of attacks.' : 'There are no pitched attacks on the selected practice track in this selection.');
   return {rows,skipped};
 }

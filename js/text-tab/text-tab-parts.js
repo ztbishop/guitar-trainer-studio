@@ -1,4 +1,108 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Stacked duet systems share a measure guide. Require every staff to
+// have a partner before offering either complete part. A broken pair
+// still blocks a combined score, even when the setups are identical.
+export function stackedDuet(lines){
+  if(lines.some(s=>/^\| +Gtr II\s*$/i.test(s)))return joinedGuitars(lines);
+  if(!lines.some(s=>/\b(?:duet|duo|for (?:two|2) guitars)\b/i.test(s)))return;
+  const bridge=s=>/^\s*\| +(?:guitar 2 +)?\|{1,2}\s*$/i.test(s);
+  const marker=lines.findIndex(s=>bridge(s)&&/guitar 2/i.test(s));
+  const setup=lines.findIndex(s=>/^\s*tuning *:.*\btuning 2 *:/i.test(s));
+  if(marker<0&&setup<0)return;
+  const bridges=lines.flatMap((s,i)=>bridge(s)?[i]:[]);
+  const blocked={line:marker>=0?marker:setup,bridges,choices:[]};
+  const heading=lines.findIndex(s=>/^\s*guitar 1\s*$/i.test(s));
+  if(marker>=0&&heading<0)return blocked;
+  const header=lines[setup]?.match(/^\s*tuning *: *([A-G#b ]+?) +tuning 2 *: *\1\s*$/i);
+  if(setup>=0&&!header)return blocked;
+  const staffRow=s=>/^\s*(?:[a-g][#b]?)?\|[-=\d*].*\|\s*$/i.test(s);
+  const barMap=s=>[...s.trim().matchAll(/\|/g)].map(m=>m.index).join(',');
+  const owners=new Map();
+  let pairs=0;
+  for(let i=0;i<lines.length;i++){
+    if(!bridge(lines[i]))continue;
+    let j=i;
+    while(bridge(lines[j+1]))j++;
+    const a=lines.slice(i-6,i),b=lines.slice(j+1,j+7);
+    if(i<6||b.length!==6||!a.concat(b).every(staffRow)||
+        !a.concat(b).every(s=>barMap(s)===barMap(a[0]))||
+        !/^\s*\d+ +\|[ |.]+$/.test(lines[i-7]))return blocked;
+    for(let k=0;k<6;k++){
+      if(owners.has(i-6+k))return blocked;
+      owners.set(i-6+k,1);
+      owners.set(j+1+k,2);
+    }
+    for(let k=i;k<=j;k++)owners.set(k,0);
+    pairs++;
+    i=j;
+  }
+  if(!pairs||lines.some((s,i)=>!owners.has(i)&&staffRow(s)&&/\|.*\d.*\|/.test(s)))return blocked;
+  return {...blocked,choices:[1,2].map(part=>{
+    const copy=lines.flatMap((s,i)=>{
+      if(i===heading)return ['Guitar '+part];
+      if(i===setup)return ['Tuning: '+header[1],'Guitar '+part];
+      return !owners.has(i)||owners.get(i)===part?[s]:[];
+    });
+    return {part,label:'Guitar '+part+' · '+pairs+' paired systems',text:copy.join('\n')};
+  })};
+}
+
+// Some exports connect simultaneous staves with a vertical rule and
+// print a rhythm guide before each. A separately labelled solo belongs
+// only to that part. Offer a part only if it covers the whole piece.
+function joinedGuitars(lines){
+  const header=lines.findIndex(s=>/^Gtr I \(E A D G B E\) +-/.test(s));
+  if(header<0||!/^Gtr II \(E A D G B E\) +-/.test(lines[header+1]))return;
+  const bridges=lines.flatMap((s,i)=>s.trim()==='|'?[i]:[]);
+  const blocked={line:header,bridges,choices:[]};
+  if(!bridges.length||lines.some(s=>/^Gtr III\b|^\s*capo\b/i.test(s)))return blocked;
+  const staff=s=>/^\|[-\d(*\[<].*\|\s*$/.test(s);
+  const guides=s=>/^\s*[+WHQEST][+WHQEST. ]*$/.test(s);
+  const bars=s=>[...s.matchAll(/\|/g)].map(m=>m.index).join(',');
+  const owners=new Map([[header,1],[header+1,2]]);
+  let active,pairs=0,solo=false;
+  for(let i=header+2;i<lines.length;i++){
+    if(/^\s*Gtr I{1,2}\s*$/.test(lines[i])){
+      active=lines[i].trim()==='Gtr I'?1:2;
+      owners.set(i,active);
+    }
+    if(!staff(lines[i])){
+      if(/^\|.*\d.*\|/.test(lines[i]))return blocked;
+      continue;
+    }
+    if(!active||!guides(lines[i-1]))return blocked;
+    const first=lines.slice(i,i+6),divider=i+6;
+    if(first.length!==6||!first.every(s=>staff(s)&&bars(s)===bars(first[0])))return blocked;
+    for(let j=i-1;j<divider;j++)owners.set(j,active);
+    if(active===2){
+      solo=true;
+      i=divider-1;
+      continue;
+    }
+    if(lines[divider]!=='|')return blocked;
+    const rhythm=divider+(/^\| +Gtr II\s*$/.test(lines[divider+1])?2:1);
+    if(!lines[rhythm]?.startsWith('|')||!guides(lines[rhythm].slice(1)))return blocked;
+    const second=lines.slice(rhythm+1,rhythm+7);
+    if(second.length!==6||!second.every(s=>staff(s)&&bars(s)===bars(first[0])))return blocked;
+    owners.set(divider,0);
+    for(let j=divider+1;j<=rhythm+6;j++)owners.set(j,2);
+    pairs++;
+    i=rhythm+6;
+    if(guides(lines[i+1])&&!staff(lines[i+2]))owners.set(i+1,2);
+  }
+  if(!pairs||pairs!==bridges.length)return blocked;
+  return {...blocked,choices:(solo?[2]:[1,2]).map(part=>{
+    const text=lines.flatMap((s,i)=>{
+      if(!owners.has(i))return [s];
+      if(owners.get(i)!==part)return [];
+      if(i===header+part-1)return ['Tuning: E A D G B E'];
+      if(/^(?:\||\s)*Gtr I{1,2}\s*$/.test(s))return ['Guitar '+part];
+      return [s.replace(/^\| +(?=[A-Z+])/,'  ')];
+    }).join('\n');
+    return {part,text,label:'Guitar '+part+' · '+pairs+' paired systems'+(solo?' plus the solo passages':'')};
+  })};
+}
+
 // Written TAB has a single tuning. Keep two explicitly identified guitars
 // in printed order, using the lower setup and preserving each note's pitch.
 export function guitarParts(lines,lookup){
