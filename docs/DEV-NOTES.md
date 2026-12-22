@@ -1,5 +1,34 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Comping response
+
+The [fretboard and chord changes](ARCHITECTURE.md#comping-response) keep the player's settings and pitch grading. The neck stays attached while individual green marks and played rings change. The two timing changes address different cases. Wait can confirm a fully supported repeat before the player damps it. Realtime can separate an early muted stroke or a newly written Hex string from the previous chord.
+
+Both dev `baedc8b` and the updated trainer used the same 112 BPM Jazz Guitar part with 493 strokes, including 125 muted beats, and 1,627 required attacks. A seeded player (72) alternated strum direction, varied spacing and velocity and used the written pitches with open-string signals for X. Direct session tests supplied scheduled timestamps with up to 39 ms of variation either side of the chosen start. The Chords preset in Hex gave the following results.
+
+| Direct test | Before | After | Correct / wrong / missed after |
+| --- | ---: | ---: | ---: |
+| Wait, One at a time | 100% | 100% | 1,627 / 0 / 0 |
+| Realtime around the beat | 94% | 100% | 1,627 / 0 / 0 |
+| Realtime shifted 20 ms early | 86% | 100% | 1,627 / 0 / 0 |
+| Realtime shifted 40 ms early | 79% | 97% | 1,609 / 32 / 18 |
+
+Around the beat, all 88 earlier penalties came from X attacks assigned to a chord. None remained. At 20 ms early two individual messages still went to a neighboring target despite a perfect score. At 40 ms early the safeguards still rejected some strokes. Poly with Three held notes scored 100%, 100% and 97% on the same Realtime shifts.
+
+In 29 archived Fishman Hex opening-bar Wait replays, Chords with One at a time, 200 ms and a 50 ms timer kept 213 advances and 18 penalties. Some takes include retries and deliberate errors. The median delay after the last credited attack for 65 held or partial decisions fell from 206 to 158 ms. In a separate Am7 repeat with three fresh notes, damping the ringing E at 180 ms previously stalled Wait and charged the following X. All three strokes now advance without a penalty.
+
+Nine of those recordings had exactly eight well-aligned strokes each. Grouping used a 110 ms gap. Moving each group to the song tempo preserved the spacing of the strings. With five 50 ms timer phases, all 360 Wait advances remained aligned. Median time left before the next stroke grew from 29 to 77 ms for the 125 held or partial decisions with a following stroke. Cases with less than 40 ms left fell from 90 to 12.
+
+These selected Wait inputs also provided a simulated Realtime comparison. Pooled accuracy with Chords went from 84% to 84% on the beat, 77% to 80% at 20 ms early and 69% to 76% at 40 ms early. Seven four-note chords with only one credited pitch accounted for 21 of the 27 on-beat misses. Three held notes raised the new on-beat score to 90% but can mask a missed reattack. The recordings and score remain private. A connected pickup and the player's normal browser still need a live check.
+
+Isolated Chrome used a simulated Hex input at 1440 × 900 with Beat + Bar visible. For the first 32 strokes the sender used an independent clock in Wait and followed the native transport in Realtime, aiming 32 ms after each onset with up to 25 ms variation. These tests used fresh browser defaults in each mode. Median message handling fell from 22.4 to 1.3 ms in both modes, close to the new hidden-fretboard result of 1.1 ms. The 95th percentile from scheduled send to listener fell from 146 to 20 ms in Wait and from 111 to 27 ms in Realtime. The sender shares the main thread. These timings include browser scheduling and exclude pickup latency.
+
+The full visible Wait pass received all 1,627 attacks. Realtime had 1,614 correct, 13 missed and 16 wrong in a run where the sender started over a second behind playback. A repeat received all 1,627 without errors. Both runs took about 135 seconds. The sender waits for playback to start and samples 350 ms after the last message. Use the direct test above to compare grading independently of startup timing.
+
+A further comparison used five seeds (72 to 76). With a 40 ms early start, scores rose from 76–79% to 95–98%. In a separate centered test, the player raised the second attack by one semitone every 16 targets, starting with the first and leaving X alone. The number of altered chords penalized stayed at 127 of 135. Each of the 29 original Wait takes also retained its sequence of fresh, held and partial outcomes and its penalty count.
+
+Node passed 1,730 tests with five external fixture skips. Chrome checked desktop and phone fretboards, sizing, scrolling and release feedback, Wait scrolling in notation and split views, Realtime pitch windows, guide navigation and the cache upgrade from origin/main. The [strum regressions](../tests/midi-strums.test.js) cover timing boundaries, pauses, tail protection and genuine errors with synthetic pitches.
+
 ## Open and drop timing in Media Sync
 
 The [timing picker](MEDIA-SYNC.md#open-a-timing-file) and file drops open the existing review field. Players can check a Soundslice array or plain bar and seconds pairs before applying them. The shortcut appears at 1280 CSS pixels and wider for ordinary point editing. Narrower windows use the same picker under Load / options. At laptop widths the source buttons keep their names and omit the redundant Playback label.

@@ -1,5 +1,10 @@
 # Guitar Trainer Studio status and to-do
 
+## Comping response
+
+- [x] Keep the fretboard in place during a strum, confirm supported Wait repeats sooner and separate early Realtime muted strokes from finished chords. [Checks and replay results](DEV-NOTES.md#comping-response)
+- [ ] On a connected Fishman, compare the opening of *The Life of a Fool* in both modes with the fretboard visible. Check the first two chords, damp before X, then play through X into the next chord. Repeat with a deliberately wrong chord tone. Confirm the cursor and green markers stay responsive and the mistake still counts.
+
 ## Help and downloads
 
 - [x] Show the bundled version for local copies and **Web edition** with optional build details on public sites. Both download labels follow the latest stable release. [Checks](DEV-NOTES.md#edition-and-download-checks)

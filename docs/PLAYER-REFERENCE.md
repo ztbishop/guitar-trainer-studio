@@ -430,7 +430,7 @@ When a MusicXML tie continues in a different voice on the same staff, both modes
 
 **Listen only** plays the score without grading, even with a MIDI device connected. Changing this option pauses playback and clears the current results. It turns off when you switch to Wait or load another score.
 
-The score moves at the selected tempo. Realtime gives you the current written note or chord span to play the required pitches, up to the next required attack or the written end/rest, whichever comes first. Notes can also arrive up to 120 ms early for the immediately upcoming target. If both targets need the same pitch, an unfinished current target gets it first; another attack can then count for the upcoming target. Missed notes turn red on the score only after their opportunity closes, and still affect your result.
+The score moves at the selected tempo. Realtime gives you the current written note or chord span to play the required pitches, up to the next required attack or the written end/rest, whichever comes first. Pitches can also arrive up to 120 ms early for the immediately upcoming target. If both targets need the same pitch, an unfinished current target gets it first. Another attack can then count for the upcoming target. See [Chords & strums](#chords--strums) for muted beats. Missed notes turn red on the score only after their opportunity closes and still affect your result.
 
 Chord tones can arrive separately anywhere within that span; they do not need to fit a tight strum window. Repeated notes still need fresh attacks, except for the existing held-note tolerance described below. Wrong pitches still count as mistakes. Slow down in Tempo and work on a smaller Loop if needed.
 
@@ -583,7 +583,11 @@ Expand **MIDI tolerance** to adjust individual settings. The controls follow you
 
 ### Chords & strums
 
-For repeated chords, start with **Two held notes**. In Realtime, a fresh attack can replace credit for a ringing note. After a muted strum (X), release the strings cleanly so the next chord can register even if you start a little early. In Wait, very fast repeats from the pickup alone cannot use ringing notes to finish another identical chord.
+Start with **Chords** and **Two held notes**. Green marks can appear separately as MIDI reports each string. If the pickup sends only one fresh note when you repeat a four-note chord, try **Three held notes**. That can also hide a missed reattack.
+
+**Wait for Me → One at a time** can confirm a repeated chord of four or more notes after 150 ms at the default settings with Two or Three held notes. It needs a fresh stroke, evidence for every ringing note and a 60 ms gap after the last chord attack. A pickup retrigger alone cannot finish the repeat. You still have unlimited time to pick missing notes. **Together** keeps your chosen window.
+
+**Realtime** can recognize a separate muted **X** up to 60 ms early after a completed chord when at least 100 ms separates the attacks. Keep each stroke distinct. A fresh attack can still replace credit for a ringing note. After the X, release the strings cleanly so the next chord can register even if you start a little early. In Hex, a string left out of one chord can start the next chord early when its pitch matches.
 
 - **Ignore extra chord strings (Hex)** can forgive selected unwritten strings in chords. It does not supply missing required pitches.
 - **Count ringing notes before X** can give partial credit for a repeated chord just before a mute in Wait. Choose Two or Three held notes to enable it.

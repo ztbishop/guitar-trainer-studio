@@ -1,5 +1,13 @@
 # Guitar Trainer Studio architecture
 
+## Comping response
+
+The fretboard reads its content size at first render and after resize. Without ResizeObserver it measures on each render. A change to the available size, string count, tuning, capo, fret range or orientation replaces the neck. Otherwise the viewport and SVG stay attached. Independent layers update alternate positions, context, targets (including compact fret numbers) and played rings. The panel observer watches viewport replacement and visibility, so feedback inside the SVG no longer triggers workspace sizing. MIDI processing remains synchronous and independent of painting.
+
+For One at a time with Two or Three held notes and four or more pitch slots, `heldSettleAt` allows a clean repeated chord to finish at the later of 150 ms from the first attack or 60 ms from the last. A shorter saved window still applies. `supportedHeldTone` checks the same pitches, ringing sources and fresh evidence as before. Partial credit keeps the original deadline. A late string in the original window can still belong to the completed stroke. Together, the pitch correction timer and Realtime held timing are unchanged.
+
+Realtime still gives a pending pitch to the current target. When the current chord is complete, a separate attack at least 100 real ms after the last attack can start an adjacent X up to 60 real ms early. Pending errors and a replacement for held credit take precedence. Subsequent notes in the same rake belong to X across its onset. The existing release rule handles X into the following chord. For a Hex chord change, an exact pitch on a previously omitted string can enter the next chord during early grace when the stroke is separate or already started. Practice breaks and skipped targets prevent both transfers. Pausing or resetting clears the attack evidence. [Checks and replay results](DEV-NOTES.md#comping-response)
+
 ## Browser cache across deployments
 
 The main page and PDF + recording load `js/asset-revision.js` before their first module. Its import map uses the script URL to resolve paths under the site directory and applies its revision query to changed modules, including nested imports. The text TAB editor, importer, directions, review and repair modules share the revision so the available corrections match the editor instructions. Each module has one URL per document. Unchanged files and browser homr model storage remain reusable. See [publishing checks](PUBLISHING.md#development-and-the-live-site).

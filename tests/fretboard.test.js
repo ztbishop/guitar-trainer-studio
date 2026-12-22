@@ -202,15 +202,66 @@ test('SVG renders all strings, capo-aware inlays, separate wire/note coordinates
       assert.equal(svg.children.filter(c=>c.attrs.class==='fretboard-nut').length,1);
       assert.equal(svg.children.filter(c=>c.attrs.class==='fretboard-inlay' && c.attrs['data-physical-fret']==='12').length,2-(count===1?1:0));
       assert.deepEqual(svg.children.filter(c=>c.attrs.class==='fretboard-inlay' && c.attrs['data-physical-fret']==='12').map(c=>Number(c.attrs.cy)),fretInlayYs(count,true));
-      const target=svg.children.find(c=>c.attrs.class==='fretboard-marker fretboard-marker-target');
+      const layer=kind=>svg.children.find(c=>c.attrs['data-layer']===kind);
+      const target=layer('target').children.find(c=>c.attrs.class==='fretboard-marker fretboard-marker-target');
       assert.equal(target.attrs['data-state'],'completed-with-errors');assert.equal(target.children.at(-1).textContent,'!');
       assert.ok(!svg.children.filter(c=>c.attrs.class==='fretboard-fret').some(c=>c.attrs.x1===target.children[1].attrs.cx));
       scroll.scrollLeft=80;renderFretboard({...model,played:[]});
       assert.equal(container.querySelector().scrollLeft,80);
-      assert.ok(!container.querySelector().children[0].children.some(c=>c.attrs.class==='fretboard-marker fretboard-marker-played'));
+      assert.equal(container.querySelector(),scroll);
+      assert.equal(scroll.children[0],svg);
+      assert.equal(layer('played').children.length,0);
+      assert.ok(layer('target').children.includes(target));
       renderFretboard({...model,unmappedPitches:[0]});assert.match(help.textContent,/Outside displayed positions: C-1/);
       renderFretboard({supported:false,message:'No tuning'});assert.equal(container.querySelector(),undefined);
       assert.equal(container.children.length,1);assert.equal(container.children[0].textContent,'No tuning');assert.equal(help.textContent,'No tuning');
     }
   } finally {globalThis.document=previous;}
+});
+
+test('changing MIDI feedback reads no layout until a resize, including compact target labels',t=>{
+  let reads=0,width=390,notify,frame;
+  class Element {
+    constructor(){this.children=[];this.attrs={};}
+    appendChild(child){this.children.push(child);}
+    replaceChildren(){this.children=[];}
+    setAttribute(key,value){this.attrs[key]=value;}
+    get clientWidth(){reads++;return width;}
+    get clientHeight(){reads++;return 170;}
+    get scrollLeft(){reads++;return 0;}
+    set scrollLeft(value){reads++;}
+    querySelector(){return this.children[0];}
+  }
+  const mock={
+    document:{createElement:()=>new Element(),createElementNS:()=>new Element()},
+    ResizeObserver:class {constructor(fn){notify=fn;}observe(){}disconnect(){}},
+    requestAnimationFrame:fn=>{frame=fn;return 1;}
+  };
+  for(const [key,value] of Object.entries(mock)){
+    const previous=Object.getOwnPropertyDescriptor(globalThis,key);
+    t.after(()=>{if(previous)Object.defineProperty(globalThis,key,previous);else delete globalThis[key];});
+    globalThis[key]=value;
+  }
+  const panel=new Element();
+  initFretboard(panel);
+  const model=fret=>buildFretboardModel({track:{staves:[{tuning:[64,59,55,50,45,40],capo:0}]},
+    currentEvent:{notes:[{id:'n',string:1,fret,midi:64+fret}]}});
+  const svg=()=>panel.children[0].children[0];
+  const targetLabels=()=>svg().children.find(n=>n.attrs['data-layer']==='target').children
+    .filter(n=>n.attrs['data-fret-label']).map(n=>n.attrs['data-fret-label']);
+  renderFretboard(model(1));
+  const initial=svg(),measured=reads;
+  assert.ok(measured>0);
+  assert.deepEqual(targetLabels(),['1']);
+  renderFretboard(model(2));
+  assert.deepEqual(targetLabels(),['2']);
+  renderFretboard({...model(2),played:[{string:1,fret:2,midi:66,state:'correct'}]});
+  assert.equal(svg(),initial);
+  assert.equal(reads,measured);
+  width=1400;notify();frame();
+  assert.notEqual(svg(),initial);
+  assert.deepEqual(targetLabels(),[]);
+  assert.ok(svg().children.some(n=>n.attrs['data-fret-label']==='2'));
+  assert.equal(svg().children.find(n=>n.attrs['data-layer']==='played').children.length,1);
+  initFretboard(null);
 });

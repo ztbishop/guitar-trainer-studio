@@ -62,6 +62,8 @@ A ringing string, a squeak or a missed chord tone can make MIDI disagree with wh
 
 Open **Practice** and find **MIDI tolerance**. Click **?** to return to this guide or **Presets…** to compare settings. Try **General** for mixed playing, **Chords** for strumming and muted beats, or **Soloing** for scales and cleaner individual attacks. Fishman Hex in Wait starts with Chords on first use. Saved choices take priority.
 
+When comping, strum through the beat even if the green marks appear one string at a time. Give each muted **X** its own stroke. If Wait stalls on the same chord, check [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums) before changing input latency.
+
 Choose **Bend and slide gauges ↓** near the top of MIDI tolerance to jump to these controls.
 
 - **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts at **Off · Standard (fretted)**. Choose **Balanced (±25 cents)** to turn it on for bottleneck playing. Precise and Forgiving also turn it on. Slide into a single note and hold briefly inside the green band.

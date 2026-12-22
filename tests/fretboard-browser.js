@@ -41,6 +41,7 @@ document.getElementById('run').addEventListener('click',()=>{
       }
       scroll.scrollLeft=Math.min(80,scroll.scrollWidth-scroll.clientWidth);const before=scroll.scrollLeft;
       renderFretboard({...model,played:[]});
+      check(fixture.querySelector('.fretboard-scroll')===scroll && fixture.querySelector('svg')===svg,'Feedback rebuilt the neck');
       check(!fixture.querySelector('.fretboard-marker-played'),'Released marker remains');
       check(Math.abs(fixture.querySelector('.fretboard-scroll').scrollLeft-before)<1,'Scroll position reset by feedback');
       cases++;

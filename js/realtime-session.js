@@ -12,6 +12,9 @@ import {deferOverlap,resolveOverlap} from './poly-overlap.js';
 
 // Real milliseconds between attacks, independent of playback speed.
 const MUTE_SEPARATION_MS=100;
+// An X can take any pitch. Be more restrictive than the 120 ms grace
+// for a matching written pitch when the preceding chord is still open.
+const EARLY_MUTE_MS=60;
 
 export class RealtimeSession extends WaitSession {
   constructor(events,options={}) {
@@ -27,10 +30,10 @@ export class RealtimeSession extends WaitSession {
     this.slides=clean.slides;
     this.deferredBends=new Set();
     for(const key of ['held','releases','pitch','pitchAttacks','spikeCandidates','singlePrecursors','pendingErrors','activeBriefErrors','bendGestures'])this[key]=clean[key];
-    this.records=this.events.map((event,index)=>({eventId:event.id,event,timeMs:event.startTimeMs,slots:attackSlots(event,this.hex,null),
+    this.records=this.events.map((event,index)=>({index,eventId:event.id,event,timeMs:event.startTimeMs,slots:attackSlots(event,this.hex,null),
       firstHitMs:null,wrong:0,wrongNotes:[],retries:0,burst:null,finalized:false,
       skipped:realtimeWindowExpired(this.window(index,speed),scoreMs)}));
-    this.mutedStroke=null;
+    this.mutedStroke=null;this.lastAttack=null;
     this.legato=null;this.landing=null;
     this.fromMs=scoreMs;
     this.ornaments=this.records.filter(r=>r.event.optionalAttacks?.length || r.event.gracePitches || r.event.notes.some(n=>n.trillMidi!=null));
@@ -56,7 +59,7 @@ export class RealtimeSession extends WaitSession {
     if(Number.isFinite(event.practiceSectionEndMs)){window.end=Math.min(window.end,event.practiceSectionEndMs);window.exclusive=true;}
     return window;
   }
-  pauseEvidence(){this.mutedStroke=null;this.clearInputEvidence();}
+  pauseEvidence(){this.mutedStroke=null;this.lastAttack=null;this.clearInputEvidence();}
   breakEvidence(){
     this.pauseEvidence();this.tail=null;this.clearLiveWrong();
     for(const record of this.records)record.burst=null;
@@ -147,6 +150,25 @@ export class RealtimeSession extends WaitSession {
       }
       return nearest;
     }
+    if(next && nearby[1]===next && !next.event.practiceBreakBefore && nearest.slots.length>1 &&
+        next.index===nearest.index+1){
+      const separate=this.lastAttack?.record===nearest && note.at-this.lastAttack.at>=MUTE_SEPARATION_MS;
+      if(next.event.isPercussive){
+        // The first attack owns the whole muted stroke, including strings
+        // arriving on either side of its notated onset.
+        if(this.mutedStroke?.record===next)return next;
+        if(separate && next.timeMs-correctedMs<=EARLY_MUTE_MS*speed && nearest.slots.every(s=>s.hit) &&
+            !nearest.wrongNotes.some(n=>n.pending) &&
+            !nearest.slots.some(s=>s.evidence==='held' && s.midi===note.midi))return next;
+      }else if(this.hex && (separate || this.lastAttack?.record===next) &&
+          ignoresMutedString(nearest.event,note,true,this.extraStringTolerance) &&
+          !ignoresMutedString(next.event,note,true,this.extraStringTolerance) &&
+          next.slots.some(s=>!s.hit && s.midi===note.midi) &&
+          attackAssignment(next.slots,note,{hex:true,allow:this.allowWrittenBendRanges})){
+        // A newly required string can be absent from the previous voicing.
+        return next;
+      }
+    }
     if(nearest && ignoresMutedString(nearest.event,note,this.hex,this.extraStringTolerance))return nearest;
     const candidates=nearby.filter(r=>!r.event.isPercussive&&!ignoresMutedString(r.event,note,this.hex,this.extraStringTolerance)&&
       attackAssignment(r.slots,note,{allow:this.allowWrittenBendRanges,hex:this.hex}));
@@ -181,6 +203,7 @@ export class RealtimeSession extends WaitSession {
     const continuation=this.consumeBendContinuation(preview,at);
     if(continuation){this.advance(correctedMs,speed,at);return continuation;}
     let record=this.selectTarget(preview,correctedMs,speed,scoreMs);
+    this.lastAttack={record,at};
     if (this.ornaments.length && !record?.event.isPercussive &&
         (!record || !attackAssignment(record.slots,preview,{allow:this.allowWrittenBendRanges,hex:this.hex}))) {
       const ornament=realtimeOrnament(this.ornaments,preview.midi,correctedMs,this.timing.earlyMs*speed,this.timing.lateMs*speed,this.fromMs);
@@ -203,7 +226,7 @@ export class RealtimeSession extends WaitSession {
     }
     if(!record){this.advance(correctedMs,speed,at);const wrong={type:'wrong',eventId:null,midi:note.midi,channel:note.channel,at,scoreMs:correctedMs,wrongPitch:false};if(this.ignoreBriefErrors){wrong.pending=true;this.pendingErrors.set(wrong,this.orphanRecord);this.activeBriefErrors.set(wrong,this.orphanRecord);}else this.orphanRecord.wrong++;
       this.orphanWrong.push(wrong);return this.lastFeedback={...wrong,type:wrong.pending?'pending-off-target':'wrong'};}
-    const result=super.noteOn(this.records.indexOf(record),{...note,at,_scoreMs:correctedMs,_speed:speed,_bendChecked:true},at,false);
+    const result=super.noteOn(record.index,{...note,at,_scoreMs:correctedMs,_speed:speed,_bendChecked:true},at,false);
     this.advance(correctedMs,speed,at);
     if(!result)return result;
     const earlyAfterMute=this.mutedStroke?.separated && correctedMs<record.timeMs &&

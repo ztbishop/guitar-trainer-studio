@@ -25,6 +25,107 @@ for(const hex of [true,false]){
   const off=(j,t,m)=>note(hex,j,t,m,0);
   const x=chord(0,{isPercussive:true}),am=chord(1);
 
+  test(mode+' Realtime groups a separate early X across the beat and leaves the next chord playable',()=>{
+    for(const speed of [0.5,1,1.5]){
+      const s=realtime(hex,[chord(0),chord(1,{isPercussive:true}),chord(2)],{latencyMs:12});
+      const play=(i,t,p)=>s.noteOn(on(i,t,p),(t+12)*speed,speed);
+      for(let i=0;i<4;i++)play(i,i*5);
+      for(let i=0;i<4;i++)s.noteOff(off(i,75+i));
+      const beat=268/speed;
+      const first=play(0,beat-60,40);
+      assert.equal(first.eventId,'beat1');
+      assert.ok(Math.abs(first.deltaMs+60)<1e-6);
+      for(const [i,d] of [[1,-44],[2,-6],[3,12]])
+        assert.equal(play(i,beat+d,50+i).type,'ignored-strum-tail');
+      for(let i=0;i<4;i++)s.noteOff(off(i,beat+30+i,i?50+i:40));
+      for(let i=0;i<4;i++)assert.equal(play(i,2*beat-30+i*9).eventId,'beat2');
+      s.finish();
+      assert.equal(s.stats().correct,9);
+      assert.equal(s.stats().accuracy,100);
+    }
+  });
+
+  test(mode+' Realtime keeps tails, unfinished chords and breaks out of early X credit',()=>{
+    for(const issue of ['missing','tail','too early','pause','break','reset','skip','single','short gap','pending']){
+      const a=chord(0),b=chord(1,{isPercussive:true});
+      if(issue==='single')a.notes=a.notes.slice(0,1);
+      if(issue==='break')b.practiceBreakBefore=true;
+      const s=realtime(hex,[a,b],{ignoreBriefErrors:issue==='pending',minErrorMs:100});
+      if(issue==='skip')s.records[1].skipped=true;
+      for(let i=0;i<a.notes.length-(issue==='missing'?1:0);i++){
+        const t=issue==='short gap'?100+i*10:i*10;
+        s.noteOn(on(i,t),t);
+      }
+      if(issue==='tail')s.noteOn(on(3,152,70),152);
+      if(issue==='pending')s.noteOn(on(3,138,70),138);
+      if(issue==='pause'){s.setRunning(false,81);s.setRunning(true,100);}
+      if(issue==='reset'){s.reset();s.started=true;}
+      const t=issue==='too early'?207:issue==='pending'?227:228;
+      const result=s.noteOn(on(3,t,issue==='missing'?64:69),t);
+      assert.equal(result.eventId,'beat0',issue);
+      assert.equal(s.records[1].slots[0].hit,null,issue);
+      if(issue==='missing')assert.equal(result.type,'correct');
+      if(issue==='tail')assert.equal(s.stats().wrong,2);
+    }
+  });
+
+  test(mode+' Realtime prioritizes an actual late reattack over an early X',()=>{
+    const s=realtime(hex,[chord(0),am,chord(2,{isPercussive:true})]);
+    for(let i=0;i<4;i++)s.noteOn(on(i,i*8),i*8);
+    for(let i=0;i<3;i++){s.noteOff(off(i,120));s.noteOn(on(i,268+i*10),268+i*10);}
+    s.advance(335,1,335);
+    assert.equal(s.stats().supportedHeld,1);
+    s.noteOff(off(3,470));
+    assert.equal(s.noteOn(on(3,486),486).replacedHeld,true);
+    assert.equal(s.records[2].slots[0].hit,null);
+    assert.equal(s.noteOn(on(0,536,42),536).eventId,'beat2');
+  });
+
+  test(mode+' Wait confirms ringing repeats after 150 ms without using the next stroke',()=>{
+    for(const followingX of [true,false])for(const timer of [true,false]){
+      const c=new WaitController({acquire(){},hold(){},release(){},finish(){}});
+      c.configure([chord(0),am,chord(2,{isPercussive:followingX})],1440,hex,false,
+        {mode:'collect',heldNoteTolerance:'two',windowMs:200});
+      c.start();
+      for(let i=0;i<4;i++)c.noteOn(on(i,10*i));
+      for(let i=0;i<3;i++)c.noteOn(off(i,135));
+      for(let i=0;i<3;i++)c.noteOn(on(i,268+i*20));
+      c.advance(417);assert.equal(c.index,1);
+      if(timer)c.advance(418);
+      c.noteOn(off(3,448)); // damp the ringing E in preparation for the next beat
+      assert.equal(c.index,2);assert.equal(c.session.stats().supportedHeld,1);
+      assert.equal(c.noteOn(on(3,455)).type,'ignored-strum-tail');
+      assert.ok(c.session.records[2].slots.every(slot=>!slot.hit));
+      assert.equal(c.noteOn(on(0,536)).eventId,'beat2');
+      assert.equal(c.session.stats().wrong,0);
+    }
+  });
+
+  test(mode+' Wait retains the quiet gap, exact boundary and slower chord choices',()=>{
+    for(const issue of ['spread','released','exact','together','one','wrong','small','shorter']){
+      const a=chord(0),b=chord(1);
+      if(issue==='small'){a.notes.pop();b.notes.pop();}
+      const c=new WaitController({acquire(){},hold(){},release(){},finish(){}});
+      c.configure([a,b,chord(2)],1440,hex,false,{mode:issue==='together'?'together':'collect',
+        heldNoteTolerance:issue==='one'?'one':'two',windowMs:issue==='shorter'?125:200});
+      c.start();
+      for(let i=0;i<a.notes.length;i++)c.noteOn(on(i,i*6));
+      for(let i=0;i<a.notes.length-1;i++)c.noteOn(off(i,100));
+      for(let i=0;i<a.notes.length-1;i++)c.noteOn(on(i,300+i*(issue==='spread'?60:12)));
+      if(issue==='wrong')c.noteOn(on(3,440,65));
+      if(issue==='released')c.noteOn(off(3,450));
+      if(issue==='exact'){
+        assert.equal(c.noteOn(on(3,450)).eventId,'beat1');
+        assert.equal(c.session.stats().supportedHeld,0);
+        assert.equal(c.index,2);continue;
+      }
+      if(issue==='shorter'){c.advance(425);assert.equal(c.index,2);continue;}
+      const deadline=issue==='spread'?480:500;
+      c.advance(deadline-1);assert.equal(c.index,1,issue);
+      c.advance(deadline);assert.equal(c.index,['wrong','released'].includes(issue)?1:2,issue);
+    }
+  });
+
   test(mode+' Realtime separates a released X from a chord 40 ms early at any speed',()=>{
     for(const speed of [0.5,1,1.5])for(const wrong of [true,false]){
       const s=realtime(hex,[x,am],{latencyMs:12,pitchSettlingMs:0});
@@ -164,6 +265,24 @@ for(const hex of [true,false]){
     });
   }
 }
+
+test('Hex gives a separate early chord its newly written string without accepting chord noise',()=>{
+  for(const issue of ['bass first','bass last','tail','break','wrong pitch','still omitted']){
+    const a=chord(0),b=chord(1);
+    if(issue!=='still omitted')b.notes[0]={...b.notes[0],string:5,midi:48};
+    if(issue==='break')b.practiceBreakBefore=true;
+    const s=realtime(true,[a,b],{extraStringTolerance:'all'});
+    for(let i=0;i<4;i++)s.noteOn(note(true,i,i*10),i*10);
+    for(let i=0;i<4;i++)s.noteOff(note(true,i,90,pitches[i],0));
+    if(issue==='bass last')s.noteOn(note(true,3,214),214);
+    if(issue==='tail')s.noteOn({...note(true,0,160,62),stringHint:1,channel:1},160);
+    const n={...note(true,0,228,issue==='wrong pitch'?49:issue==='still omitted'?45:48),stringHint:5,channel:5};
+    const accepted=issue.startsWith('bass');
+    assert.equal(s.noteOn(n,228).type,accepted?'correct':'ignored-muted-string',issue);
+    assert.equal(Boolean(s.records[1].slots[0].hit),accepted);
+    assert.equal(s.stats().wrong,0);
+  }
+});
 
 test('Hex held unison requires an independent channel for each reattack',()=>{
   const events=[0,1].map(i=>chord(i,{notes:[...chord(i).notes,{id:i+'-4',midi:64,string:1}]}));

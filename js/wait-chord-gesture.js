@@ -46,6 +46,13 @@ export function chordTailBeforeRake(tail,note,at,release,hex){
 export function chordSettleAt(burst,window,together) {
   return together?burst.at+window:Math.max(burst.at+window,burst.lastAt+TimingDefaults.chordGroupingMs);
 }
+// Allow a fully supported repeated voicing to finish one 50 ms clock tick
+// sooner. This is a decision time, never a deadline for picking fresh notes.
+export function heldSettleAt(record,window,together,tolerance) {
+  const fast=!together && (tolerance==='two' || tolerance==='three') &&
+    record.slots.length>=4 && !record.wrongNotes.length;
+  return chordSettleAt(record.burst,fast?Math.min(150,window):window,together);
+}
 // A real correct reattack may refresh ringing evidence without earning another hit.
 export function refreshHeldEvidence(record,note,at,hex) {
   const samePitch=record.slots.filter(s=>s.midi===note.midi);
@@ -70,7 +77,7 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   const window=realtime||chordMode==='together'?chordWindowMs:Math.min(200,chordWindowMs);
   if(!pending.length || (!ringingBeforeRake && pending.length>limit) || !burst || burst.wrong ||
       record.wrongNotes.some(n=>!n.pending) || burst.lastAt-burst.at>window)return null;
-  const readyAt=chordSettleAt(burst,window,realtime || chordMode==='together');
+  const readyAt=heldSettleAt(record,window,realtime || chordMode==='together',heldNoteTolerance);
   if(at<readyAt || (realtime && at-readyAt>TimingDefaults.chordGroupingMs))return null;
   const latest=s=>extended && s.heldRefresh?s.heldRefresh:{channel:s.channel,at:s.hitAt};
   const fresh=record.slots.filter(s=>s.hit && latest(s).at>=burst.at && latest(s).at<=burst.lastAt &&

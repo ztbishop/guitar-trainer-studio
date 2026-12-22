@@ -3,7 +3,7 @@ import {briefErrorMs} from './brief-error-filter.js';
 import {inferPolyExpectedNoteIds} from './poly-feedback.js';
 import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {TimingDefaults} from './practice-timing.js';
-import {chordSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,chordTailBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
+import {chordSettleAt,heldSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,chordTailBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
 import {MidiPitchState,PITCH_SETTLE_MS,DEFAULT_PITCH_SETTLING_MS,validPitchSettling} from './midi-pitch.js';
 import {outsideScoreRange} from './score-range-filter.js';
 import {spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset} from './hex-tracking-spikes.js';
@@ -356,6 +356,7 @@ export class WaitSession {
     // can change pitch repeatedly on one string, so retain the whole burst until
     // a quiet gap or a fresh attack on its starting identity. Singles have no guard.
     if(!correcting) {
+      if(this.tail?.heldUntil!==undefined && at>this.tail.heldUntil)this.tail=null;
       // A written X accepts any pitch. A retrigger or an extra string at the end
       // of the preceding chord can therefore spend the X on the very same stroke.
       // Measure from chord completion, even if Collect started much earlier.
@@ -466,13 +467,15 @@ export class WaitSession {
     const readyAt=chordSettleAt(burst,window,together);
     // The deadline belongs to this stroke. A late browser tick can still judge
     // it, and a MIDI message exactly on the boundary gets to finish it first.
-    if(at<readyAt || (beforeInput && at===readyAt) || (together && readyAt>record.attemptStartAt+window))return null;
-    if(this.partialAfterRake){
+    const heldAt=heldSettleAt(record,window,together,this.heldNoteTolerance);
+    if(at<heldAt || (beforeInput && at===heldAt) || (together && readyAt>record.attemptStartAt+window))return null;
+    const early=at<readyAt || (beforeInput && at===readyAt);
+    if(!early && this.partialAfterRake){
       const partial=this.settlePartialAfterRake(index);
       if(partial)return partial;
     }
     const supported=supportedHeldTone(this.events,this.records,this.held,index,at,this);
-    if(!supported)return null;
+    if(!supported || early && supported.missing)return null;
     const noteIds=[];
     for(const {slot,source,releasedAt} of supported.supports){
       slot.hit=true;slot.channel=source.channel;slot.evidence='held';slot.originAt=source.originAt??source.hitAt;delete slot.heldRefresh;
@@ -481,9 +484,12 @@ export class WaitSession {
     }
     if(supported.missing)return this.finishPartial(record,supported.missing,'partial-before-rake');
     const {slot}=supported.supports[0];
-    // All fresh tones have already arrived; none of them is carried to the next
-    // target. Held support is recorded separately from a received MIDI attack.
-    this.tail=null;
+    // A late string from the same stroke must not spend the next chord or X.
+    // Keep the original collection boundary even when the timer ran late.
+    this.tail=heldAt<readyAt && at<=readyAt ? {
+      index,at:burst.at,window,lastAt:heldAt,heldUntil:readyAt,seen:new Set(burst.seen),
+      pitches:new Set(record.slots.map(s=>s.midi)),percussive:false
+    }:null;
     return this.lastFeedback={type:'supported-held-tone',eventId:record.eventId,midi:slot.midi,
       channel:slot.channel,noteIds,at,complete:true};
   }

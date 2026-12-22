@@ -67,6 +67,7 @@ async function run() {
         await page.click('#pdf-create-score');
         await page.locator('#pdf-analysis [data-field=arrange]').waitFor();
         for (const file of ['js/app-bootstrap.js','js/media-controls.js','js/media-timing-file.js','media-sync.css',
+          'js/fretboard-ui.js','js/workspace-panels.js','js/wait-session.js','js/wait-chord-gesture.js','js/realtime-session.js',
           'js/library-store.js','js/pdf-companion.js','js/pdf-editor-layout.js',
           'js/text-tab/text-tab-editor.js','js/text-tab/text-tab-import.js',
           'js/lesson-import.js','js/text-tab-dialog.js','js/text-tab/text-tab-notes.js',
