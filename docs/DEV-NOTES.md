@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Incoming TAB previews and effects
+
+The receiver previously declined a new offer while the TAB editor was open. It now refreshes an untouched incoming preview in place. A replacement choice hides the inactive editor until the player decides. Local and edited drafts remain protected. Accepted non-TAB lessons dismiss the editor without discarding the draft. [Headless handoff checks](../tests/run-lesson-import-browser.cjs) cover successive offers, keeping or replacing edits, invalid input, regular lesson review and reopening.
+
+The editor highlights the offending text and offers Notes Only when the alternate preview can recover a group. Its message distinguishes full coverage from remaining problems. The [column reader checks](../tests/text-tab-notes.test.js) cover bend prefixes, targetless bends, held releases, punctuation, chord alignment, original PDF lines and ambiguous targets. A separate example from the owner opened in headless Chrome with all 15 groups, 217 Wait targets and 33 practice measures. The generated PDF retained all 124 source lines. The six simplified groups need musical review.
+
+The [400-file offline comparison](../tests/run-text-tab-offline.mjs) reproduced the [previous totals](#independent-fret-reader). Standard opened 238 directly and 43 more after recommended corrections. Notes Only opened 277 directly and 40 more after corrections. Separate before/after comparisons found identical ordered note groups across those 317 drafts. The catalog sample gained no additional whole sheets. Performance accuracy still needs a player check. The full Node suite passed with six skips. Headless TAB, Library, lesson, guide and cached upgrade checks passed. Live sender and physical MIDI checks remain pending.
+
 ## Stable v1.14
 
 [Release notes](releases/v1.14.md) cover the changes since v1.13, including earlier website updates. The [upgrade test](../tests/run-cache-upgrade-browser.cjs) uses the unchanged appearance module to check reuse. The library module now has a revision and must refresh with the editor.

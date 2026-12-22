@@ -234,13 +234,13 @@ export function initLessonImport({loadFile,mediaControls,state,pdfCompanion=null
     }
     if(event.data.type!=='gts-lesson-offer')return;
     const reply=(ok,message)=>window.postMessage({type:'gts-lesson-reply',id:event.data.id,ok,message},location.origin);
-    if(busy || reviewing || dialog.open || textTab?.active){reply(false,'Another lesson import is in progress or awaiting review. Finish or close it first.');return;}
+    if(busy || reviewing || dialog.open || textTab?.busy){reply(false,'Another lesson import is in progress or awaiting review. Finish or close it first.');return;}
     if(event.data.payload?.version===9){
       // A text draft can only open the editor, regardless of auto-import.
       if(!textTab||hasPendingLoad()){reply(false,'Finish loading the score before opening a text TAB.');return;}
       try{
         const draft=readTabOffer(event.data.payload);
-        textTab.show(draft);
+        textTab.show(draft,{fromBridge:true});
         reply(true,'Choose a passage in Import text TAB.');
       }catch(error){reply(false,error.message);}
       return;
@@ -311,6 +311,8 @@ export function initLessonImport({loadFile,mediaControls,state,pdfCompanion=null
       if(pending.pdfPositions)note.textContent+=' Use matching measure boxes and note positions where available. Keep existing markings.';
       if(pending.scorePulse)note.textContent+=' '+adjustment;
       localRecording.hidden=pending.recording?.kind!=='local-choice';syncAccept();
+      // Leave the draft available for reopening. Only dismiss it after validation.
+      textTab?.suspend();
       if(autoImport && pending.recording?.kind!=='local-choice') {
         // Acknowledge receipt before awaiting score/media loads; the sender has a short reply timeout.
         reply(true,'Importing lesson in Guitar Trainer.');void importPendingLesson({automatic:true});

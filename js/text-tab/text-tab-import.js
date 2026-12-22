@@ -1024,7 +1024,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     main.some(s=>/\d\*|\*\d/.test(s.replace(/(?<!\d)12\*/g,'---')));
   // Accept attacks directly from printed columns. Do not route this
   // result through fretRow, readSystem or any barline reconstruction.
-  function columns(start,end,plain=false){
+  function columns(start,end,plain=false,issue){
     if(parts||unclear||declared||config.switches.length||starHarmonics||appendix>=0&&start>=appendix)return;
     const source=lines.slice(start,end);
     const rows=noteRows(source,marks);
@@ -1050,7 +1050,10 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     if(discrepancy)return {line:start+strings.indexOf(discrepancy.row+1),reason:discrepancy.reason};
     if(!plain||rows.reasons.size){
       if(!rows.reasons.size)rows.reasons.add('Read the printed fret columns. Check the chords and note order.');
-      adjust(start,0,source[0].length,'Notes Only · '+[...rows.reasons].join(' '),'warning');
+      const message='Notes Only · '+[...rows.reasons].join(' ');
+      if(issue?.column!==undefined&&issue.line>=start&&issue.line<end)
+        adjust(issue.line,issue.column,issue.length??1,message,'warning');
+      else adjust(start,0,source[0].length,message,'warning');
       report.simplifiedGroups=(report.simplifiedGroups||0)+1;
     }
     if(!used){used=current;assumed=!named||!full;}
@@ -1100,7 +1103,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
       let reason=wide>=0?{line:i+wide,column:150,
         reason:'This TAB is wider than 150 columns. Split all strings at the same barline.'}:system(i);
       if(reason&&report.notesOnly&&wide<0){
-        const attempt=columns(i,i+count);
+        const attempt=columns(i,i+count,false,reason);
         if(attempt===true)continue;
         if(attempt?.column!==undefined&&reason.column===undefined)reason=attempt;
       }

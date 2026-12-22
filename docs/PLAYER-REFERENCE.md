@@ -23,7 +23,7 @@ Text TAB import is **experimental**. Check the first and last notes of each sect
 
 **Whole text** is selected for new songs. Choose the instrument for six-string guitar or four- or five-string bass. Enter strings from highest to lowest. If a paste loses its line breaks, the editor can restore complete groups of named strings. Include the legend to identify numbered bends and releases. Check **Practice preview** for the reason a score is unavailable. **Written TAB** works without MIDI. Each printed passage plays once, including repeated sections written out again.
 
-If you receive a text TAB draft, review the passage and any attached MIDI before choosing **Open practice score**.
+If you receive a text TAB draft, review the passage and any attached MIDI before choosing **Open practice score**. Sending another TAB while the first preview is still open replaces an untouched incoming preview. For an edited or local draft, choose **Keep current draft** or **Use new TAB**. A different type of lesson closes the editor. You can reopen the draft from **Scores → Import text TAB** in the same session.
 
 For two or three listed arrangements with clear dividers, look for **Use version 1**, **Use version 2** or **Use version 3**. Each button shows the source lines. Check the credits, tuning and capo for the arrangement you want.
 
@@ -61,7 +61,9 @@ If the legend defines ghost notes, **Include simple ghost frets marked in the le
 
 For a sheet that still needs corrections, keep **Whole text** and choose **Import mode → Notes Only (experimental)**. The reader can follow fret columns without matching barlines. A short group with clear labels can still play. For example, `e`, `G` and `A` in standard tuning identify strings 1, 3 and 5. Check that the omitted strings really are silent. A lone `E` is ambiguous, so add the missing string lines to show which E you mean.
 
-The original text and reference PDF remain available. In **Review adjustments**, check the simplified groups first. Use **Show** to select the strings or **Edit** to change the source, then **Preview TAB**. Check tuning, capo, repeated digits and chord alignment. A bend can play at its starting fret, a hold can play once and muted marks can disappear from practice. Resolve any remaining problems before playing the whole sheet.
+In **Review problems**, look for a highlighted mark in the short line sample. **Edit** selects that spot in the text. After typing, choose **Preview TAB**. **Show** selects the strings together. **Ignore** skips the entire group, including its notes.
+
+When **Use Notes Only** appears, it switches the whole current selection at once. Read the message above the button to see whether any issues will remain. This keeps the original text and reference PDF. In **Review adjustments**, check the simplified groups first. For example, `b8` can play as fret 8 and `8b---r8` can play once. A release to a different fret still needs review. Check tuning, capo, repeated digits and chord alignment before playing.
 
 Choose **Wait for Me** for this mode. Notes Only plays in written order with up to eight evenly spaced notes or chords per practice measure. Realtime rhythm is approximate. Switch to **Standard** for the repeat preview, ghost setting or MIDI timing. Saving the written score to Library remembers the mode. **Clear** resets the editor to Standard.
 

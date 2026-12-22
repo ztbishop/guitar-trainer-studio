@@ -30,6 +30,9 @@
 
 ## Native text TAB import
 
+- [x] [Refresh incoming TAB previews and simplify effects](DEV-NOTES.md#incoming-tab-previews-and-effects). Protect edits, highlight the disputed text and check how much Notes Only can read before offering it.
+- [ ] Verify two successive real sends, the edited-draft choice and a different lesson with the owner’s setup. Compare targetless bends and matching releases in Wait for Me by ear and with Fishman input.
+
 - [x] Let players choose total plays for separate sections and keep counted repeats compact in MusicXML and the PDF. [Implementation and checks](DEV-NOTES.md#counted-text-tab-repeats)
 - [ ] Check a personal riff with a physical MIDI guitar, including the transition from the final repeat into the next section.
 - [x] [Test a fresh 100 Ultimate Guitar sheets](DEV-NOTES.md#new-ultimate-guitar-sample-on-d8cd449) on a fixed build. Reuse all 400 saved files offline and report the new group separately.

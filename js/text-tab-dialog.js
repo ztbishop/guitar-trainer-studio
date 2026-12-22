@@ -4,12 +4,12 @@ import {makeTabAttachment} from './text-tab-library.js';
 import {fingerprint} from './file-sha256.js';
 
 // The editor keeps its source while the player switches between passages.
-// An incoming draft never loads a score or chooses a replacement on its own.
+// Only a still-open, untouched Bridge preview is replaceable without asking.
 export function initTextTab({closeMenu,openScore,busy}){
   const get=id=>document.getElementById(id);
   const dialog=get('text-tab-dialog'),apply=get('tab-apply'),message=get('tab-message');
   const incoming=get('tab-incoming'),panel=get('tab-import');
-  let selected=null,waiting=null,opening=false;
+  let selected=null,waiting=null,opening=false,bridgePreview;
   const editor=setupTabEditor(get,{
     dropTarget:dialog,
     select(pair){
@@ -24,33 +24,43 @@ export function initTextTab({closeMenu,openScore,busy}){
     incoming.hidden=true;
     panel.inert=false;
   }
-  function load(source){
+  function load(source,fromBridge){
     hideIncoming();
+    bridgePreview=undefined;
+    dialog.scrollTop=0;
     if(Array.isArray(source)){
       void editor.load(source);
     }else{
       editor.setSheet(source);
       editor.preview(source.mode,source.order);
+      if(fromBridge)bridgePreview=editor.snapshot();
     }
   }
-  function show(source){
-    if(busy()||opening||document.querySelector('dialog[open]'))throw Error('Finish the current action before opening a text TAB.');
+  function show(source,{fromBridge=false}={}){
+    const replacing=fromBridge&&dialog.open;
+    if(busy()||opening||editor.reading||document.querySelector(replacing?'dialog[open]:not(#text-tab-dialog)':'dialog[open]'))
+      throw Error('Finish the current action before opening a text TAB.');
     closeMenu();
-    dialog.showModal();
+    if(!replacing){
+      hideIncoming();
+      bridgePreview=undefined;
+      dialog.showModal();
+    }
     dialog.scrollTop=0;
     if(!source){get('tab-text').focus();return;}
-    if(editor.hasDraft()){
-      waiting=source;
+    if(editor.hasDraft()&&!(replacing&&bridgePreview&&editor.matches(bridgePreview))){
+      waiting={source,fromBridge};
       const name=Array.isArray(source)?source.map(f=>f.name).join(' + '):source.title;
       get('tab-incoming-name').textContent=name||'New text TAB';
       panel.inert=true;
       incoming.hidden=false;
       get('tab-keep').focus();
-    }else load(source);
+    }else load(source,fromBridge);
   }
-  get('tab-replace').onclick=()=>load(waiting);
-  get('tab-keep').onclick=hideIncoming;
-  dialog.addEventListener('close',hideIncoming);
+  get('tab-replace').onclick=()=>{if(waiting)load(waiting.source,waiting.fromBridge);};
+  get('tab-keep').onclick=()=>{hideIncoming();get('tab-text').focus();};
+  // close events are queued and may arrive after the next offer.
+  dialog.addEventListener('close',()=>{if(!dialog.open)hideIncoming();});
   dialog.addEventListener('cancel',event=>{if(opening)event.preventDefault();});
   get('tab-close').onclick=()=>dialog.close();
   const copy=get('tab-copy');
@@ -94,5 +104,10 @@ export function initTextTab({closeMenu,openScore,busy}){
     }catch(error){message.textContent=error.message||'Could not open this passage.';}
     finally{opening=false;panel.inert=false;get('tab-close').disabled=false;}
   };
-  return {show,get active(){return dialog.open||opening;}};
+  return {show,get busy(){return opening||editor.reading||!!(dialog.open&&waiting);},
+    suspend(){
+      if(!dialog.open)return;
+      if(this.busy)throw Error('Finish the text TAB action first.');
+      dialog.close();
+    }};
 }

@@ -60,6 +60,36 @@ export function bareGroups(lines,count,from){
   return starts;
 }
 
+// Work only inside a recognized string, after numbered bends are resolved.
+// Preserve offsets for chord alignment and for the printed reference.
+function simplifyEffects(body,blank,warn,numbered){
+  const bend=token=>{
+    warn('Used the written fret for bends without a target. Check the starting pitch.');
+    return blank(token);
+  };
+  // In a line with explicit destinations, a later b9 could be a
+  // continuation of 7b9. Do not turn the destination into a new attack.
+  if(!numbered)body=body.replace(/(?<![^ -])b(?=\d{1,2}(?!\d))/gi,bend);
+  body=body.replace(/(?<=[\d)])b(?:rb)*r?(?:\(hold\))?(?=[- ~hp/\\]|$)/gi,bend);
+  // A spaced release only sustains the previous fret on this string.
+  // Leave an unmatched release visible to the ambiguity check below.
+  let last;
+  body=body.replace(/(?<![^ ~-])r(?:\((\d+)\)|(\d+))|\d+/gi,(token,paren,plain)=>{
+    if(!paren&&!plain){last=token;return token;}
+    if((paren||plain)!==last)return token;
+    warn('Held matching releases once. Check any re-picked notes.');
+    return blank(token);
+  });
+  // Decorative punctuation and isolated unknown letters on a string.
+  // Never split a number, swallow prose, or guess o/0, repeats or harmonics.
+  return body.replace(/[!?,;@↑↓]+|[acdefgijklmnquwyz]/gi,(token,i,s)=>{
+    const before=s[i-1]||'-',after=s[i+token.length]||'-';
+    if(!/[-\d~ ]/.test(before)||!/[-~ ]/.test(after))return token;
+    warn('Ignored extra marks on the strings. Check the printed effects.');
+    return blank(token);
+  });
+}
+
 // Keep original column offsets. A bar, a blank or a masked technique
 // can separate two attacks but never contributes a beat or a measure.
 export function noteRows(lines,marks){
@@ -104,7 +134,7 @@ export function noteRows(lines,marks){
       warn('Check the repeat count. This group plays once.');
       return blank(token);
     }).replace(/ +>-+$/,blank);
-    body=body.replace(/[–—]|\(let ring\)|\\vib\b|\btriols\b|\blet ring\b|\(pick[- ]slide\)|\^hold\b/gi,token=>{
+    body=body.replace(/[–—]|\((?:let ring|hold|sustain|vibrato)\)|\[silent\]|\\vib\b|\btriols\b|\blet ring\b|\(pick[- ]slide\)|\^hold\b/gi,token=>{
       warn('Check the spacing and sustain against the printed line.');
       return blank(token);
     });
@@ -145,7 +175,8 @@ export function noteRows(lines,marks){
     });
     // A bend destination is a pitch to reach, not a new picked fret.
     // Mask only complete chains and only releases back to the base.
-    body=body.replace(/(?<!\d)(\d{1,2})((?:[bB](?:\(\d{1,2}\)|\d{1,2})(?!\d)(?:[rR]\d{0,2}(?!\d))?)+)/g,
+    const numbered=/\db\(?\d/i.test(body);
+    body=body.replace(/(?<!\d)(\d{1,2})((?:[bB](?:\(\d{1,2}\)|\d{1,2})(?!\d)(?:[rR](?:\(\d{1,2}\)|\d{0,2})(?![\d(]))?)+)/g,
       (token,base,chain)=>{
         for(const m of chain.matchAll(/([br])\(?(\d*)/gi)){
           if(!m[2])continue;
@@ -164,6 +195,7 @@ export function noteRows(lines,marks){
       warn('Matching frets joined by = are held once.');
       return n+blank(ties);
     });
+    body=simplifyEffects(body,blank,warn,numbered);
     if(/[br]\(?\d|\dr|[x×]\s*\d|\d+\s*x\s*$|[=^]-*\(/i.test(body))return;
     body=body.replace(/(?<=-)L(?=-)/g,()=>{
       warn('Treated L between dashes as a hold. Check the sustained notes.');

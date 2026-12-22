@@ -42,6 +42,24 @@ test('preserve attack order across long runs, bends and holds without extra targ
   assert.deepEqual(frets(read(sheet('-3^5---',null,'GDAE'),{instrument:'bass4'})),[[3],[5]]);
 });
 
+test('unmeasured bends and decorations simplify in place, with no extra release attacks',()=>{
+  const text=sheet('------------------5----','-b8--r8b--8----8---7z--')
+    +'\n'+sheet('-10b(hold)---8brb--r8---5brbr---7b9r(7)p5---')
+    +'\n'+sheet('-8---r(8)p6--13b----r13--(15)b---')+'\n| b Bend\n| r Release';
+  const r=read(text);
+  assert.equal(importTextTab({text}).exercise,undefined);
+  assert.equal(r.lines.join('\n'),text);
+  assert.deepEqual(frets(r).flat(),[8,8,8,5,7,10,8,5,7,5,8,6,13,15]);
+  const printed=[...new TextDecoder().decode(r.pdf).matchAll(/<([a-f0-9]*)> Tj/g)]
+    .map(m=>Buffer.from(m[1],'hex').toString('latin1'));
+  assert.equal(printed.slice(-r.lines.length).join('\n'),text);
+  assert.ok(r.adjustments.some(a=>a.warning&&a.line===1&&a.column===3&&/extra marks/.test(a.reason)));
+  assert.ok(r.adjustments.some(a=>a.warning&&/matching releases/.test(a.reason)));
+  assert.deepEqual(frets(read(sheet('-5!--7?--8---','-4---6---9---'))),[[5,4],[7,6],[8,9]]);
+  for(const token of ['7b9r(6)','7b9---b9','7??9','7q9','7b---r6','7---x3','8---r(7)p6','7---word---8'])
+    assert.equal(read(sheet('-3^5---'+token+'--')).exercise,undefined,token);
+});
+
 test('bar separators and comments can change layout but cannot conceal another passage',()=>{
   const plus=sheet('--7--|--5---','--8--|------').replaceAll('------------','-----|------')
     .replaceAll('|','+').replace(/\+$/gm,'-');

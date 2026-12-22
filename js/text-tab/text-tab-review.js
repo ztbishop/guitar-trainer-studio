@@ -226,6 +226,10 @@ function repairHint(lines,p,count){
     return 'For a gap between notes, replace each space with one dash. If a new passage starts here, align its opening | on every string.';
   if(/^Numbered bend/.test(reason))
     return 'Check the legend before changing the whole song. In 7b9 the pick starts on 7. For two separately picked notes write 7-9.';
+  if(/bend|release/i.test(reason))
+    return 'For a single picked note, keep its starting fret and replace the effect with dashes. For example, 7b9r7 becomes 7----. Check the return fret before editing.';
+  if(/^Unsupported mark/.test(reason))
+    return 'Check the symbol key. If the mark only changes how a note sounds, replace just that mark with a dash to keep the other strings lined up.';
 }
 
 // Only offer choices for rejected tokens, with the same printed width.

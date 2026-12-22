@@ -68,6 +68,7 @@ async function run() {
         await page.locator('#pdf-analysis [data-field=arrange]').waitFor();
         for (const file of ['js/app-bootstrap.js','js/library-store.js','js/pdf-companion.js','js/pdf-editor-layout.js',
           'js/text-tab/text-tab-editor.js','js/text-tab/text-tab-import.js',
+          'js/lesson-import.js','js/text-tab-dialog.js','js/text-tab/text-tab-notes.js',
           'js/text-tab/text-tab-directions.js','js/text-tab/text-tab-review.js',
           'js/text-tab/text-tab-repair.js','js/text-tab/text-tab-rows.js',
           'style.css','assets/styles/text-tab.css']) {
