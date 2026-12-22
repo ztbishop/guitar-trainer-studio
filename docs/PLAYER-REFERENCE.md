@@ -430,7 +430,7 @@ When a MusicXML tie continues in a different voice on the same staff, both modes
 
 **Listen only** plays the score without grading, even with a MIDI device connected. Changing this option pauses playback and clears the current results. It turns off when you switch to Wait or load another score.
 
-The score moves at the selected tempo. Realtime gives you the current written note or chord span to play the required pitches, up to the next required attack or the written end/rest, whichever comes first. Pitches can also arrive up to 120 ms early for the immediately upcoming target. If both targets need the same pitch, an unfinished current target gets it first. Another attack can then count for the upcoming target. See [Chords & strums](#chords--strums) for muted beats. Missed notes turn red on the score only after their opportunity closes and still affect your result.
+The score moves at the selected tempo. Realtime gives you the current written note or chord span to play the required pitches, up to the next required attack or the written end/rest, whichever comes first. Pitches can also arrive up to 120 ms early for the immediately upcoming target. If both targets need the same pitch, an unfinished current target usually gets it first. **Keep strums together** can recognize a separate new stroke close to a repeated beat. See [Chords & strums](#chords--strums) for muted beats. Missed notes turn red on the score only after their opportunity closes and still affect your result.
 
 Chord tones can arrive separately anywhere within that span; they do not need to fit a tight strum window. Repeated notes still need fresh attacks, except for the existing held-note tolerance described below. Wrong pitches still count as mistakes. Slow down in Tempo and work on a smaller Loop if needed.
 
@@ -567,13 +567,19 @@ Wait and Realtime grade the selected parts together. Play shared pitches once wh
 
 The **MIDI tolerance** row shows the current preset or **Custom**. Choose **Presets…** to compare settings without expanding the individual controls. Click **Apply** under a preset to switch. **Changing presets pauses practice and clears the current results.** Opening the comparison or choosing a preset that already matches leaves your attempt alone.
 
+To keep your own settings, open **Presets…** and choose **Save current…**. Enter a new name and select **Save**. Only settings available in the current mode are saved. When brief-note filtering is on, its duration is included for use with the selected input. The preset leaves your input selection, latency, bend and slide choices alone.
+
+Choose a name in **My presets** to preview the **Saved** column. A dash means the setting will stay as it is. Select **Apply** under **Saved** to use it. Adjusting a control leaves the saved copy and all built-in presets intact. To remove a saved copy, select its name, choose **Delete…** and confirm. Your active settings stay in place.
+
+Named presets live in this browser profile at this site address. Library backups exclude them. Clearing site data removes them. Older presets leave new options unchanged.
+
 | Preset | Good for | Pitch settling | Held notes | Extra chord strings in Hex | Both X options in Wait | Written fret range |
 | --- | --- | --- | --- | --- | --- | --- |
 | **General** | Mixed playing and fingerstyle | 65 ms | Two | Skipped strings only | Off | Off |
 | **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Two | All unwritten strings | On | On in Hex |
 | **Soloing** | Melodies, scales and strict chord drills | 65 ms | Off | Off | Off | Off |
 
-All three leave the bend and slide settings unchanged. They filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
+All three turn on **Keep strums together** and leave the bend and slide settings unchanged. They filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
 
 The highlighted column matches your current settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
 
@@ -585,7 +591,9 @@ Expand **MIDI tolerance** to adjust individual settings. The controls follow you
 
 Start with **Chords** and **Two held notes**. Green marks can appear separately as MIDI reports each string. If the pickup sends only one fresh note when you repeat a four-note chord, try **Three held notes**. That can also hide a missed reattack.
 
-**Wait for Me → One at a time** can confirm a repeated chord of four or more notes after 150 ms at the default settings with Two or Three held notes. It needs a fresh stroke, evidence for every ringing note and a 60 ms gap after the last chord attack. A pickup retrigger alone cannot finish the repeat. You still have unlimited time to pick missing notes. **Together** keeps your chosen window.
+**Keep strums together** lets you strum without stopping each string first. You still need a new attack. For example, on a repeated Am7 with Three held notes, a fresh G can complete the chord if A, C and E are still active. If E has ended, Realtime can count A, C and G and leave E missing. A later pluck in the same stroke can replace a ringing note once without an extra penalty. Turn this option off for deliberately spread chords or if the trainer groups two quick picks. Choose **Off** for held notes to require a new attack on every pitch.
+
+**Wait for Me → One at a time** can confirm a compact repeated chord of four or more notes after 90 ms with grouping on and Two or Three held notes. It checks every required pitch and briefly keeps late strings with the completed stroke. A full set of fresh notes still advances immediately. A pickup retrigger alone cannot finish the repeat. You still have unlimited time to pick missing notes. **Together** keeps your chosen window. A ringing pitch cannot carry across a muted X.
 
 **Realtime** can recognize a separate muted **X** up to 60 ms early after a completed chord when at least 100 ms separates the attacks. Keep each stroke distinct. A fresh attack can still replace credit for a ringing note. After the X, release the strings cleanly so the next chord can register even if you start a little early. In Hex, a string left out of one chord can start the next chord early when its pitch matches.
 
@@ -603,7 +611,7 @@ Start with **Chords** and **Two held notes**. Green marks can appear separately 
 
 Other MIDI tracking options handle different messages.
 
-- **Filter confirmed tracking spikes (Hex)** filters false starts and rapid retriggers. In Realtime, a pickup can report a chord tone twice. When the first note lasts at most 20 ms and the same string reports the same pitch more strongly within 45 ms of the first attack, the trainer can keep the original hit without an extra penalty. It also needs a release gap of at most 30 ms and another chord tone in the same strum. A written repeat still takes priority. Turn this off if you want to count an intentional extra pick that fits this pattern.
+- **Filter confirmed tracking spikes (Hex)** filters false starts and rapid retriggers. In Realtime, a pickup can report a chord tone twice. When the first note lasts at most 20 ms and the same string reports the same pitch more strongly within 45 ms of the first attack, the trainer can keep the original hit without an extra penalty. It also needs a release gap of at most 30 ms and another chord tone in the same strum. With grouping on, two maximum-strength messages can qualify if the first lasts at most 15 ms and the gap is at most 10 ms. Turn this off if you want to count an intentional extra pick that fits this pattern.
 - **Forgive quick one-fret corrections (Hex)** starts off. Try it for strummed chords if a wrong fret flashes just before the correct one. The first note must release quickly and the stronger correct note must arrive on the same string within 25 ms. Leave it off to catch real slips that follow this pattern.
 - **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes.
 

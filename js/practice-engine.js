@@ -26,6 +26,7 @@ export function resetRealtimeSession(reason = 'reset', tick = AppState.tickPosit
   finishedAwaitingRewind = false;
   realtime = new RealtimeSession(practiceEvents(AppState), {
     hex: AppState.inputMode === 'hex-6ch', latencyMs: AppState.trainer.latencyMs || 0,
+    groupChordStrums:AppState.groupChordStrums,
     extraStringTolerance: AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,
     filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,
     filterScoreRange:AppState.filterScoreRange,

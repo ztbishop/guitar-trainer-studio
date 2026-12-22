@@ -1,5 +1,7 @@
 import {isPitchedTrack} from './practice-tracks.js';
 import {applicableValue, matchingPresets, presetChanges, presetNames, tolerancePresets} from './tolerance-presets.js';
+import {initSavedToleranceMenu} from './saved-tolerance-menu.js';
+const savedMenus=new WeakMap();
 
 // Keep the familiar main-track selector. Only show the extra choices when
 // there is another pitched part, and preserve keyboard focus while checking.
@@ -27,7 +29,7 @@ export function syncExtraPracticeTracks(state) {
 
 function presetLabel(key,value) {
   if (key==='pitchSettlingMs') return value?value+' ms':'Off';
-  if (key==='heldNoteTolerance') return value==='two'?'Two notes':'Off';
+  if (key==='heldNoteTolerance') return {off:'Off',one:'One note',two:'Two notes',three:'Three notes'}[value];
   if (key==='extraStringTolerance') return {internal:'Skipped strings only',all:'All unwritten strings',off:'Off'}[value];
   return value?'On':'Off';
 }
@@ -52,11 +54,14 @@ export function initToleranceGuide(state,onApply,doc=globalThis.document) {
     button.addEventListener('click',()=>{
       if (state.media.editing || state.media.returning) return;
       const changes=presetChanges(state,name);
-      if (changes) onApply(changes);
+      if (changes){onApply(changes);saved.preview();}
     });
     table.tFoot.rows[0].insertCell().append(button);
   }
+  const saved=initSavedToleranceMenu(guide,state,onApply,presetLabel);
+  savedMenus.set(guide,saved);
   doc.getElementById('midi-guide-open').addEventListener('click',()=>{
+    saved.open();
     guide.showModal();
     syncPracticeMenuSummary(state,doc);
     guide.querySelector('.midi-guide-scroll').scrollTop=0;
@@ -118,5 +123,8 @@ export function syncPracticeMenuSummary(state, doc = globalThis.document) {
   update('feedback',[state.ui.showNotationFeedback && 'Staff',state.ui.showTabCircles && 'Tab',
     !multi && state.ui.showTabMistakes && 'Frets'].filter(Boolean).join(' · ') || 'Off');
   const guide=doc.getElementById('midi-guide');
-  if (guide?.open) syncToleranceGuide(guide,matches,Boolean(state.media.editing || state.media.returning));
+  if (guide?.open) {
+    syncToleranceGuide(guide,matches,Boolean(state.media.editing || state.media.returning));
+    savedMenus.get(guide)?.sync();
+  }
 }

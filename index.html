@@ -497,6 +497,22 @@
             </form>
             <div class="midi-guide-scroll" tabindex="0" role="region" aria-label="MIDI tolerance presets">
               <p><strong>General</strong> for mixed playing. <strong>Chords</strong> for strumming, rhythm guitar and comping. <strong>Soloing</strong> for melodies, scales and strict chord drills.</p>
+              <div class="saved-tolerances">
+                <div class="saved-tolerance-actions">
+                  <button type="button" id="save-tolerance">Save current…</button>
+                  <label for="saved-tolerance">My presets</label>
+                  <select id="saved-tolerance" aria-describedby="saved-tolerance-status"></select>
+                  <button type="button" id="delete-tolerance" disabled>Delete…</button>
+                </div>
+                <form id="edit-tolerance" hidden>
+                  <label for="tolerance-name">Preset name</label>
+                  <input id="tolerance-name" type="text" required maxlength="48" autocomplete="off" />
+                  <span id="delete-tolerance-question" hidden></span>
+                  <button type="submit">Save</button>
+                  <button type="button" id="cancel-tolerance">Cancel</button>
+                </form>
+                <div id="saved-tolerance-status" role="status"></div>
+              </div>
               <table aria-label="MIDI settings by playing style">
                 <thead>
                   <tr><th scope="col">Setting</th></tr>
@@ -505,6 +521,10 @@
                   <tr data-setting="heldNoteTolerance">
                     <th scope="row">Allow held notes in repeated chords
                       <span>Lets notes ring into a repeat. Strike at least one again.</span></th>
+                  </tr>
+                  <tr data-setting="groupChordStrums">
+                    <th scope="row">Keep strums together
+                      <span>Groups nearby chord notes and checks ringing pitches individually. The held-note limit still applies.</span></th>
                   </tr>
                   <tr data-setting="extraStringTolerance">
                     <th scope="row">Ignore extra chord strings <small>Hex only</small>
@@ -560,6 +580,10 @@
                 <option value="three">Three notes</option>
               </select>
               <p id="held-note-help" class="field-help">When you strum the same chord again, this many notes can carry over from the last strum. Wait still needs to hear a new attack.</p>
+            </div>
+            <div class="practice-filter-option" data-filter="groupChordStrums">
+              <label class="toggle-row" for="group-chord-strums"><input type="checkbox" id="group-chord-strums" aria-describedby="group-chord-strums-help" checked /><span>Keep strums together</span></label>
+              <p id="group-chord-strums-help" class="field-help">Keep nearby plucks on the same beat. On a repeated chord, a fresh attack can confirm other notes still ringing, up to the limit above.</p>
             </div>
             <div class="practice-filter-option practice-filter-select" data-filter="extraStringTolerance">
               <label for="extra-string-tolerance">Ignore extra chord strings <small>Hex only</small></label>

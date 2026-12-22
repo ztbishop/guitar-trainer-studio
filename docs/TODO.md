@@ -2,6 +2,8 @@
 
 ## Comping response
 
+- [x] Group repeated strums, recognize supported ringing pitches individually in Realtime, shorten clean Wait decisions and add named browser presets. [Replay and browser checks](DEV-NOTES.md#grouped-strums-and-saved-presets)
+- [ ] Retest with the Fishman in both modes at 112 BPM. Compare grouping on and off with Three held notes. Check a natural repeat, a deliberate missing low A, the next X and the E on the B string after X. The faster Wait captures still include strokes without a required pitch.
 - [x] Recognize a confirmed rapid Hex chord retrigger without a duplicate Realtime penalty. [Checks and replay results](DEV-NOTES.md#realtime-chord-retriggers)
 - [ ] Record an uninterrupted Realtime opening with Hex and Chords, then compare Two and Three held notes. Check `released-chord-retrigger` in the report alongside any genuine double picks.
 - [x] Keep the fretboard in place during a strum, confirm supported Wait repeats sooner and separate early Realtime muted strokes from finished chords. [Checks and replay results](DEV-NOTES.md#comping-response)

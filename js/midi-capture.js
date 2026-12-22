@@ -9,6 +9,7 @@ const held=new Map();
 let targetCache=new WeakMap(),initialSettings=null,nextStatusAt=0,finalRow=null;
 function captureSettings(){
   return {
+    groupChordStrums:AppState.groupChordStrums!==false,
     ringingBeforeRake:AppState.ringingBeforeRake===true,
     partialAfterRake:AppState.partialAfterRake===true,
     waitChordMode:AppState.waitChord.mode,waitChordWindowMs:AppState.waitChord.windowMs,

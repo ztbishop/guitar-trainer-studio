@@ -1,5 +1,21 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Grouped strums and saved presets
+
+On 2026-12-22 the player reported improved slow Wait practice, stalls at tempo and low Realtime scores with alternating and downstrokes. Replayed six distinct private Fishman Hex reports through the actual controllers and the 112 BPM Am7 practice timeline. Kept the saved Three held notes, 80 ms settling and other options fixed. With grouping off the original scores and logged attack decisions reproduced. With grouping on, the updated sessions gave these results.
+
+| Realtime take | Accuracy | Correct | Missed | Extra |
+| --- | --- | --- | --- | --- |
+| Alternating from pass 2 | 76% → 93% | 244 → 293 | 68 → 19 | 9 → 4 |
+| Alternating from start | 85% → 91% | 360 → 385 | 56 → 31 | 10 → 5 |
+| Downstrokes from start | 75% → 86% | 320 → 360 | 96 → 56 | 10 → 1 |
+
+Across the takes, 13 estimated strums had messages assigned to different targets before and none after, using 110 ms gaps to estimate physical strokes. The 19 duplicate penalties disappeared and ten out-of-chord penalties remained. The downstroke pass still missed 47 E4 targets. MIDI cannot establish whether those strings sounded acoustically. The score clock used recorded note offsets and interpolation between attacks at 10 ms steps. Five 50 ms clock offsets also gave 93%, 91% and 86% after rounding.
+
+Wait advanced 32 → 32, 32 → 35 and 32 → 32 positions across approximately 32, 39 and 40 groups of attacks. The displayed 99%, 97% and 98% stayed unchanged. The median for repeats completed with held credit fell from 176 ms to 106 ms. In faster A an extra soft note trailing X no longer started a chord. A later stroke still had only an unwritten pitch. In faster B the low A ended about 30 ms before G arrived. Without another low A the gate correctly stayed put. This is a remaining limitation when following a player who continues after a missed beat.
+
+Synthetic alternating and downstroke takes at 112 BPM with small timing variations and 40, 95 and 145 ms offsets earned all 416 targets in both modes with releases, without intervening releases and with one fresh attack plus three active pitches on repeats. Removing one pitch on one repeat left just that miss in Realtime. Wait could still fall behind. The new regression tests cover grouped notes, re-plucks, incomplete repeats, deliberate errors, custom profiles, field validation and stale data. Isolated Chrome checked preview, save, reload, apply, cancel and delete, capture and help navigation. Physical acceptance remains open. Recordings and the practice score remain private.
+
 ## Realtime chord retriggers
 
 The nine archived Wait takes were replayed in Realtime at 112 BPM. A simulation artifact in the earlier comparison put the seventh stroke about 0.0000000000002 ms before its onset when subtracting the clock offset. Reusing the exact score time for a stroke placed on its beat corrected this. The original clock gave 84% before and 87% after the [retrigger filter](ARCHITECTURE.md#realtime-chord-retriggers). With exact onsets, the Chords preset gave 206 correct, 28 missed and 10 extra attacks before, then 208 correct, 26 missed and three extra attacks after, or **84% to 88%**. A 1 ms later start gave the same counts. The seven duplicate penalties were stronger same-string repeats 9–41 ms after the credited attack. One followed a wheel correction. Keeping the new ringing source also recovered two hits in a later repeat.

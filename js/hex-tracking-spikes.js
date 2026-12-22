@@ -4,7 +4,7 @@ export const HEX_SPIKE_LIMITS=Object.freeze({velocity:20,durationMs:70,followMs:
 // Realtime has already selected the target, including any eligible early
 // repeat. A stronger re-key of one short, released tone during a chord can
 // confirm its sounding pitch without adding a second attack or a penalty.
-export function confirmedChordRetrigger(record,note,release,at,groupingMs) {
+export function confirmedChordRetrigger(record,note,release,at,groupingMs,grouped=false) {
   const {event,slots}=record;
   if(!release || event.isPercussive || event.mixedTracks || event.gracePitches ||
       slots.length<2 || event.notes.some(n=>n.bendRange || n.trillMidi!=null || n.hasVibrato) ||
@@ -15,14 +15,17 @@ export function confirmedChordRetrigger(record,note,release,at,groupingMs) {
   if(!(durationMs>=0 && durationMs<=20 && releaseGapMs>=0 && releaseGapMs<=30 && followMs<=45))return null;
   const matching=slots.filter(s=>s.midi===note.midi);
   const slot=matching[0],first=slot?.attackInput;
+  // A clipped attack cannot be followed by a stronger velocity. Require
+  // a much tighter release and gap for this one exception.
+  const clipped=grouped && first?.velocity===127 && note.velocity===127 && durationMs<=15 && releaseGapMs<=10;
   if(matching.length!==1 || !first || slot.evidence!=='attack' || slot.heldRefresh ||
       slot.hitAt!==release.start || slot.channel!==note.channel || slot.string!==note.stringHint ||
       first.stringHint!==note.stringHint || first.rawMidi!==release.rawMidi ||
-      !(first.velocity>0 && note.velocity>first.velocity && note.velocity<=127))return null;
+      !(first.velocity>0 && (note.velocity>first.velocity || clipped) && note.velocity<=127))return null;
   // An onset corrected by the wheel must have reached the written pitch.
   if(first.rawMidi!==note.midi && !(Math.abs(first.soundingMidi-note.midi)<=0.1))return null;
   if(!slots.some(s=>s.evidence==='attack' && s.channel!==note.channel &&
-      s.midi!==note.midi && at>=s.hitAt && at-s.hitAt<=groupingMs))return null;
+      s.midi!==note.midi && (grouped || at>=s.hitAt) && Math.abs(at-s.hitAt)<=groupingMs))return null;
   return {slot,trackingSpike:{reason:'released-chord-retrigger',rawMidi:first.rawMidi,midi:note.midi,
     channel:note.channel,stringHint:note.stringHint,velocity:first.velocity,replacementVelocity:note.velocity,
     durationMs,releaseGapMs,followMs,attackAt:release.start,at}};

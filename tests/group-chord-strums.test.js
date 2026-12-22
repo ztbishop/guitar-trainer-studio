@@ -1,0 +1,198 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {RealtimeSession} from '../js/realtime-session.js';
+import {WaitController} from '../js/wait-controller.js';
+import {tolerancePresets} from '../js/tolerance-presets.js';
+
+const pitches=[45,55,60,64],strings=[6,4,3,2];
+function chord(i,extra={}){
+  return {id:'c'+i,stringCount:6,startTick:i*480,startTimeMs:i*268,endTimeMs:(i+1)*268,
+    notes:pitches.map((midi,j)=>({id:i+'-'+j,midi,string:strings[j]})),...extra};
+}
+function setup(mode,hex,options={},events=[chord(0),chord(1),chord(2),chord(3)]){
+  const config={...tolerancePresets.Chords,hex,heldNoteTolerance:'three',...options};
+  const wait=mode==='wait'?new WaitController({acquire(){},hold(){},release(){},finish(){}}):null;
+  if(wait){
+    wait.configure(events,1920,hex,false,config);
+    wait.start();
+  }
+  const s=wait?.session??new RealtimeSession(events,config);
+  s.started=true;
+  const emit=(j,at,midi=pitches[j],velocity=105)=>{
+    const note={type:velocity?'note-on':'note-off',midi,velocity,at,channel:hex?strings[j]:1,stringHint:hex?strings[j]:null};
+    return wait?wait.noteOn(note):velocity?s.noteOn(note,at):s.noteOff(note);
+  };
+  const bend=(j,at,steps)=>{
+    const n={type:'pitch-bend',channel:strings[j],bendValue:Math.round(8192*steps/12),at};
+    return wait?wait.noteOn(n):s.pitchBend(n,at,null,true,at);
+  };
+  const off=(j,at,midi)=>emit(j,at,midi,0);
+  const advance=t=>wait?wait.advance(t):s.advance(t,1,t);
+  const strum=t=>pitches.forEach((_,j)=>emit(j,t+j*10));
+  return {s,wait,on:emit,off,bend,advance,strum};
+}
+const hits=r=>r.slots.filter(z=>z.hit).length;
+for(const hex of [true,false]){
+  const input=hex?'Hex':'Poly';
+  for(const mode of ['wait','realtime']){
+    test(input+' '+mode+' one fresh attack carries three active pitches, silence cannot advance',()=>{
+      const h=setup(mode,hex);
+      h.strum(0);h.on(1,268);h.advance(362);
+      assert.equal(h.s.stats().correct,8);
+      assert.equal(h.s.stats().supportedHeld,3);
+      h.advance(800);
+      assert.equal(h.s.stats().correct,8);
+      if(h.wait)assert.equal(h.wait.index,2);
+    });
+    test(input+' '+mode+' grouping honors limits, breaks, wrong pitches and interrupted evidence',()=>{
+      for(const issue of ['off','two','break','wrong','released','pause','change']){
+        const events=[chord(0),chord(1,{practiceBreakBefore:issue==='break'}),chord(2)];
+        if(issue==='change')events[1].notes[3].midi=65;
+        const h=setup(mode,hex,{heldNoteTolerance:['off','two'].includes(issue)?issue:'three',filterScoreRange:false},events);
+        h.strum(0);
+        if(issue==='released')h.off(3,245);
+        if(issue==='pause')h.s.clearInputEvidence();
+        h.on(1,268);
+        if(issue==='wrong')h.on(3,280,65);
+        h.advance(370);
+        assert(hits(h.s.records[1])<4,issue);
+        if(h.wait)assert.equal(h.wait.index,1,issue);
+        if(issue==='wrong')assert.equal(h.s.stats().wrong,1);
+      }
+    });
+  }
+  test(input+' Wait late plucks replace borrowed notes once without spending a chord or X',()=>{
+    for(const isPercussive of [true,false]){
+      const h=setup('wait',hex,{},[chord(0),chord(1),chord(2,{isPercussive}),chord(3)]);
+      h.strum(0);h.on(0,268);
+      h.advance(357);assert.equal(h.wait.index,1);
+      h.advance(358);assert.equal(h.wait.index,2);
+      h.off(3,365);
+      const late=h.on(3,370);
+      assert.equal(late.replacedHeld,true);
+      assert.equal(h.s.stats().supportedHeld,2);
+      assert.equal(h.s.stats().wrong,0);
+      assert.equal(hits(h.s.records[2]),0);
+      assert.equal(h.on(3,536).eventId,'c2');
+    }
+  });
+  test(input+' Wait preserves Together timing and the ungrouped option',()=>{
+    for(const [options,deadline] of [[{mode:'together',windowMs:200},468],[{groupChordStrums:false},418]]){
+      const h=setup('wait',hex,options);
+      h.strum(0);h.on(0,268);
+      h.advance(deadline-1);assert.equal(h.wait.index,1);
+      h.advance(deadline);assert.equal(h.wait.index,2);
+    }
+  });
+  test(input+' Realtime counts only supported pitches even across an incomplete repeat',()=>{
+    const h=setup('realtime',hex);
+    h.strum(0);h.off(3,240);h.on(1,268);h.advance(333);
+    assert.equal(hits(h.s.records[1]),3);
+    assert.equal(h.s.lastFeedback.complete,false);
+    assert.equal(h.s.stats().supportedHeld,2);
+    h.on(3,536);h.advance(605);
+    assert.equal(hits(h.s.records[2]),4);
+    assert.equal(h.s.stats().missed,1);
+    assert.equal(h.s.stats().wrong,0);
+  });
+  test(input+' Realtime separates an early repeat from an incomplete chord and keeps it together',()=>{
+    for(const enabled of [true,false]){
+      const h=setup('realtime',hex,{groupChordStrums:enabled});
+      for(let j=0;j<3;j++)h.on(j,j*12);
+      assert.equal(h.on(3,245).eventId,enabled?'c1':'c0');
+      for(let j=0;j<3;j++)h.on(j,250+j*12);
+      h.advance(395);
+      assert.equal(h.s.stats().missed,enabled?1:0);
+      assert.equal(h.s.stats().wrong,0);
+    }
+  });
+  test(input+' Realtime re-plucking one held pitch inside a strum replaces it, later picks belong to the next beat',()=>{
+    const h=setup('realtime',hex);
+    h.strum(0);h.on(0,370);h.advance(430);
+    assert.equal(h.on(3,440).replacedHeld,true);
+    assert.equal(hits(h.s.records[2]),0);
+    assert.equal(h.on(3,536).eventId,'c2');
+    assert.equal(h.s.stats().wrong,0);
+  });
+}
+
+for(const mode of ['wait','realtime']){
+  test(mode+' a fast Hex pitch correction moves a single onset without creating another hit',()=>{
+    for(const issue of ['valid','late','disabled','release','bend','wrong pitch','disabled settling']){
+      const h=setup(mode,true,{groupChordStrums:issue!=='disabled',pitchSettlingMs:issue==='disabled settling'?0:80});
+      h.on(1,0,45);
+      if(issue==='release')h.off(1,3,45);
+      const moved=h.bend(1,issue==='late'?40:8,issue==='bend'?9.7:issue==='wrong pitch'?9:10);
+      assert.equal(h.s.stats().correct,1,issue);
+      assert.equal(h.s.records[0].slots[1].evidence==='attack',issue==='valid',issue);
+      if(issue==='valid'){
+        assert.equal(moved.type,'pitch-corrected');
+        h.on(0,27);h.on(2,38);h.on(3,51);
+        assert.equal(h.s.stats().correct,4);
+        assert.equal(h.s.stats().wrong,0);
+      }
+    }
+  });
+}
+test('Wait keeps quiet Hex rake tails off the next chord without ignoring a normal attack',()=>{
+  for(const velocity of [10,95]){
+    const h=setup('wait',true,{},[chord(0,{isPercussive:true}),chord(1),chord(2)]);
+    h.on(0,0,50);h.on(3,43);
+    const result=h.on(0,104,45,velocity);
+    assert.equal(result.type,velocity===10?'ignored-strum-tail':'correct');
+    h.strum(265);h.advance(400);
+    assert.equal(h.wait.index,2);
+  }
+});
+test('Realtime short Hex re-keys need another chord string, including when it arrives later',()=>{
+  for(const issue of ['before','after','alone','late','long','different','unreleased','disabled','lower','pause']){
+    const h=setup('realtime',true,{groupChordStrums:issue!=='disabled',pitchSettlingMs:0});
+    h.on(1,0,55,127);
+    if(issue==='before')h.on(0,4);
+    if(issue!=='unreleased')h.off(1,issue==='long'?18:9);
+    h.on(1,issue==='long'?24:15,issue==='different'?56:55,issue==='lower'?110:127);
+    if(issue==='pause')h.s.pauseEvidence();
+    if(!['before','alone'].includes(issue))h.on(0,issue==='late'?90:27);
+    h.advance(200);
+    assert.equal(h.s.stats().wrong,['before','after'].includes(issue)?0:1,issue);
+  }
+});
+
+test('Realtime recovers a filtered onset only on its live string, with a precise in-time correction',()=>{
+  for(const issue of ['valid','disabled','other pitch','released','too late','detuned','finalized']){
+    const event=chord(0);
+    for(const note of event.notes)note.fret=5;
+    const h=setup('realtime',true,{groupChordStrums:issue!=='disabled',
+      rangeStaves:[{tuning:[64,59,55,50,45,40]}]},[event,chord(1)]);
+    assert.equal(h.on(3,0,74).type,'ignored-score-range');
+    h.on(2,2);
+    if(issue==='released')h.off(3,4,74);
+    if(issue==='finalized')h.advance(270);
+    const result=h.bend(3,issue==='too late'?62:8,issue==='other pitch'?-9:issue==='detuned'?-9.7:-10);
+    assert.equal(result?.type==='pitch-corrected',issue==='valid',issue);
+    assert.equal(hits(h.s.records[0]),issue==='valid'?2:1,issue);
+    assert.equal(h.s.records[0].burst.lastAt,2);
+  }
+});
+
+test('Realtime a faint extra string at the X boundary cannot take the following mute',()=>{
+  for(const issue of ['faint','strong','disabled','separate']){
+    const h=setup('realtime',true,{filterHexSpikes:issue!=='disabled'},[chord(0),chord(1,{isPercussive:true}),chord(2)]);
+    h.strum(175);
+    const result=h.s.noteOn({type:'note-on',channel:5,stringHint:5,at:issue==='separate'?320:270,
+      midi:45,velocity:issue==='strong'?109:10},issue==='separate'?320:270);
+    assert.equal(hits(h.s.records[1]),issue==='faint'?0:1,issue);
+    if(issue==='faint'){
+      assert.equal(result.eventId,'c0');
+      assert.equal(h.on(2,410,52).eventId,'c1');
+      assert.equal(hits(h.s.records[1]),1);
+    }
+  }
+});
+
+test('Two ringing notes can receive individual credit when a third pitch is absent',()=>{
+  const h=setup('realtime',true,{heldNoteTolerance:'two'});
+  h.strum(0);h.off(3,248);h.on(1,268);h.advance(359);
+  assert.equal(h.s.stats().supportedHeld,2);
+  h.advance(536);assert.equal(h.s.stats().missed,1);
+});

@@ -63,7 +63,7 @@ export function readPracticePreferences(storage) {
   try {
     storage ??= globalThis.window?.localStorage;
     const saved = JSON.parse(storage?.getItem(PRACTICE_PREFERENCES_KEY) ?? 'null');
-    for (const key of ['countInOnPlay','countInAfterBreak','countInOnLoop','filterHexSemitones','partialAfterRake','ringingBeforeRake']) {
+    for (const key of ['countInOnPlay','countInAfterBreak','countInOnLoop','filterHexSemitones','partialAfterRake','ringingBeforeRake','groupChordStrums']) {
       if (typeof saved?.[key] === 'boolean') defaults[key] = saved[key];
     }
     // Older profiles used the Play checkbox for both starting and resuming.
@@ -100,6 +100,7 @@ export function savePracticePreferences(state, storage, fishmanHexWait) {
     storage?.setItem(PRACTICE_PREFERENCES_KEY, JSON.stringify({
       mode: state.mode,
       fishmanHexWait,
+      groupChordStrums:state.groupChordStrums!==false,
       ringingBeforeRake:state.ringingBeforeRake===true,
       partialAfterRake:state.partialAfterRake===true,
       countInOnPlay: state.countInOnPlay !== false,
