@@ -441,11 +441,11 @@ The app stays on each target until the required pitches are supplied. Score acco
 - **One at a time** collects the required notes without a time limit. This is the default.
 - **Together** shows the chord window (200 ms on first use). Play the required attacks within that time. Switching back to **One at a time** hides the window and remembers the duration.
 
-Repeated notes normally need a fresh attack. The **Allow held notes in repeated chords** option can credit eligible still-held tones in consecutive identical chords, but at least one required note must receive a fresh attack. Off, One, Two and Three select the allowance; Two is the initial choice.
+**Allow held notes in repeated chords** sets how many notes can keep ringing when you strum the same chord again. Choose Off or One through Five. Two is the initial choice. Always strike at least one chord note again. See [Chords & strums](#chords--strums).
 
 In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack.
 
-With **Count ringing notes before X**, strum the repeated four-note chord as usual. On the chord just before a muted strum, Wait can give partial credit if MIDI reports one new note and two notes still ringing. The fourth pitch appears as missed. Choose Two or Three held notes to use this option.
+With **Count ringing notes before X**, strum the repeated four-note chord as usual. On the chord just before a muted strum, Wait can give partial credit if MIDI reports one new note and two notes still ringing. The fourth pitch appears as missed. Choose at least Two held notes to use this option.
 
 Written muted **X** beats need a fresh MIDI attack. If your muted strum produces no MIDI at all, Wait cannot detect it. In mixed chords, pitched notes remain required.
 
@@ -591,18 +591,22 @@ Expand **MIDI tolerance** to adjust individual settings. The controls follow you
 
 Start with **Chords** and **Two held notes**. Green marks can appear separately as MIDI reports each string. If the pickup sends only one fresh note when you repeat a four-note chord, try **Three held notes**. That can also hide a missed reattack.
 
+On a **six-note chord**, Three needs at least three new notes, Four needs two and Five needs one. Try Four first for full strums. Five can accept a single picked note if the other five are still ringing. If more notes need to carry over than your limit allows, the trainer waits for more new notes. In Realtime, those unconfirmed notes turn red when the beat ends.
+
 **Group notes from the same strum** lets you strum without stopping each string first. You still need a new attack. For example, on a repeated Am7 with Three held notes, a fresh G can complete the chord if A, C and E are still active. If E has ended, Realtime can count A, C and G and leave E missing. A later pluck in the same stroke can replace a ringing note once without an extra penalty. Turn this option off for deliberately spread chords or if the trainer groups two quick picks. Choose **Off** for held notes to require a new attack on every pitch.
 
-**Wait for Me → One at a time** can confirm a compact repeated chord of four or more notes after 90 ms with grouping on and Two or Three held notes. It checks every required pitch and briefly keeps late strings with the completed stroke. A full set of fresh notes still advances immediately. A pickup retrigger alone cannot finish the repeat. You still have unlimited time to pick missing notes. **Together** keeps your chosen window. A ringing pitch cannot carry across a muted X.
+**Wait for Me → One at a time** can confirm a compact repeated chord of four or more notes after 90 ms with grouping on and at least Two held notes allowed. It checks every required pitch and briefly keeps late strings with the completed stroke. A full set of fresh notes still advances immediately. A pickup retrigger alone cannot finish the repeat. You still have unlimited time to pick missing notes. **Together** keeps your chosen window.
+
+**Am7 → X → Am7** is an example of the same chord returning after a mute. In Hex with grouping on, play the X and then strum Am7 again. If the pickup still reports the same pitches on the same strings, they can count up to your held-note limit. This works in Wait and Realtime. A string that stops needs to sound again. A different chord after X needs its own notes. Poly cannot verify individual strings across X.
 
 With **Hex** and grouping on, small pitch fluctuations on a held chord note can keep its credit in both modes. Releasing the string or bending it into another pitch ends that support.
 
-In **Realtime** with grouping on and Two or Three held notes, a missed repeat can still leave notes ringing for the next strum of the same chord. The missed beat stays missed. In Hex, if one required string sends a wrong pitch, other strings that are still ringing can keep their credit. A new attack on a chord note is still required. A skipped string alone cannot confirm the chord.
+In **Realtime** with grouping on and at least Two held notes allowed, a missed repeat can still leave notes ringing for the next strum of the same chord. The missed beat stays missed. In Hex, if one required string sends a wrong pitch, other strings that are still ringing can keep their credit. A new attack on a chord note is still required. A skipped string alone cannot confirm the chord.
 
 **Realtime** can recognize a separate muted **X** up to 60 ms early after a completed chord when at least 100 ms separates the attacks. One missed rake can turn several Xs red but counts as one miss. Releasing strings alone cannot confirm a rake. After the X, release the strings cleanly so the next chord can register even if you start a little early. In Hex, a string left out of one chord can start the next chord early when its pitch matches.
 
 - **Ignore extra chord strings (Hex)** can forgive selected unwritten strings in chords. It does not supply missing required pitches.
-- **Count ringing notes before X** can give partial credit for a repeated chord just before a mute in Wait. Choose Two or Three held notes to enable it.
+- **Count ringing notes before X** can give partial credit for a repeated chord just before a mute in Wait. Choose at least Two held notes to enable it.
 - **Allow one missing note after X** applies to the first chord after a written muted strum in Wait. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait and save independently in this browser.
 
 ### MIDI tracking

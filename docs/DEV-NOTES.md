@@ -1,5 +1,18 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Six-string repeats and ringing notes after X
+
+On 2026-12-22 the 20:38 six-string recording reproduced 719 hits, 49 misses and one extra note, or 93%. On pass four, bar two, the second half of beat three had new A2 and E4 attacks 36 ms apart. Four matching strings stayed on. Three was selected, so none of the four could be chosen without guessing which string to exclude. The other seven strokes were complete. The same chord was green on passes two and three. Captured feedback for the fourth visit shows two correct and four pending, followed by those four misses in the final snapshot. There is no recorded loss of a correct hit on that visit. The log does not contain every screen frame.
+
+| Same recording | Three | Four | Five |
+| --- | --- | --- | --- |
+| Six strings | 719/768, 93% | 731/768, 95% | 748/768, 97% |
+| Am7 at 20:40 | 481/512, 93% | 481/512, 93% | 481/512, 93% |
+
+The fractions count hits out of written targets. The percentages also charge one extra in the first recording and three in the second. Four and Five both gave all 192 targets on the final six-string pass. The four-note Am7 recording already got all 256 targets in its last two passes. The player chose to keep the existing selection.
+
+The player also wants the same chord to retain verified ringing notes after a muted stroke. With grouping on and Three selected, replaying the original X exercise changed the 20:23 and 20:26 capo takes from 86% to 92% and 82% to 91%. The 20:35 split take rose from 81% to 88%. For its three upper chord pitches, the halves went from 138 to 144 and 122 to 141 hits out of 144 each. No additional Xs were awarded. The earlier Realtime takes from pass two, from the start, all downstrokes and at 20:06 scored 93%, 93%, 87% and 88%. Wait advanced 32, 35 and 32 positions with 99%, 98% and 98%. These are replays with estimated clocks between recorded input events. The physical guitar still needs a check with deliberate mutes and skipped strokes.
+
 ## Realtime comping and click level
 
 The 2026-12-22 20:06 UTC Am7 report reproduced at 358 hits, 58 misses and seven extra notes. The four passes earned 103, 97, 84 and 74 hits out of 104. The percentage by the BPM was speed. The MIDI report measured 85% accuracy. Thirty of 32 rakes registered. On the other two, four releases arrived without a new attack. Each missed X colors four written notes and costs one target.

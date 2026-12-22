@@ -29,6 +29,26 @@ test('grouping belongs to all built-ins, custom edits stay local to the active p
   assert.equal(state.groupChordStrums,false);
 });
 
+test('Four and Five persist independently in the Fishman profile, general settings and named presets',()=>{
+  const state=setup(),store=storage(),saved=storage();
+  state.heldNoteTolerance='four';
+  const profiles=createToleranceProfiles(state,store);
+  profiles.sync(state);
+  state.heldNoteTolerance='five';
+  profiles.save(state);
+  const general=readPracticePreferences(store);
+  assert.equal(general.heldNoteTolerance,'four');
+  const loaded=createToleranceProfiles(general,store);
+  state.heldNoteTolerance='three';
+  loaded.sync(state);
+  assert.equal(state.heldNoteTolerance,'five');
+  for(const value of ['four','five']){
+    assert.equal(changeSavedTolerance(value,{heldNoteTolerance:value},saved),null);
+    assert.equal(readSavedTolerances(saved).at(-1).values.heldNoteTolerance,value);
+  }
+  assert.equal(tolerancePresets.Chords.heldNoteTolerance,'two');
+});
+
 test('save and delete are explicit, do not overwrite names, and do not change live settings',()=>{
   const state=setup(),store=storage(),values=currentTolerance(state);
   assert.equal(changeSavedTolerance(' Chords ',values,store).length>0,true);

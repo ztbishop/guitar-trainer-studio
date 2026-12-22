@@ -32,6 +32,69 @@ function setup(mode,hex,options={},events=[chord(0),chord(1),chord(2),chord(3)])
   return {s,wait,on:emit,off,bend,advance,strum};
 }
 const hits=r=>r.slots.filter(z=>z.hit).length;
+for(const mode of ['wait','realtime']){
+  test(mode+' a repeated six-note chord needs two new attacks with Four or one with Five',()=>{
+    for(const hex of [true,false])for(const [choice,required] of [['three',3],['four',2],['five',1]]){
+      for(const count of [0,1,2,3]){
+        const events=[0,1,2].map(i=>chord(i,{notes:[45,50,55,60,64,69].map((midi,j)=>({id:i+'-'+j,midi,string:6-j}))}));
+        const h=setup(mode,hex,{heldNoteTolerance:choice},events);
+        const pick=(j,at)=>{
+          const {midi,string}=events[0].notes[j];
+          const n={type:'note-on',velocity:98,channel:hex?string:1,stringHint:hex?string:null,midi,at};
+          if(h.wait)h.wait.noteOn(n);else h.s.noteOn(n,at);
+        };
+        for(let j=0;j<6;j++)pick(j,j*8);
+        for(let j=0;j<count;j++)pick([0,4,3][j],268+j*18);
+        h.advance(368);
+        assert.equal(hits(h.s.records[1]),count>=required?6:count,choice+' '+count);
+        assert.equal(h.s.stats().wrong,0);
+      }
+    }
+  });
+  test(mode+' verifies each ringing Hex string across one X and still requires the next stroke',()=>{
+    for(const issue of ['unchanged','X refresh','cut','wrong','bend','changed','break','skip','Poly','off','strict','silent','no X','pause','wrong X pitch','other string']){
+      const events=[chord(0),chord(1,{isPercussive:true,practiceBreakBefore:issue==='break'}),chord(2),chord(3)];
+      if(issue==='changed')events[2].notes[2].midi=62;
+      const h=setup(mode,issue!=='Poly',{heldNoteTolerance:issue==='off'?'off':'three',
+        groupChordStrums:issue!=='strict',partialAfterRake:false},events);
+      h.strum(0);
+      if(issue!=='no X')h.on(0,268,46);
+      if(issue==='skip')h.s.records[1].skipped=true;
+      if(issue==='X refresh'){
+        h.off(3,275);h.on(3,283);h.bend(3,300,0.1);
+      }
+      if(issue==='wrong X pitch')h.on(3,280,65);
+      if(issue==='other string'){h.off(3,275);h.on(2,280,64);}
+      if(issue==='cut')h.off(2,320);
+      if(issue==='bend'){h.bend(2,325,1);h.bend(2,330,0);}
+      if(issue==='pause')h.s.clearInputEvidence();
+      h.advance(510);
+      assert.equal(hits(h.s.records[2]),0);
+      if(issue!=='silent')h.on(0,536);
+      if(issue==='wrong')h.on(3,546,65);
+      h.advance(636);
+      const r=h.s.records[2];
+      assert.equal(hits(r)===4,['unchanged','X refresh'].includes(issue),issue);
+      if(issue==='cut'||issue==='bend')assert(!r.slots[2].hit);
+      if(issue==='wrong X pitch'||issue==='other string')assert(!r.slots[3].hit);
+      if(issue==='wrong'){assert(!r.slots[3].hit);assert.equal(h.s.stats().wrong,1);}
+      if(issue==='silent')assert.equal(hits(r),0);
+      if(issue==='no X' && !h.wait)assert.equal(hits(h.s.records[1]),0);
+    }
+  });
+  test(mode+' a repeated shape after X needs the same string and a distinct strum',()=>{
+    const events=[chord(0),chord(1,{isPercussive:true}),chord(2),chord(3)];
+    const h=setup(mode,true,{partialAfterRake:true},events);
+    h.strum(0);h.on(0,268,46);
+    h.on(1,280);h.on(2,292);
+    h.advance(510);
+    assert.equal(hits(h.s.records[2]),0);
+    h.on(0,536);h.on(1,547);h.on(2,558);
+    h.advance(mode==='wait'?750:636);
+    assert.equal(h.s.records[2].slots[3].evidence,'held');
+    assert.equal(h.s.stats().missed,0);
+  });
+}
 for(const hex of [true,false]){
   const input=hex?'Hex':'Poly';
   for(const mode of ['wait','realtime']){

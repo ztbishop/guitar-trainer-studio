@@ -67,6 +67,7 @@ import {applyMasterVolume,applyTrackMixer,applyPlaybackPitchOffset,setTrackSound
 import {initAudioControls} from './audio-controls.js';
 import {initPitchControls} from './pitch-controls.js';
 import {readPracticePreferences,createToleranceProfiles,FEEDBACK_PREFERENCE_KEYS} from './practice-preferences.js';
+import {heldNoteLimit} from './held-note-tolerance.js';
 import {readDisplayPreferences,saveDisplayPreferences} from './display-preferences.js';
 import {initMediaControls} from './media-controls.js';
 import {practiceEvents,planPracticeRange,practiceTimingPlan} from './media-practice.js';
@@ -974,7 +975,7 @@ function renderTrainerUi() {
   const ringing=document.getElementById('ringing-before-rake');
   if(ringing){
     ringing.checked=AppState.ringingBeforeRake;
-    ringing.disabled=AppState.mode!=='wait' || AppState.media.editing || !['two','three'].includes(AppState.heldNoteTolerance);
+    ringing.disabled=AppState.mode!=='wait' || AppState.media.editing || heldNoteLimit(AppState.heldNoteTolerance)<2;
   }
   if(partial){partial.checked=AppState.partialAfterRake;partial.disabled=AppState.mode!=='wait' || AppState.media.editing;}
   if(mutedNoise){mutedNoise.value=AppState.extraStringTolerance;mutedNoise.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}

@@ -524,7 +524,7 @@
                   </tr>
                   <tr data-setting="groupChordStrums">
                     <th scope="row">Group notes from the same strum
-                      <span>Groups nearby chord notes and checks ringing pitches individually. The held-note limit still applies.</span></th>
+                      <span>Groups nearby plucks. In Hex, matching notes can keep ringing across a muted strum (X) when the same chord returns.</span></th>
                   </tr>
                   <tr data-setting="extraStringTolerance">
                     <th scope="row">Ignore extra chord strings <small>Hex only</small>
@@ -532,7 +532,7 @@
                   </tr>
                   <tr data-setting="ringingBeforeRake">
                     <th scope="row">Count ringing notes before X <small>Wait only</small>
-                      <span>Lets ringing notes help on a repeat before a muted strum (X). Set held notes to Two or Three.</span></th>
+                      <span>Lets ringing notes help on a repeat before a muted strum (X). Choose at least Two held notes.</span></th>
                   </tr>
                   <tr data-setting="partialAfterRake">
                     <th scope="row">Allow one missing note after X <small>Wait only</small>
@@ -578,12 +578,14 @@
                 <option value="one">One note</option>
                 <option value="two" selected>Two notes</option>
                 <option value="three">Three notes</option>
+                <option value="four">Four notes</option>
+                <option value="five">Five notes</option>
               </select>
-              <p id="held-note-help" class="field-help">When you strum the same chord again, this many notes can carry over from the last strum. Wait still needs to hear a new attack.</p>
+              <p id="held-note-help" class="field-help">How many notes can keep ringing when you strum the same chord again? On a six-note chord, Four needs two new notes and Five needs one. You always have to strike at least one chord note again.</p>
             </div>
             <div class="practice-filter-option" data-filter="groupChordStrums">
               <label class="toggle-row" for="group-chord-strums"><input type="checkbox" id="group-chord-strums" aria-describedby="group-chord-strums-help" checked /><span>Group notes from the same strum</span></label>
-              <p id="group-chord-strums-help" class="field-help">Keep nearby plucks on the same beat. On a repeated chord, a fresh attack can confirm other notes still ringing, up to the limit above.</p>
+              <p id="group-chord-strums-help" class="field-help">Keep nearby plucks on the same beat. In Hex, when the same chord returns after a muted strum (X), matching notes can keep ringing up to the limit above. Play the X and the next chord separately.</p>
             </div>
             <div class="practice-filter-option practice-filter-select" data-filter="extraStringTolerance">
               <label for="extra-string-tolerance">Ignore extra chord strings <small>Hex only</small></label>
@@ -596,7 +598,7 @@
             </div>
             <div class="practice-filter-option" data-filter="ringingBeforeRake">
               <label class="toggle-row" for="ringing-before-rake"><input type="checkbox" id="ringing-before-rake" aria-describedby="ringing-before-rake-help" /><span>Count ringing notes before X <small>Wait only</small></span></label>
-              <p id="ringing-before-rake-help" class="field-help">When you repeat a four-note chord before a muted strum (X), one new note and two still ringing can earn partial credit. Requires Two or Three held notes.</p>
+              <p id="ringing-before-rake-help" class="field-help">When you repeat a four-note chord before a muted strum (X), one new note and two still ringing can earn partial credit. Choose at least Two held notes.</p>
             </div>
             <div class="practice-filter-option" data-filter="partialAfterRake">
               <label class="toggle-row" for="partial-after-rake"><input type="checkbox" id="partial-after-rake" aria-describedby="partial-after-rake-help" /><span>Allow one missing note after X <small>Wait only</small></span></label>

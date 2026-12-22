@@ -3,7 +3,7 @@ import {TimingDefaults,realtimeHitWindow,realtimeWindowExpired} from './practice
 import {inferPolyExpectedNoteIds} from './poly-feedback.js';
 import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {WaitSession} from './wait-session.js';
-import {identicalChord,plainChord,supportedHeldTone} from './wait-chord-gesture.js';
+import {identicalChord,plainChord,supportedHeldTone,MUTE_SEPARATION_MS,STRUM_SPAN_MS} from './wait-chord-gesture.js';
 import {confirmedChordRetrigger} from './hex-tracking-spikes.js';
 import {matchesRecord,attackAssignment} from './bend-matching.js';
 import {realtimeOrnament} from './ornament-rules.js';
@@ -12,7 +12,6 @@ import {APPROACH_MS,slideTarget} from './slide-practice.js';
 import {deferOverlap,resolveOverlap} from './poly-overlap.js';
 
 // Real milliseconds between attacks, independent of playback speed.
-const MUTE_SEPARATION_MS=100;
 // An X can take any pitch. Be more restrictive than the 120 ms grace
 // for a matching written pitch when the preceding chord is still open.
 const EARLY_MUTE_MS=60;
@@ -173,10 +172,10 @@ export class RealtimeSession extends WaitSession {
         // Stay inside the legal overlap. Never use a rolling gap that could
         // join a whole passage. A distinct stroke close to the next beat
         // belongs there even if the first string could repair the last beat.
-        if(this.lastAttack?.record===next && note.at-this.lastAttack.start<=80)return next;
+        if(this.lastAttack?.record===next && note.at-this.lastAttack.start<=STRUM_SPAN_MS)return next;
         if(separate && next.timeMs-correctedMs<=60*speed && nearest.slots.some(s=>s.hit) &&
             nearest.burst && note.at-nearest.burst.at>120)return next;
-        if(this.lastAttack?.record===nearest && nearest.burst && note.at-nearest.burst.at<=80 &&
+        if(this.lastAttack?.record===nearest && nearest.burst && note.at-nearest.burst.at<=STRUM_SPAN_MS &&
             (nearest.slots.some(s=>s.evidence==='held' && s.midi===note.midi) ||
              this.hex && this.filterHexSpikes && confirmedChordRetrigger(nearest,note,
                this.releases.get(note.channel),note.at,this.timing.chordGroupingMs,true)))return nearest;
@@ -224,7 +223,7 @@ export class RealtimeSession extends WaitSession {
     if(continuation){this.advance(correctedMs,speed,at);return continuation;}
     let record=this.selectTarget(preview,correctedMs,speed,scoreMs);
     const last=this.lastAttack;
-    const start=last && last.record===record && at-last.start<=80?last.start:at;
+    const start=last && last.record===record && at-last.start<=STRUM_SPAN_MS?last.start:at;
     this.lastAttack={record,at,start};
     if (this.ornaments.length && !record?.event.isPercussive &&
         (!record || !attackAssignment(record.slots,preview,{allow:this.allowWrittenBendRanges,hex:this.hex}))) {
@@ -285,6 +284,7 @@ export class RealtimeSession extends WaitSession {
       if(this.mutedStroke?.record!==r)this.mutedStroke={record:r,index,pending:new Set(),separated:false};
       this.mutedStroke.pending.add(note.channel+':'+(note.rawMidi??note.midi));
       this.mutedStroke.lastAt=at;
+      r.lastRakeAt=at;
       if(r.slots[0].hit)return {type:'ignored-strum-tail',eventId:r.eventId,midi:note.midi};
     }
     if(!correcting){

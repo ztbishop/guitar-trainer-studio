@@ -120,7 +120,13 @@ async function checkPresetSwitching(browser,base){
   await page.locator('#ignore-brief-errors').check();
   await page.locator('#filter-hex-semitones').check();
   await page.locator('#group-chord-strums').uncheck();
-  await page.locator('#held-note-tolerance').selectOption('three');
+  const allowance=page.locator('#held-note-tolerance');
+  await allowance.selectOption('three');
+  assert.equal((await practice()).fishmanHexWait.heldNoteTolerance,'three');
+  await allowance.selectOption('four');
+  assert.equal((await practice()).fishmanHexWait.heldNoteTolerance,'four');
+  assert(await page.locator('#ringing-before-rake').isEnabled());
+  await allowance.selectOption('five');
   assert.match(await page.locator('#practice-tolerance-summary').textContent(),/^Custom/);
   await open.click();
   assert.deepEqual(await active(),[]);
@@ -134,7 +140,7 @@ async function checkPresetSwitching(browser,base){
   await guide.locator('#tolerance-name').fill('Quiet comping');
   await submit.click();
   assert.equal(await selection.inputValue(),'Quiet comping');
-  assert.equal(await guide.locator('[data-setting=heldNoteTolerance] .saved-column').innerText(),'Three notes');
+  assert.equal(await guide.locator('[data-setting=heldNoteTolerance] .saved-column').innerText(),'Five notes');
   assert.equal(await guide.locator('[data-setting=ignoreBriefErrors] .saved-column').innerText(),'On · 65 ms');
   assert(await same(original));
   await original.dispose();
@@ -152,7 +158,8 @@ async function checkPresetSwitching(browser,base){
   assert(!await same(general));await general.dispose();
   assert(!await page.locator('#group-chord-strums').isChecked());
   assert(await page.locator('#ignore-brief-errors').isChecked());
-  assert.equal((await practice()).fishmanHexWait.heldNoteTolerance,'three');
+  assert.equal((await practice()).fishmanHexWait.heldNoteTolerance,'five');
+  assert.equal(await allowance.inputValue(),'five');
   const applied=await session();
   await guide.locator('#delete-tolerance').click();
   await guide.locator('#cancel-tolerance').click();

@@ -1,6 +1,7 @@
 // Browser-local recipes, independent of live preferences and library backups.
 import {applicableValue,presetNames,tolerancePresets} from './tolerance-presets.js';
 import {validPitchSettling} from './midi-pitch.js';
+import {validHeldNoteTolerance} from './held-note-tolerance.js';
 import {validBriefErrorMs} from './brief-error-filter.js';
 
 export const SAVED_TOLERANCE_KEY='gts.savedTolerancePresets';
@@ -17,7 +18,7 @@ function clean(values){
   if(!values || typeof values!=='object')return result;
   for(const key of keys){
     const value=values[key];
-    const valid=key==='heldNoteTolerance'?['off','one','two','three'].includes(value):
+    const valid=key==='heldNoteTolerance'?validHeldNoteTolerance(value):
       key==='extraStringTolerance'?['off','internal','all'].includes(value):
       key==='pitchSettlingMs'?validPitchSettling(value):typeof value==='boolean';
     if(valid)result[key]=value;

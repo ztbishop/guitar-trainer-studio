@@ -1,5 +1,6 @@
 // Small browser preferences only; no session results, transport or native API calls.
 import {tolerancePresets} from './tolerance-presets.js';
+import {validHeldNoteTolerance} from './held-note-tolerance.js';
 import {validPitchSettling} from './midi-pitch.js';
 import {slideMode} from './slide-practice.js';
 import {slideGaugeSettings} from './slide-gauge-settings.js';
@@ -32,7 +33,7 @@ export function createToleranceProfiles(generalPreferences, storage) {
         continue;
       }
       if(typeof fishman[key]==='boolean' ? typeof value==='boolean' :
-          (key==='heldNoteTolerance'?['off','one','two','three']:['off','internal','all']).includes(value))fishman[key]=value;
+          key==='heldNoteTolerance'?validHeldNoteTolerance(value):['off','internal','all'].includes(value))fishman[key]=value;
     }
     if(profile===saved && typeof saved?.allowMutedStringNoise==='boolean' && !saved.extraStringTolerance)
       fishman.extraStringTolerance=general.extraStringTolerance;
@@ -71,7 +72,7 @@ export function readPracticePreferences(storage) {
     if (['realtime', 'wait'].includes(saved?.mode)) defaults.mode = saved.mode;
     if(['off','internal','all'].includes(saved?.extraStringTolerance))defaults.extraStringTolerance=saved.extraStringTolerance;
     else if(typeof saved?.allowMutedStringNoise==='boolean')defaults.extraStringTolerance=saved.allowMutedStringNoise?'all':'off';
-    if(['off','one','two','three'].includes(saved?.heldNoteTolerance))defaults.heldNoteTolerance=saved.heldNoteTolerance;
+    if(validHeldNoteTolerance(saved?.heldNoteTolerance))defaults.heldNoteTolerance=saved.heldNoteTolerance;
     else if(saved?.heldNoteTolerance==='multiple')defaults.heldNoteTolerance='two';
     if(typeof saved?.filterScoreRange==='boolean')defaults.filterScoreRange=saved.filterScoreRange;
     if(typeof saved?.filterHexSpikes==='boolean')defaults.filterHexSpikes=saved.filterHexSpikes;
@@ -110,7 +111,7 @@ export function savePracticePreferences(state, storage, fishmanHexWait) {
       feedback: Object.fromEntries(FEEDBACK_PREFERENCE_KEYS.map(key => [key, state.ui[key]])),
       waitChord: {...state.waitChord},
       extraStringTolerance: ['off','internal','all'].includes(state.extraStringTolerance)?state.extraStringTolerance:'internal',
-      heldNoteTolerance:['off','one','two','three'].includes(state.heldNoteTolerance)?state.heldNoteTolerance:'two',
+      heldNoteTolerance:validHeldNoteTolerance(state.heldNoteTolerance)?state.heldNoteTolerance:'two',
       filterHexSpikes: state.filterHexSpikes!==false,
       pitchSettlingMs:validPitchSettling(state.pitchSettlingMs)?state.pitchSettlingMs:tolerancePresets.General.pitchSettlingMs,
       filterHexSemitones: state.filterHexSemitones===true,

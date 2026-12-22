@@ -29,7 +29,7 @@ export function syncExtraPracticeTracks(state) {
 
 function presetLabel(key,value) {
   if (key==='pitchSettlingMs') return value?value+' ms':'Off';
-  if (key==='heldNoteTolerance') return {off:'Off',one:'One note',two:'Two notes',three:'Three notes'}[value];
+  if (key==='heldNoteTolerance') return {off:'Off',one:'One note',two:'Two notes',three:'Three notes',four:'Four notes',five:'Five notes'}[value];
   if (key==='extraStringTolerance') return {internal:'Skipped strings only',all:'All unwritten strings',off:'Off'}[value];
   return value?'On':'Off';
 }

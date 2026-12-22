@@ -2,6 +2,8 @@
 
 ## Comping response
 
+- [x] Add Four and Five held notes without changing saved settings. Check verified ringing strings across one played X between identical Hex chords in both modes. [Straight-eighth reports and X comparisons](DEV-NOTES.md#six-string-repeats-and-ringing-notes-after-x)
+- [ ] Test Four on repeated six-note chords at fret 5, then play Am7 → X → Am7 with the original Three setting. Compare a natural strum with a deliberately released string and a skipped X.
 - [x] Keep a held Hex chord tone through pitch fluctuations within the same semitone in both modes. Compare the two capo recordings with the previous four Realtime takes, including the missing Xs. [Capo evidence](DEV-NOTES.md#realtime-comping-and-click-level)
 - [ ] Compare the two straight-eighth scores at fret 5 with the original X exercise on hardware. The capo recordings have missing attacks and the X exercise requires fresh notes after a mute. Keep an actual attack mandatory for X. Verify with audio before attributing those gaps to the pickup.
 - [x] Keep independent Realtime ringing credit after a missed repeat or a wrong pitch on another string. Check the timer boundary, input latency sweep and louder synth metronome. [Replay results](DEV-NOTES.md#realtime-comping-and-click-level)

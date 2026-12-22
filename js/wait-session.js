@@ -3,6 +3,7 @@ import {briefErrorMs} from './brief-error-filter.js';
 import {inferPolyExpectedNoteIds} from './poly-feedback.js';
 import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {TimingDefaults} from './practice-timing.js';
+import {heldNoteLimit} from './held-note-tolerance.js';
 import {plainChord,chordSettleAt,heldSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,chordTailBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
 import {MidiPitchState,PITCH_SETTLE_MS,DEFAULT_PITCH_SETTLING_MS,validPitchSettling} from './midi-pitch.js';
 import {outsideScoreRange} from './score-range-filter.js';
@@ -363,7 +364,8 @@ export class WaitSession {
   rememberHeldNote(event,note,at) {
     // Only one key per Hex string can supply evidence for a repeat.
     if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
-    const groupedChord=this.hex && this.groupChordStrums && this.heldNoteTolerance!=='off' && plainChord(event);
+    const groupedChord=this.hex && this.groupChordStrums && this.heldNoteTolerance!=='off' &&
+      (event.isPercussive || plainChord(event));
     this.held.set(note.channel+':'+note.midi,{...note,at,groupedChord});
   }
   grade(index,note,at,correcting=false,release=null) {
@@ -412,13 +414,14 @@ export class WaitSession {
             (at-tail.lastAt>=gap || (identity===tail.firstIdentity && at-tail.at>=gap));
           if(!fresh) {
             tail.lastAt=at;
+            this.records[index-1].lastRakeAt=at;
             return {type:'ignored-strum-tail',eventId:this.records[index-1].eventId,midi:note.midi,complete:false};
           }
           this.tail=null;
         } else {
           if(!tail.seen.has(identity) && tail.pitches.has(note.midi)) {
             tail.seen.add(identity);
-            if(['two','three'].includes(this.heldNoteTolerance))refreshHeldEvidence(this.records[index-1],note,at,this.hex);
+            if(heldNoteLimit(this.heldNoteTolerance)>1)refreshHeldEvidence(this.records[index-1],note,at,this.hex);
             return {type:'ignored-strum-tail',eventId:this.records[index-1].eventId,midi:note.midi,complete:false};
           }
           if(tail.seen.has(identity))this.tail=null;
@@ -455,7 +458,7 @@ export class WaitSession {
       // Replaying a collected tone cannot fill another Hex unison slot and does
       // not add a penalty while the learner supplies the missing chord tones.
       if(!wrongPitch){
-        if(['two','three'].includes(this.heldNoteTolerance))refreshHeldEvidence(record,note,at,this.hex);
+        if(heldNoteLimit(this.heldNoteTolerance)>1)refreshHeldEvidence(record,note,at,this.hex);
         const matched=record.slots.filter(s=>acceptsSlot(s,note,this.allowWrittenBendRanges));
         return {type:'ignored-collected-tone',eventId:record.eventId,midi:note.midi,noteIds:matched.flatMap(s=>s.noteIds),
           writtenBendRange:matched.some(s=>Boolean(s.bendRange)),complete:false};
@@ -507,16 +510,16 @@ export class WaitSession {
     const readyAt=chordSettleAt(burst,window,together);
     // The deadline belongs to this stroke. A late browser tick can still judge
     // it, and a MIDI message exactly on the boundary gets to finish it first.
-    const grouped=this.groupChordStrums && plainChord(this.events[index]) && plainChord(this.events[index-1]);
+    const previous=this.events[index-1];
+    const grouped=this.groupChordStrums && plainChord(this.events[index]) &&
+      plainChord(this.hex && previous?.isPercussive?this.events[index-2]:previous);
     const heldAt=heldSettleAt(record,window,together,this.heldNoteTolerance,grouped);
     if(at<heldAt || (beforeInput && at===heldAt) || (together && readyAt>record.attemptStartAt+window))return null;
     const early=at<readyAt || (beforeInput && at===readyAt);
-    if(!early && this.partialAfterRake){
-      const partial=this.settlePartialAfterRake(index);
-      if(partial)return partial;
-    }
     const supported=supportedHeldTone(this.events,this.records,this.held,index,at,this);
-    if(!supported || early && supported.missing)return null;
+    // Full verified credit wins even if the partial-credit timer is also due.
+    if(!supported)return !early && this.partialAfterRake?this.settlePartialAfterRake(index):null;
+    if(early && supported.missing)return null;
     const noteIds=[];
     for(const {slot,source,releasedAt} of supported.supports){
       slot.hit=true;slot.channel=source.channel;slot.evidence='held';slot.originAt=source.originAt??source.hitAt;delete slot.heldRefresh;

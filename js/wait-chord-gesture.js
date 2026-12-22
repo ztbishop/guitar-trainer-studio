@@ -1,5 +1,8 @@
 import {TimingDefaults} from './practice-timing.js';
+import {heldNoteLimit} from './held-note-tolerance.js';
 export const RETRIGGER_MS=30;
+export const MUTE_SEPARATION_MS=100;
+export const STRUM_SPAN_MS=80;
 const RELEASE_GAP_MS=15;
 export function identicalChord(a,b,hex){
   const signature=slots=>slots.map(s=>hex?s.midi+':'+s.string:String(s.midi)).sort().join('|');
@@ -56,9 +59,9 @@ export function chordSettleAt(burst,window,together) {
 // Allow a fully supported repeated voicing to finish one 50 ms clock tick
 // sooner. This is a decision time, never a deadline for picking fresh notes.
 export function heldSettleAt(record,window,together,tolerance,grouped=false) {
-  const fast=!together && (tolerance==='two' || tolerance==='three') &&
+  const fast=!together && heldNoteLimit(tolerance)>1 &&
     record.slots.length>=4 && !record.wrongNotes.length;
-  if(fast && grouped && window>=90 && record.burst.lastAt-record.burst.at<=80)
+  if(fast && grouped && window>=90 && record.burst.lastAt-record.burst.at<=STRUM_SPAN_MS)
     return Math.max(record.burst.at+90,record.burst.lastAt+30);
   return chordSettleAt(record.burst,fast?Math.min(150,window):window,together);
 }
@@ -71,16 +74,39 @@ export function refreshHeldEvidence(record,note,at,hex) {
     (s.channel===note.channel || samePitch.length===1 && Number.isInteger(s.string))));
   if(matches.length===1)matches[0].heldRefresh={channel:note.channel,at};
 }
+// An X has no required pitches. It can refresh a previously verified Hex
+// string only if the same pitch is still active from that distinct stroke.
+function ringingAfterRake(held,source,evidence,rake) {
+  const key=held.get(evidence.channel+':'+source.midi);
+  if(!key || key.stringHint!==source.string)return null;
+  if(key.at===evidence.at)return evidence;
+  const start=rake.slots[0].hitAt;
+  if(key.at>=start && key.at<=start+STRUM_SPAN_MS && key.at<=(rake.lastRakeAt??start))
+    return {channel:key.channel,at:key.at};
+  return null;
+}
+
 export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowMs,heldNoteTolerance='one',realtime=false,chordMode='collect',ringingBeforeRake=false,groupChordStrums=false}) {
   const next=events[index+1];
   const beforeMutedRake=!realtime && next?.isPercussive && !next.practiceBreakBefore;
-  const limit={off:0,one:1,two:beforeMutedRake?3:2,three:3}[heldNoteTolerance]??1;
+  const limit=beforeMutedRake && heldNoteTolerance==='two'?3:heldNoteLimit(heldNoteTolerance);
   const extended=limit>1;
-  const event=events[index],previous=events[index-1],record=records[index],prior=records[index-1];
+  const rake=events[index-1]?.isPercussive?records[index-1]:null;
+  const from=rake?index-2:index-1;
+  const event=events[index],previous=events[from],record=records[index],prior=records[from];
   if(limit===0 || !Number.isFinite(at) || !event || !prior || record.skipped || prior.skipped ||
       event.practiceBreakBefore || event.isPercussive || previous.isPercussive || record.slots.length<2 ||
       prior.slots.length!==record.slots.length || !record.burst)return null;
   const grouped=groupChordStrums && plainChord(event) && plainChord(previous);
+  if(rake){
+    // Require separate real attacks for the mute and following chord.
+    // Never use the mute to bridge a break, two different shapes or a skip.
+    const stroke=rake.slots[0];
+    if(!hex || !grouped || rake.skipped || events[index-1].practiceBreakBefore ||
+        events[index-1].mixedTracks || !stroke.hit || !Number.isFinite(stroke.hitAt) ||
+        record.burst.at-stroke.hitAt<MUTE_SEPARATION_MS ||
+        record.burst.at-(rake.lastRakeAt??stroke.hitAt)<TimingDefaults.chordGroupingMs)return null;
+  }
   const independent=grouped && realtime;
   if(!grouped && !prior.slots.every(s=>s.hit))return null;
   if(hex && (event.stringCount!==6 || previous.stringCount!==6 || [...record.slots,...prior.slots].some(s=>!Number.isInteger(s.string)||s.string<1||s.string>6)))return null;
@@ -89,7 +115,7 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   // missed, but don't lose an uninterrupted ringing source on the next
   // real strum. Look across at most one empty, identical repeat.
   let ringingSource=prior;
-  if(independent && extended && !previous.practiceBreakBefore && !prior.wrongNotes.length &&
+  if(!rake && independent && extended && !previous.practiceBreakBefore && !prior.wrongNotes.length &&
       !prior.slots.some(s=>s.hit) && plainChord(events[index-2])){
     const earlier=records[index-2];
     if(!earlier.skipped && identicalChord(prior.slots,earlier.slots,hex))ringingSource=earlier;
@@ -114,7 +140,7 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   if(!extended && fresh.length!==record.slots.length-pending.length ||
       !fresh.length || hex && new Set(fresh.map(s=>latest(s).channel)).size!==fresh.length)return null;
   if((!realtime || grouped) && fresh.every(s=>s.attackInput?.rapidRepeat && !s.heldRefresh))return null;
-  const comping=ringingBeforeRake && !realtime && extended && !event.practiceBreakBefore &&
+  const comping=!rake && ringingBeforeRake && !realtime && extended && !event.practiceBreakBefore &&
     !record.partial && !record.wrongNotes.length && pending.length===3 && fresh.length===1 &&
     fresh[0].evidence==='attack' && fresh[0].hitAt>=burst.at && event.notes.length===4 &&
     new Set(record.slots.map(s=>s.midi)).size===4 &&
@@ -129,7 +155,14 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   let missing=null,usedRelease=false;
   for(const slot of pending){
     const source=ringingSource.slots.find(s=>s.midi===slot.midi && (!hex || s.string===slot.string));
-    const evidence=extended && source.heldRefresh?source.heldRefresh:{channel:source.channel,at:source.originAt??source.hitAt};
+    let evidence=extended && source.heldRefresh?source.heldRefresh:{channel:source.channel,at:source.originAt??source.hitAt};
+    if(rake){
+      evidence=ringingAfterRake(held,source,evidence,rake);
+      if(!evidence){
+        if(independent)continue;
+        return null;
+      }
+    }
     if(independent && hex && errors.some(n=>n.channel===evidence.channel || n.stringHint===slot.string))continue;
     const onset=evidence.at;
     let releasedAt;
