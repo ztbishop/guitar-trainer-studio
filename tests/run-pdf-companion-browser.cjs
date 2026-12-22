@@ -208,6 +208,8 @@ function twoBarMidi() {
       await dialog.screenshot({path:process.env.GTS_PDF_SCREENSHOT+'-undo.png'});
     }
     await page.setViewportSize({width:375,height:740});
+    assert.match(await field('status').innerText(),/1 missing position · 1 in this measure/);
+    assert(await field('status').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
     assert.equal((await field('undo').boundingBox()).y,(await field('save').boundingBox()).y);
     if(process.env.GTS_PDF_SCREENSHOT){
       await page.locator('#pdf-highlight-review').screenshot({path:process.env.GTS_PDF_SCREENSHOT+'-undo-mobile.png'});
