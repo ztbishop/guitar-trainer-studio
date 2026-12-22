@@ -102,6 +102,27 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   let visitMapping=null;
   let currentVisit=0;
   const repeatControls=recording?null:initRepeatControls({
+    viewButton:byId('view-button'),
+    begin(){
+      cancelDrag();
+      if(editing)populate();
+      sync();
+    },
+    finish(){
+      current=undefined;
+      sync();
+      (editing?byId('correct'):mode==='notation'?byId('view-button'):scroll).focus({preventScroll:true});
+    },
+    revealPdf:n=>reader.revealMeasure(n,scrollSpace.value),
+    notation(numbers){
+      const root=document.getElementById('alphatab-container');
+      const origin=root.getBoundingClientRect(),boxes=new Map();
+      for(const n of numbers){
+        const bar=positionTools.notationBounds(n)?.active;
+        if(bar)boxes.set(n,{...bar,x:bar.x-origin.left,y:bar.y-origin.top});
+      }
+      return {pane:native,root,boxes};
+    },
     current:()=>currentVisit,
     marked:n=>!!(boxes[n] || positions.anchors()[n]),
     apply(next,custom){
@@ -182,7 +203,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     describeReview();
   }});
   const reader=readingPages(scroll,pagesRoot,jumpToMeasure,number=>{
-    if(number===page || view.hidden)return;
+    if(number===page || view.hidden || repeatControls?.active())return;
     if(editing){
       if((!proposals || (scoreReview && !scoreReview.correcting)) && !drag && !find.disabled && !sheet.querySelector(':active'))goPage(number,false);
     } else {page=number;pageSelect.value=String(number);}
@@ -348,6 +369,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   }
   function jumpToMeasure(number,preferred=null) {
     if(recording){recording.seek(number);return;}
+    if(repeatControls.chooseBox(number))return;
     const visits=state.playbackTimeline.measures;
     const eligible=eligiblePdfVisits(visits,number,loopRange,practiceTimingPlan(state),visitMapping);
     const visit=preferred===null?nearestPdfVisit(eligible,state.tickPosition):eligible.find(v=>v.playbackMeasureIndex===preferred);
@@ -656,7 +678,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if (!pdf || view.hidden || !scroll.clientWidth) return;
     const zoom = recording ? state.ui.zoomPercent : state.ui.pdfZoomPercent;
     const resized = reader.resize(Math.max(1, Math.round(scroll.clientWidth * zoom / 100)));
-    if (resized && !recording && !editing && state.ui.autoScroll) reader.revealMeasure(current,scrollSpace.value);
+    if (resized && repeatControls?.active())repeatControls.refresh();
+    else if (resized && !recording && !editing && state.ui.autoScroll) reader.revealMeasure(current,scrollSpace.value);
     if (resized) layoutChanged();
   }
   function goPage(number, scrollToPage=true) {
@@ -728,7 +751,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     attach.hidden = !canAttach;
     if (attach.disabled === canAttach) attach.disabled = !canAttach;
     if (cleanup.disabled !== state.media.editing) cleanup.disabled = state.media.editing;
-    if (display(pdf && !state.media.editing ? mode : null)) layoutChanged();
+    const shownMode=repeatControls.active()?'split':mode;
+    if (display(pdf && !state.media.editing ? shownMode : null)) layoutChanged();
     const shown = !view.hidden;
     const showTools=Boolean(pdf && !state.media.editing);
     if(readingControls.hidden===showTools)readingControls.hidden=displayControls.hidden=clearControls.hidden=!showTools;
@@ -890,7 +914,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   }
   sheet.onpointerdown=startBox;
   pagesRoot.addEventListener('pointerdown',event=>{
-    if(!editing || sheet.contains(event.target) || event.button!==0 || !event.isPrimary)return;
+    if(!editing || repeatControls?.active() || sheet.contains(event.target) || event.button!==0 || !event.isPrimary)return;
     const number=Number(event.target.closest('[data-page]')?.dataset.page);
     if(!number || number===page || proposals || drag || find.disabled)return;
     goPage(number,false);
@@ -1003,11 +1027,10 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       showEditor();
       (mark.hidden ? pageSelect : mark).focus({preventScroll:true});
     };
+    byId('mark-positions').onclick=()=>byId('resume-positions').click();
     byId('correct').onclick=byId('start-order').onclick=()=>{
       closeMenu();
       positionTools.pause();
-      if(mode==='notation')mode='pdf';
-      sync();
       repeatControls.open();
     };
   }
@@ -1059,7 +1082,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(!view.hidden && !editing && (splitClick ? mode==='split' : state.ui.autoScroll))
       reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping),scrollSpace?.value);
   }
-  return {sync,reset,open,revealAtTick,books,offerFiles:positions?.offerFiles,offerScore:positions?.offerScore,create:positions?.create,clearNoteCursor:reader.clearNoteCursor,
+  return {sync,reset,open,revealAtTick,books,refreshRepeatPreview:repeatControls?.refresh,offerFiles:positions?.offerFiles,offerScore:positions?.offerScore,create:positions?.create,clearNoteCursor:reader.clearNoteCursor,
     openLesson:positions ? (file,map)=>open(file,null,null,null,map) : undefined,
     async reviewScan(tabResult,engine){
       if (!pdf || !positions) return;

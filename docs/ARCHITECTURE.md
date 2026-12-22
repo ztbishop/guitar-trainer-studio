@@ -10,6 +10,8 @@ The Help & Guide panel uses [app-edition.js](../js/app-edition.js) to display **
 
 [PDF repeat corrections](../js/pdf-repeat-controls.js) use one-based positions in playback order and consecutive PDF box IDs. Each explicit range sets the offset from its last written measure for subsequent bars, so written jumps retain their direction and size. A passage absent from the PDF reduces the offset by its length. Out-of-range destinations have no highlight. The next explicit PDF assignment sets its own offset. Overlapping changes split existing ranges, preserving untouched portions.
 
+The correction toolbar temporarily requests split view without changing the saved view or leaving measure marking. It previews the selected bars using alphaTab’s existing notation bounds and the PDF reader’s marked boxes. Layout changes refresh the preview. A PDF box click selects the start of a draft assignment without seeking. Only applied changes update the order.
+
 The existing `mapping` array remains authoritative. Optional `corrections` records preserve the selected bounds in local storage, library entries and backups. On load, use them only if replay reproduces every saved destination. Otherwise group the differences as local overrides so old assignments stay intact until edited. The digital timeline, sound, grading and box coordinates are independent of these corrections. The standalone PDF + recording editor continues to use its own timing controls.
 
 ## v1.13 distribution

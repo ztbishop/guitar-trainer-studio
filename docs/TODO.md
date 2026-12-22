@@ -6,6 +6,7 @@
 
 ## PDF repeat corrections
 
+- [x] Preview both ranges above a temporary split view, select the starting PDF box by clicking, restore the previous view on Done and open note positions from Mark measures. [Browser checks](../tests/run-pdf-companion-browser.cjs)
 - [x] Show **Correct repeats and endings…** beside Done marking and in Scores → PDF. Preview automatic shifts and support gaps, editing, removal and restore. [Player guide](PLAYER-REFERENCE.md#correct-repeats-and-endings) · [Checks](DEV-NOTES.md#pdf-repeat-corrections)
 - [ ] Confirm first and second endings and the precise note cursor on a personal arrangement with a physical MIDI guitar.
 

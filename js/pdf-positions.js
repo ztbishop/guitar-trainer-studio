@@ -62,6 +62,9 @@ export function initPdfPositions(state, reader, context) {
     el('cursor-heading').textContent=canEdit?'Edit note positions':'Add note positions';
     resume.disabled=blocked;
     el('correct').hidden=blocked;
+    el('mark-positions').hidden=blocked;
+    el('mark-positions').textContent=resume.textContent;
+    el('mark-positions').disabled=blocked || !available || (!hasBoxes && !canEdit);
     el('correct').disabled=el('start-order').disabled=blocked || (!hasBoxes && !hasAny() && !mapping);
     resume.title=blocked?'Finish reviewing measure boxes first.':'';
     el('edit-positions').hidden=!canEdit;

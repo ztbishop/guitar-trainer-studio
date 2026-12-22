@@ -1186,6 +1186,7 @@ export async function bootstrap() {
           if (AppState.isPlaying || AppState.countInActive || (waitController.active && waitController.phase!=='paused'))
             document.getElementById('play-pause-button').click();
         },
+        notationBounds:pitchGaugeNotationBounds,
         written:pdfWrittenPart,
         project:event=>fingeringControls.projection(event,[])?.currentEvent ?? event
       },(...args)=>libraryStore.detachPdf(...args));
@@ -1261,7 +1262,7 @@ export async function bootstrap() {
   let restoreLoopOnReady=false;
   try {
     await initAlphaTab(document.getElementById('alphatab-container'), {
-      onNotationLayoutChanged:gaugeLayout.invalidate,
+      onNotationLayoutChanged(){gaugeLayout.invalidate();pdfCompanion?.refreshRepeatPreview?.();},
       onScoreLoaded: () => {
         gaugeLayout.invalidate();
         restoreLoopOnReady=true;
