@@ -62,11 +62,11 @@ A ringing string, a squeak or a missed chord tone can make MIDI disagree with wh
 
 Open **Practice** and find **MIDI tolerance**. Click **?** to return to this guide or **Presets…** to compare settings. Try **General** for mixed playing, **Chords** for strumming and muted beats, or **Soloing** for scales and cleaner individual attacks. Fishman Hex in Wait starts with Chords on first use. Saved choices take priority.
 
-When comping, give each muted **X** its own stroke. Leave **Group notes from the same strum** on. Under **Allow notes to keep ringing on repeated chords**, try **Three notes** for a four-note chord or **Four notes** for a six-note chord. The examples show how many notes to strike again. See [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums).
+When comping, give each muted **X** its own stroke. Leave **Group notes from the same strum** on. Under **Allow notes to keep ringing on repeated chords**, try **Three notes** for a four-note chord or **Four notes** for a six-note chord. If a brush across extra strings earns a repeat in Hex, choose **Skipped strings only** for stricter grading. See [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums).
 
 Choose **Presets… → Save current…** to name your settings in this browser. Choose a name from **My presets** to preview it, then **Apply** under **Saved** to switch. [Managing presets](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 
-Choose **Bend and slide gauges ↓** near the top of MIDI tolerance to jump to these controls.
+Use **MIDI tracking ↓** to jump to pitch and noise filters or **Bend and slide gauges ↓** to reach the controls below. Both shortcuts leave your results intact.
 
 - **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts at **Off · Standard (fretted)**. Choose **Balanced (±25 cents)** to turn it on for bottleneck playing. Precise and Forgiving also turn it on. Slide into a single note and hold briefly inside the green band.
 - **[Bend accuracy](docs/PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato)** starts at **Forgiving**, which accepts the full written range. Choose **Moderate** for halfway or **Accurate** to reach the target.

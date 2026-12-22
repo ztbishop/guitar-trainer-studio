@@ -16,6 +16,28 @@ export function plainChord(event){
     new Set(event.notes.map(n=>n.midi)).size===event.notes.length;
 }
 
+// Wait only. A repeat missing one pitch can otherwise consume the next
+// muted stroke. The three picked strings must outlast a short muted rake.
+export function missingBeforeRake(session,index,at){
+  const {events,records,held,groupChordStrums,ringingBeforeRake,hex,heldNoteTolerance}=session;
+  const r=records[index],prior=records[index-1],next=events[index+1];
+  if(!ringingBeforeRake || !groupChordStrums || !hex || heldNoteLimit(heldNoteTolerance)<2 ||
+      !next?.isPercussive || next.practiceBreakBefore || next.mixedTracks ||
+      events[index].practiceBreakBefore || !plainChord(events[index]) || !plainChord(events[index-1]) ||
+      events[index].stringCount!==6 || events[index-1].stringCount!==6 ||
+      r.skipped || r.wrongNotes.length || r.burst.wrong || r.slots.length!==4 ||
+      new Set(r.slots.map(s=>s.string)).size!==4 ||
+      r.slots.some(s=>!Number.isInteger(s.string) || s.string<1 || s.string>6) ||
+      prior.skipped || prior.wrongNotes.length || !prior.slots.every(s=>s.hit) ||
+      !identicalChord(prior.slots,r.slots,true))return null;
+  const fresh=r.slots.filter(s=>s.hit);
+  if(fresh.length!==3 || new Set(fresh.map(s=>s.channel)).size!==3 ||
+      !fresh.every(s=>s.evidence==='attack' && s.attackInput && !s.attackInput.rapidRepeat &&
+        s.attackInput.stringHint===s.string && s.hitAt>=r.burst.at && s.hitAt-r.burst.at<=STRUM_SPAN_MS &&
+        at-s.hitAt>=STRUM_SPAN_MS && held.get(s.channel+':'+s.midi)?.at===s.hitAt))return null;
+  return r.slots.find(s=>!s.hit);
+}
+
 function rapidReattack(release,note,at){
   return release && release.midi===note.midi && release.rawMidi===(note.rawMidi??note.midi) &&
     at>=release.end && at-release.end<=RELEASE_GAP_MS && at-release.start<=RETRIGGER_MS;

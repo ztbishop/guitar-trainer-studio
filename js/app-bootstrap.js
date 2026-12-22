@@ -572,11 +572,13 @@ function wirePracticeControls(closeMenus) {
     }
     resetRealtimeSession('input-tolerance');configureWaitSession();renderMidiUi();renderTrainerUi();
   });
-  document.getElementById('jump-pitch-gauges').addEventListener('click',()=>{
-    const heading=document.getElementById('pitch-gauges-heading');
-    heading.focus({preventScroll:true});
-    heading.scrollIntoView({block:'start'});
-  });
+  for(const section of ['midi-tracking','pitch-gauges']){
+    document.getElementById('jump-'+section).addEventListener('click',()=>{
+      const heading=document.getElementById(section+'-heading');
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'start'});
+    });
+  }
   const bendMode=document.getElementById('bend-accuracy');
   bendMode.addEventListener('change',()=>{
     const mode=bendAccuracy(bendMode.value);

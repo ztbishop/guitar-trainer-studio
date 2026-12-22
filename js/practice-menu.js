@@ -87,11 +87,17 @@ function syncToleranceGuide(guide,matches,locked) {
   });
 }
 
-function heldNoteHelp(choice,wait){
-  const limit=heldNoteLimit(choice);
+function heldNoteHelp(state,wait,hex){
+  const limit=heldNoteLimit(state.heldNoteTolerance);
   if(!limit)return 'Strike every note again, whether the chord has four notes or six.';
   const words=['','one','two','three','four','five'];
   const four=Math.max(1,4-limit),six=Math.max(1,6-limit);
+  if(hex && limit>=3 && state.groupChordStrums && state.extraStringTolerance==='all' &&
+      (!wait || state.waitChord?.mode==='collect')){
+    const signal=wait?'two extra strings struck together':'two extra strings or a strong repeated strike on a skipped string';
+    return 'On a four-note chord, strike one note again. If all four still ring, '+signal+
+      ' can also signal the beat. On a six-note chord, strike at least '+words[six]+'.';
+  }
   const example=`On a four-note chord, strike at least ${words[four]} ${four===1?'note':'notes'} again. `+
     `On a six-note chord, strike at least ${words[six]}. All remaining notes must still be ringing.`;
   return wait && limit===2?example+' In Wait, a third note can keep ringing just before a muted strum (X).':example;
@@ -99,11 +105,12 @@ function heldNoteHelp(choice,wait){
 
 // Refresh the examples on manual changes, preset application and profile switches.
 function syncPracticeOptions(state,panel,wait,hex,multi){
-  const context=[wait,hex,multi,Boolean(state.midi.activeInputId),state.heldNoteTolerance].join('/');
+  const context=[wait,hex,multi,Boolean(state.midi.activeInputId),state.heldNoteTolerance,
+    state.groupChordStrums,state.extraStringTolerance,state.waitChord?.mode].join('/');
   if(panel.dataset.practiceContext===context)return;
   panel.dataset.practiceContext=context;
   const help=panel.querySelector('#held-note-help');
-  const explanation=heldNoteHelp(state.heldNoteTolerance,wait);
+  const explanation=heldNoteHelp(state,wait,hex);
   if(help.textContent!==explanation)help.textContent=explanation;
   panel.querySelector('#practice-input-label').textContent=hex?'Hex':'Poly';
   panel.querySelector('#practice-fret-row').hidden=multi;

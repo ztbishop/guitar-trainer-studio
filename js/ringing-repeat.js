@@ -1,0 +1,93 @@
+// Some Hex pickups only re-key the unwritten strings of a repeated strum.
+// An extra string is evidence of timing only. It never supplies a pitch.
+import {heldNoteLimit} from './held-note-tolerance.js';
+import {identicalChord,plainChord,STRUM_SPAN_MS} from './wait-chord-gesture.js';
+
+const MIN_GAP_MS=150,MAX_GAP_MS=600;
+export const REPEAT_SETTLE_MS=90;
+
+// Only called for an otherwise ignored Hex string, after strum-tail checks.
+export function rememberExtra(session,index,note,at){
+  const r=session.records[index],event=session.events[index];
+  if(!session.hex || !session.groupChordStrums || session.extraStringTolerance!=='all' ||
+      !Number.isInteger(note.channel) || note.channel<1 || note.channel>16 ||
+      r.slots.length<4 || heldNoteLimit(session.heldNoteTolerance)<r.slots.length-1 ||
+      !plainChord(event) || event.mutedStrings?.length || !Number.isFinite(at))return;
+  // Wait can already be showing the next chord while the last string
+  // of the prior stroke is arriving. Do not seed a new repeat with it.
+  if(!r.burst && at-session.records[index-1]?.burst?.lastAt<MIN_GAP_MS)return;
+  const extras=r.strumExtras??=[];
+  // More than two signals, even on the same string, are ambiguous.
+  if(extras.length>2)return;
+  const signal={at,channel:note.channel,string:note.stringHint,midi:note.rawMidi??note.midi,velocity:note.velocity};
+  extras.push(signal);
+  // Its pitch may wander even after the pitch tracker discards the key.
+  // Count duration from the physical channel's Note On/Off pair only.
+  session.extraKeys.set(note.channel,signal);
+}
+
+function lasted(session,signal,until){
+  if(signal.releasedAt!==undefined)return signal.releasedAt>=until;
+  return session.extraKeys.get(signal.channel)===signal;
+}
+
+// Realtime alone has a beat clock. One strong interior string can mark
+// the pulse only if it was also struck within the preceding full strum.
+function timedInterior(prior,signal,strings,start,end,interval){
+  const duration=signal.releasedAt-signal.at;
+  if(!(signal.velocity>=40 && duration>=40 && duration<=100) ||
+      signal.string<=Math.min(...strings) || signal.string>=Math.max(...strings))return false;
+  return prior.strumExtras?.some(s=>s.string===signal.string && s.channel===signal.channel &&
+    Math.abs(signal.at-s.at-interval)<=40 &&
+    s.midi===signal.midi && s.velocity>=30 && s.at>=start-20 && s.at<=end+20 &&
+    s.releasedAt-s.at>=20 && s.releasedAt-s.at<=100 &&
+    s.releasedAt<=signal.at-MIN_GAP_MS);
+}
+
+export function ringingRepeat(session,index,at,speed=null){
+  const r=session.records[index],extras=r.strumExtras;
+  if(!extras?.length || extras.length>2 || r.burst || r.partial || r.skipped || r.retries ||
+      r.wrongNotes.length || r.slots.some(s=>s.hit || s.missed))return null;
+  const first=extras[0],second=extras[1],age=at-first.at;
+  const realtime=speed!==null;
+  if(!Number.isFinite(age) || age<REPEAT_SETTLE_MS || age>(realtime?400:150))return null;
+  const event=session.events[index],previous=session.events[index-1],prior=session.records[index-1];
+  if(!plainChord(previous) || previous.stringCount!==6 || previous.mutedStrings?.length ||
+      event.practiceBreakBefore || prior.skipped || prior.partial || prior.ringingStroke || prior.wrongNotes.length ||
+      !identicalChord(r.slots,prior.slots,true))return null;
+
+  // Require every pitch on its own still-active, previously credited
+  // string. A borrowed chord cannot seed another inferred stroke.
+  const strings=r.slots.map(s=>s.string);
+  if(new Set(strings).size!==strings.length || extras.some(s=>strings.includes(s.string)))return null;
+  const supports=[];
+  for(const slot of r.slots){
+    const s=prior.slots.find(p=>p.string===slot.string);
+    if(!s.hit || s.evidence!=='attack')return null;
+    const channel=s.heldRefresh?.channel??s.channel,originAt=s.heldRefresh?.at??s.hitAt;
+    const key=session.held.get(channel+':'+slot.midi);
+    if(!key || key.stringHint!==slot.string || key.at!==originAt || !Number.isFinite(originAt) ||
+        extras.some(e=>e.channel===channel))return null;
+    supports.push({slot,channel,originAt});
+  }
+  const times=supports.map(s=>s.originAt),start=Math.min(...times),end=Math.max(...times);
+  if(end-start>STRUM_SPAN_MS || first.at-end<MIN_GAP_MS || first.at-end>MAX_GAP_MS ||
+      prior.strumExtras?.some(s=>first.at-s.at<MIN_GAP_MS))return null;
+  const interval=realtime?(r.timeMs-prior.timeMs)/speed:null;
+  if(realtime && Math.abs(first.at-start-interval)>STRUM_SPAN_MS)return null;
+  if(second){
+    if(second.channel===first.channel || Math.abs(second.string-first.string)<2 ||
+        !(first.velocity>=10 && second.velocity>=10) || second.at<first.at || second.at-first.at>60 ||
+        !extras.every(s=>lasted(session,s,second.at+30)))return null;
+  }else if(!realtime || !timedInterior(prior,first,strings,start,end,interval))return null;
+
+  r.ringingStroke={strings:extras.map(s=>s.string),at:first.at};
+  const noteIds=[];
+  for(const {slot,channel,originAt} of supports){
+    slot.hit=realtime?{at,channel}:true;
+    Object.assign(slot,{channel,originAt,evidence:'held'});
+    noteIds.push(...slot.noteIds);
+  }
+  return session.lastFeedback={type:'supported-held-tone',eventId:r.eventId,at,noteIds,
+    ringingStroke:r.ringingStroke,complete:true};
+}

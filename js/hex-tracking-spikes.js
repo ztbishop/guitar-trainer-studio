@@ -1,10 +1,9 @@
 // Evidence-based Hex tolerance, never a fret limit or an attack generator.
 export const HEX_SPIKE_LIMITS=Object.freeze({velocity:20,durationMs:70,followMs:200,distance:9,transientMs:5,settleMs:20});
 
-// Realtime has already selected the target, including any eligible early
-// repeat. A stronger re-key of one short, released tone during a chord can
-// confirm its sounding pitch without adding a second attack or a penalty.
-export function confirmedChordRetrigger(record,note,release,at,groupingMs,grouped=false) {
+// Keep the timing and strength tests identical when the corroborating
+// string arrives before or after the second signal.
+export function chordRetriggerCandidate(record,note,release,at,grouped) {
   const {event,slots}=record;
   if(!release || event.isPercussive || event.mixedTracks || event.gracePitches ||
       slots.length<2 || event.notes.some(n=>n.bendRange || n.trillMidi!=null || n.hasVibrato) ||
@@ -12,7 +11,7 @@ export function confirmedChordRetrigger(record,note,release,at,groupingMs,groupe
       !Number.isInteger(note.channel) || note.channel<1 || note.channel>16 ||
       note.rawMidi!==note.midi || note.midi!==release.midi)return null;
   const durationMs=release.end-release.start,releaseGapMs=at-release.end,followMs=at-release.start;
-  if(!(durationMs>=0 && durationMs<=20 && releaseGapMs>=0 && releaseGapMs<=30 && followMs<=45))return null;
+  if(!(durationMs>=0 && durationMs<=(grouped?30:20) && releaseGapMs>=0 && releaseGapMs<=30 && followMs<=45))return null;
   const matching=slots.filter(s=>s.midi===note.midi);
   const slot=matching[0],first=slot?.attackInput;
   // A clipped attack cannot be followed by a stronger velocity. Require
@@ -23,12 +22,16 @@ export function confirmedChordRetrigger(record,note,release,at,groupingMs,groupe
       first.stringHint!==note.stringHint || first.rawMidi!==release.rawMidi ||
       !(first.velocity>0 && (note.velocity>first.velocity || clipped) && note.velocity<=127))return null;
   // An onset corrected by the wheel must have reached the written pitch.
-  if(first.rawMidi!==note.midi && !(Math.abs(first.soundingMidi-note.midi)<=0.1))return null;
-  if(!slots.some(s=>s.evidence==='attack' && s.channel!==note.channel &&
-      s.midi!==note.midi && (grouped || at>=s.hitAt) && Math.abs(at-s.hitAt)<=groupingMs))return null;
+  if(first.rawMidi!==note.midi && !(Math.abs(first.soundingMidi-note.midi)<=(grouped?0.125:0.1)))return null;
   return {slot,trackingSpike:{reason:'released-chord-retrigger',rawMidi:first.rawMidi,midi:note.midi,
     channel:note.channel,stringHint:note.stringHint,velocity:first.velocity,replacementVelocity:note.velocity,
     durationMs,releaseGapMs,followMs,attackAt:release.start,at}};
+}
+
+export function confirmedChordRetrigger(record,note,release,at,groupingMs,grouped=false) {
+  if(!record.slots.some(s=>s.evidence==='attack' && s.channel!==note.channel &&
+      s.midi!==note.midi && (grouped || at>=s.hitAt) && Math.abs(at-s.hitAt)<=groupingMs))return null;
+  return chordRetriggerCandidate(record,note,release,at,grouped);
 }
 
 export function spikeCandidate(event,note,feedback,record,index,at) {

@@ -3,8 +3,9 @@ import {TimingDefaults,realtimeHitWindow,realtimeWindowExpired} from './practice
 import {inferPolyExpectedNoteIds} from './poly-feedback.js';
 import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {WaitSession} from './wait-session.js';
+import {rememberExtra,ringingRepeat} from './ringing-repeat.js';
 import {identicalChord,plainChord,supportedHeldTone,MUTE_SEPARATION_MS,STRUM_SPAN_MS} from './wait-chord-gesture.js';
-import {confirmedChordRetrigger} from './hex-tracking-spikes.js';
+import {chordRetriggerCandidate,confirmedChordRetrigger} from './hex-tracking-spikes.js';
 import {matchesRecord,attackAssignment} from './bend-matching.js';
 import {realtimeOrnament} from './ornament-rules.js';
 import {legatoArrival} from './legato.js';
@@ -29,7 +30,7 @@ export class RealtimeSession extends WaitSession {
     this.overlap=null;
     this.slides=clean.slides;
     this.deferredBends=new Set();
-    for(const key of ['held','releases','pitch','pitchAttacks','spikeCandidates','singlePrecursors','pendingErrors','activeBriefErrors','bendGestures'])this[key]=clean[key];
+    for(const key of ['held','releases','extraKeys','pitch','pitchAttacks','spikeCandidates','singlePrecursors','pendingErrors','activeBriefErrors','bendGestures'])this[key]=clean[key];
     this.records=this.events.map((event,index)=>({index,eventId:event.id,event,timeMs:event.startTimeMs,slots:attackSlots(event,this.hex,null),
       firstHitMs:null,wrong:0,wrongNotes:[],retries:0,burst:null,finalized:false,
       skipped:realtimeWindowExpired(this.window(index,speed),scoreMs)}));
@@ -60,6 +61,13 @@ export class RealtimeSession extends WaitSession {
     return window;
   }
   pauseEvidence(){this.mutedStroke=null;this.lastAttack=null;this.pendingRetrigger=null;this.clearInputEvidence();}
+  invalidateRelease(note){
+    // A small wheel update between Note Off and a same-string re-key
+    // does not erase the release. The re-key still needs independent proof.
+    if(this.groupChordStrums && this.filterHexSpikes && this.pitch.range &&
+        Math.abs(note.bendValue*this.pitch.range/8192)<0.5)return;
+    super.invalidateRelease(note);
+  }
   breakEvidence(){
     this.pauseEvidence();this.tail=null;this.clearLiveWrong();
     for(const record of this.records)record.burst=null;
@@ -118,7 +126,12 @@ export class RealtimeSession extends WaitSession {
       // A bend can continue across a tie after the attack window closes.
       // Keep judging the following notes on their own clock.
       if(this.bends.pending(r))this.deferredBends.add(r);
-      else this.finalizeRecord(r);
+      else {
+        // Give real chord attacks the entire window before considering
+        // a strum reported only on unwritten strings.
+        if(r.strumExtras && !r.finalized)ringingRepeat(this,r.index,this.clockAt,speed);
+        this.finalizeRecord(r);
+      }
       this.finalizeIndex++;
       historyChanged=true;
     }
@@ -175,10 +188,13 @@ export class RealtimeSession extends WaitSession {
         if(this.lastAttack?.record===next && note.at-this.lastAttack.start<=STRUM_SPAN_MS)return next;
         if(separate && next.timeMs-correctedMs<=60*speed && nearest.slots.some(s=>s.hit) &&
             nearest.burst && note.at-nearest.burst.at>120)return next;
+        // A re-key inside this stroke must not pull the remaining strings
+        // into the early window of the next identical chord. Charge the
+        // duplicate here until a different string corroborates it.
         if(this.lastAttack?.record===nearest && nearest.burst && note.at-nearest.burst.at<=STRUM_SPAN_MS &&
             (nearest.slots.some(s=>s.evidence==='held' && s.midi===note.midi) ||
-             this.hex && this.filterHexSpikes && confirmedChordRetrigger(nearest,note,
-               this.releases.get(note.channel),note.at,this.timing.chordGroupingMs,true)))return nearest;
+             this.hex && this.filterHexSpikes && chordRetriggerCandidate(nearest,note,
+               this.releases.get(note.channel),note.at,true)))return nearest;
       }else if(this.hex && (separate || this.lastAttack?.record===next) &&
           ignoresMutedString(nearest.event,note,true,this.extraStringTolerance) &&
           !ignoresMutedString(next.event,note,true,this.extraStringTolerance) &&
@@ -259,7 +275,10 @@ export class RealtimeSession extends WaitSession {
     const r=this.records[index],event=r.event,{scoreMs,speed}=this.inputClock;
     if(!r||r.skipped)return null;
     this.rememberHeldNote(event,note,at);
-    if(ignoresMutedString(event,note,this.hex,this.extraStringTolerance))return {type:'ignored-muted-string',eventId:r.eventId,midi:note.midi};
+    if(ignoresMutedString(event,note,this.hex,this.extraStringTolerance)){
+      rememberExtra(this,index,note,at);
+      return {type:'ignored-muted-string',eventId:r.eventId,midi:note.midi};
+    }
     if(this.hex && this.filterHexSpikes && !correcting && release){
       const repeat=confirmedChordRetrigger(r,note,release,at,this.timing.chordGroupingMs,this.groupChordStrums);
       if(repeat){
@@ -338,7 +357,7 @@ export class RealtimeSession extends WaitSession {
     if(!this.hex&&wrong.wrongPitch)wrong.inferredNoteIds=inferPolyExpectedNoteIds(r.slots);
     this.recordWrong(r,wrong,note);r.burst.wrong=true;
     if(this.groupChordStrums && this.hex && this.filterHexSpikes && !correcting && !wrong.wrongPitch &&
-        release && at-release.start<=25 && release.end-release.start<=15 && at-release.end<=10)
+        chordRetriggerCandidate(r,note,release,at,true))
       this.pendingRetrigger={record:r,note,release,at,wrong};
     return this.lastFeedback=wrong;
   }

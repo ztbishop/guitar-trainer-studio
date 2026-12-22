@@ -436,7 +436,7 @@ Chord tones can arrive separately anywhere within that span; they do not need to
 
 ### Wait
 
-The app stays on each target until the required pitches are supplied. Score accompaniment stays paused. Select **Wait for Me** to see **Wait chords** in Practice.
+The app waits for the required pitches. The two optional X settings can let you move on with one recorded miss. Score accompaniment stays paused. Select **Wait for Me** to see **Wait chords** in Practice.
 
 - **One at a time** collects the required notes without a time limit. This is the default.
 - **Together** shows the chord window (200 ms on first use). Play the required attacks within that time. Switching back to **One at a time** hides the window and remembers the duration.
@@ -445,7 +445,7 @@ The app stays on each target until the required pitches are supplied. Score acco
 
 In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack.
 
-With **Count ringing notes before X**, strum the repeated four-note chord as usual. On the chord just before a muted strum, Wait can give partial credit if MIDI reports one new note and two notes still ringing. The fourth pitch appears as missed. Choose at least Two held notes to use this option.
+With **Count ringing notes before X**, Wait can move on when MIDI reports one new note and two still ringing in a repeated four-note chord before a mute. In Hex with grouping on, three correct notes struck together and still sounding at the end of the window also qualify. The fourth pitch counts as missed unless it arrives in time or is still ringing. Choose at least Two held notes to use this option.
 
 Written muted **X** beats need a fresh MIDI attack. If your muted strum produces no MIDI at all, Wait cannot detect it. In mixed chords, pitched notes remain required.
 
@@ -585,11 +585,11 @@ The highlighted column matches your current settings. Applying a preset in Poly 
 
 On first use, Fishman and TriplePlay inputs in Hex Wait start with **Chords**. Other setups start with **General**. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Existing settings take priority. Brief filtering starts off with a saved duration of 30 ms. The pitch-bend range starts at ±12 semitones. Match the converter’s actual range, including ±48 for outputs that use it. [Choose a device setup](MIDI-INPUTS.md#choose-a-setup-for-your-playing)
 
-Expand **MIDI tolerance** to adjust individual settings. The controls follow your mode and input. Switching modes hides options that no longer apply and keeps your choices for next time.
+Expand **MIDI tolerance** for chord settings. Use **MIDI tracking ↓** to reach the pitch, noise and fret-range filters or **Bend and slide gauges ↓** to reach the gauges. The shortcuts leave practice running. Switching modes hides options that no longer apply and keeps your choices for next time.
 
 ### Chords & strums
 
-Start with **Chords**. Under **Allow notes to keep ringing on repeated chords**, the preset selects **Two notes**. Green marks can appear separately as MIDI reports each string. If the pickup sends only one new note when you repeat a four-note chord, try **Three notes**. Four and Five give the same result on a four-note chord because you always need to strike at least one chord note again.
+Start with **Chords**. Under **Allow notes to keep ringing on repeated chords**, the preset selects **Two notes**. Green marks can appear separately as MIDI reports each string. If the pickup sends only one new note when you repeat a four-note chord, try **Three notes**. Four and Five give the same result on a four-note chord. Every beat still needs a new stroke.
 
 On a **six-note chord**, Three needs at least three new notes, Four needs two and Five needs one. Try Four first for full strums. Five can accept a single picked note if the other five are still ringing. If more notes need to carry over than your limit allows, the trainer waits for more new notes. In Realtime, those unconfirmed notes turn red when the beat ends.
 
@@ -601,7 +601,13 @@ On a **six-note chord**, Three needs at least three new notes, Four needs two an
 
 With **Hex** and grouping on, small pitch fluctuations on a held chord note can keep its credit in both modes. Releasing the string or bending it into another pitch ends that support.
 
-In **Realtime** with grouping on and at least Two held notes allowed, a missed repeat can still leave notes ringing for the next strum of the same chord. The missed beat stays missed. In Hex, if one required string sends a wrong pitch, other strings that are still ringing can keep their credit. A new attack on a chord note is still required. A skipped string alone cannot confirm the chord.
+**When only extra strings register in Hex.** Sometimes you strum Am7 again and the pickup reports new attacks only on strings outside the written chord. With grouping on, **Three notes** or more and **All unwritten strings**, the trainer can recognize one repeat if you just played the full chord and every pitch is still ringing on its original string. This cannot bridge an X or count two repeats in a row.
+
+- **One at a time** needs two separated strings struck together. **Together** still needs a fresh chord note.
+- **Realtime** checks the rhythm too. A single strong strike on a skipped string can mark the beat only if the same string sounded briefly at the same pitch in the previous strum and repeats in time.
+- An accidental brush can sound the same to MIDI. Select **Skipped strings only** to require a new chord note while still forgiving extra strings inside the chord.
+
+In **Realtime** with grouping on and at least Two held notes allowed, a missed repeat can still leave notes ringing for the next strum of the same chord. The missed beat stays missed. In Hex, if one required string sends a wrong pitch, other strings that are still ringing can keep their credit.
 
 **Realtime** can recognize a separate muted **X** up to 60 ms early after a completed chord when at least 100 ms separates the attacks. One missed rake can turn several Xs red but counts as one miss. Releasing strings alone cannot confirm a rake. After the X, release the strings cleanly so the next chord can register even if you start a little early. In Hex, a string left out of one chord can start the next chord early when its pitch matches.
 
@@ -619,7 +625,7 @@ In **Realtime** with grouping on and at least Two held notes allowed, a missed r
 
 Other MIDI tracking options handle different messages.
 
-- **Filter confirmed tracking spikes (Hex)** filters false starts and rapid retriggers. In Realtime, a pickup can report a chord tone twice. When the first note lasts at most 20 ms and the same string reports the same pitch more strongly within 45 ms of the first attack, the trainer can keep the original hit without an extra penalty. It also needs a release gap of at most 30 ms and another chord tone in the same strum. With grouping on, two maximum-strength messages can qualify if the first lasts at most 15 ms and the gap is at most 10 ms. Turn this off if you want to count an intentional extra pick that fits this pattern.
+- **Filter confirmed tracking spikes (Hex)** filters false starts and rapid retriggers. In Realtime, a pickup can report a chord tone twice. The trainer can keep the first hit without an extra penalty if the same string reports the same pitch more strongly within 45 ms. The first note must last at most 30 ms with grouping on or 20 ms with it off. The release gap must be at most 30 ms and another chord tone must confirm the strum. With grouping on, two maximum-strength messages can qualify if the first lasts at most 15 ms and the gap is at most 10 ms. Turn this off if you want to count an intentional extra pick that fits this pattern.
 - **Forgive quick one-fret corrections (Hex)** starts off. Try it for strummed chords if a wrong fret flashes just before the correct one. The first note must release quickly and the stronger correct note must arrive on the same string within 25 ms. Leave it off to catch real slips that follow this pattern.
 - **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes.
 

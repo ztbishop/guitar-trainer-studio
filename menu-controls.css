@@ -501,8 +501,9 @@
 #practice-popup .practice-tolerance-block { position: relative; }
 #practice-popup .practice-input-filters > summary { min-height: 60px; padding-right: 7.75rem; }
 #practice-popup .practice-filter-intro { margin: 4px 0 10px; }
-#practice-popup #jump-pitch-gauges { font-size:.86rem; min-height:40px; }
-#pitch-gauges-heading { scroll-margin-top:12px; }
+#practice-popup .practice-filter-jumps { display:flex; flex-wrap:wrap; gap:6px; }
+#practice-popup .practice-filter-jumps button { font-size:.86rem; min-height:44px; }
+#practice-popup .practice-input-filters h3[tabindex] { scroll-margin-top:12px; }
 #midi-guide-open {
   position: absolute; top: 8px; right: 0; display: inline-flex; gap: 6px; align-items: center;
   min-height: 44px; padding: 6px 10px; font-size: .88rem; font-weight: 600;

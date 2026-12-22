@@ -1,5 +1,24 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Repeated comping strokes in Hex
+
+The [recognition rules](ARCHITECTURE.md#recognizing-a-repeated-hex-stroke) address four cases. Realtime can confirm a short duplicate even when the other string arrives later. Such a duplicate stays with its strum instead of starting the next repeated chord early. Both modes can recognize a very specific new stroke while every written pitch is still active. Wait can reach a mute after three clean fresh notes in a repeated four-note chord with the fourth charged as a miss.
+
+Replayed 16 distinct December 22 MIDI reports against `72090ce` and the update with original note times and no additional latency compensation. Reconstructed Realtime score time at each attack from the recorded target and offset and interpolated between attacks. Compared grouping on and off at 10 ms and five phases of a 50 ms timer. Times are UTC. The table keeps grouping **on** and the original Three setting in both columns. Older saved results can differ from this baseline. No private recordings are in the repository.
+
+| Take | Before | After | What changed |
+| --- | --- | --- | --- |
+| 21:08 Realtime | 86% | 95% | 374 → 398 hits, 17 → 2 extra penalties, 5 → 2 completely missed chords. This report was recorded with grouping off and still scores 67% with it off. |
+| 21:16 Realtime | 84% | 91% | 362 → 379 hits, 13 → 2 extra penalties, 9 → 7 completely missed chords. Both recent takes kept 32 of 32 X strokes. |
+| 21:20 Wait | 7 targets | 8 targets | Reaches bar two. The missing E on the second stroke counts as a miss. Accuracy changes from 100% to 96%. |
+| 21:22 Wait | 13 targets | 14 targets | A separate pair on strings 5 and 1 confirms one repeat. The last chord now advances to the next X. |
+
+These four outcomes matched across all six schedules. Of eleven grouped Realtime replays six improved and five retained their rounded score. The two earlier capo takes at 20:23 and 20:26 varied by up to two hits across timer phases with no change to rounded percentages. The 20:38 six-string take stayed at 93% with Three. Recovering a duplicate on the opening chord exposed four eligible ringing notes on the repeat. The trainer declines to choose three arbitrarily, costing three previously awarded hits. Four produced 95% and Five 98%. The straight Am7 take at 20:40 reached 95% on all three choices. No saved preference or preset changed.
+
+On the 21:16 fourth pass, bar four, beat three, all four pitches were still active. String 5 repeated the previous brief strike at the same pitch, in time. The trainer marks the pitches as held. Removing that strike, weakening it to velocity 20, changing its pitch, ending one held pitch or inserting a wrong fret prevented that credit in modified copies. Removing the next X attacks left the X missed. In the 21:22 replay, dropping either extra attack removed the inferred stroke. A deliberate brush that sends the same messages remains indistinguishable. The six weak lone attacks and one incomplete preceding chord in the 21:16 take still leave seven blank chords. MIDI cannot establish what was audible.
+
+Practice keeps all controls and the Presets entry. MIDI tracking and Bend and slide gauges have shortcuts. The current combination of mode, grouping, held allowance and extra strings determines the example. Node 24 with Playwright passed 1,786 tests with five external fixtures skipped. Isolated Chrome checks covered preset switching, keyboard use and small screens, pitch diagnostics, Realtime windows, menus, both guide viewers and offline demos. Physical Fishman acceptance is pending.
+
 ## Ringing note examples
 
 Renamed the setting to **Allow notes to keep ringing on repeated chords** in Practice and the preset comparison. The text below the selector shows the minimum number of notes to strike again on four-note and six-note chords. Off asks for every note. Wait with Two explains the existing allowance before X. The browser regression covers all six settings, saved preset preview and application, and mode changes. Grading, preset values and saved selections are unchanged.

@@ -135,6 +135,13 @@ async function checkPresetSwitching(browser,base){
   await checkExample('three notes','five');
   await allowance.selectOption('three');
   await checkExample('one note','three');
+  await page.locator('#group-chord-strums').check();
+  assert.match(await helpText.innerText(),/two extra strings struck together/);
+  await page.locator('#extra-string-tolerance').selectOption('internal');
+  await checkExample('one note','three');
+  await page.locator('#extra-string-tolerance').selectOption('all');
+  await page.locator('#group-chord-strums').uncheck();
+  await checkExample('one note','three');
   assert.equal((await practice()).fishmanHexWait.heldNoteTolerance,'three');
   await allowance.selectOption('four');
   await checkExample('one note','two');
@@ -210,6 +217,9 @@ async function checkPresetSwitching(browser,base){
   assert.equal((await practice()).fishmanHexWait.extraStringTolerance,'internal');
   assert.equal((await practice()).extraStringTolerance,'all');
   await page.keyboard.press('Escape');
+  await allowance.selectOption('three');
+  assert.match(await helpText.innerText(),/strong repeated strike on a skipped string/);
+  await allowance.selectOption('two');
   await page.keyboard.press('Escape');
   await page.locator('#btn-options').click();
   await page.locator('input[name=midi-input-mode][value=single-channel]').check();
@@ -343,6 +353,14 @@ async function checkPresetSwitching(browser,base){
           assert(!await filters.evaluate(el=>el.open));
           await page.locator('.practice-input-filters > summary').click();
           assert.match(await page.locator('.practice-filter-intro').textContent(),/MIDI misses a note or picks up an extra string/);
+          for(const section of ['midi-tracking','pitch-gauges']){
+            const jump=page.locator('#jump-'+section);
+            await jump.focus();await page.keyboard.press('Enter');
+            assert(await page.locator('#'+section+'-heading').evaluate(el=>{
+              const rect=el.getBoundingClientRect();
+              return document.activeElement===el && rect.top>=0 && rect.bottom<=innerHeight;
+            }),section+' shortcut at '+width);
+          }
           await opener.click();
           assert.equal(await body.evaluate(el=>el.scrollTop),0);
           await guide.getByRole('button',{name:'Close'}).click();

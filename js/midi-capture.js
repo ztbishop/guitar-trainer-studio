@@ -163,7 +163,8 @@ function snapshotView(){
     results:structuredClone(trainer.results??null),lastFeedback:structuredClone(trainer.lastFeedback??null),
     partialChords:(trainer.history??[]).filter(r=>r.outcome==='partial-after-rake'||r.outcome==='partial-before-rake').map(r=>({eventId:r.eventId,pass:r.pass,outcome:r.outcome,confirmed:r.confirmed,unconfirmedMidi:r.unconfirmedMidi})),
     heldSupport:structuredClone((trainer.history??[]).filter(r=>r.supportedHeldNotes?.length)
-      .map(r=>({eventId:r.eventId,pass:r.pass,notes:r.supportedHeldNotes}))),
+      .map(r=>({eventId:r.eventId,pass:r.pass,notes:r.supportedHeldNotes,
+        ...(r.ringingStroke?{ringingStroke:r.ringingStroke}:{})}))),
     slides:(trainer.history??[]).filter(r=>r.slide).map(r=>({eventId:r.eventId,pass:r.pass,...r.slide})),
     pitchCorrections:structuredClone((trainer.history??[]).filter(r=>r.pitchCorrections?.length)
       .map(r=>({eventId:r.eventId,pass:r.pass,corrections:r.pitchCorrections}))),

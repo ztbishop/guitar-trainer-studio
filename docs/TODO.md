@@ -2,13 +2,15 @@
 
 ## Comping response
 
+- [x] Keep short confirmed Hex duplicates with the original strum, recognize a distinct repeat with all pitches verified and let Wait reach X with three confirmed fresh notes and one miss. Keep existing presets and add tolerance shortcuts. [Comping replays and limits](DEV-NOTES.md#repeated-comping-strokes-in-hex)
+- [ ] On the Fishman, play Am7 at tempo in both modes with grouping, Three and All unwritten strings. Deliberately skip a repeat, brush only string 5 on the beat, release one chord pitch, then omit an X. Compare Skipped strings only for stricter grading.
 - [x] Explain how many notes to strike again on four-note and six-note chords as the player changes the ringing allowance. [Menu checks](DEV-NOTES.md#ringing-note-examples)
 - [x] Add Four and Five held notes without changing saved settings. Check verified ringing strings across one played X between identical Hex chords in both modes. [Straight-eighth reports and X comparisons](DEV-NOTES.md#six-string-repeats-and-ringing-notes-after-x)
 - [ ] Test Four on repeated six-note chords at fret 5, then play Am7 → X → Am7 with the original Three setting. Compare a natural strum with a deliberately released string and a skipped X.
 - [x] Keep a held Hex chord tone through pitch fluctuations within the same semitone in both modes. Compare the two capo recordings with the previous four Realtime takes, including the missing Xs. [Capo evidence](DEV-NOTES.md#realtime-comping-and-click-level)
 - [ ] Compare the two straight-eighth scores at fret 5 with the original X exercise on hardware. The capo recordings have missing attacks and the X exercise requires fresh notes after a mute. Keep an actual attack mandatory for X. Verify with audio before attributing those gaps to the pickup.
 - [x] Keep independent Realtime ringing credit after a missed repeat or a wrong pitch on another string. Check the timer boundary, input latency sweep and louder synth metronome. [Replay results](DEV-NOTES.md#realtime-comping-and-click-level)
-- [ ] Listen to Standard and High quality over a comping track. On the Fishman, compare the MIDI report with simultaneous clean guitar audio for repeated Am7 strums and rakes, including a deliberately skipped beat. Verify that silence and the skipped string alone cannot earn a chord.
+- [ ] Listen to Standard and High quality over a comping track. On the Fishman, compare the MIDI report with simultaneous clean guitar audio for repeated Am7 strums and rakes, including a deliberately skipped beat. Verify that silence and a faint brush cannot earn a chord.
 - [x] Group repeated strums, recognize supported ringing pitches individually in Realtime, shorten clean Wait decisions and add named browser presets. [Replay and browser checks](DEV-NOTES.md#grouped-strums-and-saved-presets)
 - [ ] Retest with the Fishman in both modes at 112 BPM. Compare grouping on and off with Three held notes. Check a natural repeat, a deliberate missing low A, the next X and the E on the B string after X. The faster Wait captures still include strokes without a required pitch.
 - [x] Recognize a confirmed rapid Hex chord retrigger without a duplicate Realtime penalty. [Checks and replay results](DEV-NOTES.md#realtime-chord-retriggers)

@@ -474,7 +474,7 @@
               <input id="wait-chord-window" type="number" min="50" max="1000" step="25" value="200" disabled />
               <p id="wait-chord-status" class="field-help" role="status"></p>
             </div>
-            <details class="practice-advanced"><summary>Chord timing help</summary><p class="field-help">One at a time collects correct notes without a time limit. Together requires attacks within its chord window. Held-note tolerance can supply eligible lingering tones in either mode; at least one required fresh attack is always needed. Pause freezes the window; expired chords can be retried. Changing chord settings pauses practice and clears results.</p></details>
+            <details class="practice-advanced"><summary>Chord timing help</summary><p class="field-help">One at a time collects correct notes without a time limit. Together requires attacks within its chord window. Both can count notes still ringing from the previous chord. Each stroke needs a new MIDI attack. Pause freezes the window. You can retry expired chords. Changing chord settings pauses practice and clears results.</p></details>
           </div>
         </div>
 
@@ -520,7 +520,7 @@
                 <tbody>
                   <tr data-setting="heldNoteTolerance">
                     <th scope="row">Allow notes to keep ringing on repeated chords
-                      <span>Strike at least one chord note again. Off requires you to strike every note again.</span></th>
+                      <span>Strum again and let matching notes ring. Off requires a fresh attack on every note.</span></th>
                   </tr>
                   <tr data-setting="groupChordStrums">
                     <th scope="row">Group notes from the same strum
@@ -532,7 +532,7 @@
                   </tr>
                   <tr data-setting="ringingBeforeRake">
                     <th scope="row">Count ringing notes before X <small>Wait only</small>
-                      <span>Lets ringing notes help on a repeat before a muted strum (X). Choose at least Two held notes.</span></th>
+                      <span>Allows partial credit for three confirmed notes out of four on a repeat before X. Choose at least Two held notes.</span></th>
                   </tr>
                   <tr data-setting="partialAfterRake">
                     <th scope="row">Allow one missing note after X <small>Wait only</small>
@@ -568,8 +568,11 @@
           </dialog>
           <details class="practice-input-filters practice-tuning">
             <summary><span id="practice-filters-title">MIDI tolerance</span><span id="practice-tolerance-summary" class="practice-setting-summary"></span></summary>
-            <p class="field-help practice-filter-intro">Strum the whole chord as usual. These settings help when MIDI misses a note or picks up an extra string. Changing grading settings pauses practice and clears its results. You can show or hide live bend and slide feedback at any time.</p>
-            <button type="button" id="jump-pitch-gauges">Bend and slide gauges ↓</button>
+            <p class="field-help practice-filter-intro">Use these settings if MIDI misses a note or picks up an extra string. Changing grading pauses practice and clears results.</p>
+            <div class="practice-filter-jumps">
+              <button type="button" id="jump-midi-tracking">MIDI tracking ↓</button>
+              <button type="button" id="jump-pitch-gauges">Bend and slide gauges ↓</button>
+            </div>
             <h3>Chords &amp; strums</h3>
             <div class="practice-filter-option practice-filter-select" data-filter="heldNoteTolerance">
               <label for="held-note-tolerance">Allow notes to keep ringing on repeated chords</label>
@@ -585,7 +588,7 @@
             </div>
             <div class="practice-filter-option" data-filter="groupChordStrums">
               <label class="toggle-row" for="group-chord-strums"><input type="checkbox" id="group-chord-strums" aria-describedby="group-chord-strums-help" checked /><span>Group notes from the same strum</span></label>
-              <p id="group-chord-strums-help" class="field-help">Keep nearby plucks on the same beat. In Hex, when the same chord returns after a muted strum (X), matching notes can keep ringing up to the limit above. Play the X and the next chord separately.</p>
+              <p id="group-chord-strums-help" class="field-help">Keep nearby plucks on one beat. In Hex, matching notes can ring across a muted strum (X). Give the X and the next chord separate strokes.</p>
             </div>
             <div class="practice-filter-option practice-filter-select" data-filter="extraStringTolerance">
               <label for="extra-string-tolerance">Ignore extra chord strings <small>Hex only</small></label>
@@ -594,17 +597,17 @@
                 <option value="internal" selected>Skipped strings only</option>
                 <option value="all">All unwritten strings</option>
               </select>
-              <p id="muted-noise-help" class="field-help">Forgives extra strings in chords with two or more pitched strings.</p>
+              <p id="muted-noise-help" class="field-help">Skipped strings fall between chord notes. All includes the outer strings.</p>
             </div>
             <div class="practice-filter-option" data-filter="ringingBeforeRake">
               <label class="toggle-row" for="ringing-before-rake"><input type="checkbox" id="ringing-before-rake" aria-describedby="ringing-before-rake-help" /><span>Count ringing notes before X <small>Wait only</small></span></label>
-              <p id="ringing-before-rake-help" class="field-help">When you repeat a four-note chord before a muted strum (X), one new note and two still ringing can earn partial credit. Choose at least Two held notes.</p>
+              <p id="ringing-before-rake-help" class="field-help">Before X, Wait can move on with three confirmed notes in a repeated four-note chord. The fourth counts as missed. Choose at least Two held notes.</p>
             </div>
             <div class="practice-filter-option" data-filter="partialAfterRake">
               <label class="toggle-row" for="partial-after-rake"><input type="checkbox" id="partial-after-rake" aria-describedby="partial-after-rake-help" /><span>Allow one missing note after X <small>Wait only</small></span></label>
-              <p id="partial-after-rake-help" class="field-help">After a muted strum (X), Wait can move on if MIDI hears all but one note in your next chord. Requires at least three different correct notes in that strum. A wrong note blocks partial credit.</p>
+              <p id="partial-after-rake-help" class="field-help">After X, Wait can move on with one miss if you play at least three different correct notes and no wrong notes in the same strum.</p>
             </div>
-            <h3>MIDI tracking</h3>
+            <h3 id="midi-tracking-heading" tabindex="-1">MIDI tracking</h3>
             <div class="practice-filter-option practice-filter-select" data-filter="pitchSettlingMs">
               <label for="pitch-settling-ms">Allow pitch to settle</label>
               <select id="pitch-settling-ms" aria-describedby="pitch-settling-help">
@@ -635,7 +638,6 @@
               </div>
             </div>
             <p id="brief-error-availability" class="field-help"></p>
-            <h3>Written notes</h3>
             <div class="practice-filter-option" data-filter="filterScoreRange">
               <label class="toggle-row" for="filter-score-range"><input id="filter-score-range" type="checkbox" aria-describedby="range-filter-help" /><span>Ignore notes outside written fret range</span></label>
               <p id="range-filter-help" class="field-help">Written shape ±5 frets, plus open strings. Can hide real mistakes.</p>
@@ -692,7 +694,7 @@
             </div>
             <details class="practice-filter-details"><summary>How these settings work</summary>
               <p class="field-help"><strong>Held notes.</strong> In Wait, Two also allows a third ringing note on the repeat just before X. With the Before X option, Hex can also recognize a string that stops ringing just as the preceding repeat begins.</p>
-              <p class="field-help"><strong>Extra strings:</strong> For chords with at least two pitched strings. Skipped strings lie between written pitched strings; All also forgives outside strings. Ignored input cannot satisfy required pitches. Other enabled filters still apply.</p>
+              <p class="field-help">With grouping, All unwritten strings and at least Three held notes, Hex can recognize a repeat from two extra strings struck together while every chord pitch is still ringing. Realtime can also recognize a strong skipped string struck on both beats. An accidental brush can look the same. Choose Skipped strings only to require a fresh chord note.</p>
               <p class="field-help">Written X notes need no tolerance setting. An all-X beat requires one fresh MIDI attack at any pitch from any string. In mixed chords, pitched notes are required; identified Hex X-string input is forgiven. Poly cannot identify individual X strings.</p>
               <p class="field-help"><strong>Tracking spikes:</strong> checks the MIDI sequence, not hand position. It also ignores one stronger retrigger of a completed soft single note (velocity 20 or less), within 60 ms of its onset and 20 ms of its release, on the same string and pitch across the next target. If the next target needs that pitch, it still counts normally. A soft, distant spike must be released within 70 ms and followed within 200 ms by the correct same-string tone at twice its velocity. Alternatively, a wrong onset must be released within 5 ms and replaced within 20 ms by the correct same-string tone at equal or greater velocity. Short correct notes count immediately.</p>
               <p class="field-help"><strong>Brief off-target notes:</strong> forgive wrong pitches released before the chosen duration (5–100 ms). At or above the threshold, count the penalty against its original target. Correct pitches still count immediately, including very short notes. This can hide real brief mistakes; it does not prove a note was a ghost. Default 30 ms, adjustable in 5 ms steps or by typing. The enabled choice and duration save per MIDI input.</p>
