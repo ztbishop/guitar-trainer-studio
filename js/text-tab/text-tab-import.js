@@ -37,7 +37,10 @@ export const tunings=[
   {name:'DADGAC',notes:'D A D G A C',open:[38,45,50,55,57,60]},
   {name:'DADAAD (two A3 strings)',notes:'D A D A A D',open:[38,45,50,57,57,62]},
   {name:'Third string down a half step',notes:'E A D F# B E',open:[40,45,50,54,59,64]},
-  {name:'Sixth string up a half step',notes:'F A D G B E',open:[41,45,50,55,59,64]}
+  {name:'Sixth string up a half step',notes:'F A D G B E',open:[41,45,50,55,59,64]},
+  {name:'Sixth string down a half step',notes:'D# A D G B E',open:[39,45,50,55,59,64],aliases:['Eb A D G B E']},
+  {name:'Open E',notes:'E B E G# B E',open:[40,47,52,56,59,64]},
+  {name:'CGCGGC (two G3 strings)',notes:'C G C G G C',open:[36,43,48,55,55,60],confirmOctaves:true}
 ];
 
 const bass4=[
@@ -948,6 +951,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     if(names[0]&&!byStrings)return 'Check the string names and instrument. The printed tuning reads '+names.join(' ')+
       ' from low to high. Put the highest string first and check any repeated labels.';
     const current=override?declared:used||byStrings||choices[0];
+    if(tuning==='auto'&&(current.confirmOctaves||byStrings?.confirmOctaves))return 'Confirm the tuning for the two G strings. Choose CGCGGC only if both are G3.';
     const assignment=parts&&parts.assignments.get(start);
     if(parts&&!assignment)return 'Label this passage with its guitar number or choose one tuning and capo manually.';
     if(config.relativeDrop&&tuning==='auto'&&current.name==='Drop Db'&&byStrings?.name==='Drop D'){
@@ -1035,6 +1039,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     const byStrings=named&&full?tuningFor([...rows.labels].reverse().join(' '),choices):undefined;
     if(full&&named&&!byStrings)return;
     const current=used||byStrings||choices[0];
+    if(tuning==='auto'&&(current.confirmOctaves||byStrings?.confirmOctaves))return;
     if(byStrings&&byStrings!==current&&tuning==='auto'&&!(selected===current&&byStrings===choices[0]))return;
     const strings=full?source.map((_,i)=>i+1):stringNumbers(rows.labels,current);
     if(!strings)return;

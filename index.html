@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
-    <link rel="stylesheet" href="./style.css?rev=tab-ornaments-9" />
+    <link rel="stylesheet" href="./style.css?rev=tab-guide-10" />
     <link rel="stylesheet" href="./menu-controls.css" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css" />
@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="./assets/styles/appearance.css" />
     <link rel="stylesheet" href="./assets/toolbar.css" />
     <link rel="preload" as="fetch" href="./assets/vendor/alphatab/vendor-manifest.json" crossorigin />
-    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=tab-ornaments-9" />
+    <link rel="stylesheet" href="./assets/styles/text-tab.css?rev=tab-guide-10" />
   </head>
   <body inert>
     <dialog id="text-tab-dialog" aria-labelledby="text-tab-heading">
@@ -123,6 +123,8 @@
             </div>
           </details>
           <div id="tab-review" hidden>
+            <button type="button" id="tab-guide-start" hidden>Guide me in Notes Only</button>
+            <section id="tab-guide" hidden aria-label="Guided corrections"></section>
             <div id="tab-simplify" hidden>
               <p id="tab-simplify-note"></p>
               <button type="button" id="tab-use-notes">Use Notes Only</button>
@@ -1432,7 +1434,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=tab-ornaments-9"></script>
+    <script src="./js/asset-revision.js?rev=tab-guide-10"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

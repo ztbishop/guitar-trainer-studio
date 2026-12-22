@@ -124,6 +124,58 @@ export function planRepairs(request,result){
   function suggest(title,hint,start,after){
     return propose(title,hint,indices(start,after.length),[['Use suggestion',after]]);
   }
+  if(request.notesOnly){
+    if(lines.some(s=>/^\s*\|?\s*b\s+bend\b/i.test(s))&&
+        lines.some(s=>/\d-B-\d{1,2}-+R\d+B\d+R/i.test(s))&&
+        !lines.some(s=>/^\s*\|?\s*r\s+rest/i.test(s))){
+      const changed=[],values=[];
+      for(const [line,row] of lines.entries()){
+        if(!/^\s*(?:[a-g][b#]?)?\|.*\d-B-\d/i.test(row))continue;
+        const after=row.replace(/(?<!\d)(\d{1,2})-B-(\d{1,2})(?!\d)((?:-+R\1(?:B\2R\1)*|-R-\1)(?!\d))?/gi,
+          (token,n,target)=>+target>+n&&+target<=24?n+'-'.repeat(token.length-n.length):token);
+        if(after!==row){changed.push(line);values.push(after);}
+      }
+      propose('Are B and R bends and releases?','For spaced bends, play the first fret once. The target and matching returns stay part of that bend. Check for new attacks across barlines.',
+        changed,[['Keep the starting frets',values]],false);
+    }
+    // Author intent is required even when a similar figure appears nearby.
+    // Each replacement keeps subsequent attacks at their printed columns.
+    for(const p of result.problems){
+      if(p.line===undefined)continue;
+      const row=lines[p.line];
+      if(/bend|release/i.test(p.reason)){
+        const turn=row.match(/(?<!\d)(\d{1,2})br(\d{1,2})(?!\d)/i);
+        if(turn&&+turn[1]>+turn[2]&&+turn[1]<=24){
+          const [,a,b]=turn;
+          propose('Is '+b+' a separate note after '+a+'?','Check the surrounding riff. Pick both frets only if you hear a new attack after the bend.',
+            [p.line],[['Play '+a+' then '+b,[row.replace(turn[0],a+'--'+b)]],
+              ['Play only '+a,[row.replace(turn[0],a+'-'.repeat(b.length+2))]]],false,p.start);
+        }
+        const repeat=row.match(/(?<!\d)(\d{1,2})b(\d{1,2})r\2(?!\d)/i);
+        if(repeat&&+repeat[2]>+repeat[1]&&+repeat[2]<=24){
+          const [,a,b]=repeat,other=a+'b'+b+'r'+a;
+          if(new RegExp('(?<!\\d)'+other+'(?!\\d)','i').test(row)&&a.length===b.length)
+            propose('Does this bend return to '+a+'?','The same line also has '+other+'. Confirm that both bends return to the same fret.',
+              [p.line],[['Return to '+a,[row.replace(repeat[0],other)]]],false,p.start);
+        }
+      }
+      // A crowded slide destination can spend a following dash.
+      for(let i=p.start;i<p.end;i++){
+        const slide=lines[i].match(/\/([3-9])(\d)-(?=[-|])/);
+        if(slide&&/^\s*(?:[a-g][b#]?)?\|-+\/\d\d-+\|\s*$/i.test(lines[i])&&!lines.some(s=>/\b(?:note rest|rests?)\b/i.test(s)))
+          propose('Are these two frets after the slide?','A slash leads into the first fret. Check that the next digit starts another note.',
+            [i],[['Play '+slide[1]+' then '+slide[2],[lines[i].replace(slide[0],'/'+slide[1]+'-'+slide[2])]]],false,i);
+      }
+      if(/^Check the harmonic/.test(p.reason)){
+        const token=row.match(/<(?:\d|1\d|2[0-4])>/)?.[0];
+        const key=token&&lines.find(l=>l.trimStart().startsWith(token)&&/natural.*harmonic on the (?:5th|7th|12th) fret/i.test(l));
+        const n=key?.match(/on the (5|7|12)th fret/i)?.[1];
+        if(n&&n!==token.slice(1,-1)&&token.length===n.length+2)
+          propose('Which touch fret does the legend mean?',key.trim()+' The number inside the brackets disagrees. Only change it if the description is correct.',
+            [p.line],[['Use the harmonic at '+n,[row.replace(token,'<'+n+'>')]]],false,p.start);
+      }
+    }
+  }
   const heldRows=count===6&&continuationDraft(lines);
   if(heldRows?.length)propose('Confirm ties and artificial harmonic practice',
     'Check the matching fret on each string. Play both ends of shift slides and hold bracketed continuations. Practice uses only the base fret of each artificial harmonic. The overtone is unspecified.',

@@ -137,6 +137,10 @@ export function noteRows(lines,marks,previous){
   const reasons=new Set(),bodies=[],sources=[];
   const warn=text=>reasons.add(text);
   const blank=token=>'-'.repeat(token.length);
+  // Angled margin brackets span several strings outside closed bars.
+  // A slash inside a bar (or a lone slash) could still be a slide.
+  const tails=rows.map(r=>r[3].slice(r[3].lastIndexOf('|')+1).trim()).filter(Boolean);
+  const bracket=tails.length>=3&&/^[\\/]$/.test(tails[0])&&tails.every(t=>t===tails[0]);
   const plus=rows.some(r=>r[2]==='+');
   if(plus){
     const bars=s=>[...s.matchAll(/[+|]/g)].map(m=>m.index).join(',');
@@ -150,7 +154,9 @@ export function noteRows(lines,marks,previous){
     if(last>=0&&!/^[-=]*\d[\d\-~hp/\\]*$/i.test(rest.slice(last+1))){
       const tail=rest.slice(last+1).trim();
       // Never cut off an unterminated measure or a second set of notes.
-      if(/^(?:\(?x\s*\d+\)?(?:\s+\([a-z ]+\))?|\[\(\.\) staccato'd note\])$/i.test(tail)){
+      if(bracket&&tail===tails[0]){
+        warn('Left the margin bracket outside the final bars on the sheet.');
+      }else if(/^(?:\(?x\s*\d+\)?(?:\s+\([a-z ]+\))?|\[\(\.\) staccato'd note\])$/i.test(tail)){
         warn('Check the ending and annotations. Repeats play once.');
       }else if(/^(?:\d+ beats? rest[ a-z]*|<-+\s*\(\d+\) second time)$/i.test(tail)){
         warn('Check the ending. Printed rests and alternate endings are not expanded.');
@@ -281,6 +287,10 @@ export function noteRows(lines,marks,previous){
     body=body.replace(/(?<=-)L(?=-)/g,()=>{
       warn('Treated L between dashes as a hold. Check the sustained notes.');
       return '-';
+    });
+    if(marks.ghost&&marks.slide)body=body.replace(/(?<!\d)(\d{1,2})([~-]+)\(\1\)(?=s\d)/gi,(token,n,gap)=>{
+      warn('Kept the slide destination and skipped its matching ghost start.');
+      return n+gap+blank('('+n+')');
     });
     if(/[()]/.test(body)){
       if(marks.ghost||marks.hold||marks.tappedKey)return;

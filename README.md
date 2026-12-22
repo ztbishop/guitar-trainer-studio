@@ -114,6 +114,8 @@ For long rows or uncertain timing, try **Even practice for Wait mode**. It divid
 
 When **Use Notes Only** appears, check whether the preview covers the whole TAB or still needs corrections. The button switches **Import mode** for the current selection. It simplifies effects such as bends for practice and keeps the original text and PDF. Check **Review adjustments** for silent strings, chords and simplified effects. Use **Wait for Me** to practice once in written order. Switch back to **Standard** for repeat order or MIDI rhythm.
 
+If **Whole text** still needs corrections, choose **Guide me in Notes Only** when offered. Check each choice against the music, compare the edits, then choose **Apply guided draft**. This updates the editable text and its PDF. **Undo last TAB correction** immediately restores your previous draft and settings.
+
 Under **Review problems**, **Show** selects the strings and **Edit** jumps to a problem. Click **Preview TAB** after typing. Quick edits preview immediately. For example, if `29` means two notes, choose **Split as 2-9** when offered. Check the other strings for alignment.
 
 For the complete song, keep **Whole text** and resolve all music warnings before practice. **Other ways to open the whole song** lists file and conversion options. **Ignore** skips one group. **Practice an incomplete score → Use playable rows** skips every flagged group, including any music in it.

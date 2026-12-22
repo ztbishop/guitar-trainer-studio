@@ -3,6 +3,7 @@ import {importTextTab,restoreTabLines,sectionHeading,tuningChoices} from './text
 import {applyCorrection,arrangementChoices} from './text-tab-review.js';
 import {stackedDuet} from './text-tab-parts.js';
 import {planRepairs,previewRepairs} from './text-tab-repair.js';
+import {showGuide} from './text-tab-guide.js';
 import {suggestOrder} from './text-tab-order.js';
 import {showRepeats} from './text-tab-repeats.js';
 
@@ -64,7 +65,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   };
   let ignored=new Set(),previous=[];
   const undo=get('tab-undo-correction');
-  let priorText,repeatSource;
+  let priorText,repeatSource,priorGuide;
   function replaceDraft(text){
     // Preserve rows and printed widths, including encoded angle brackets.
     input.value=text;
@@ -72,6 +73,16 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     previewTab();
   }
   undo.onclick=()=>{
+    if(priorGuide){
+      const original=priorGuide;
+      practiceOptions(original);
+      tuning.value=original.tuning;
+      capo.value=original.capo;
+      input.value=original.text;
+      sections();
+      replaceDraft(original.text);
+      return;
+    }
     if(priorText!==undefined){
       if(priorText.split('\n').length!==lineCount){
         input.value=priorText;
@@ -318,7 +329,12 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   const outcome=get('tab-repair-outcome'),applyDraft=get('tab-repair-apply');
   const repairSummary=get('tab-repair-summary'),repairActions=get('tab-repair-actions');
   const cancelDraft=get('tab-repair-cancel');
+  const guide=get('tab-guide'),guideStart=get('tab-guide-start');
   function resetRepairs(){
+    guide.hidden=guideStart.hidden=true;
+    guideStart.onclick=null;
+    guide.replaceChildren();
+    priorGuide=undefined;
     repairSummary.hidden=repairActions.hidden=true;
     repairSummary.replaceChildren();
     repairs.ontoggle=null;
@@ -462,6 +478,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   function offerNotes(request,problems){
     const panel=get('tab-simplify');
     panel.hidden=true;
+    panel.dataset.complete='false';
     if(request.notesOnly)return;
     // One check per failed preview, never one per issue. No MIDI matching,
     // edits or exclusions. Suggest only groups the other reader can cover.
@@ -478,6 +495,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       'Notes Only can read more of '+scope+'. Other issues still need review.')+
       ' It simplifies effects and timing for practice. The text and PDF keep the original marks.';
     get('tab-use-notes').onclick=useNotes;
+    panel.dataset.complete=String(!!trial.exercise);
     panel.hidden=false;
     return solved;
   }
@@ -519,6 +537,36 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     get('tab-problem-count').textContent='Review problems ('+problems.length+')'+
       (actions?' · '+actions+' with quick edits':'');
     drawRanges('tab-problem-list',problems,false,offerNotes(request,problems));
+    if(!ready&&!request.range&&!request.ignored.length&&get('tab-simplify').dataset.complete!=='true'){
+      guideStart.hidden=false;
+      const original=result;
+      guideStart.onclick=()=>{
+        const settings={...request,even:even.checked,includeGhosts:ghosts.checked};
+        try{
+          showGuide(get,request,step=>{
+            if(result!==original||input.value!==request.text)return;
+            const draft=step.request;
+            if(request.notesOnly&&request.text===draft.text&&request.tuning===draft.tuning&&request.capo===draft.capo){
+              guide.hidden=true;
+              guide.replaceChildren();
+              if(result.problems.length)editProblem(problemSpot(result.problems[0]));
+              return;
+            }
+            practiceOptions(draft);
+            tuning.value=draft.tuning;
+            capo.value=draft.capo;
+            input.value=draft.text;
+            sections();
+            replaceDraft(draft.text);
+            priorGuide=settings;
+            undo.hidden=false;
+            const issue=result?.problems[0];
+            if(issue)editProblem(problemSpot(issue));
+            else undo.focus();
+          });
+        }catch(error){message.textContent=error.message;}
+      };
+    }
     get('tab-playable').hidden=!playable;
     get('tab-partial').hidden=!playable;
     get('tab-partial').open=false;
@@ -852,7 +900,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   // Changing preview mode alone leaves the editable draft intact.
   const snapshot=()=>[input.value,title.value,midi,instrument.value,tuning.value,capo.value,
     section.value,exclusions().join(','),result?.order,orderPanel.open,orderPanel.classList.contains('pending'),
-    repairs.open,even.checked,ghosts.checked];
+    repairs.open,guide.hidden,even.checked,ghosts.checked];
   return {setSheet,load,hasDraft:()=>!!(input.value.trim()||midi),preview:previewTab,
     get reading(){return reading!==undefined;},snapshot,
     matches:prior=>snapshot().every((value,i)=>value===prior[i])};

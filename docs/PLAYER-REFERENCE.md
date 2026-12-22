@@ -67,6 +67,12 @@ When **Use Notes Only** appears, it switches the whole current selection at once
 
 Notes Only leaves instructions such as `tenuto` on the page. A bend written as `7^(8)7` plays once at fret 7. For recurring ornaments such as `3tr5` or `4g6g`, check whether both printed frets should sound once. The preview does not recreate the full trill or the timing of grace notes. A natural harmonic may show its sounding pitch in practice, so compare the touch position with the original PDF. If a star could mean a repeat or a different effect, check the symbol key before choosing a fret.
 
+For help with an unresolved sheet, select **Whole text**, restore any excluded lines and choose **Preview TAB**. When **Guide me in Notes Only** appears, it asks one question at a time. For example, with `14br12`, pick **Play 14 then 12** only if 12 is a separate attack. Use **Play only 14** if the bend and return belong to the same note. Confirm any tuning or capo choice applies throughout the music.
+
+Open **Compare edits** to check every affected line. Matching passages can share one answer. If they need different answers, **Cancel** and use the individual edits. **Back** changes an earlier choice. Neither changes the original draft. For multiple versions or guitar parts, select one complete part. Only that selection will appear in the new draft and PDF.
+
+Review the tuning, target count and changes before choosing **Apply guided draft**. **Undo last TAB correction** immediately restores the prior text, setup and import mode. If you see **Manual edit needed**, check the line shown. **Apply edits and keep reviewing** keeps your changes so far. The remaining issues still need attention before whole-song practice.
+
 Choose **Wait for Me** for this mode. Notes Only plays in written order with up to eight evenly spaced notes or chords per practice measure. Realtime rhythm is approximate. Switch to **Standard** for the repeat preview, ghost setting or MIDI timing. Saving the written score to Library remembers the mode. **Clear** resets the editor to Standard.
 
 When reviewing suggestions, check that a number above the strings marks rhythm, that any added dash aligns the notes with the beat, and that the lowest string matches the printed tuning. A held note should have one attack. If you see the same fret on both sides of a bend mark, such as `6b6`, the preview uses one attack. Change it to `6-6` for two plain picks.

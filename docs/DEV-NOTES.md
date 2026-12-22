@@ -1,5 +1,23 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Guided Notes Only corrections
+
+The [offline comparison](../tests/run-text-tab-offline.mjs) reran all 400 saved sheets. Standard retained 238 direct and 43 recommended drafts. Notes Only retained all 324 previous ordered note sequences. Margin brackets outside closed bars and matching ghost starts before labelled slides can be ignored with a warning. Neither alone completed another file.
+
+| Saved set | Direct | Recommended edits | Guided whole sheet | Selected version or guitar | Manual review |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar first | 70 | 5 | 14 | 0 | 11 |
+| ClassTab first | 66 | 20 | 4 | 8 | 2 |
+| ClassTab second | 73 | 13 | 5 | 9 | 0 |
+| Ultimate Guitar latest | 75 | 2 | 5 | 0 | 18 |
+| Total | 284 | 40 | 28 | 17 | 31 |
+
+Each file counts once. Direct includes warnings. The 28 whole-sheet choices include 20 previously reachable with detailed edits. The guide adds explicit answers on bends, slide digits, harmonics, tuning and capo. The 17 selections retain a complete arrangement or part chosen by the player. No result depends on ignoring failed groups. The harness tries simulated answers and stops at a playable path. Selected answers still require listening and confirmation. All 45 paths passed Apply, Undo and a comparison of the headless Chrome player’s attack groups against the exercise. Generated MIDI and PDF measure checks passed on all playable drafts.
+
+A separate ordered comparison with the saved ClassTab MIDI for nine guided whole sheets matched simultaneous pitch sets with skips allowed on both sides. Six matched at least 89% of written groups. Check c017 (213/294), n048 (67/556) and n096 (108/258) with a player. The reference for n048 begins a semitone above the printed tuning. Raising the draft just for comparison matched 481/556. The actual import keeps the printed pitches. Check artificial harmonics and held notes on n096, which explicitly offers base frets. Timing, repeated attacks and musical intent remain unverified.
+
+After trying the guide, the first remaining issue involved layout or endings on 10 files, notation on 12, fret digits on 4 and tuning or setup on 5. Several have multiple problems. Avoid blanket symbol removal that could turn repeats or bend targets into notes. Owner acceptance with a physical MIDI guitar and Wait for Me is pending.
+
 ## Notes Only ornament review
 
 Reviewed the 83 remaining files from the [incoming preview checks](#incoming-tab-previews-and-effects). The [offline comparison](../tests/run-text-tab-offline.mjs) checks the saved hashes, generated MIDI attack groups, PDF measure counts and agreement with Standard. The files stayed on disk. No new catalog requests.
