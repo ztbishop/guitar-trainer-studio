@@ -1,5 +1,9 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Stable v1.14
+
+[Release notes](releases/v1.14.md) cover the changes since v1.13, including earlier website updates. The [upgrade test](../tests/run-cache-upgrade-browser.cjs) uses the unchanged appearance module to check reuse. The library module now has a revision and must refresh with the editor.
+
 ## Undo PDF note positions
 
 The [position review](../js/pdf-highlight-review.js) supports Undo and Ctrl+Z or ⌘Z across measures in the current draft. The [suggestions test](../tests/run-pdf-positions-browser.cjs) with `--suggestions` checks restoring estimates, ignoring an empty clear, undoing accepted suggestions across measures and saving corrected positions. The [companion PDF test](../tests/run-pdf-companion-browser.cjs) places marks manually, follows auto-advance, undoes back to an empty draft and verifies Cancel resets history. Checked the taller dialog and the missing count above the action buttons at desktop and phone widths in Chrome. No physical device or fresh Audiveris scan was used.

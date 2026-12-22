@@ -14,7 +14,7 @@ The correction toolbar temporarily requests split view without changing the save
 
 The existing `mapping` array remains authoritative. Optional `corrections` records preserve the selected bounds in local storage, library entries and backups. On load, use them only if replay reproduces every saved destination. Otherwise group the differences as local overrides so old assignments stay intact until edited. The digital timeline, sound, grading and box coordinates are independent of these corrections. The standalone PDF + recording editor continues to use its own timing controls.
 
-## v1.13 distribution
+## Release distribution
 
 `version.json` identifies the release. The browser and both local launchers serve the same static modules. [Text TAB sources](#saved-tab-sources) use the existing library with an updated schema. The companion PDF editor and PDF + recording share controls, but direct row splitting and joining belong to the companion editor. Its layout rules must respect the controls’ hidden state during recording setup and area selection.
 
