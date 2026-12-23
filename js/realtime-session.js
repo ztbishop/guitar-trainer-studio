@@ -5,7 +5,8 @@ import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {WaitSession} from './wait-session.js';
 import {rememberExtra,ringingRepeat} from './ringing-repeat.js';
 import {identicalChord,plainChord,supportedHeldTone,MUTE_SEPARATION_MS,STRUM_SPAN_MS} from './wait-chord-gesture.js';
-import {chordRetriggerCandidate,confirmedChordRetrigger} from './hex-tracking-spikes.js';
+import {HEX_SPIKE_LIMITS,chordRetriggerCandidate,confirmedChordRetrigger} from './hex-tracking-spikes.js';
+import {bassDuplicate,observeBassOnset,releaseBassOnset,refreshInterruptedBass} from './hex-bass-onset.js';
 import {matchesRecord,attackAssignment} from './bend-matching.js';
 import {realtimeOrnament} from './ornament-rules.js';
 import {legatoArrival} from './legato.js';
@@ -34,7 +35,7 @@ export class RealtimeSession extends WaitSession {
     this.records=this.events.map((event,index)=>({index,eventId:event.id,event,timeMs:event.startTimeMs,slots:attackSlots(event,this.hex,null),
       firstHitMs:null,wrong:0,wrongNotes:[],retries:0,burst:null,finalized:false,
       skipped:realtimeWindowExpired(this.window(index,speed),scoreMs)}));
-    this.mutedStroke=null;this.lastAttack=null;this.pendingRetrigger=null;
+    this.mutedStroke=null;this.lastAttack=null;this.pendingRetrigger=null;this.bassOnset=null;
     this.retriggerKeys=clean.retriggerKeys;
     this.legato=null;this.landing=null;
     this.fromMs=scoreMs;
@@ -61,10 +62,28 @@ export class RealtimeSession extends WaitSession {
     if(Number.isFinite(event.practiceSectionEndMs)){window.end=Math.min(window.end,event.practiceSectionEndMs);window.exclusive=true;}
     return window;
   }
-  pauseEvidence(){this.mutedStroke=null;this.lastAttack=null;this.pendingRetrigger=null;this.clearInputEvidence();}
+  pauseEvidence(){this.mutedStroke=null;this.lastAttack=null;this.pendingRetrigger=null;this.bassOnset=null;this.clearInputEvidence();}
   breakEvidence(){
     this.pauseEvidence();this.tail=null;this.clearLiveWrong();
     for(const record of this.records)record.burst=null;
+  }
+  checkHeld(r,window,scoreMs,speed,at){
+    if(!r.burst || r.skipped || r.finalized || scoreMs<window.start)return false;
+    // A clock tick can step over both the settling time and the end of
+    // the beat. The original attack and its full interval must still fit.
+    if(realtimeWindowExpired(window,scoreMs) && (!this.groupChordStrums ||
+        !Number.isFinite(r.burst.scoreMs) || scoreMs>window.end+TimingDefaults.chordGroupingMs*speed ||
+        realtimeWindowExpired(window,r.burst.scoreMs+this.timing.chordGroupingMs*speed)))return false;
+    const support=supportedHeldTone(this.events,this.records,this.held,r.index,at,{hex:this.hex,
+      groupChordStrums:this.groupChordStrums,heldNoteTolerance:this.heldNoteTolerance,realtime:true,chordWindowMs:this.timing.chordGroupingMs});
+    if(!support)return false;
+    const noteIds=[];
+    for(const {slot,source} of support.supports){
+      slot.hit={at,channel:source.channel};slot.channel=source.channel;slot.evidence='held';
+      slot.originAt=source.originAt??source.hitAt;noteIds.push(...slot.noteIds);
+    }
+    this.lastFeedback={type:'supported-held-tone',eventId:r.eventId,noteIds,complete:r.slots.every(s=>s.hit)};
+    return true;
   }
   advance(scoreMs,speed=1,at=null) {
     if(!this.started || this.completed)return;
@@ -95,22 +114,7 @@ export class RealtimeSession extends WaitSession {
       // Events are in onset order. Future windows cannot settle held evidence;
       // avoid revisiting the rest of a long score on every audio-clock update.
       if(scoreMs<window.start)break;
-      if(realtimeWindowExpired(window,scoreMs)){
-        // A timer can step over both the held-note check and the end of
-        // the beat. The original attack and its full settling interval
-        // must fit. This never reopens the window to a new attack.
-        if(!this.groupChordStrums || !Number.isFinite(r.burst?.scoreMs) ||
-            scoreMs>window.end+TimingDefaults.chordGroupingMs*speed ||
-            realtimeWindowExpired(window,r.burst.scoreMs+this.timing.chordGroupingMs*speed))continue;
-      }
-      const support=supportedHeldTone(this.events,this.records,this.held,i,this.clockAt,{hex:this.hex,
-        groupChordStrums:this.groupChordStrums,heldNoteTolerance:this.heldNoteTolerance,realtime:true,chordWindowMs:this.timing.chordGroupingMs});
-      if(support){
-        historyChanged=true;
-        const noteIds=[];
-        for(const {slot,source} of support.supports){slot.hit={at:this.clockAt,channel:source.channel};slot.channel=source.channel;slot.evidence='held';slot.originAt=source.originAt??source.hitAt;noteIds.push(...slot.noteIds);}
-        this.lastFeedback={type:'supported-held-tone',eventId:r.eventId,noteIds,complete:r.slots.every(s=>s.hit)};
-      }
+      if(this.checkHeld(r,window,scoreMs,speed,this.clockAt))historyChanged=true;
     }
     while(this.finalizeIndex<this.records.length){
       const r=this.records[this.finalizeIndex];if(!realtimeWindowExpired(this.window(this.finalizeIndex,speed),scoreMs))break;
@@ -187,8 +191,8 @@ export class RealtimeSession extends WaitSession {
         // duplicate here until a different string corroborates it.
         if(this.lastAttack?.record===nearest && nearest.burst && note.at-nearest.burst.at<=STRUM_SPAN_MS &&
             (nearest.slots.some(s=>s.evidence==='held' && s.midi===note.midi) ||
-             this.hex && this.filterHexSpikes && chordRetriggerCandidate(nearest,note,
-               this.releases.get(note.channel),note.at,true)))return nearest;
+             this.hex && this.filterHexSpikes && (bassDuplicate(nearest,note,this.bassOnset) ||
+               chordRetriggerCandidate(nearest,note,this.releases.get(note.channel),note.at,true))))return nearest;
       }else if(this.hex && (separate || this.lastAttack?.record===next) &&
           ignoresMutedString(nearest.event,note,true,this.extraStringTolerance) &&
           !ignoresMutedString(next.event,note,true,this.extraStringTolerance) &&
@@ -213,7 +217,7 @@ export class RealtimeSession extends WaitSession {
     const correctedMs=scoreMs-this.latencyMs*speed,at=note.at??correctedMs/speed;
     if(this.overlap)resolveOverlap(this,at,null,true);
     // Incoming attacks get first chance before held-note settlement.
-    this.clockAt=at;this.lastClock={scoreMs:correctedMs,at};
+    this.clockAt=at;this.lastClock={scoreMs:correctedMs,at,speed};
     this.resolveSlide(at);
     this.flushPendingErrors(at);
     const clock=this.inputClock={scoreMs:correctedMs,speed};
@@ -228,11 +232,15 @@ export class RealtimeSession extends WaitSession {
     return this.gradeTimedAttack(note,scoreMs,speed,at,correctedMs);
   }
   gradeTimedAttack(note,scoreMs,speed,at,correctedMs){
+    if(this.bassOnset && (at-this.bassOnset.at>HEX_SPIKE_LIMITS.durationMs ||
+        this.bassOnset.record.finalized))this.bassOnset=null;
+    const interrupted=this.retriggerKeys.get(note.channel);
     this.retriggerKeys.delete(note.channel);
     const preview=this.hex?this.pitch.noteOn({...note,at}):{...note,at};
     const continuation=this.consumeBendContinuation(preview,at);
     if(continuation){this.advance(correctedMs,speed,at);return continuation;}
     let record=this.selectTarget(preview,correctedMs,speed,scoreMs);
+    if(this.bassOnset && this.bassOnset.record!==record)this.bassOnset=null;
     const last=this.lastAttack;
     const start=last && last.record===record && at-last.start<=STRUM_SPAN_MS?last.start:at;
     this.lastAttack={record,at,start};
@@ -260,6 +268,14 @@ export class RealtimeSession extends WaitSession {
       this.orphanWrong.push(wrong);return this.lastFeedback={...wrong,type:wrong.pending?'pending-off-target':'wrong'};}
     const result=super.noteOn(record.index,{...note,at,_scoreMs:correctedMs,_speed:speed,_bendChecked:true},at,
       this.groupChordStrums && plainChord(record.event));
+    // Keep release evidence only for a return that overlaps the brief
+    // neighbor. A further attack or a pause cancels this check.
+    if(interrupted?.release?.midi===preview.midi && result?.type==='correct' &&
+        interrupted.record.index+1===record.index && correctedMs<record.timeMs &&
+        this.heldNoteTolerance!=='off' && preview.stringHint>=5 && at-interrupted.release.start<=120)
+      this.retriggerKeys.set(note.channel,interrupted);
+    if(this.hex && this.groupChordStrums && this.filterHexSpikes && (this.bassOnset || preview.stringHint>=5))
+      this.bassOnset=observeBassOnset(this,record,preview);
     this.advance(correctedMs,speed,at);
     if(!result)return result;
     const earlyAfterMute=this.mutedStroke?.separated && correctedMs<record.timeMs &&
@@ -352,12 +368,35 @@ export class RealtimeSession extends WaitSession {
       this.pendingRetrigger={record:r,note,release,at,wrong};
     return this.lastFeedback=wrong;
   }
-  noteOff(note,index){
+  noteOff(note,index,scoreMs,speed=this.lastClock?.speed??1){
     this.mutedStroke?.pending.delete(note.channel+':'+note.midi);
-    return super.noteOff(note,index);
+    const bassRelease=this.bassOnset?.channel===note.channel && this.bassOnset?.upper.midi===note.midi;
+    const cleared=(this.activeBriefErrors.size || bassRelease) && this.started && !this.completed &&
+      this.pausedAt===null && scoreMs!==null?new Set():null;
+    const interrupted=cleared && this.retriggerKeys.get(note.channel);
+    let changed=super.noteOff(note,index,cleared);
+    if(interrupted?.release && cleared.has(interrupted.record))refreshInterruptedBass(this,interrupted,note);
+    if(cleared && bassRelease){
+      const r=releaseBassOnset(this,note);
+      if(r){cleared.add(r);changed=true;}
+    }
+    // Use the actual release time after removing the key. Waiting for a
+    // display tick can miss the last few ms of an otherwise valid chord.
+    // Never run the transport or finalize a neighboring beat on Note Off.
+    if(cleared?.size && !this.overlap){
+      const clock=this.lastClock;
+      const time=scoreMs===undefined && clock && note.at>=clock.at
+        ?clock.scoreMs+(note.at-clock.at)*speed
+        :Number.isFinite(scoreMs)?scoreMs-this.latencyMs*speed:null;
+      if(Number.isFinite(time))for(const r of cleared)if(r.burst)
+        this.checkHeld(r,this.window(r.index,speed),time,speed,note.at);
+    }
+    return changed;
   }
   pitchBend(note,at=note.at??0,currentIndex=null,allowCorrection=true,
       scoreMs=this.scoreTime(note.at??at),speed=this.anchor?.speed??1){
+    if(this.bassOnset?.channel===note.channel && Math.abs(note.bendValue*this.pitch.range/8192)>=0.5)
+      this.bassOnset=null;
     if(this.overlap){
       resolveOverlap(this,at);
       if(this.overlap?.note.channel===note.channel)return null;

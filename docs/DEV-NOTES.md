@@ -1,5 +1,24 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Comping with Step and Trigger
+
+Compared the [four grading changes](ARCHITECTURE.md#comping-evidence-in-poly-and-hex) with `4e7e010` using 20 distinct private reports. Replayed the accepted MIDI messages in recorded order at their original timestamps. Realtime uses the logged attack positions and interpolates playback between them. No latency shift or manual note edits were applied to the score comparison. Grouping on and off were checked on six clock schedules. The 16 older takes kept the same scores, progress and held counts. The four below used grouping, Three held notes, All unwritten strings and a 100 ms brief filter. The player confirmed Trigger for 23:42. Utility settings are not in the MIDI file.
+
+| Report UTC | Accuracy before → after | Correct | Missed | Extras | Completely missed pitched chords |
+| --- | --- | --- | --- | --- | --- |
+| 23:14 Realtime | 90% → 90% | 376 → 378 | 40 → 38 | 2 → 2 | 1 → 0 |
+| 23:15 Wait excerpt | 97% → 95% | 34 → 38 | 0 → 1 | 1 → 1 | 0 → 0 |
+| 23:40 Realtime, Step | 93% → 94% | 390 → 395 | 26 → 21 | 2 → 2 | 2 → 2 |
+| 23:42 Realtime, Trigger | 95% → 99% | 401 → 413 | 15 → 3 | 4 → 2 | 0 → 0 |
+
+The Wait excerpt advanced through 12 targets instead of 10. It now counts one missed pitch on the second strum of measure 2, reaches X before its real stroke and accepts the following chord. Accuracy covers only graded notes. The first nine advances were unchanged on the reference replay. All three Realtime runs still recognized all 32 X strokes. The 23:14 partial chord retains A and G. Step still has two ambiguous repeats. One sent only string 5 without the matching previous signal. The other sent only strings 1 and 5 after a chord that itself used held credit.
+
+Trigger improved from 85 to 93 complete pitched chords out of 96. The remaining misses were two released upper notes and a bass note where MIDI reported a neighboring fret. Two extra attacks remained. For event 684 the brief error ended 116 ms after the strum, leaving 4 ms to recheck ringing pitches. The new scores and counts held across all 77 timer offsets at 10, 17 and 50 ms. The baseline Trigger score varied between 95% and 96%.
+
+**Overcredit check.** Removed the Note Ons of each of the 128 Trigger strokes one group at a time, retaining clock positions and releases. The baseline gave some credit to four absent chords. A first revision let an overlapping bass return start one missing chord. Requiring new evidence after that return brought the final result to zero credit on all 96 omitted chords and 32 omitted X strokes. This is a negative control for this take only. Synthetic tests exercise both Poly and Hex, strict settings, deliberate wrong pitches, release boundaries and adjacent beats. Replays cannot establish exactly what the player sounded acoustically.
+
+**Timing.** No added timer or widened attack window. Local Node measurements used the four recent reports, 10 warm-ups and 30 measured passes per build in each of three runs. Median of the three 95th percentiles per MIDI message was 12.9 → 14.5 microseconds for Realtime and 5.8 → 5.1 microseconds for Wait. These measure session processing only. Hardware, drawing and audible feedback need live testing. Isolated Chrome replay checked the practice engine, Wait controller, loaded module revisions and published totals. The private recordings and replay tools stay outside the repository.
+
 ## Wait duplicates and fifth-string simulation
 
 In the original 21:16 Realtime examples, Wait already ignored the duplicate while collecting a chord. Moving the affected string to the end of the same strum reproduced an early advance in **both** Wait chord modes. One case involved a short pitch wobble and the other a separately forgiven 5 ms neighboring note. With three ringing pitches, one stroke advanced twice on `a868557`. Each now advances once with four hits, no retries and no extra notes. A subsequent real repeat still works. Tests also cover another immediate duplicate, a fast full strum, a practice break, lost input evidence, disabled filters, weak returns and the next written X. See [Wait chord duplicates](ARCHITECTURE.md#wait-chord-duplicates).

@@ -324,15 +324,20 @@ test('Wait gives real notes priority and keeps the next X separate from late plu
     }
   }
 });
-for(const mode of ['collect','together']){
-  test('Wait '+mode+' moves on before X with three clean notes and charges the missing fourth',()=>{
-    for(const issue of ['clean','fourth','wrong','short','spread','only two','off','strict','one','no X','break','Poly']){
+for(const hex of [true,false])for(const mode of ['collect','together']){
+  test(`Wait ${hex?'Hex':'Poly'} ${mode} moves on before X with three clean notes and charges the missing fourth`,()=>{
+    for(const issue of ['clean','fourth','wrong','short','spread','only two','off','strict','one','no X','break',
+        'different','mixed',...(!hex?['unison']:[])]){
       const events=[chord(0),chord(1),chord(2,{isPercussive:issue!=='no X',practiceBreakBefore:issue==='break'}),chord(3)];
-      const h=setup('wait',issue!=='Poly',{mode,windowMs:200,ringingBeforeRake:issue!=='off',
+      if(!hex)for(const e of events){delete e.stringCount;e.notes.forEach(n=>delete n.string);}
+      if(issue==='unison')events[1].notes.push({id:'doubling',midi:60});
+      if(issue==='different')events[1].notes[3].midi++;
+      if(issue==='mixed')events[1].mixedTracks=true;
+      const h=setup('wait',hex,{mode,windowMs:200,ringingBeforeRake:issue!=='off',
         groupChordStrums:issue!=='strict',heldNoteTolerance:issue==='one'?'one':'two'},events);
-      h.strum(0);h.off(3,250);h.on(0,268);h.on(1,282);
+      h.strum(0);h.off(0,220);h.off(1,230);h.off(2,240);h.off(3,250);
+      h.on(0,268);h.on(1,282);
       if(issue!=='only two')h.on(2,issue==='spread'?349:296);
-      if(issue==='only two')h.off(2,300);
       if(issue==='wrong')h.on(3,315,65);
       if(issue==='short')h.off(2,355);
       h.advance(467);assert.equal(h.wait.index,1,issue);

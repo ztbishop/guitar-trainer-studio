@@ -445,7 +445,7 @@ The app waits for the required pitches. The two optional X settings can let you 
 
 In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack.
 
-With **Count ringing notes before X**, Wait can move on when MIDI reports one new note and two still ringing in a repeated four-note chord before a mute. In Hex with grouping on, three correct notes struck together and still sounding at the end of the window also qualify. The fourth pitch counts as missed unless it arrives in time or is still ringing. Choose at least Two held notes to use this option.
+With **Count ringing notes before X**, Wait can move on when MIDI reports one new note and two still ringing in a repeated four-note chord before a mute. With grouping on, Poly and Hex also accept two new notes and one still ringing, or three new notes. Strike the new notes together and keep them sounding through the chord window. Wait gives the fourth pitch its full window and marks it missed if it never arrives and isn't ringing. Choose at least Two held notes to use this option. Give X its own stroke.
 
 Written muted **X** beats need a fresh MIDI attack. If your muted strum produces no MIDI at all, Wait cannot detect it. In mixed chords, pitched notes remain required.
 
@@ -607,6 +607,7 @@ With **Hex** and grouping on, small pitch fluctuations on a held chord note can 
 
 - **One at a time** needs two separated extra strings struck together. Brushing the skipped fifth string alone cannot complete the repeated Am7, even at the displayed tempo. **Together** still needs a fresh chord note.
 - **Realtime** checks the rhythm too. A strong strike on a skipped string can mark the beat when the same string sounded briefly at that pitch in the previous strum and repeats in time. A softer strike can also count in an evenly spaced **X → full chord → same four-note chord** pattern. The X must register on multiple strings, the skipped string must sound clearly in the full chord and all four chord notes must still be ringing. The skipped string helps time the repeat. It supplies no chord pitches.
+- **Partial credit in Realtime** is possible if two extra strings sound clearly together and all four chord notes were ringing when the stroke began. If one or two stop in the first 20 ms before the second attack, only the pitches that keep ringing can earn credit. A brush on one string alone cannot earn this partial credit.
 - An accidental brush can sound the same to MIDI. Select **Skipped strings only** to require a new chord note while still forgiving extra strings inside the chord.
 
 In **Realtime** with grouping on and at least Two held notes allowed, a missed repeat can still leave notes ringing for the next strum of the same chord. The missed beat stays missed. In Hex, if one required string sends a wrong pitch, other strings that are still ringing can keep their credit.
@@ -629,7 +630,8 @@ Other MIDI tracking options handle different messages.
 
 - **Filter confirmed tracking spikes (Hex)** filters false starts and rapid retriggers. In Realtime, a pickup can report a chord tone twice. The trainer can keep the first hit without an extra penalty if the same string reports the same pitch more strongly within 45 ms. The first note must last at most 30 ms with grouping on or 20 ms with it off. The release gap must be at most 30 ms and another chord tone must confirm the strum. With grouping on, two maximum-strength messages can qualify if the first lasts at most 15 ms and the gap is at most 10 ms. Turn this off if you want to count an intentional extra pick that fits this pattern.
 - **Forgive quick one-fret corrections (Hex)** starts off. Try it for strummed chords if a wrong fret flashes just before the correct one. The first note must release quickly and the stronger correct note must arrive on the same string within 25 ms. Leave it off to catch real slips that follow this pattern.
-- **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes.
+- **Bass tracking in Realtime** uses the same Hex spike filter with grouping on. A bass string can briefly report an upper chord pitch as the bass starts. If the two messages overlap on that string and the high pitch ends almost immediately, the bass counts once. The upper pitch needs a separate attack or verified ringing note. A bass pitch that returns as a brief one-fret error clears can keep ringing without starting the next chord by itself. Poly cannot distinguish that overlap from two real notes on different strings.
+- **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes. In both Poly and Hex, Realtime rechecks ringing notes as soon as the error clears, within the original time limit.
 
 If a strum looks wrong, use **Settings → Record MIDI & feedback** and save the report. The first lines compare the attacks the browser delivered with the number logged before grading. A held duplicate is an attack on a key that's already down. The timing figures measure browser delivery and processing. They cannot tell how long the pickup took to detect a note or whether it detected every pick. Search for `timedFromRake` to find repeats confirmed using the rhythm after X.
 

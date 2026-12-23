@@ -17,25 +17,29 @@ export function plainChord(event){
     new Set(event.notes.map(n=>n.midi)).size===event.notes.length;
 }
 
-// Wait only. A repeat missing one pitch can otherwise consume the next
-// muted stroke. The three picked strings must outlast a short muted rake.
-export function missingBeforeRake(session,index,at){
-  const {events,records,held,groupChordStrums,ringingBeforeRake,hex,heldNoteTolerance}=session;
+// Wait only. The fresh pitches must outlast a short muted rake. Poly
+// can establish this by pitch alone, even on a single MIDI channel.
+function cleanRepeatBeforeRake(events,records,held,index,at,hex,fresh){
   const r=records[index],prior=records[index-1],next=events[index+1];
-  if(!ringingBeforeRake || !groupChordStrums || !hex || heldNoteLimit(heldNoteTolerance)<2 ||
-      !next?.isPercussive || next.practiceBreakBefore || next.mixedTracks ||
+  if(!next?.isPercussive || next.practiceBreakBefore || next.mixedTracks ||
       events[index].practiceBreakBefore || !plainChord(events[index]) || !plainChord(events[index-1]) ||
-      events[index].stringCount!==6 || events[index-1].stringCount!==6 ||
       r.skipped || r.wrongNotes.length || r.burst.wrong || r.slots.length!==4 ||
+      prior.skipped || prior.wrongNotes.length || !prior.slots.every(s=>s.hit) ||
+      !identicalChord(prior.slots,r.slots,hex))return false;
+  if(hex && (events[index].stringCount!==6 || events[index-1].stringCount!==6 ||
       new Set(r.slots.map(s=>s.string)).size!==4 ||
       r.slots.some(s=>!Number.isInteger(s.string) || s.string<1 || s.string>6) ||
-      prior.skipped || prior.wrongNotes.length || !prior.slots.every(s=>s.hit) ||
-      !identicalChord(prior.slots,r.slots,true))return null;
-  const fresh=r.slots.filter(s=>s.hit);
-  if(fresh.length!==3 || new Set(fresh.map(s=>s.channel)).size!==3 ||
-      !fresh.every(s=>s.evidence==='attack' && s.attackInput && !s.attackInput.rapidRepeat &&
-        s.attackInput.stringHint===s.string && s.hitAt>=r.burst.at && s.hitAt-r.burst.at<=STRUM_SPAN_MS &&
-        at-s.hitAt>=STRUM_SPAN_MS && held.get(s.channel+':'+s.midi)?.at===s.hitAt))return null;
+      new Set(fresh.map(s=>s.channel)).size!==fresh.length))return false;
+  return fresh.every(s=>s.evidence==='attack' && s.attackInput && !s.attackInput.rapidRepeat &&
+    (!hex || s.attackInput.stringHint===s.string) && s.hitAt>=r.burst.at && s.hitAt-r.burst.at<=STRUM_SPAN_MS &&
+    at-s.hitAt>=STRUM_SPAN_MS && held.get(s.channel+':'+s.midi)?.at===s.hitAt);
+}
+
+export function missingBeforeRake(session,index,at){
+  const {events,records,held,groupChordStrums,ringingBeforeRake,hex,heldNoteTolerance}=session;
+  if(!ringingBeforeRake || !groupChordStrums || heldNoteLimit(heldNoteTolerance)<2)return null;
+  const r=records[index],fresh=r.slots.filter(s=>s.hit);
+  if(fresh.length!==3 || !cleanRepeatBeforeRake(events,records,held,index,at,hex,fresh))return null;
   return r.slots.find(s=>!s.hit);
 }
 
@@ -196,6 +200,11 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
     fresh[0].evidence==='attack' && fresh[0].hitAt>=burst.at && event.notes.length===4 &&
     new Set(record.slots.map(s=>s.midi)).size===4 &&
     (chordMode!=='together' || readyAt<=record.attemptStartAt+window);
+  // Two fresh notes can also leave one miss before X, but only with
+  // one verified ringing pitch. Wait still gives the fourth its full window.
+  const pairBeforeRake=beforeMutedRake && !rake && ringingBeforeRake && grouped && extended &&
+    pending.length===2 && fresh.length===2 && !prior.ringingStroke &&
+    cleanRepeatBeforeRake(events,records,held,index,at,hex,fresh);
   // In a run of repeated chords ending at X, a Hex release just after the
   // attack can confirm what was sounding at the beginning of the stroke.
   const release=comping && hex && burst.releasedTone && !next?.practiceBreakBefore &&
@@ -230,12 +239,15 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
         usedRelease=true;
         releasedAt=release.releasedAt;
       }
-      else if(comping && beforeMutedRake && !missing){missing=slot;continue;}
+      else if(!missing && (pairBeforeRake || comping && beforeMutedRake)){missing=slot;continue;}
       else if(independent)continue;
       else return null;
     }
     supports.push({slot,source:{...source,channel:evidence.channel,originAt:onset},releasedAt});
   }
-  if(!supports.length || supports.length>limit && !usedRelease)return null;
+  const alreadyHeld=realtime?record.slots.filter(s=>s.evidence==='held').length:0;
+  if(!supports.length || supports.length+alreadyHeld>limit && !usedRelease)return null;
+  if(missing && pairBeforeRake && hex && supports.some(({slot,source})=>
+      held.get(source.channel+':'+slot.midi)?.stringHint!==slot.string))return null;
   return {supports,missing};
 }

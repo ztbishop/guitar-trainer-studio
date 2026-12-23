@@ -386,7 +386,7 @@ function wireFilePicker(closeMenu,textTab) {
     if(!frame || file){
       frame=document.createElement('iframe');
       frame.title='PDF and recording practice';
-      frame.src='assets/pdf-recording.html?rev=comping-14';
+      frame.src='assets/pdf-recording.html?rev=comping-15';
       if(file)frame.addEventListener('load',openPair,{once:true});
       room.append(frame);
     }

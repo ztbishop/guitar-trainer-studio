@@ -2,6 +2,8 @@
 
 ## Comping response
 
+- [x] Give Poly and Hex the same Wait partial credit before X and Realtime release check. Resolve confirmed Hex bass overlaps and give partial credit only for verified ringing pitches when two extra strings mark a repeat. [Step and Trigger comparisons](DEV-NOTES.md#comping-with-step-and-trigger)
+- [ ] Verify live with the pickup. Repeat the Am7 exercise in Trigger with Monitor Hand Position off and the saved tolerances. Check the second stroke in measure 2 in both Wait modes and play the X separately. In Realtime deliberately omit one chord and one X, then play the same section normally. Compare with a true single-channel Poly source. Offline replays and simulated Poly input cannot verify pickup latency or perceived live feedback.
 - [x] Protect both Wait chord modes from two confirmed Hex duplicates just after chord completion. Tested fifth-string timing offline and kept single-string recognition exclusive to Realtime. [Wait checks and decision](DEV-NOTES.md#wait-duplicates-and-fifth-string-simulation)
 - [ ] On the Fishman in both Wait chord modes, check that one compact Am7 advances once, a deliberate repeat advances again and a brush on just the skipped fifth string cannot spend a pitched repeat. Play a separate X. Compare a slow pass with a pass at tempo.
 - [x] Confirm a soft interior-string repeat from an earlier multi-string X and a full intervening chord, fix two duplicate penalties and compare logged attacks with browser input. [Replay and timing checks](DEV-NOTES.md#muted-string-timing-in-realtime)

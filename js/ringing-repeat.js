@@ -4,7 +4,37 @@ import {heldNoteLimit} from './held-note-tolerance.js';
 import {identicalChord,plainChord,STRUM_SPAN_MS} from './wait-chord-gesture.js';
 
 const MIN_GAP_MS=150,MAX_GAP_MS=600;
+const PARTIAL_VELOCITY=40,RELEASE_OVERLAP_MS=20;
 export const REPEAT_SETTLE_MS=90;
+
+function attackSources(r,prior){
+  const sources=[];
+  for(const slot of r.slots){
+    const s=prior.slots.find(p=>p.string===slot.string && p.midi===slot.midi);
+    if(!s?.hit || s.evidence!=='attack')return null;
+    const channel=s.heldRefresh?.channel??s.channel,originAt=s.heldRefresh?.at??s.hitAt;
+    if(!Number.isFinite(originAt))return null;
+    sources.push({slot,channel,originAt});
+  }
+  return sources;
+}
+
+function liveKey(session,{slot,channel,originAt}){
+  const key=session.held.get(channel+':'+slot.midi);
+  return key && key.stringHint===slot.string && key.at===originAt?key:null;
+}
+
+// The first extra string may arrive just before some of the old notes
+// release. Observe their raw Note Offs without reviving any held pitch.
+function watchReleases(session,r,prior,first){
+  if(!session.inputClock || !prior || r.burst || r.slots.length!==4 || !(first.velocity>=PARTIAL_VELOCITY))return;
+  const sources=attackSources(r,prior);
+  if(!sources)return;
+  const keys=sources.map(s=>liveKey(session,s));
+  if(keys.some(k=>!k || session.extraKeys.has(k.channel)))return;
+  first.ringingKeys=keys.map(k=>({channel:k.channel,at:k.at,midi:k.rawMidi??k.midi}));
+  for(const key of first.ringingKeys)session.extraKeys.set(key.channel,key);
+}
 
 // Only called for an otherwise ignored Hex string, after strum-tail checks.
 export function rememberExtra(session,index,note,at){
@@ -21,6 +51,7 @@ export function rememberExtra(session,index,note,at){
   if(extras.length>2)return;
   const signal={at,channel:note.channel,string:note.stringHint,midi:note.rawMidi??note.midi,velocity:note.velocity};
   if(session.inputClock)signal.scoreMs=session.inputClock.scoreMs;
+  if(!extras.length)watchReleases(session,r,session.records[index-1],signal);
   extras.push(signal);
   // Its pitch may wander even after the pitch tracker discards the key.
   // Count duration from the physical channel's Note On/Off pair only.
@@ -77,21 +108,12 @@ export function ringingRepeat(session,index,at,speed=null){
       event.practiceBreakBefore || prior.skipped || prior.partial || prior.ringingStroke || prior.wrongNotes.length ||
       !identicalChord(r.slots,prior.slots,true))return null;
 
-  // Require every pitch on its own still-active, previously credited
-  // string. A borrowed chord cannot seed another inferred stroke.
+  // The prior chord must be fully picked even for partial credit.
   const strings=r.slots.map(s=>s.string);
   if(new Set(strings).size!==strings.length || extras.some(s=>strings.includes(s.string)))return null;
-  const supports=[];
-  for(const slot of r.slots){
-    const s=prior.slots.find(p=>p.string===slot.string);
-    if(!s.hit || s.evidence!=='attack')return null;
-    const channel=s.heldRefresh?.channel??s.channel,originAt=s.heldRefresh?.at??s.hitAt;
-    const key=session.held.get(channel+':'+slot.midi);
-    if(!key || key.stringHint!==slot.string || key.at!==originAt || !Number.isFinite(originAt) ||
-        extras.some(e=>e.channel===channel))return null;
-    supports.push({slot,channel,originAt});
-  }
-  const times=supports.map(s=>s.originAt),start=Math.min(...times),end=Math.max(...times);
+  const sources=attackSources(r,prior);
+  if(!sources || sources.some(s=>extras.some(e=>e.channel===s.channel)))return null;
+  const times=sources.map(s=>s.originAt),start=Math.min(...times),end=Math.max(...times);
   if(end-start>STRUM_SPAN_MS || first.at-end<MIN_GAP_MS || first.at-end>MAX_GAP_MS ||
       prior.strumExtras?.some(s=>first.at-s.at<MIN_GAP_MS))return null;
   const interval=realtime?(r.timeMs-prior.timeMs)/speed:null;
@@ -109,7 +131,20 @@ export function ringingRepeat(session,index,at,speed=null){
     }
   }
 
-  r.ringingStroke={strings:extras.map(s=>s.string),at:first.at,...(timedFromRake?{timedFromRake:true}:{})};
+  const supports=sources.filter(s=>liveKey(session,s));
+  const complete=supports.length===sources.length;
+  if(!complete){
+    // Two strong extra strings can confirm the stroke, never a released
+    // pitch. A late release, bent-away pitch or substituted key fails.
+    if(!realtime || !second || !(second.velocity>=PARTIAL_VELOCITY) || !first.ringingKeys ||
+        supports.length<2 || !sources.every(s=>{
+          const key=first.ringingKeys.find(k=>k.channel===s.channel && k.at===s.originAt);
+          return key && (supports.includes(s) || (!session.pitch.active.has(s.channel) &&
+            key.releasedAt>=first.at && key.releasedAt-first.at<=RELEASE_OVERLAP_MS && key.releasedAt<second.at));
+        }))return null;
+  }
+  r.ringingStroke={strings:extras.map(s=>s.string),at:first.at,...(timedFromRake?{timedFromRake:true}:{}),
+    ...(!complete?{partial:true}:{})};
   const noteIds=[];
   for(const {slot,channel,originAt} of supports){
     slot.hit=realtime?{at,channel}:true;
@@ -117,5 +152,5 @@ export function ringingRepeat(session,index,at,speed=null){
     noteIds.push(...slot.noteIds);
   }
   return session.lastFeedback={type:'supported-held-tone',eventId:r.eventId,at,noteIds,
-    ringingStroke:r.ringingStroke,complete:true};
+    ringingStroke:r.ringingStroke,complete};
 }

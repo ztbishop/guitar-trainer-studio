@@ -582,7 +582,7 @@ export class WaitSession {
     return this.lastFeedback={type:'supported-held-tone',eventId:record.eventId,midi:slot.midi,
       channel:slot.channel,noteIds,at,complete:true};
   }
-  noteOff(note,index) {
+  noteOff(note,index,clearedErrors=null) {
     const resolved=this.overlap && resolveOverlap(this,note.at,note);
     if(resolved?.confirmed)return resolved.result??true;
     const tracked=this.slides.active;
@@ -603,6 +603,7 @@ export class WaitSession {
     let briefChanged=false;
     for(const [entry,record] of this.activeBriefErrors)if(entry.channel===note.channel && (entry.rawMidi??entry.midi)===note.midi && Number.isFinite(note.at) && note.at>=entry.at && note.at-entry.at<this.minErrorMs) {
       this.removeWrong(record,entry);
+      clearedErrors?.add(record);
       if(record.burst)record.burst.wrong=record.wrongNotes.some(n=>n.at>=record.burst.at);
       const decision={type:'ignored-brief-off-target',midi:entry.midi,rawMidi:entry.rawMidi,channel:entry.channel,attackAt:entry.at,at:note.at,durationMs:note.at-entry.at,minimumMs:this.minErrorMs};
       (record.briefErrorDecisions??=[]).push(decision);
