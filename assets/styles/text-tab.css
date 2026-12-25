@@ -70,6 +70,16 @@
 #text-tab-dialog #tab-adjustment-list { max-height:min(32vh,300px); }
 #tab-review { display:grid; gap:8px; border-left:4px solid #c68b30; }
 #tab-review > *,#tab-repair-groups > * { min-width:0; }
+#tab-guide-start,#tab-guide .tab-guide-primary { background:#1265af; color:white; }
+#tab-review:has(#tab-guide:not([hidden])) > :not(#tab-guide) { display:none; }
+#tab-guide { display:grid; gap:9px; font-size:14px; overflow-wrap:anywhere; }
+#tab-guide > * { min-width:0; }
+#tab-guide h4 { margin:0; font-size:16px; }
+#tab-guide button { white-space:normal; overflow-wrap:anywhere; }
+#tab-guide pre { margin:4px 0; padding:6px; font:13px/1.5 Consolas,monospace; background:var(--panel-raised); overflow:auto; max-height:148px; }
+#tab-guide summary { cursor:pointer; }
+#tab-guide small { font-size:13px; }
+#tab-guide .tab-guide-caption { font-weight:bold; color:var(--muted); }
 #tab-repairs[open] { display:grid; gap:9px; grid-template-columns:minmax(0,1fr); }
 #tab-repair-groups { display:grid; gap:10px; max-height:42vh; overflow:auto; }
 #tab-repair-groups section { padding:9px; border-radius:8px; background:var(--panel-raised); }
@@ -84,6 +94,10 @@
 #text-tab-dialog .tab-ranges { display:grid; gap:6px; max-height:206px; overflow:auto; margin:8px 0; }
 #text-tab-dialog .tab-ranges div { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:6px; background:var(--panel-raised); border-radius:6px; }
 #text-tab-dialog .tab-ranges span { width:100%; font-size:13px; }
+#text-tab-dialog .tab-ranges code { width:100%; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; }
+#text-tab-dialog .tab-ranges mark { background:#ffdd81; color:#241602; font-weight:bold; outline:1px solid #9b6200; }
+#tab-simplify { margin-bottom:12px; }
+#tab-simplify button { margin-top:6px; }
 #text-tab-dialog .tab-ranges button,#text-tab-dialog .tab-selection button { font-size:13px; min-height:32px; padding:5px 9px; }
 #text-tab-dialog #tab-playable { color:#fff; background:#1265af; }
 #text-tab-dialog #tab-text::selection { background:#b9d6ff; color:#152b43; }
@@ -107,6 +121,8 @@
 #tab-options small { display:block; padding-left:22px; }
 #text-tab-dialog :is(#tab-preview,#tab-apply) { background:#1265af; color:#fff; border-color:transparent; font-weight:bold; min-height:42px; }
 #tab-incoming { padding:14px 20px; background:var(--panel-raised); }
+/* A scrolled inert draft must never obscure the keep/replace controls. */
+#tab-incoming:not([hidden]) + #tab-import { display:none; }
 #tab-incoming .tab-tools { margin-top:8px; }
 #tab-exports a { font-size:13px; color:inherit; text-decoration:underline; }
 @media(max-width:810px){

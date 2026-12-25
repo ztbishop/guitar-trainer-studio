@@ -68,6 +68,8 @@ export function initWorkspacePanels() {
   const observer=new MutationObserver(fit);
   panels.forEach(panel=>observer.observe(panel,{attributes:true,attributeFilter:['hidden','class']}));
   observer.observe(document.body,{attributes:true,attributeFilter:['class']});
-  observer.observe(document.getElementById('fretboard-content'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+  // Neck geometry replaces the viewport. Changes inside its fixed SVG
+  // (played rings, finger labels, etc.) cannot affect the panel minimum.
+  observer.observe(document.getElementById('fretboard-content'),{childList:true,attributes:true,attributeFilter:['hidden']});
   fit();
 }

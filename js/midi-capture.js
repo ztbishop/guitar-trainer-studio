@@ -6,9 +6,11 @@ const LIMIT=10000;
 let recording=false,events=[],startedAt=null,startedClock=0,reason='',listeners=[],score=null,latestView=null,snapshots=[],lastSlide=null;
 let revision=0,textRevision=-1,cachedText='';
 const held=new Map();
+const incomingAttacks=new Uint32Array(16);
 let targetCache=new WeakMap(),initialSettings=null,nextStatusAt=0,finalRow=null;
 function captureSettings(){
   return {
+    groupChordStrums:AppState.groupChordStrums!==false,
     ringingBeforeRake:AppState.ringingBeforeRake===true,
     partialAfterRake:AppState.partialAfterRake===true,
     waitChordMode:AppState.waitChord.mode,waitChordWindowMs:AppState.waitChord.windowMs,
@@ -27,6 +29,7 @@ function captureSettings(){
 const notify=()=>listeners.forEach(fn=>fn());
 export function captureStatus(){return {recording,count:events.length,limit:LIMIT,reason};}
 export function startMidiCapture(){
+  incomingAttacks.fill(0);
   lastSlide=null;
   initialSettings=captureSettings();targetCache=new WeakMap();nextStatusAt=0;finalRow=null;
   revision++;cachedText='';textRevision=-1;
@@ -37,6 +40,7 @@ export function startMidiCapture(){
   recording=true;reason='';notify();
 }
 export function clearMidiCapture(){
+  incomingAttacks.fill(0);
   lastSlide=null;
   initialSettings=null;targetCache=new WeakMap();finalRow=null;
   recording=false;events=[];snapshots=[];held.clear();score=null;latestView=null;
@@ -142,9 +146,34 @@ export function captureMidiOutcome(row,outcome) {
     notify();
   }
 }
+// Count at listener entry, before normalization, channel selection or
+// duplicate suppression. A velocity-zero Note On is a release.
+export function countMidiAttack(data){
+  if(!recording || !data || (data[0]&0xf0)!==0x90 || !(data[2]>0))return;
+  incomingAttacks[data[0]&15]++;
+  revision++;
+}
+
+// Only summarize on export. The live path never sorts or scans the log.
+function inputSummary(){
+  const attacks=events.filter(e=>e.type==='note-on');
+  const channels=Array.from(incomingAttacks,(received,i)=>({channel:i+1,received,logged:0}));
+  for(const a of attacks)channels[a.channel-1].logged++;
+  const times=key=>{
+    const ms=attacks.map(a=>a[key]).filter(Number.isFinite).sort((a,b)=>a-b);
+    return ms.length?{median:ms[Math.ceil(ms.length/2)-1],p95:ms[Math.ceil(ms.length*.95)-1],max:ms.at(-1)}:null;
+  };
+  return {
+    received:incomingAttacks.reduce((sum,count)=>sum+count,0),logged:attacks.length,
+    channels:channels.filter(c=>c.received || c.logged),
+    filtered:attacks.filter(a=>!a.accepted).length,
+    heldDuplicates:attacks.filter(a=>a.grading?.type==='ignored-held-duplicate').length,
+    dispatchDelayMs:times('dispatchDelayMs'),handlerToOutcomeMs:times('handlerDurationMs')
+  };
+}
 function reportData(){return {
   format:'guitar-trainer-midi-capture',version:1,startedAt,recording,reason,
-  score,initialSettings,events,snapshots,
+  score,initialSettings,inputSummary:inputSummary(),events,snapshots,
 };}
 export function midiCaptureReport(){return structuredClone(reportData());}
 // Capture the projections sent to the host; never recompute grading.
@@ -162,7 +191,8 @@ function snapshotView(){
     results:structuredClone(trainer.results??null),lastFeedback:structuredClone(trainer.lastFeedback??null),
     partialChords:(trainer.history??[]).filter(r=>r.outcome==='partial-after-rake'||r.outcome==='partial-before-rake').map(r=>({eventId:r.eventId,pass:r.pass,outcome:r.outcome,confirmed:r.confirmed,unconfirmedMidi:r.unconfirmedMidi})),
     heldSupport:structuredClone((trainer.history??[]).filter(r=>r.supportedHeldNotes?.length)
-      .map(r=>({eventId:r.eventId,pass:r.pass,notes:r.supportedHeldNotes}))),
+      .map(r=>({eventId:r.eventId,pass:r.pass,notes:r.supportedHeldNotes,
+        ...(r.ringingStroke?{ringingStroke:r.ringingStroke}:{})}))),
     slides:(trainer.history??[]).filter(r=>r.slide).map(r=>({eventId:r.eventId,pass:r.pass,...r.slide})),
     pitchCorrections:structuredClone((trainer.history??[]).filter(r=>r.pitchCorrections?.length)
       .map(r=>({eventId:r.eventId,pass:r.pass,corrections:r.pitchCorrections}))),
@@ -183,8 +213,14 @@ function appendSnapshot(label){
 }
 export function midiCaptureText() {
   if(textRevision===revision)return cachedText;
+  const report=reportData(),summary=report.inputSummary;
   const lines=['Guitar Trainer MIDI and feedback report','Started: '+(startedAt??'No recording'),
     'Score: '+(score?.fileName??''),'Messages: '+events.length+' | Snapshots: '+snapshots.length,
+    'Web MIDI attacks received '+summary.received+' | Logged '+summary.logged+' | Filtered by channel '+summary.filtered+' | Held duplicates '+summary.heldDuplicates,
+    ...(summary.dispatchDelayMs && summary.handlerToOutcomeMs?[
+      'Median attack timing from MIDI timestamp to listener '+summary.dispatchDelayMs.median.toFixed(1)+
+        ' ms | From listener to result '+summary.handlerToOutcomeMs.median.toFixed(1)+' ms']:[]),
+    'These counts start at the browser. They cannot measure delays or lost picks before Web MIDI.',
     'Times are milliseconds from recording start. Unknown duration means no matching release was captured.',
     'Short messages can be retained even when they disappear before a visible browser frame.',''];
   if(initialSettings)lines.push('Settings at recording start',...Object.entries(initialSettings).map(([name,value])=>name+' = '+value),'');
@@ -195,7 +231,7 @@ export function midiCaptureText() {
     ' | target '+(row.targetBefore?.eventId??'none')+' → '+(row.targetAfter?.eventId??'none'));
   // Stringify the read-only evidence directly; cloning the entire recording
   // first doubles peak memory and is unnecessary in this synchronous operation.
-  lines.push('','Complete evidence, expected pitches, feedback and screenshot snapshots:',JSON.stringify(reportData(),null,events.length>1000?0:2));
+  lines.push('','Complete evidence, expected pitches, feedback and screenshot snapshots:',JSON.stringify(report,null,events.length>1000?0:2));
   cachedText=lines.join('\n');textRevision=revision;return cachedText;
 }
 // A bounded UI summary; full serialization belongs only to explicit export actions.

@@ -36,8 +36,18 @@ test('router capture exposes short wrong attacks and Wait target transitions in 
       send([0xe4,0,64],6); // Pitch bend never becomes a graded note.
       send([0x94,62,91],20);
       send([0x9f,80,30],21); // Outside Hex range; still useful raw evidence.
+      send([0x94,62,90],22); // Held duplicate is still a received attack.
+      send([0x94,62,0],23); // Velocity zero is a release.
       stopMidiCapture();
       const report=midiCaptureReport();
+      assert.equal(report.inputSummary.received,5);
+      assert.equal(report.inputSummary.logged,5);
+      assert.equal(report.inputSummary.heldDuplicates,1);
+      assert.equal(report.inputSummary.filtered,inputMode==='hex-6ch'?1:0);
+      assert.deepEqual(report.inputSummary.channels,[{channel:5,received:4,logged:4},{channel:16,received:1,logged:1}]);
+      assert.ok(report.inputSummary.dispatchDelayMs.p95>=0);
+      assert.ok(report.inputSummary.handlerToOutcomeMs.max>=0);
+      assert.match(midiCaptureText(),/Web MIDI attacks received 5 \| Logged 5/);
       assert.equal(report.events[0].targetBefore.eventId,'target-0');
       assert.equal(report.events[0].targetAfter.eventId,'target-1');
       assert.equal(report.events[1].grading.type,'wrong');
@@ -53,6 +63,8 @@ test('router capture exposes short wrong attacks and Wait target transitions in 
       report.events[1].raw[0]=0;
       assert.equal(midiCaptureReport().events[1].raw[0],0x94);
       AppState.ui.loadedFileName='changed.gp';assert.equal(midiCaptureReport().score.fileName,'example.gp3');
+      clearMidiCapture();
+      assert.equal(midiCaptureReport().inputSummary.received,0);
     }
   } finally {
     stopMidiCapture();

@@ -15,7 +15,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     await context.addInitScript(()=>{
       const input={id:'window-test',name:'Synthetic timing input',type:'input',state:'connected',
         addEventListener(_,f){this.receive=f;},removeEventListener(){},close(){return Promise.resolve();}};
-      window.sendTimingMidi=data=>input.receive({data:new Uint8Array(data),timeStamp:performance.now()});
+      window.sendTimingMidi=(data,timeStamp=performance.now())=>input.receive({data:new Uint8Array(data),timeStamp});
       Object.defineProperty(navigator,'requestMIDIAccess',{value:async()=>({inputs:new Map([[input.id,input]])})});
     });
     const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -44,12 +44,21 @@ const {createAppServer}=require('../local-web-server.cjs');
         },hex);
         await page.waitForFunction(()=>timingState.tickPosition>=1152);
         await page.evaluate(hex=>{
-          for(const n of timingState.expectedEvents[0].notes.slice(1)) {
+          const remaining=timingState.expectedEvents[0].notes.slice(1);
+          const now=performance.now();
+          for(const [i,n] of remaining.entries()) {
             const channel=hex?6-n.string:0;
-            sendTimingMidi([0x90+channel,n.midi,100]);sendTimingMidi([0x80+channel,n.midi,0]);
+            const at=now-36+i*10;
+            sendTimingMidi([0x90+channel,n.midi,100],at);
+            sendTimingMidi([0x80+channel,n.midi,0],at+8);
+            if(hex && i===1){
+              sendTimingMidi([0x90+channel,n.midi,120],at+14);
+              sendTimingMidi([0x80+channel,n.midi,0],at+24);
+            }
           }
         },hex);
         assert.equal(await page.evaluate(()=>timingState.trainer.results.correct),3,'late spread chord earns all three pitches');
+        if(hex)assert.equal(await page.evaluate(()=>timingState.trainer.history[0].trackingSpikes[0].reason),'released-chord-retrigger');
         assert.equal(await page.locator('.fretboard-marker-target[data-state="correct"]').count(),3);
         assert(await page.locator('.notation-feedback-overlay .target-notehead[data-state="correct"]').count()>0);
       }

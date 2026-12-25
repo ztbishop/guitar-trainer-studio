@@ -67,6 +67,7 @@ import {applyMasterVolume,applyTrackMixer,applyPlaybackPitchOffset,setTrackSound
 import {initAudioControls} from './audio-controls.js';
 import {initPitchControls} from './pitch-controls.js';
 import {readPracticePreferences,createToleranceProfiles,FEEDBACK_PREFERENCE_KEYS} from './practice-preferences.js';
+import {heldNoteLimit} from './held-note-tolerance.js';
 import {readDisplayPreferences,saveDisplayPreferences} from './display-preferences.js';
 import {initMediaControls} from './media-controls.js';
 import {practiceEvents,planPracticeRange,practiceTimingPlan} from './media-practice.js';
@@ -147,7 +148,7 @@ function savePracticePreferences(state){toleranceProfiles.save(state);}
 function configureWaitSession({preserveReview=false}={}) {
   if(!preserveReview)clearPracticeReview();
   toleranceProfiles?.sync(AppState);
-  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,bendAccuracy:AppState.bendAccuracy,slideGuitar:AppState.slideGuitar,pitchSettlingMs:AppState.pitchSettlingMs,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
+  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,groupChordStrums:AppState.groupChordStrums,bendAccuracy:AppState.bendAccuracy,slideGuitar:AppState.slideGuitar,pitchSettlingMs:AppState.pitchSettlingMs,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
 }
 
 function projectedPracticeLoop(loop) {
@@ -385,7 +386,7 @@ function wireFilePicker(closeMenu,textTab) {
     if(!frame || file){
       frame=document.createElement('iframe');
       frame.title='PDF and recording practice';
-      frame.src='assets/pdf-recording.html?rev=release-1.14';
+      frame.src='assets/pdf-recording.html?rev=comping-15';
       if(file)frame.addEventListener('load',openPair,{once:true});
       room.append(frame);
     }
@@ -559,23 +560,25 @@ function wirePracticeControls(closeMenus) {
     clearActiveMidiNotes();configureWaitSession();renderTrainerUi();
   });
   chordControls.sync();
-  initToleranceGuide(AppState,({practice,disableBrief})=>{
+  initToleranceGuide(AppState,({practice,disableBrief,midi})=>{
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes(false);
     if(Object.keys(practice).length){
       Object.assign(AppState,practice);
       savePracticePreferences(AppState);
     }
-    if(disableBrief){
-      AppState.midi.ignoreBriefErrors=false;
+    if(disableBrief || midi && Object.keys(midi).length){
+      Object.assign(AppState.midi,disableBrief?{ignoreBriefErrors:false}:midi);
       saveActiveMidiSettings();
     }
     resetRealtimeSession('input-tolerance');configureWaitSession();renderMidiUi();renderTrainerUi();
   });
-  document.getElementById('jump-pitch-gauges').addEventListener('click',()=>{
-    const heading=document.getElementById('pitch-gauges-heading');
-    heading.focus({preventScroll:true});
-    heading.scrollIntoView({block:'start'});
-  });
+  for(const section of ['midi-tracking','pitch-gauges']){
+    document.getElementById('jump-'+section).addEventListener('click',()=>{
+      const heading=document.getElementById(section+'-heading');
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'start'});
+    });
+  }
   const bendMode=document.getElementById('bend-accuracy');
   bendMode.addEventListener('change',()=>{
     const mode=bendAccuracy(bendMode.value);
@@ -634,12 +637,14 @@ function wirePracticeControls(closeMenus) {
     AppState.heldNoteTolerance=value;savePracticePreferences(AppState);
     resetRealtimeSession('held-note-setting');configureWaitSession();renderTrainerUi();
   });
-  for(const [id,key] of [['partial-after-rake','partialAfterRake'],['ringing-before-rake','ringingBeforeRake']]){
+  for(const [id,key] of [['group-chord-strums','groupChordStrums'],['partial-after-rake','partialAfterRake'],['ringing-before-rake','ringingBeforeRake']]){
     const control=document.getElementById(id);
     control.addEventListener('change',()=>{
       const enabled=control.checked;
       waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
-      AppState[key]=enabled;savePracticePreferences(AppState);configureWaitSession();renderTrainerUi();
+      AppState[key]=enabled;savePracticePreferences(AppState);
+      if(key==='groupChordStrums')resetRealtimeSession('input-tolerance');
+      configureWaitSession();renderTrainerUi();
     });
   }
   const mutedNoise=document.getElementById('extra-string-tolerance');
@@ -972,11 +977,13 @@ function renderTrainerUi() {
   const ringing=document.getElementById('ringing-before-rake');
   if(ringing){
     ringing.checked=AppState.ringingBeforeRake;
-    ringing.disabled=AppState.mode!=='wait' || AppState.media.editing || !['two','three'].includes(AppState.heldNoteTolerance);
+    ringing.disabled=AppState.mode!=='wait' || AppState.media.editing || heldNoteLimit(AppState.heldNoteTolerance)<2;
   }
   if(partial){partial.checked=AppState.partialAfterRake;partial.disabled=AppState.mode!=='wait' || AppState.media.editing;}
   if(mutedNoise){mutedNoise.value=AppState.extraStringTolerance;mutedNoise.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
   const heldNotes=document.getElementById('held-note-tolerance');
+  const grouped=document.getElementById('group-chord-strums');
+  if(grouped){grouped.checked=AppState.groupChordStrums;grouped.disabled=AppState.media.editing;}
   if(heldNotes){heldNotes.value=AppState.heldNoteTolerance;heldNotes.disabled=AppState.media.editing;}
   const spikeFilter=document.getElementById('filter-hex-spikes');
   const semitoneFilter=document.getElementById('filter-hex-semitones');
@@ -1177,6 +1184,7 @@ export async function bootstrap() {
   AppState.ringingBeforeRake=preferences.ringingBeforeRake;
   AppState.partialAfterRake=preferences.partialAfterRake;
   AppState.extraStringTolerance=preferences.extraStringTolerance;
+  AppState.groupChordStrums=preferences.groupChordStrums;
   AppState.heldNoteTolerance=preferences.heldNoteTolerance;
   AppState.filterHexSpikes=preferences.filterHexSpikes;
   AppState.pitchSettlingMs=preferences.pitchSettlingMs;
@@ -1352,7 +1360,10 @@ export async function bootstrap() {
         if(!AppState.media.returning && !AppState.media.editing && AppState.mode==='realtime')handlePlaybackState();
         renderTrainerUi();
       },
-      onSoundFontChanged: () => audioControls?.syncAvailability(),
+      onSoundFontChanged: () => {
+        audioControls?.syncAvailability();
+        transportControls?.sync();
+      },
       onScoreDisplayChanged: () => {displayControls.sync();pdfCompanion.sync();},
       onPlayerReady: () => {
         if(restoreLoopOnReady) {

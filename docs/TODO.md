@@ -1,5 +1,29 @@
 # Guitar Trainer Studio status and to-do
 
+## Comping response
+
+- [x] Give Poly and Hex the same Wait partial credit before X and Realtime release check. Resolve confirmed Hex bass overlaps and give partial credit only for verified ringing pitches when two extra strings mark a repeat. [Step and Trigger comparisons](DEV-NOTES.md#comping-with-step-and-trigger)
+- [ ] Verify live with the pickup. Repeat the Am7 exercise in Trigger with Monitor Hand Position off and the saved tolerances. Check the second stroke in measure 2 in both Wait modes and play the X separately. In Realtime deliberately omit one chord and one X, then play the same section normally. Compare with a true single-channel Poly source. Offline replays and simulated Poly input cannot verify pickup latency or perceived live feedback.
+- [x] Protect both Wait chord modes from two confirmed Hex duplicates just after chord completion. Tested fifth-string timing offline and kept single-string recognition exclusive to Realtime. [Wait checks and decision](DEV-NOTES.md#wait-duplicates-and-fifth-string-simulation)
+- [ ] On the Fishman in both Wait chord modes, check that one compact Am7 advances once, a deliberate repeat advances again and a brush on just the skipped fifth string cannot spend a pitched repeat. Play a separate X. Compare a slow pass with a pass at tempo.
+- [x] Confirm a soft interior-string repeat from an earlier multi-string X and a full intervening chord, fix two duplicate penalties and compare logged attacks with browser input. [Replay and timing checks](DEV-NOTES.md#muted-string-timing-in-realtime)
+- [ ] Capture another physical Hex run with a simultaneous clean guitar recording. Compare **Web MIDI attacks received** with **Logged**, and inspect the timing of repeats marked `timedFromRake`. Try a deliberate on-beat brush on the skipped string as a negative control.
+- [x] Keep short confirmed Hex duplicates with the original strum, recognize a distinct repeat with all pitches verified and let Wait reach X with three confirmed fresh notes and one miss. Keep existing presets and add tolerance shortcuts. [Comping replays and limits](DEV-NOTES.md#repeated-comping-strokes-in-hex)
+- [ ] On the Fishman, play Am7 at tempo in both modes with grouping, Three and All unwritten strings. Deliberately skip a repeat, brush only string 5 on the beat, release one chord pitch, then omit an X. Compare Skipped strings only for stricter grading.
+- [x] Explain how many notes to strike again on four-note and six-note chords as the player changes the ringing allowance. [Menu checks](DEV-NOTES.md#ringing-note-examples)
+- [x] Add Four and Five held notes without changing saved settings. Check verified ringing strings across one played X between identical Hex chords in both modes. [Straight-eighth reports and X comparisons](DEV-NOTES.md#six-string-repeats-and-ringing-notes-after-x)
+- [ ] Test Four on repeated six-note chords at fret 5, then play Am7 → X → Am7 with the original Three setting. Compare a natural strum with a deliberately released string and a skipped X.
+- [x] Keep a held Hex chord tone through pitch fluctuations within the same semitone in both modes. Compare the two capo recordings with the previous four Realtime takes, including the missing Xs. [Capo evidence](DEV-NOTES.md#realtime-comping-and-click-level)
+- [ ] Compare the two straight-eighth scores at fret 5 with the original X exercise on hardware. The capo recordings have missing attacks and the X exercise requires fresh notes after a mute. Keep an actual attack mandatory for X. Verify with audio before attributing those gaps to the pickup.
+- [x] Keep independent Realtime ringing credit after a missed repeat or a wrong pitch on another string. Check the timer boundary, input latency sweep and louder synth metronome. [Replay results](DEV-NOTES.md#realtime-comping-and-click-level)
+- [ ] Listen to Standard and High quality over a comping track. On the Fishman, compare the MIDI report with simultaneous clean guitar audio for repeated Am7 strums and rakes, including a deliberately skipped beat. Verify that silence and an off-beat brush cannot earn a chord.
+- [x] Group repeated strums, recognize supported ringing pitches individually in Realtime, shorten clean Wait decisions and add named browser presets. [Replay and browser checks](DEV-NOTES.md#grouped-strums-and-saved-presets)
+- [ ] Retest with the Fishman in both modes at 112 BPM. Compare grouping on and off with Three held notes. Check a natural repeat, a deliberate missing low A, the next X and the E on the B string after X. The faster Wait captures still include strokes without a required pitch.
+- [x] Recognize a confirmed rapid Hex chord retrigger without a duplicate Realtime penalty. [Checks and replay results](DEV-NOTES.md#realtime-chord-retriggers)
+- [ ] Record an uninterrupted Realtime opening with Hex and Chords, then compare Two and Three held notes. Check `released-chord-retrigger` in the report alongside any genuine double picks.
+- [x] Keep the fretboard in place during a strum, confirm supported Wait repeats sooner and separate early Realtime muted strokes from finished chords. [Checks and replay results](DEV-NOTES.md#comping-response)
+- [ ] On a connected Fishman, compare the opening of *The Life of a Fool* in both modes with the fretboard visible. Check the first two chords, damp before X, then play through X into the next chord. Repeat with a deliberately wrong chord tone. Confirm the cursor and green markers stay responsive and the mistake still counts.
+
 ## Help and downloads
 
 - [x] Show the bundled version for local copies and **Web edition** with optional build details on public sites. Both download labels follow the latest stable release. [Checks](DEV-NOTES.md#edition-and-download-checks)
@@ -30,6 +54,12 @@
 
 ## Native text TAB import
 
+- [x] [Guide whole-sheet Notes Only corrections](DEV-NOTES.md#guided-notes-only-corrections) and separate complete drafts from selected versions and guitar parts across 400 saved files.
+- [x] [Review the 83 outstanding Notes Only sheets](DEV-NOTES.md#notes-only-ornament-review). Seven more open directly. Preserve note sequences for the previous 317.
+
+- [x] [Refresh incoming TAB previews and simplify effects](DEV-NOTES.md#incoming-tab-previews-and-effects). Protect edits, highlight the disputed text and check how much Notes Only can read before offering it.
+- [ ] Verify two successive real sends, the edited-draft choice and a different lesson with the owner’s setup. Compare targetless bends and matching releases in Wait for Me by ear and with Fishman input.
+
 - [x] Let players choose total plays for separate sections and keep counted repeats compact in MusicXML and the PDF. [Implementation and checks](DEV-NOTES.md#counted-text-tab-repeats)
 - [ ] Check a personal riff with a physical MIDI guitar, including the transition from the final repeat into the next section.
 - [x] [Test a fresh 100 Ultimate Guitar sheets](DEV-NOTES.md#new-ultimate-guitar-sample-on-d8cd449) on a fixed build. Reuse all 400 saved files offline and report the new group separately.
@@ -46,7 +76,7 @@
 - [x] [Retest 300 saved sheets offline](DEV-NOTES.md#offline-retest-of-300-text-tabs). Handle stacked duet choices, three arrangements, setup and notation keys, repeated chords and captioned examples.
 - [x] [Review 41 MIDI differences and 24 unresolved sheets](DEV-NOTES.md#text-tab-accuracy-review). Separate study examples, check printed returns and offer five more player decisions.
 - [x] Add the [independent fret reader](DEV-NOTES.md#independent-fret-reader) and check all 400 local files in both modes. Preserve the 303 previous Notes Only sequences and all Standard scores.
-- [ ] Keep Notes Only experimental. Revisit the 17 MIDI differences and 42 unresolved files when better evidence is available. Check omitted strings, packed attacks, tuning and simplified bends with a player.
+- [ ] Keep Notes Only experimental. Check the guided choices and Undo with a player in Wait for Me. Review the MIDI differences on c017, n048 and n096 and the earlier bass discrepancy in n047. Keep the remaining 31 sheets for targeted checks when the intended music is known.
 - [ ] Check bass octaves, trills, alternate endings and dense rows with a player and Fishman input. Evaluate demand for barline editing separately. Even practice needs no manual measure placement.
 - [ ] Verify generalization on unseen local songs. Check repeat order, multi-part arrangements, the lowest string of a Drop D repair, undo and saved draft playback with a Fishman. Keep optional pitch decisions separate from recommended repair counts.
 
@@ -110,6 +140,11 @@
 ## Private lesson import · 2026-12-17
 
 - [x] Receive [MIDI from Lesson Bridge](LESSON-BRIDGE.md#standard-midi-files), keep the original file and convert it for practice. Local Chrome checks included a companion PDF and replacement of an open score.
+
+## Timing files in Media Sync
+
+- [x] [Open or drop timing](MEDIA-SYNC.md#open-a-timing-file), review before applying and keep the toolbar row count unchanged.
+- [ ] Owner check with a familiar score and recording. Try a file on the usual laptop, listen across a repeat and check Undo.
 
 ## Media Sync editor · 2026-12-18
 

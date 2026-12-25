@@ -26,6 +26,7 @@ export function resetRealtimeSession(reason = 'reset', tick = AppState.tickPosit
   finishedAwaitingRewind = false;
   realtime = new RealtimeSession(practiceEvents(AppState), {
     hex: AppState.inputMode === 'hex-6ch', latencyMs: AppState.trainer.latencyMs || 0,
+    groupChordStrums:AppState.groupChordStrums,
     extraStringTolerance: AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,
     filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,
     filterScoreRange:AppState.filterScoreRange,
@@ -477,7 +478,8 @@ export function handleMidiEvent(midiEvent) {
   const scoreMs=mediaPracticeTime(AppState,at,realtime?.scoreTime(at));
   const outside=preparePracticeClock(scoreMs,at);
   let changed=false;
-  if(midiEvent?.type==='note-off' && realtime)changed=realtime.noteOff({...midiEvent,at:realtime.eventTime(midiEvent.at??performance.now())});
+  if(midiEvent?.type==='note-off' && realtime)changed=realtime.noteOff({...midiEvent,at:realtime.eventTime(at)},
+    undefined,AppState.isPlaying && !outside?scoreMs:null,realtime.anchor?.speed || 1);
   if (midiEvent?.type === 'note-on' && AppState.isPlaying && realtime?.started && !outside) {
     outcome=realtime.noteOn({...midiEvent,inputAt:at,at:realtime.eventTime(at)},scoreMs,realtime.anchor?.speed || 1);
     changed=true;

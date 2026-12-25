@@ -4,10 +4,12 @@
 (() => {
   const script = new URL(document.currentScript.src);
   const modules = [
-    'app-bootstrap', 'app-edition', 'pdf-companion', 'pdf-desktop-analysis', 'pdf-editor-layout', 'pdf-highlight-review',
+    'fretboard-ui', 'workspace-panels', 'wait-session', 'wait-chord-gesture', 'realtime-session', 'hex-tracking-spikes',
+    'hex-bass-onset', 'ringing-repeat', 'practice-engine',
+    'app-bootstrap', 'media-controls', 'media-timing-file', 'app-edition', 'pdf-companion', 'pdf-desktop-analysis', 'pdf-editor-layout', 'pdf-highlight-review',
     'pdf-generated-scan', 'pdf-positions', 'pdf-repeat-controls', 'pdf-audiveris', 'pdf-score-positions', 'library-store', 'pdf-practice-score', 'score-image-review',
-    'score-images', 'text-tab/midi-attacks', 'text-tab/text-tab-core',
-    'text-tab/text-tab-editor', 'text-tab/text-tab-import', 'text-tab/text-tab-midi',
+    'score-images', 'lesson-import', 'text-tab/midi-attacks', 'text-tab/text-tab-core',
+    'text-tab/text-tab-editor', 'text-tab/text-tab-guide', 'text-tab/text-tab-import', 'text-tab/text-tab-midi',
     'text-tab/text-tab-directions', 'text-tab/text-tab-review', 'text-tab/text-tab-repair', 'text-tab/text-tab-spacing',
     'text-tab/text-tab-parts', 'text-tab/text-tab-notation', 'text-tab/text-tab-rows',
     'text-tab/text-tab-bends', 'text-tab/text-tab-order', 'text-tab/text-tab-repeats', 'text-tab/text-tab-notes', 'text-tab-library', 'text-tab-dialog'

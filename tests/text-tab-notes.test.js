@@ -42,6 +42,65 @@ test('preserve attack order across long runs, bends and holds without extra targ
   assert.deepEqual(frets(read(sheet('-3^5---',null,'GDAE'),{instrument:'bass4'})),[[3],[5]]);
 });
 
+test('unmeasured bends and decorations simplify in place, with no extra release attacks',()=>{
+  const text=sheet('------------------5----','-b8--r8b--8----8---7z--')
+    +'\n'+sheet('-10b(hold)---8brb--r8---5brbr---7b9r(7)p5---')
+    +'\n'+sheet('-8---r(8)p6--13b----r13--(15)b---')+'\n| b Bend\n| r Release';
+  const r=read(text);
+  assert.equal(importTextTab({text}).exercise,undefined);
+  assert.equal(r.lines.join('\n'),text);
+  assert.deepEqual(frets(r).flat(),[8,8,8,5,7,10,8,5,7,5,8,6,13,15]);
+  const printed=[...new TextDecoder().decode(r.pdf).matchAll(/<([a-f0-9]*)> Tj/g)]
+    .map(m=>Buffer.from(m[1],'hex').toString('latin1'));
+  assert.equal(printed.slice(-r.lines.length).join('\n'),text);
+  assert.ok(r.adjustments.some(a=>a.warning&&a.line===1&&a.column===3&&/extra marks/.test(a.reason)));
+  assert.ok(r.adjustments.some(a=>a.warning&&/matching releases/.test(a.reason)));
+  assert.deepEqual(frets(read(sheet('-5!--7?--8---','-4---6---9---'))),[[5,4],[7,6],[8,9]]);
+  for(const token of ['7b9r(6)','7b9---b9','7??9','7q9','7b---r6','7---x3','8---r(7)p6','7---word---8'])
+    assert.equal(read(sheet('-3^5---'+token+'--')).exercise,undefined,token);
+});
+
+test('Notes Only leaves articulation words on the page and keeps repeated ornament pitches in column order',()=>{
+  const text=[sheet('-4--tenuto.---7--'),sheet('-3tr5--4g6g---'),sheet('-2tr3--2g1g---')].join('\n');
+  assert.equal(importTextTab({text}).exercise,undefined);
+  const r=read(text);
+  assert.equal(r.lines.join('\n'),text);
+  assert.deepEqual(frets(r).flat(),[4,7,3,5,4,6,2,3,2,1]);
+  assert.equal(r.simplifiedGroups,3);
+  for(const effect of ['trill','grace','articulation'])
+    assert.ok(r.adjustments.some(a=>a.warning&&a.reason.includes(effect)));
+  assert.equal(read(sheet('-4g6g---')).exercise,undefined);
+  assert.equal(read(text+'\ng = ghost').exercise,undefined);
+  assert.equal(read(text.replace('2tr3','2tr8')).exercise,undefined);
+  assert.equal(read(sheet('-4--tenuto2---7--')).exercise,undefined);
+});
+
+test('Notes Only checks bend endpoints on the same string, including across rows',()=>{
+  const key='\n| r Release';
+  const turn=sheet('-7^|(8)7--3^5--');
+  assert.deepEqual(frets(read(turn)),[[7],[3],[5]]);
+  assert.deepEqual(frets(read(sheet('-3^5--24r---')+key)),[[3],[5],[24]]);
+  const start=sheet('-11b(13)---')+'\n';
+  assert.deepEqual(frets(read(start+sheet('-(13)b11--9---')+key)),[[11],[9]]);
+  assert.deepEqual(frets(read(sheet('-11b(13)-(13)-(13)r11p9--')+key)),[[11],[9]]);
+  assert.deepEqual(frets(read(sheet('-11b(13)---9--(13)r11p9--')+key)),[[11],[9],[11],[9]]);
+  for(const bad of [turn.replace('(8)7','(8)6'),sheet('-7b(9)-(9)r6-'),sheet('-7b(9)-(10)r7-'),
+    start+sheet('--3^5--','-(13)b11--9---')])assert.equal(read(bad+key).exercise,undefined,bad);
+});
+
+test('confirmed natural harmonics use sounding pitches after grouping by printed fret widths',()=>{
+  const text=sheet('-5*---7*---12*---','--3---5----9-----')+'\n* = natural harmonics';
+  const r=read(text);
+  assert.deepEqual(frets(r),[[24],[3],[19,5],[12,9]]);
+  assert.ok(r.adjustments.some(a=>a.warning&&/sounding pitch/.test(a.reason)));
+  assert.deepEqual(midiAttacks(r.options.written.practiceMidi).entries.map(e=>e[1]),[[88],[62],[83,64],[76,68]]);
+  assert.equal(read(text+'\n* = repeat').exercise,undefined);
+  assert.equal(read(text.replace('5*','9*')).exercise,undefined);
+  const held=sheet('-3^5--<7>|(7)--9---')+'\n| <> Natural harmonic\n| (n) Hold note over bar line';
+  assert.deepEqual(frets(read(held)),[[3],[5],[19],[9]]);
+  assert.equal(read(held.replace('(7)','(6)')).exercise,undefined);
+});
+
 test('bar separators and comments can change layout but cannot conceal another passage',()=>{
   const plus=sheet('--7--|--5---','--8--|------').replaceAll('------------','-----|------')
     .replaceAll('|','+').replace(/\+$/gm,'-');

@@ -89,8 +89,9 @@ test('fretboard DOM renders accessible SVG, flips orientation and removes releas
   const container=new Element('div');initFretboard(container);
   renderFretboard(buildFretboardModel({track,currentEvent:event('a'),activeNotes:[{midi:40}],leftHanded:true}));
   const svg=container.children.find(c=>c.className==='fretboard-scroll').children[0];assert.equal(svg.attrs.role,'img');assert.match(svg.attrs['aria-label'],/left-handed/);
-  assert.ok(svg.children.some(c=>c.attrs.class==='fretboard-marker fretboard-marker-played'));
+  const played=svg=>svg.children.find(c=>c.attrs['data-layer']==='played').children;
+  assert.ok(played(svg).some(c=>c.attrs.class==='fretboard-marker fretboard-marker-played'));
   renderFretboard(buildFretboardModel({track,currentEvent:event('a'),activeNotes:[]}));
-  const next=container.children.find(c=>c.className==='fretboard-scroll').children[0];assert.ok(!next.children.some(c=>c.attrs.class==='fretboard-marker fretboard-marker-played'));
+  const next=container.children.find(c=>c.className==='fretboard-scroll').children[0];assert.equal(played(next).length,0);
  } finally {globalThis.document=previous;}
 });

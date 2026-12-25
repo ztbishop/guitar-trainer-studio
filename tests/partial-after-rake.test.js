@@ -81,8 +81,11 @@ for(const hex of [false,true])for(const chordMode of ['collect','together']){
       s.noteOn(1,input(3,300));
       if(scenario==='three fresh'){s.noteOn(1,input(1,305));s.noteOn(1,input(2,310));}
       if(scenario.includes('wrong'))s.noteOn(1,note(46,hex?6:1,490));
-      assert.equal(s.settle(1,499),null);
-      const result=s.settle(1,500);
+      // Only a fully supported repeat can finish early. A missing tone
+      // retains the entire window for a real attack, including before X.
+      const deadline=scenario==='full' && chordMode==='collect'?450:500;
+      assert.equal(s.settle(1,deadline-1),null);
+      const result=s.settle(1,deadline);
       if(scenario==='full'){assert.equal(result.type,'supported-held-tone');continue;}
       if(scenario!=='partial'){assert.equal(result,null,scenario);continue;}
       assert.equal(result.type,'partial-before-rake');

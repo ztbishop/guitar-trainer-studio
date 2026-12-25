@@ -4,7 +4,7 @@
 import {beatGrid,printableLines,practiceLine,readSystem,tabXml,positionedTabPdf,textPdf} from './text-tab-core.js';
 import {midiRhythm,practiceMidi} from './text-tab-midi.js';
 import {previewOrder,evenPractice,compactTab} from './text-tab-order.js';
-import {noteHeaders,noteGuide,bareGroups,noteRows,stringNumbers,readFretColumns} from './text-tab-notes.js';
+import {noteHeaders,noteGuide,bareGroups,noteConventions,noteRows,stringNumbers,readFretColumns} from './text-tab-notes.js';
 import {validateMidi,maxMidiAttacks,maxMidiNotes} from './midi-attacks.js';
 import {prepareRows,restoreMargins,identifyGroups,alignLabels,alignParsedRows,chordTable} from './text-tab-rows.js';
 import {notationKey,readDecorations} from './text-tab-notation.js';
@@ -37,7 +37,10 @@ export const tunings=[
   {name:'DADGAC',notes:'D A D G A C',open:[38,45,50,55,57,60]},
   {name:'DADAAD (two A3 strings)',notes:'D A D A A D',open:[38,45,50,57,57,62]},
   {name:'Third string down a half step',notes:'E A D F# B E',open:[40,45,50,54,59,64]},
-  {name:'Sixth string up a half step',notes:'F A D G B E',open:[41,45,50,55,59,64]}
+  {name:'Sixth string up a half step',notes:'F A D G B E',open:[41,45,50,55,59,64]},
+  {name:'Sixth string down a half step',notes:'D# A D G B E',open:[39,45,50,55,59,64],aliases:['Eb A D G B E']},
+  {name:'Open E',notes:'E B E G# B E',open:[40,47,52,56,59,64]},
+  {name:'CGCGGC (two G3 strings)',notes:'C G C G G C',open:[36,43,48,55,55,60],confirmOctaves:true}
 ];
 
 const bass4=[
@@ -948,6 +951,7 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     if(names[0]&&!byStrings)return 'Check the string names and instrument. The printed tuning reads '+names.join(' ')+
       ' from low to high. Put the highest string first and check any repeated labels.';
     const current=override?declared:used||byStrings||choices[0];
+    if(tuning==='auto'&&(current.confirmOctaves||byStrings?.confirmOctaves))return 'Confirm the tuning for the two G strings. Choose CGCGGC only if both are G3.';
     const assignment=parts&&parts.assignments.get(start);
     if(parts&&!assignment)return 'Label this passage with its guitar number or choose one tuning and capo manually.';
     if(config.relativeDrop&&tuning==='auto'&&current.name==='Drop Db'&&byStrings?.name==='Drop D'){
@@ -1020,20 +1024,22 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
   // A star can be a repeat dot in one system and a harmonic in
   // another. Simplifying a different system cannot resolve that pitch.
   marks.octaveStar=report.notesOnly&&lines.some(s=>/\*\s*[-:=]?\s*(?:natural )?harmonics?\b/i.test(s));
-  const starHarmonics=marks.octaveStar&&
+  if(report.notesOnly)Object.assign(marks,noteConventions(lines,main));
+  const starHarmonics=marks.octaveStar&&!marks.keyedStars&&
     main.some(s=>/\d\*|\*\d/.test(s.replace(/(?<!\d)12\*/g,'---')));
   // Accept attacks directly from printed columns. Do not route this
   // result through fretRow, readSystem or any barline reconstruction.
-  function columns(start,end,plain=false){
+  function columns(start,end,plain=false,issue){
     if(parts||unclear||declared||config.switches.length||starHarmonics||appendix>=0&&start>=appendix)return;
     const source=lines.slice(start,end);
-    const rows=noteRows(source,marks);
+    const rows=noteRows(source,marks,end-start===count?previousStrings:undefined);
     if(!rows)return;
     const full=end-start===count;
     const named=!!rows.labels[0];
     const byStrings=named&&full?tuningFor([...rows.labels].reverse().join(' '),choices):undefined;
     if(full&&named&&!byStrings)return;
     const current=used||byStrings||choices[0];
+    if(tuning==='auto'&&(current.confirmOctaves||byStrings?.confirmOctaves))return;
     if(byStrings&&byStrings!==current&&tuning==='auto'&&!(selected===current&&byStrings===choices[0]))return;
     const strings=full?source.map((_,i)=>i+1):stringNumbers(rows.labels,current);
     if(!strings)return;
@@ -1050,7 +1056,10 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     if(discrepancy)return {line:start+strings.indexOf(discrepancy.row+1),reason:discrepancy.reason};
     if(!plain||rows.reasons.size){
       if(!rows.reasons.size)rows.reasons.add('Read the printed fret columns. Check the chords and note order.');
-      adjust(start,0,source[0].length,'Notes Only · '+[...rows.reasons].join(' '),'warning');
+      const message='Notes Only · '+[...rows.reasons].join(' ');
+      if(issue?.column!==undefined&&issue.line>=start&&issue.line<end)
+        adjust(issue.line,issue.column,issue.length??1,message,'warning');
+      else adjust(start,0,source[0].length,message,'warning');
       report.simplifiedGroups=(report.simplifiedGroups||0)+1;
     }
     if(!used){used=current;assumed=!named||!full;}
@@ -1093,14 +1102,19 @@ function parse(lines,tuning,capo,range,choices,report={problems:[]}){
     for(let i=start;i<line;i+=count){
       const block=main.slice(i,i+count);
       const wide=block.findIndex(row=>row.length>150);
+      // The regular reader also accepts stars as repeat dots. Do not let
+      // that interpretation turn a labelled touch into an ordinary fret.
+      const touch=marks.keyedStars||starHarmonics?block.findIndex(row=>/\d\*|\*\d/.test(row)):-1;
       // Straight fret columns need no notation parser. For richer TAB
       // preserve known techniques when the full reader understands them.
       if(report.notesOnly&&wide<0&&!repairs.has(i)&&block.every(s=>/^[a-g]?\|[-\d]+\|$/i.test(s)&&
           !/\d\d\d/.test(s)&&s.length===block[0].length)&&columns(i,i+count,true)===true)continue;
       let reason=wide>=0?{line:i+wide,column:150,
-        reason:'This TAB is wider than 150 columns. Split all strings at the same barline.'}:system(i);
+        reason:'This TAB is wider than 150 columns. Split all strings at the same barline.'}:
+        touch>=0?{line:i+touch,column:block[touch].search(/(?<=\d)\*|\*(?=\d)/),
+          reason:'Check the starred harmonic. Confirm the touch fret and its sounding pitch before practice.'}:system(i);
       if(reason&&report.notesOnly&&wide<0){
-        const attempt=columns(i,i+count);
+        const attempt=columns(i,i+count,false,reason);
         if(attempt===true)continue;
         if(attempt?.column!==undefined&&reason.column===undefined)reason=attempt;
       }

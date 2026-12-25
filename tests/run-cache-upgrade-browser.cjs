@@ -66,8 +66,12 @@ async function run() {
         await page.click('[popovertarget=score-pdf-tools]');
         await page.click('#pdf-create-score');
         await page.locator('#pdf-analysis [data-field=arrange]').waitFor();
-        for (const file of ['js/app-bootstrap.js','js/library-store.js','js/pdf-companion.js','js/pdf-editor-layout.js',
+        for (const file of ['js/app-bootstrap.js','js/media-controls.js','js/media-timing-file.js','media-sync.css',
+          'js/fretboard-ui.js','js/workspace-panels.js','js/wait-session.js','js/wait-chord-gesture.js','js/realtime-session.js','js/hex-tracking-spikes.js',
+          'js/library-store.js','js/pdf-companion.js','js/pdf-editor-layout.js',
           'js/text-tab/text-tab-editor.js','js/text-tab/text-tab-import.js',
+          'js/lesson-import.js','js/text-tab-dialog.js','js/text-tab/text-tab-notes.js',
+          'js/text-tab/text-tab-guide.js',
           'js/text-tab/text-tab-directions.js','js/text-tab/text-tab-review.js',
           'js/text-tab/text-tab-repair.js','js/text-tab/text-tab-rows.js',
           'style.css','assets/styles/text-tab.css']) {

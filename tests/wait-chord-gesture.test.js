@@ -45,6 +45,66 @@ test('pre-X allowance still requires the ringing pitches and honors lower settin
   }
 });
 
+function pairBeforeX(hex,mode,issue=''){
+  const events=[chord(),chord('b'),{...chord('x'),isPercussive:issue!=='no X'},chord('c')];
+  events.forEach((event,i)=>{
+    event.startTick=480*i;
+    if(!hex){delete event.stringCount;event.notes.forEach(n=>delete n.string);}
+  });
+  if(issue==='break')events[2].practiceBreakBefore=true;
+  if(issue==='mixed')events[2].mixedTracks=true;
+  if(issue==='different')events[1].notes[2].midi++;
+  const c=new WaitController({acquire(){},hold(){},release(){},finish(){}});
+  c.configure(events,1920,hex,false,{mode,windowMs:200,groupChordStrums:issue!=='ungrouped',
+    ringingBeforeRake:issue!=='disabled',heldNoteTolerance:['one','two'].includes(issue)?issue:'three'});
+  c.start();
+  const send=(midi,string,at,type='note-on')=>c.noteOn({type,midi,at,channel:hex?string:1,
+    ...(hex?{stringHint:string}:{})});
+  const off=(midi,string,at)=>send(midi,string,at,'note-off');
+  if(issue==='prior wrong')send(47,6,0);
+  send(45,issue==='wrong held string'?5:6,10);send(55,4,20);send(60,3,30);send(64,2,40);
+  off(64,2,494);send(64,2,500);
+  off(60,3,506);off(55,4,528);send(55,issue==='wrong fresh string'?5:4,issue==='spread'?581:532);
+  if(issue==='released')off(45,6,580);
+  if(issue==='short')off(55,4,580);
+  if(issue==='wrong')send(61,3,580);
+  if(issue==='late pitch')send(60,3,590);
+  return c;
+}
+
+for(const hex of [false,true])for(const mode of ['collect','together']){
+  test(`Wait ${hex?'Hex':'Poly'} ${mode} keeps two fresh notes and one ringing note before X`,()=>{
+    const c=pairBeforeX(hex,mode,'two');
+    c.advance(699);assert.equal(c.index,1);
+    assert.equal(c.session.stats().missed,0);
+    c.advance(700);assert.equal(c.index,2);
+    const r=c.session.feedbackHistory()[1];
+    assert.equal(r.outcome,'partial-before-rake');
+    assert.equal(r.unconfirmedMidi,60);
+    assert.deepEqual(r.supportedHeldNotes.map(n=>n.midi),[45]);
+    assert.equal(c.session.stats().correct,7);
+    assert.equal(c.session.stats().missed,1);
+    c.advance(900);assert.equal(c.index,2);
+    assert.equal(c.session.records[2].slots[0].hit,false);
+    c.noteOn(on(49,hex?5:1,920));assert.equal(c.index,3);
+  });
+  test(`Wait ${hex?'Hex':'Poly'} ${mode} requires a verified pitch and a clean repeat for the pre-X pair`,()=>{
+    for(const issue of ['one','disabled','ungrouped','break','mixed','different','no X','released','short',
+        'spread','wrong','prior wrong',...(hex?['wrong held string','wrong fresh string']:[])]){
+      const c=pairBeforeX(hex,mode,issue);
+      c.advance(700);
+      assert.equal(c.index,1,issue);
+      assert.equal(c.session.stats().missed,0,issue);
+      assert.equal(c.session.stats().supportedHeld??0,0,issue);
+    }
+    const c=pairBeforeX(hex,mode,'late pitch');
+    c.advance(700);
+    assert.equal(c.index,2);
+    assert.equal(c.session.stats().correct,8);
+    assert.equal(c.session.stats().missed,0);
+  });
+}
+
 test('a later Hex attack on the written string supplies ringing evidence without another hit',()=>{
   const s=new WaitSession([chord(),chord('b')],{hex:true,heldNoteTolerance:'two',extraStringTolerance:'all'});
   s.noteOn(0,on(45,6,0));

@@ -39,6 +39,7 @@ const assert=require('node:assert/strict');
           const midi=pitches[stringIndex],channel=6-stringIndex;
           const note={type:on?'note-on':'note-off',channel,stringHint:channel,midi,at:started+i*5,
             velocity:on?90:0,raw:[(on?144:128)+channel-1,midi,on?90:0]};
+          c.countMidiAttack(note.raw);
           const row=c.captureMidiEvent(note,{accepted:true});
           const outcome=on?session.noteOn(index,note):session.noteOff(note);
           if(outcome?.complete)s.waitTrainer.currentEvent=targets[++index]??null;
@@ -60,6 +61,10 @@ const assert=require('node:assert/strict');
     const report=JSON.parse(text.split('feedback and screenshot snapshots:\n')[1]);
     assert.equal(report.reason,'Capture limit reached');
     assert.equal(report.events.length,10000);
+    assert.equal(report.inputSummary.received,5000);
+    assert.equal(report.inputSummary.logged,5000);
+    assert.equal(report.inputSummary.channels.length,5);
+    assert(report.inputSummary.channels.every(c=>c.received===1000 && c.logged===1000));
     assert.equal(report.initialSettings.heldNoteTolerance,'two');
     assert.equal(report.initialSettings.waitChordWindowMs,175);
     assert.equal(report.snapshots[0].afterSequence,5000);

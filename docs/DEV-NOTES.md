@@ -1,5 +1,230 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Comping with Step and Trigger
+
+Compared the [four grading changes](ARCHITECTURE.md#comping-evidence-in-poly-and-hex) with `4e7e010` using 20 distinct private reports. Replayed the accepted MIDI messages in recorded order at their original timestamps. Realtime uses the logged attack positions and interpolates playback between them. No latency shift or manual note edits were applied to the score comparison. Grouping on and off were checked on six clock schedules. The 16 older takes kept the same scores, progress and held counts. The four below used grouping, Three held notes, All unwritten strings and a 100 ms brief filter. The player confirmed Trigger for 23:42. Utility settings are not in the MIDI file.
+
+| Report UTC | Accuracy before → after | Correct | Missed | Extras | Completely missed pitched chords |
+| --- | --- | --- | --- | --- | --- |
+| 23:14 Realtime | 90% → 90% | 376 → 378 | 40 → 38 | 2 → 2 | 1 → 0 |
+| 23:15 Wait excerpt | 97% → 95% | 34 → 38 | 0 → 1 | 1 → 1 | 0 → 0 |
+| 23:40 Realtime, Step | 93% → 94% | 390 → 395 | 26 → 21 | 2 → 2 | 2 → 2 |
+| 23:42 Realtime, Trigger | 95% → 99% | 401 → 413 | 15 → 3 | 4 → 2 | 0 → 0 |
+
+The Wait excerpt advanced through 12 targets instead of 10. It now counts one missed pitch on the second strum of measure 2, reaches X before its real stroke and accepts the following chord. Accuracy covers only graded notes. The first nine advances were unchanged on the reference replay. All three Realtime runs still recognized all 32 X strokes. The 23:14 partial chord retains A and G. Step still has two ambiguous repeats. One sent only string 5 without the matching previous signal. The other sent only strings 1 and 5 after a chord that itself used held credit.
+
+Trigger improved from 85 to 93 complete pitched chords out of 96. The remaining misses were two released upper notes and a bass note where MIDI reported a neighboring fret. Two extra attacks remained. For event 684 the brief error ended 116 ms after the strum, leaving 4 ms to recheck ringing pitches. The new scores and counts held across all 77 timer offsets at 10, 17 and 50 ms. The baseline Trigger score varied between 95% and 96%.
+
+**Overcredit check.** Removed the Note Ons of each of the 128 Trigger strokes one group at a time, retaining clock positions and releases. The baseline gave some credit to four absent chords. A first revision let an overlapping bass return start one missing chord. Requiring new evidence after that return brought the final result to zero credit on all 96 omitted chords and 32 omitted X strokes. This is a negative control for this take only. Synthetic tests exercise both Poly and Hex, strict settings, deliberate wrong pitches, release boundaries and adjacent beats. Replays cannot establish exactly what the player sounded acoustically.
+
+**Timing.** No added timer or widened attack window. Local Node measurements used the four recent reports, 10 warm-ups and 30 measured passes per build in each of three runs. Median of the three 95th percentiles per MIDI message was 12.9 → 14.5 microseconds for Realtime and 5.8 → 5.1 microseconds for Wait. These measure session processing only. Hardware, drawing and audible feedback need live testing. Isolated Chrome replay checked the practice engine, Wait controller, loaded module revisions and published totals. The private recordings and replay tools stay outside the repository.
+
+## Wait duplicates and fifth-string simulation
+
+In the original 21:16 Realtime examples, Wait already ignored the duplicate while collecting a chord. Moving the affected string to the end of the same strum reproduced an early advance in **both** Wait chord modes. One case involved a short pitch wobble and the other a separately forgiven 5 ms neighboring note. With three ringing pitches, one stroke advanced twice on `a868557`. Each now advances once with four hits, no retries and no extra notes. A subsequent real repeat still works. Tests also cover another immediate duplicate, a fast full strum, a practice break, lost input evidence, disabled filters, weak returns and the next written X. See [Wait chord duplicates](ARCHITECTURE.md#wait-chord-duplicates).
+
+Replayed all 16 distinct reports with grouping on and off on six timer schedules. The recorded decisions, scores, progress and held counts in the replay comparison matched the earlier build. The two original stalls remain unexplained by these duplicate patterns. With grouping on the 21:16 Realtime replay remains at 97%. Wait percentages only cover attempts graded so far.
+
+| Wait report (UTC) | Advances with grouping on, before and after | Accuracy on graded notes |
+| --- | ---: | ---: |
+| 19:04 | 32 | 99% |
+| 19:06 | 35 | 98% |
+| 19:08 | 36 | 97% |
+| 21:20 | 8 | 96% |
+| 21:22 | 14 | 100% |
+
+**Offline experiment only.** Tested two One at a time rules using the preceding four evenly spaced targets, actual stroke timing, a full fresh chord, four still-active strings and a separate fifth-string signal. The stricter rule required a matching prior pulse and a clear release. The looser rule also accepted softer or still-active signals after a played multi-string X. Neither helped any of the five original Wait takes across all 77 offsets of 10, 17 and 50 ms clocks. The only isolated fifth-string signal in those takes was #71 at 19:08, using 110 ms gaps to group attacks. The low A released after 80 ms, before the 90 ms decision. Other chord attacks followed about 110 ms after #71.
+
+Removing only the high E attack and release #266 and #269 from 21:22 made a controlled fifth-only example. The stricter rule restored one advance (13 to 14) across all 77 schedules. In seven separate trials with two simulated lead-in strokes before recorded 21:16 fragments, the strict rule accepted one and the looser rule accepted all seven. The loose rule rejected the 3,234 combinations of seven fragments, six deliberate errors and 77 schedules. Errors included a missing attack, a 90 ms shift each way, an outer string, a released chord tone and a wrong pitch. Both rules accepted an exactly timed brush on just the muted string on every schedule. The looser rule also accepted a stuck signal.
+
+The local Node 24 microbenchmark timed 50 warmed batches of 800 eligible evaluations with setup subtracted. Median batch times were about 0.004–0.005 ms per successful check. The decision itself waited 90–139 ms on a normal simulated stroke. These are separate from live browser and pickup latency. **Leave this rule out of Wait.** There was no demonstrated gain on unaltered Wait input and an unintended brush could move the cursor. No experimental processing ships.
+
+Node passed 1,801 tests, with five external fixture checks skipped. Isolated Chrome checked both Wait modes through the MIDI router's normalization with the recorded Hex mapping, the module revision, tolerance settings and both guide viewers. The first browser fixture used the opposite string mapping. Repeating it with base 6 and reverse enabled matched the reports. Physical pickup acceptance remains open.
+
+## Muted string timing in Realtime
+
+The owner confirmed that the pick crosses the muted fifth string on the repeated pitched chords. In the 21:16 UTC report, separating raw attacks at gaps of at least 110 ms gave 128 groups for 128 written strokes. The 32 X onsets averaged 111.9 BPM against a 112 BPM score. Of the 96 pitched groups, string 5 registered on 93, string 6 on 65, string 4 on 62, string 3 on 52 and string 2 on 62. An attack on the skipped string is useful timing evidence. It cannot establish the other pitches.
+
+The six soft strokes with all four pitches still verified occurred within 33 ms of the midpoint between neighboring X onsets. The [new Realtime check](ARCHITECTURE.md#recognizing-a-repeated-hex-stroke) uses only the earlier X and full chord. It does not wait for the next X. The other blank chord had no active low A. The [duplicate fixes](ARCHITECTURE.md#realtime-chord-retriggers) preserve a short physical release after a 0.507-semitone wheel change and across a separately forgiven 5 ms neighboring note. The original held key still ends when pitch leaves its range.
+
+| 21:16 replay with grouping on | Correct | Missed | Extras | Fully red chords | Score |
+| --- | --- | --- | --- | --- | --- |
+| Previous build 66fb31d | 379 | 37 | 2 | 7 | 91% |
+| Duplicate fixes only | 380 | 36 | 0 | 7 | 91% |
+| Including the six inferred repeats | 404 | 12 | 0 | 1 | 97% |
+
+The 404 include 131 held pitches. All 32 X strokes still registered. The twelve misses comprise one blank chord and eight single pitches. This score measures agreement under the selected tolerances. It cannot establish physical playing accuracy. All 15 other reports and every grouping-off replay matched 66fb31d across six clock schedules. All 77 offsets of 10, 17 and 50 ms timers gave 404/12/0 for this take. Altering each of the six strokes separately to omit the attack or earlier X, release a required note, play a wrong fret, use the outer string or shift the strike 90 ms either way blocked full credit in each case. An exactly timed brush can still mimic a deliberate strum. Skipped strings only disabled all six recoveries.
+
+All 572 logged attacks during playback received a decision. Among those attacks, median browser timestamp to listener delay was 13.2 ms, with 95% within 33.9 ms. From listener entry to outcome the corresponding figures were 1.5 and 2.3 ms. Input compensation of 0, 25, 50 and 100 ms gave 97%, 97%, 95% and 91%. The new export compares raw listener and logged attack counts on future recordings. Existing reports cannot prove delivery before that listener or isolate the pickup. Keep the physical input and clean audio comparison open.
+
+Node 24 with Playwright passed 1,789 tests. Five optional external fixture tests were skipped. Isolated Chrome checked MIDI capture and download at the 10,000-message limit (5,000 raw attacks and 5,000 logged), tolerance controls, Realtime timing, both guide viewers and offline demos. Reviewed the MIDI and media guides. No preset, latency preference or Wait timing changed.
+
+## Repeated comping strokes in Hex
+
+The [recognition rules](ARCHITECTURE.md#recognizing-a-repeated-hex-stroke) address four cases. Realtime can confirm a short duplicate even when the other string arrives later. Such a duplicate stays with its strum instead of starting the next repeated chord early. Both modes can recognize a very specific new stroke while every written pitch is still active. Wait can reach a mute after three clean fresh notes in a repeated four-note chord with the fourth charged as a miss.
+
+Replayed 16 distinct December 22 MIDI reports against `72090ce` and the update with original note times and no additional latency compensation. Reconstructed Realtime score time at each attack from the recorded target and offset and interpolated between attacks. Compared grouping on and off at 10 ms and five phases of a 50 ms timer. Times are UTC. The table keeps grouping **on** and the original Three setting in both columns. Older saved results can differ from this baseline. No private recordings are in the repository.
+
+| Take | Before | After | What changed |
+| --- | --- | --- | --- |
+| 21:08 Realtime | 86% | 95% | 374 → 398 hits, 17 → 2 extra penalties, 5 → 2 completely missed chords. This report was recorded with grouping off and still scores 67% with it off. |
+| 21:16 Realtime | 84% | 91% | 362 → 379 hits, 13 → 2 extra penalties, 9 → 7 completely missed chords. Both recent takes kept 32 of 32 X strokes. |
+| 21:20 Wait | 7 targets | 8 targets | Reaches bar two. The missing E on the second stroke counts as a miss. Accuracy changes from 100% to 96%. |
+| 21:22 Wait | 13 targets | 14 targets | A separate pair on strings 5 and 1 confirms one repeat. The last chord now advances to the next X. |
+
+These four outcomes matched across all six schedules. Of eleven grouped Realtime replays six improved and five retained their rounded score. The two earlier capo takes at 20:23 and 20:26 varied by up to two hits across timer phases with no change to rounded percentages. The 20:38 six-string take stayed at 93% with Three. Recovering a duplicate on the opening chord exposed four eligible ringing notes on the repeat. The trainer declines to choose three arbitrarily, costing three previously awarded hits. Four produced 95% and Five 98%. The straight Am7 take at 20:40 reached 95% on all three choices. No saved preference or preset changed.
+
+On the 21:16 fourth pass, bar four, beat three, all four pitches were still active. String 5 repeated the previous brief strike at the same pitch, in time. The trainer marks the pitches as held. Removing that strike, weakening it to velocity 20, changing its pitch, ending one held pitch or inserting a wrong fret prevented that credit in modified copies. Removing the next X attacks left the X missed. In the 21:22 replay, dropping either extra attack removed the inferred stroke. A deliberate brush that sends the same messages remains indistinguishable. The six weak lone attacks and one incomplete preceding chord in the 21:16 take still leave seven blank chords. MIDI cannot establish what was audible.
+
+Practice keeps all controls and the Presets entry. MIDI tracking and Bend and slide gauges have shortcuts. The current combination of mode, grouping, held allowance and extra strings determines the example. Node 24 with Playwright passed 1,786 tests with five external fixtures skipped. Isolated Chrome checks covered preset switching, keyboard use and small screens, pitch diagnostics, Realtime windows, menus, both guide viewers and offline demos. Physical Fishman acceptance is pending.
+
+## Ringing note examples
+
+Renamed the setting to **Allow notes to keep ringing on repeated chords** in Practice and the preset comparison. The text below the selector shows the minimum number of notes to strike again on four-note and six-note chords. Off asks for every note. Wait with Two explains the existing allowance before X. The browser regression covers all six settings, saved preset preview and application, and mode changes. Grading, preset values and saved selections are unchanged.
+
+## Six-string repeats and ringing notes after X
+
+On 2026-12-22 the 20:38 six-string recording reproduced 719 hits, 49 misses and one extra note, or 93%. On pass four, bar two, the second half of beat three had new A2 and E4 attacks 36 ms apart. Four matching strings stayed on. Three was selected, so none of the four could be chosen without guessing which string to exclude. The other seven strokes were complete. The same chord was green on passes two and three. Captured feedback for the fourth visit shows two correct and four pending, followed by those four misses in the final snapshot. There is no recorded loss of a correct hit on that visit. The log does not contain every screen frame.
+
+| Same recording | Three | Four | Five |
+| --- | --- | --- | --- |
+| Six strings | 719/768, 93% | 731/768, 95% | 748/768, 97% |
+| Am7 at 20:40 | 481/512, 93% | 481/512, 93% | 481/512, 93% |
+
+The fractions count hits out of written targets. The percentages also charge one extra in the first recording and three in the second. Four and Five both gave all 192 targets on the final six-string pass. The four-note Am7 recording already got all 256 targets in its last two passes. The player chose to keep the existing selection.
+
+The player also wants the same chord to retain verified ringing notes after a muted stroke. With grouping on and Three selected, replaying the original X exercise changed the 20:23 and 20:26 capo takes from 86% to 92% and 82% to 91%. The 20:35 split take rose from 81% to 88%. For its three upper chord pitches, the halves went from 138 to 144 and 122 to 141 hits out of 144 each. No additional Xs were awarded. The earlier Realtime takes from pass two, from the start, all downstrokes and at 20:06 scored 93%, 93%, 87% and 88%. Wait advanced 32, 35 and 32 positions with 99%, 98% and 98%. These are replays with estimated clocks between recorded input events. The physical guitar still needs a check with deliberate mutes and skipped strokes.
+
+## Realtime comping and click level
+
+The 2026-12-22 20:06 UTC Am7 report reproduced at 358 hits, 58 misses and seven extra notes. The four passes earned 103, 97, 84 and 74 hits out of 104. The percentage by the BPM was speed. The MIDI report measured 85% accuracy. Thirty of 32 rakes registered. On the other two, four releases arrived without a new attack. Each missed X colors four written notes and costs one target.
+
+Independently grouping raw Note Ons by gaps over 110 ms and fitting a 112 BPM pulse placed all 421 selected playing attacks on their logged targets. Median first-attack offsets were 127, 124, 121 and 135 ms past the score clock by pass. This comparison includes the player and the audio path. It cannot measure pickup latency. The 428 selected attacks including those after playback each had a matching octave copy on channels 11–16. Six repeats had only the skipped fifth string, with the nearest other attack at least 201 ms away. Another chord had no attack. No MIDI report can establish the acoustic performance.
+
+Swept Realtime input compensation from 0 to 200 ms in 5 ms steps through the recorded grader. The original 85% held through 75 ms, fell to 84% at 100 ms and to 77% at 150 ms. Moving raw input timestamps earlier against a uniform fitted clock also never exceeded 85%. No offset improved the revised 88% either. Kept the existing latency preference and the requirement for a new attack on X and a new chord pitch on a repeat.
+
+On the 20:06 take the revised grader recovers ten notes after an empty repeat and five on channels unaffected by a wrong pitch. A separate boundary fix prevents a slow timer from missing a held-note decision that already fit inside the beat. Replays used recorded attack offsets, interpolation, a final pending-error flush, the existing Three held notes and grouping enabled. A 10 ms clock and five phases of a 50 ms clock now agree on all six totals. The three Wait reports still gave 32, 35 and 32 advances and 99%, 97% and 98%.
+
+| Realtime recording | Before | After | Correct | Missed | Extra |
+| --- | --- | --- | --- | --- | --- |
+| Alternating from pass 2 | 93% | 93% | 295 | 17 | 4 |
+| Alternating from start | 91% | 92% | 389 | 27 | 5 |
+| Downstrokes | 86% | 87% | 362 | 54 | 1 |
+| Am7 at 20:06 | 85% | 88% | 373 | 43 | 7 |
+| Capo 5 at 20:23 | 78% | 86% | 361 | 55 | 6 |
+| Capo 5 with fretboard hidden at 20:26 | 72% | 82% | 345 | 71 | 4 |
+
+The player strummed all six strings without muting against the same score with Xs. The two capo reports contained 1,245 and 798 pitch-wheel messages. Previously even a tiny nonzero movement removed a ringing source. Keeping grouped Hex pitches within the same semitone recovered 30 of the 32 additional hits in the first capo take. The 507 and 423 selected attacks during playback fell into 126 and 125 estimated strokes, with six separate strings reporting new attacks on only ten and five strokes. Every playing Note On matched the independently estimated beat. The missed Xs at positions 23 and 127 in the first capo take and 91 in the second had no new attack. The other two empty positions in the second were pitched chords. Hiding the fretboard coincided with a median Note On handler time of 1.5 ms versus 2.0 ms, but these are separate performances. No evidence here attributes the missing signals to visual rendering.
+
+The old score still requires fresh attacks after X. Of the remaining 55 and 71 missed targets, 28 and 35 came directly after X. Changing just the score to four-note Am7 eighths without Xs gave 91% and 89% in simulation. Requiring six fresh or supported pitches on every stroke gave 86% and 77% with the Three limit. These are different exercises. Both private Guitar Pro files were exported and read back with 128 targets at 112 BPM. The two capo tests did not verify clean muted strokes or establish latency from the physical pick.
+
+Rendered the full exercise at maximum master and click levels with both bundled sound banks. Subtracting a render without the click confirmed gains of 2.5× and 5×. The mixed peaks were 0.948 Standard and 0.644 High quality with no clipped samples on this score. The isolated Chrome checks cover bank switches, mute and recording synchronization. Actual listening and physical Fishman acceptance remain open. The reports, practice file and interactive timing review stay private.
+
+## Grouped strums and saved presets
+
+On 2026-12-22 the player reported improved slow Wait practice, stalls at tempo and low Realtime scores with alternating and downstrokes. Replayed six distinct private Fishman Hex reports through the actual controllers and the 112 BPM Am7 practice timeline. Kept the saved Three held notes, 80 ms settling and other options fixed. With grouping off the original scores and logged attack decisions reproduced. With grouping on, the updated sessions gave these results.
+
+| Realtime take | Accuracy | Correct | Missed | Extra |
+| --- | --- | --- | --- | --- |
+| Alternating from pass 2 | 76% → 93% | 244 → 293 | 68 → 19 | 9 → 4 |
+| Alternating from start | 85% → 91% | 360 → 385 | 56 → 31 | 10 → 5 |
+| Downstrokes from start | 75% → 86% | 320 → 360 | 96 → 56 | 10 → 1 |
+
+Across the takes, 13 estimated strums had messages assigned to different targets before and none after, using 110 ms gaps to estimate physical strokes. The 19 duplicate penalties disappeared and ten out-of-chord penalties remained. The downstroke pass still missed 47 E4 targets. MIDI cannot establish whether those strings sounded acoustically. The score clock used recorded note offsets and interpolation between attacks at 10 ms steps. Five 50 ms clock offsets also gave 93%, 91% and 86% after rounding.
+
+Wait advanced 32 → 32, 32 → 35 and 32 → 32 positions across approximately 32, 39 and 40 groups of attacks. The displayed 99%, 97% and 98% stayed unchanged. The median for repeats completed with held credit fell from 176 ms to 106 ms. In faster A an extra soft note trailing X no longer started a chord. A later stroke still had only an unwritten pitch. In faster B the low A ended about 30 ms before G arrived. Without another low A the gate correctly stayed put. This is a remaining limitation when following a player who continues after a missed beat.
+
+Synthetic alternating and downstroke takes at 112 BPM with small timing variations and 40, 95 and 145 ms offsets earned all 416 targets in both modes with releases, without intervening releases and with one fresh attack plus three active pitches on repeats. Removing one pitch on one repeat left just that miss in Realtime. Wait could still fall behind. The new regression tests cover grouped notes, re-plucks, incomplete repeats, deliberate errors, custom profiles, field validation and stale data. Isolated Chrome checked preview, save, reload, apply, cancel and delete, capture and help navigation. Physical acceptance remains open. Recordings and the practice score remain private.
+
+## Realtime chord retriggers
+
+The nine archived Wait takes were replayed in Realtime at 112 BPM. A simulation artifact in the earlier comparison put the seventh stroke about 0.0000000000002 ms before its onset when subtracting the clock offset. Reusing the exact score time for a stroke placed on its beat corrected this. The original clock gave 84% before and 87% after the [retrigger filter](ARCHITECTURE.md#realtime-chord-retriggers). With exact onsets, the Chords preset gave 206 correct, 28 missed and 10 extra attacks before, then 208 correct, 26 missed and three extra attacks after, or **84% to 88%**. A 1 ms later start gave the same counts. The seven duplicate penalties were stronger same-string repeats 9–41 ms after the credited attack. One followed a wheel correction. Keeping the new ringing source also recovered two hits in a later repeat.
+
+Of the 26 remaining misses, 22 pitches were already sounding on the correct channel as the stroke began. One released 6 ms later. Three held notes recovered 15 of the 26, bringing accuracy to 94%. Of the other four pitches absent at the start, one had an out-of-range raw onset and a wheel movement to the expected note. Wait recovers this case and Realtime currently does not. Three had no matching attack. All three remaining penalties were brief one-fret approaches. The optional quick correction filter with Three held notes gave 95%. Neither the captures nor this selected replay can establish physical fingering or separate omitted picks from converter behavior.
+
+In the wider 29-take Wait replay, 145 of 148 fresh completions advanced on the final attack. The earlier 158 ms median measured only 65 held or partial decisions. In the nine exact-onset Realtime replays, the median from first credited attack to held credit was 79 ms across 17 chords using a 50 ms clock. Realtime keeps moving during these checks.
+
+The [strum tests](../tests/midi-strums.test.js) cover timing, velocity, score position, releases, earlier pitch corrections, independent channels, opt-out and deliberate repeat controls. Five full-song simulations including deliberate errors retained identical totals against dev `a8a719a`. All 29 Wait takes retained the same outcomes. Node passed 1,733 tests with five external fixture skips. Live pickup verification remains open.
+
+## Comping response
+
+The [fretboard and chord changes](ARCHITECTURE.md#comping-response) keep the player's settings and pitch grading. The neck stays attached while individual green marks and played rings change. The two timing changes address different cases. Wait can confirm a fully supported repeat before the player damps it. Realtime can separate an early muted stroke or a newly written Hex string from the previous chord.
+
+Both dev `baedc8b` and the updated trainer used the same 112 BPM Jazz Guitar part with 493 strokes, including 125 muted beats, and 1,627 required attacks. A seeded player (72) alternated strum direction, varied spacing and velocity and used the written pitches with open-string signals for X. Direct session tests supplied scheduled timestamps with up to 39 ms of variation either side of the chosen start. The Chords preset in Hex gave the following results.
+
+| Direct test | Before | After | Correct / wrong / missed after |
+| --- | ---: | ---: | ---: |
+| Wait, One at a time | 100% | 100% | 1,627 / 0 / 0 |
+| Realtime around the beat | 94% | 100% | 1,627 / 0 / 0 |
+| Realtime shifted 20 ms early | 86% | 100% | 1,627 / 0 / 0 |
+| Realtime shifted 40 ms early | 79% | 97% | 1,609 / 32 / 18 |
+
+Around the beat, all 88 earlier penalties came from X attacks assigned to a chord. None remained. At 20 ms early two individual messages still went to a neighboring target despite a perfect score. At 40 ms early the safeguards still rejected some strokes. Poly with Three held notes scored 100%, 100% and 97% on the same Realtime shifts.
+
+In 29 archived Fishman Hex opening-bar Wait replays, Chords with One at a time, 200 ms and a 50 ms timer kept 213 advances and 18 penalties. Some takes include retries and deliberate errors. The median delay after the last credited attack for 65 held or partial decisions fell from 206 to 158 ms. In a separate Am7 repeat with three fresh notes, damping the ringing E at 180 ms previously stalled Wait and charged the following X. All three strokes now advance without a penalty.
+
+Nine of those recordings had exactly eight well-aligned strokes each. Grouping used a 110 ms gap. Moving each group to the song tempo preserved the spacing of the strings. With five 50 ms timer phases, all 360 Wait advances remained aligned. Median time left before the next stroke grew from 29 to 77 ms for the 125 held or partial decisions with a following stroke. Cases with less than 40 ms left fell from 90 to 12.
+
+These selected Wait inputs also provided a simulated Realtime comparison. Pooled accuracy with Chords went from 84% to 84% on the beat, 77% to 80% at 20 ms early and 69% to 76% at 40 ms early. Seven four-note chords with only one credited pitch accounted for 21 of the 27 on-beat misses. Three held notes raised the new on-beat score to 90% but can mask a missed reattack. The recordings and score remain private. A connected pickup and the player's normal browser still need a live check.
+
+Isolated Chrome used a simulated Hex input at 1440 × 900 with Beat + Bar visible. For the first 32 strokes the sender used an independent clock in Wait and followed the native transport in Realtime, aiming 32 ms after each onset with up to 25 ms variation. These tests used fresh browser defaults in each mode. Median message handling fell from 22.4 to 1.3 ms in both modes, close to the new hidden-fretboard result of 1.1 ms. The 95th percentile from scheduled send to listener fell from 146 to 20 ms in Wait and from 111 to 27 ms in Realtime. The sender shares the main thread. These timings include browser scheduling and exclude pickup latency.
+
+The full visible Wait pass received all 1,627 attacks. Realtime had 1,614 correct, 13 missed and 16 wrong in a run where the sender started over a second behind playback. A repeat received all 1,627 without errors. Both runs took about 135 seconds. The sender waits for playback to start and samples 350 ms after the last message. Use the direct test above to compare grading independently of startup timing.
+
+A further comparison used five seeds (72 to 76). With a 40 ms early start, scores rose from 76–79% to 95–98%. In a separate centered test, the player raised the second attack by one semitone every 16 targets, starting with the first and leaving X alone. The number of altered chords penalized stayed at 127 of 135. Each of the 29 original Wait takes also retained its sequence of fresh, held and partial outcomes and its penalty count.
+
+Node passed 1,730 tests with five external fixture skips. Chrome checked desktop and phone fretboards, sizing, scrolling and release feedback, Wait scrolling in notation and split views, Realtime pitch windows, guide navigation and the cache upgrade from origin/main. The [strum regressions](../tests/midi-strums.test.js) cover timing boundaries, pauses, tail protection and genuine errors with synthetic pitches.
+
+## Open and drop timing in Media Sync
+
+The [timing picker](MEDIA-SYNC.md#open-a-timing-file) and file drops open the existing review field. Players can check a Soundslice array or plain bar and seconds pairs before applying them. The shortcut appears at 1280 CSS pixels and wider for ordinary point editing. Narrower windows use the same picker under Load / options. At laptop widths the source buttons keep their names and omit the redundant Playback label.
+
+Isolated Chrome checked file selection, drops on the timeline and text field, a slow read superseded by typing, invalid and oversized files, duration and Fit handling, Undo and unchanged recording identity. The session row kept its height around both laptop breakpoints with unsaved changes. The 390 px layout retained the options picker. Media review, profile reload, the guide demos and the cache upgrade from origin/main passed. The three affected guide screenshots use the two-bar demo. Node passed 1,717 tests with six skips. Owner listening and normal browser checks remain open.
+
+## Guided Notes Only corrections
+
+The [offline comparison](../tests/run-text-tab-offline.mjs) reran all 400 saved sheets. Standard retained 238 direct and 43 recommended drafts. Notes Only retained all 324 previous ordered note sequences. Margin brackets outside closed bars and matching ghost starts before labelled slides can be ignored with a warning. Neither alone completed another file.
+
+| Saved set | Direct | Recommended edits | Guided whole sheet | Selected version or guitar | Manual review |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar first | 70 | 5 | 14 | 0 | 11 |
+| ClassTab first | 66 | 20 | 4 | 8 | 2 |
+| ClassTab second | 73 | 13 | 5 | 9 | 0 |
+| Ultimate Guitar latest | 75 | 2 | 5 | 0 | 18 |
+| Total | 284 | 40 | 28 | 17 | 31 |
+
+Each file counts once. Direct includes warnings. The 28 whole-sheet choices include 20 previously reachable with detailed edits. The guide adds explicit answers on bends, slide digits, harmonics, tuning and capo. The 17 selections retain a complete arrangement or part chosen by the player. No result depends on ignoring failed groups. The harness tries simulated answers and stops at a playable path. Selected answers still require listening and confirmation. All 45 paths passed Apply, Undo and a comparison of the headless Chrome player’s attack groups against the exercise. Generated MIDI and PDF measure checks passed on all playable drafts.
+
+A separate ordered comparison with the saved ClassTab MIDI for nine guided whole sheets matched simultaneous pitch sets with skips allowed on both sides. Six matched at least 89% of written groups. Check c017 (213/294), n048 (67/556) and n096 (108/258) with a player. The reference for n048 begins a semitone above the printed tuning. Raising the draft just for comparison matched 481/556. The actual import keeps the printed pitches. Check artificial harmonics and held notes on n096, which explicitly offers base frets. Timing, repeated attacks and musical intent remain unverified.
+
+After trying the guide, the first remaining issue involved layout or endings on 10 files, notation on 12, fret digits on 4 and tuning or setup on 5. Several have multiple problems. Avoid blanket symbol removal that could turn repeats or bend targets into notes. Owner acceptance with a physical MIDI guitar and Wait for Me is pending.
+
+## Notes Only ornament review
+
+Reviewed the 83 remaining files from the [incoming preview checks](#incoming-tab-previews-and-effects). The [offline comparison](../tests/run-text-tab-offline.mjs) checks the saved hashes, generated MIDI attack groups, PDF measure counts and agreement with Standard. The files stayed on disk. No new catalog requests.
+
+| Saved set | Standard direct | Standard assisted | Notes Only direct | Notes Only assisted | Notes Only remaining |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ultimate Guitar first | 62 | 6 | 70 | 5 | 25 |
+| ClassTab first | 62 | 23 | 66 | 20 | 14 |
+| ClassTab second | 71 | 13 | 73 | 13 | 14 |
+| Ultimate Guitar latest | 43 | 1 | 75 | 2 | 23 |
+| Total | 238 | 43 | 284 | 40 | 76 |
+
+Direct includes warnings. Assisted counts additional complete drafts after approving recommended edits. All 317 earlier Notes Only drafts retained their ordered note groups. Seven more opened directly. They cover articulation words, recurring trill and grace patterns, matching bend returns, labelled releases and keyed natural harmonics. Headless Chrome loaded all seven and matched 3,832 attack groups to the generated exercises. An independent check of printed fret sequences accounted for 5,158 notes, allowing for bend targets, ghosts, directions and harmonic pitches.
+
+The three new ClassTab drafts have separate reference MIDI. An ordered comparison of simultaneous pitch sets matched 249 of 267 written targets on c012, 371 of 428 on n047 and 256 of 286 on n073. The comparison permits skips in both sequences, so it cannot verify timing or repeated attacks. Check trill repetitions, strummed chords and the bass line in n047. At lines 70–75 the text places four attacks on the A string while the reference pitches are five semitones higher. The trainer follows the printed string. The other four additions lack reference MIDI. Listen for bend returns and harmonic pitches with a player.
+
+First outstanding problem after recommended edits, counting each file once, was notation or effects on 22, versions or parts on 17, fret digits on 13, tuning or string setup on 12 and layout or endings on 12. Choosing the first manual options in a separate trial opened 20 of these files. Those choices still need confirmation and are excluded from the totals.
+
+## Incoming TAB previews and effects
+
+The receiver previously declined a new offer while the TAB editor was open. It now refreshes an untouched incoming preview in place. A replacement choice hides the inactive editor until the player decides. Local and edited drafts remain protected. Accepted non-TAB lessons dismiss the editor without discarding the draft. [Headless handoff checks](../tests/run-lesson-import-browser.cjs) cover successive offers, keeping or replacing edits, invalid input, regular lesson review and reopening.
+
+The editor highlights the offending text and offers Notes Only when the alternate preview can recover a group. Its message distinguishes full coverage from remaining problems. The [column reader checks](../tests/text-tab-notes.test.js) cover bend prefixes, targetless bends, held releases, punctuation, chord alignment, original PDF lines and ambiguous targets. A separate example from the owner opened in headless Chrome with all 15 groups, 217 Wait targets and 33 practice measures. The generated PDF retained all 124 source lines. The six simplified groups need musical review.
+
+The [400-file offline comparison](../tests/run-text-tab-offline.mjs) reproduced the [previous totals](#independent-fret-reader). Standard opened 238 directly and 43 more after recommended corrections. Notes Only opened 277 directly and 40 more after corrections. Separate before/after comparisons found identical ordered note groups across those 317 drafts. The catalog sample gained no additional whole sheets. Performance accuracy still needs a player check. The full Node suite passed with six skips. Headless TAB, Library, lesson, guide and cached upgrade checks passed. Live sender and physical MIDI checks remain pending.
+
 ## Stable v1.14
 
 [Release notes](releases/v1.14.md) cover the changes since v1.13, including earlier website updates. The [upgrade test](../tests/run-cache-upgrade-browser.cjs) uses the unchanged appearance module to check reuse. The library module now has a revision and must refresh with the editor.

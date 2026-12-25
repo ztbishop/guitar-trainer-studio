@@ -1,5 +1,8 @@
 import {isPitchedTrack} from './practice-tracks.js';
+import {heldNoteLimit} from './held-note-tolerance.js';
 import {applicableValue, matchingPresets, presetChanges, presetNames, tolerancePresets} from './tolerance-presets.js';
+import {initSavedToleranceMenu} from './saved-tolerance-menu.js';
+const savedMenus=new WeakMap();
 
 // Keep the familiar main-track selector. Only show the extra choices when
 // there is another pitched part, and preserve keyboard focus while checking.
@@ -27,7 +30,7 @@ export function syncExtraPracticeTracks(state) {
 
 function presetLabel(key,value) {
   if (key==='pitchSettlingMs') return value?value+' ms':'Off';
-  if (key==='heldNoteTolerance') return value==='two'?'Two notes':'Off';
+  if (key==='heldNoteTolerance') return {off:'Off',one:'One note',two:'Two notes',three:'Three notes',four:'Four notes',five:'Five notes'}[value];
   if (key==='extraStringTolerance') return {internal:'Skipped strings only',all:'All unwritten strings',off:'Off'}[value];
   return value?'On':'Off';
 }
@@ -52,11 +55,14 @@ export function initToleranceGuide(state,onApply,doc=globalThis.document) {
     button.addEventListener('click',()=>{
       if (state.media.editing || state.media.returning) return;
       const changes=presetChanges(state,name);
-      if (changes) onApply(changes);
+      if (changes){onApply(changes);saved.preview();}
     });
     table.tFoot.rows[0].insertCell().append(button);
   }
+  const saved=initSavedToleranceMenu(guide,state,onApply,presetLabel);
+  savedMenus.set(guide,saved);
   doc.getElementById('midi-guide-open').addEventListener('click',()=>{
+    saved.open();
     guide.showModal();
     syncPracticeMenuSummary(state,doc);
     guide.querySelector('.midi-guide-scroll').scrollTop=0;
@@ -81,12 +87,31 @@ function syncToleranceGuide(guide,matches,locked) {
   });
 }
 
-// Only revisit the individual controls when the input, mode or track scope
-// changes. The same preset rules determine the rows in the comparison.
+function heldNoteHelp(state,wait,hex){
+  const limit=heldNoteLimit(state.heldNoteTolerance);
+  if(!limit)return 'Strike every note again, whether the chord has four notes or six.';
+  const words=['','one','two','three','four','five'];
+  const four=Math.max(1,4-limit),six=Math.max(1,6-limit);
+  if(hex && limit>=3 && state.groupChordStrums && state.extraStringTolerance==='all' &&
+      (!wait || state.waitChord?.mode==='collect')){
+    const signal=wait?'two extra strings struck together':'two extra strings or a skipped string struck again in rhythm';
+    return 'On a four-note chord, strike one note again. If all four still ring, '+signal+
+      ' can also signal the beat. On a six-note chord, strike at least '+words[six]+'.';
+  }
+  const example=`On a four-note chord, strike at least ${words[four]} ${four===1?'note':'notes'} again. `+
+    `On a six-note chord, strike at least ${words[six]}. All remaining notes must still be ringing.`;
+  return wait && limit===2?example+' In Wait, a third note can keep ringing just before a muted strum (X).':example;
+}
+
+// Refresh the examples on manual changes, preset application and profile switches.
 function syncPracticeOptions(state,panel,wait,hex,multi){
-  const context=[wait,hex,multi,Boolean(state.midi.activeInputId)].join('/');
+  const context=[wait,hex,multi,Boolean(state.midi.activeInputId),state.heldNoteTolerance,
+    state.groupChordStrums,state.extraStringTolerance,state.waitChord?.mode].join('/');
   if(panel.dataset.practiceContext===context)return;
   panel.dataset.practiceContext=context;
+  const help=panel.querySelector('#held-note-help');
+  const explanation=heldNoteHelp(state,wait,hex);
+  if(help.textContent!==explanation)help.textContent=explanation;
   panel.querySelector('#practice-input-label').textContent=hex?'Hex':'Poly';
   panel.querySelector('#practice-fret-row').hidden=multi;
   panel.querySelector('#practice-poly-row').hidden=multi || hex;
@@ -118,5 +143,8 @@ export function syncPracticeMenuSummary(state, doc = globalThis.document) {
   update('feedback',[state.ui.showNotationFeedback && 'Staff',state.ui.showTabCircles && 'Tab',
     !multi && state.ui.showTabMistakes && 'Frets'].filter(Boolean).join(' · ') || 'Off');
   const guide=doc.getElementById('midi-guide');
-  if (guide?.open) syncToleranceGuide(guide,matches,Boolean(state.media.editing || state.media.returning));
+  if (guide?.open) {
+    syncToleranceGuide(guide,matches,Boolean(state.media.editing || state.media.returning));
+    savedMenus.get(guide)?.sync();
+  }
 }

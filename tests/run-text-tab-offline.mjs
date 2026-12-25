@@ -5,6 +5,8 @@ import {existsSync,readFileSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {importTextTab} from '../js/text-tab/text-tab-import.js';
+import {guideTab} from '../js/text-tab/text-tab-guide.js';
+import {midiAttacks} from '../js/text-tab/midi-attacks.js';
 import {planRepairs,previewRepairs} from '../js/text-tab/text-tab-repair.js';
 import {arrangementChoices} from '../js/text-tab/text-tab-review.js';
 import {stackedDuet} from '../js/text-tab/text-tab-parts.js';
@@ -25,9 +27,23 @@ console.table(totals);
 console.log('Choices, versions and duets are subsets of remaining. Each file counts once per category.');
 console.log('Notes Only includes the same files. Added counts complete drafts unavailable in Standard even with recommended repairs.');
 console.table(fallback);
+console.log('Guided and selected are additional playable drafts with simulated answers. Selected uses one version or guitar. Added excludes selections.');
+
+// Find a possible path, never a verdict on which answer sounds right.
+// Give each complete arrangement its own bounded search.
+function guided(step,budget={left:48},depth=0){
+  if(--budget.left<0||depth>24)return;
+  if(step.kind==='ready')return step;
+  for(const choice of step.options||[]){
+    const success=guided(choice.next(),step.kind==='part'?undefined:budget,depth+1);
+    if(success)return success;
+    if(!budget.left)break;
+  }
+}
 
 function checkNotesOnly(source,request,standard,id){
-  const counts=fallback[source]??={direct:0,assisted:0,remaining:0,added:0};
+  const counts=fallback[source]??={direct:0,assisted:0,guided:0,selected:0,remaining:0,added:0};
+  let selected=false;
   const input={...request,notesOnly:true};
   let result=importTextTab(input);
   if(result.exercise)counts.direct++;
@@ -37,14 +53,26 @@ function checkNotesOnly(source,request,standard,id){
     if(draft.result?.exercise){
       counts.assisted++;
       result=draft.result;
-    }else counts.remaining++;
+    }else{
+      const start=guideTab(input),path=guided(start);
+      if(path){
+        assert.ok(!path.request.ignored?.length&&!path.request.range);
+        selected=start.kind==='part';
+        counts[selected?'selected':'guided']++;
+        result=path.result;
+      }else counts.remaining++;
+    }
   }
   if(standard){
     assert.deepEqual(result.exercise?.bars.flat(),standard.bars.flat(),'Notes Only changed Standard attacks for '+id);
-  }else if(result.exercise)counts.added++;
+  }else if(result.exercise&&!selected)counts.added++;
   if(result.exercise){
     assert.ok(result.options.written&&!result.problems.length);
     assert.ok(result.exercise.bars.every(bar=>bar.length<=8));
+    const {practiceMidi,positions}=result.options.written;
+    const expected=result.exercise.bars.flat().map(chord=>[...new Set(chord.map(n=>n.midi))]);
+    assert.deepEqual(midiAttacks(practiceMidi).entries.map(([,keys])=>keys),expected,'Practice MIDI attacks for '+id);
+    assert.equal(positions.measureCount,result.exercise.bars.length,'PDF measure count for '+id);
     assert.equal(result.adjustments.filter(a=>a.warning&&a.reason.startsWith('Notes Only')).length,result.simplifiedGroups||0);
   }
 }

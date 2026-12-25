@@ -24,6 +24,7 @@ export const AppState = {
   listenOnly: false,
   waitTrainer: null,
   waitChord: { mode: 'collect', windowMs: 200 },
+  groupChordStrums: true,
   ringingBeforeRake: false,
   partialAfterRake: false,
   extraStringTolerance: 'internal',

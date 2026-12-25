@@ -3,6 +3,7 @@ import {importTextTab,restoreTabLines,sectionHeading,tuningChoices} from './text
 import {applyCorrection,arrangementChoices} from './text-tab-review.js';
 import {stackedDuet} from './text-tab-parts.js';
 import {planRepairs,previewRepairs} from './text-tab-repair.js';
+import {showGuide} from './text-tab-guide.js';
 import {suggestOrder} from './text-tab-order.js';
 import {showRepeats} from './text-tab-repeats.js';
 
@@ -35,7 +36,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   const radios=Object.keys(labels).map(k=>get('tab-'+k));
   const initial=Object.fromEntries(radios.map(({value:k})=>[k,get('tab-'+k+'-note').textContent]));
   const hint=counts.textContent;
-  let midi,result,measure=0,revision=0;
+  let midi,result,measure=0,revision=0,reading;
   const instrument=get('tab-instrument'),example=input.placeholder;
   const even=get('tab-even'),ghosts=get('tab-ghosts');
   const importMode=get('tab-import-mode');
@@ -64,7 +65,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   };
   let ignored=new Set(),previous=[];
   const undo=get('tab-undo-correction');
-  let priorText,repeatSource;
+  let priorText,repeatSource,priorGuide;
   function replaceDraft(text){
     // Preserve rows and printed widths, including encoded angle brackets.
     input.value=text;
@@ -72,6 +73,16 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     previewTab();
   }
   undo.onclick=()=>{
+    if(priorGuide){
+      const original=priorGuide;
+      practiceOptions(original);
+      tuning.value=original.tuning;
+      capo.value=original.capo;
+      input.value=original.text;
+      sections();
+      replaceDraft(original.text);
+      return;
+    }
     if(priorText!==undefined){
       if(priorText.split('\n').length!==lineCount){
         input.value=priorText;
@@ -164,22 +175,40 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   };
   get('tab-playable').onclick=()=>mark(result.problems);
   get('tab-restore-all').onclick=()=>{ignored.clear();previewTab();};
-  function editProblem({start,line=start,column=0,length=column?1:0}){
+  function editProblem({start,line=start,column=0,length=0}){
     const lines=input.value.split('\n');
     const base=line?lines.slice(0,line).join('\n').length+1:0;
     // The parser expands tabs to eight-column stops. Select the original
     // characters in the textarea, without rewriting the user's spacing.
     let i=0,x=0;
     while(i<lines[line].length&&x<column)x+=lines[line][i++]==='\t'?8-x%8:1;
+    const from=i;
+    while(i<lines[line].length&&x<column+length)x+=lines[line][i++]==='\t'?8-x%8:1;
     input.focus();
-    input.setSelectionRange(base+i,base+Math.min(i+length,lines[line].length));
+    input.setSelectionRange(base+from,base+i);
     input.scrollIntoView({block:'nearest'});
     revealLine(line);
     const ctx=document.createElement('canvas').getContext('2d');
     ctx.font=getComputedStyle(input).font;
     input.scrollLeft=Math.max(0,column*ctx.measureText('0').width-input.clientWidth/2);
   }
-  function drawRanges(id,ranges,restore){
+  function problemSpot(range){
+    const {column,line}=range;
+    if(column===undefined||line===undefined)return range;
+    const s=result.lines[line];
+    // Expand a single error position to the printed technique, e.g. b8 or 10b(hold).
+    if(/^Check the ending/.test(range.reason)&&s.slice(column).trim()){
+      const tail=s.slice(column).trimStart();
+      return {...range,column:s.length-tail.length,length:tail.length};
+    }
+    if(/bend|release|parenthesized/i.test(range.reason)&&/[^| \-]/.test(s[column]||'')){
+      const left=s.slice(0,column).match(/[^| \-]*$/)[0];
+      const right=s.slice(column).match(/^[^| \-]*/)[0];
+      if(left.length+right.length<=22)return {...range,column:column-left.length,length:left.length+right.length};
+    }
+    return {...range,length:range.length??range.correction?.token.length??1};
+  }
+  function drawRanges(id,ranges,restore,simplified){
     const list=get(id);
     list.replaceChildren();
     for(const range of ranges){
@@ -199,6 +228,18 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
         row.append(help);
       }
       let target=range;
+      if(id==='tab-problem-list'||reason?.startsWith('Notes Only')&&range.length<=22){
+        target=problemSpot(range);
+        const {line,column,length}=target;
+        if(column!==undefined&&line!==undefined&&length&&length<=32){
+          const s=result.lines[line],end=column+length;
+          const snippet=document.createElement('code'),mark=document.createElement('mark');
+          mark.textContent=s.slice(column,end)||' ';
+          snippet.append((column>10?'…':'')+s.slice(Math.max(0,column-10),column),mark,
+            s.slice(end,end+10)+(end+10<s.length?'…':''));
+          row.append(snippet);
+        }
+      }
       if(multiple){
         const picker=document.createElement('select');
         picker.setAttribute('aria-label','Choose adjustment in '+name.toLowerCase());
@@ -224,6 +265,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
         revealLine(start);
       });
       if(!restore)action('Edit',()=>editProblem(target));
+      if(simplified?.has(range))action('Use Notes Only',useNotes);
       if(range.correction){
         const {token,choices,spots}=range.correction;
         const hint=document.createElement('span');
@@ -287,7 +329,12 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   const outcome=get('tab-repair-outcome'),applyDraft=get('tab-repair-apply');
   const repairSummary=get('tab-repair-summary'),repairActions=get('tab-repair-actions');
   const cancelDraft=get('tab-repair-cancel');
+  const guide=get('tab-guide'),guideStart=get('tab-guide-start');
   function resetRepairs(){
+    guide.hidden=guideStart.hidden=true;
+    guideStart.onclick=null;
+    guide.replaceChildren();
+    priorGuide=undefined;
     repairSummary.hidden=repairActions.hidden=true;
     repairSummary.replaceChildren();
     repairs.ontoggle=null;
@@ -422,6 +469,36 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     };
     return ready;
   }
+  function useNotes(){
+    importMode.value='notes';
+    importMode.onchange();
+    importMode.focus({preventScroll:true});
+    get('tab-level').scrollIntoView({block:'nearest'});
+  }
+  function offerNotes(request,problems){
+    const panel=get('tab-simplify');
+    panel.hidden=true;
+    panel.dataset.complete='false';
+    if(request.notesOnly)return;
+    // One check per failed preview, never one per issue. No MIDI matching,
+    // edits or exclusions. Suggest only groups the other reader can cover.
+    let trial;
+    try{trial=importTextTab({...request,notesOnly:true,midi:undefined});}
+    catch{return;}
+    const recovered=new Set(trial.adjustments?.filter(a=>a.reason.startsWith('Notes Only')).map(a=>a.start));
+    const solved=new Set(problems.filter(p=>trial.exercise||recovered.has(p.start)&&
+      !trial.problems.some(q=>p.start<q.end&&p.end>q.start)));
+    if(!solved.size)return;
+    const scope=request.range||request.ignored.length?'this selection':'the whole TAB';
+    get('tab-simplify-note').textContent=(trial.exercise?
+      'Notes Only can play '+scope+' with '+trial.targets+' Wait targets.':
+      'Notes Only can read more of '+scope+'. Other issues still need review.')+
+      ' It simplifies effects and timing for practice. The text and PDF keep the original marks.';
+    get('tab-use-notes').onclick=useNotes;
+    panel.dataset.complete=String(!!trial.exercise);
+    panel.hidden=false;
+    return solved;
+  }
   function review({problems,playable},request){
     if(!problems.length)return;
     get('tab-review').hidden=false;
@@ -459,7 +536,37 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     const actions=problems.filter(p=>p.correction).length;
     get('tab-problem-count').textContent='Review problems ('+problems.length+')'+
       (actions?' · '+actions+' with quick edits':'');
-    drawRanges('tab-problem-list',problems,false);
+    drawRanges('tab-problem-list',problems,false,offerNotes(request,problems));
+    if(!ready&&!request.range&&!request.ignored.length&&get('tab-simplify').dataset.complete!=='true'){
+      guideStart.hidden=false;
+      const original=result;
+      guideStart.onclick=()=>{
+        const settings={...request,even:even.checked,includeGhosts:ghosts.checked};
+        try{
+          showGuide(get,request,step=>{
+            if(result!==original||input.value!==request.text)return;
+            const draft=step.request;
+            if(request.notesOnly&&request.text===draft.text&&request.tuning===draft.tuning&&request.capo===draft.capo){
+              guide.hidden=true;
+              guide.replaceChildren();
+              if(result.problems.length)editProblem(problemSpot(result.problems[0]));
+              return;
+            }
+            practiceOptions(draft);
+            tuning.value=draft.tuning;
+            capo.value=draft.capo;
+            input.value=draft.text;
+            sections();
+            replaceDraft(draft.text);
+            priorGuide=settings;
+            undo.hidden=false;
+            const issue=result?.problems[0];
+            if(issue)editProblem(problemSpot(issue));
+            else undo.focus();
+          });
+        }catch(error){message.textContent=error.message;}
+      };
+    }
     get('tab-playable').hidden=!playable;
     get('tab-partial').hidden=!playable;
     get('tab-partial').open=false;
@@ -726,7 +833,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   };
 
   async function load(files){
-    if(!files.length)return;
+    if(!files.length||panel.inert)return;
     const txt=files.find(f=>/\.txt$/i.test(f.name));
     const mid=files.find(f=>/\.midi?$/i.test(f.name));
     invalidate();
@@ -740,6 +847,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     const token=revision;
     preview.disabled=true;
     changed(null);
+    reading=token;
     try{
       const [text,bytes]=await Promise.all([txt?.text(),mid?.arrayBuffer()]);
       if(token!==revision)return;
@@ -752,7 +860,7 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
       if(input.value.trim())await previewTab();
     }catch{
       if(token===revision){invalidate();message.textContent='Could not read the selected files.';}
-    }
+    }finally{if(reading===token)reading=undefined;}
   }
   for(const name of ['file','midi']){
     const picker=get('tab-'+name);
@@ -771,6 +879,8 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
   });
   function setSheet(sheet){
     repeatSource=undefined;
+    get('tab-adjustments').open=get('tab-notation').open=false;
+    for(const id of ['tab-problem-list','tab-adjustment-list','tab-notation-list'])get(id).scrollTop=0;
     practiceOptions(sheet);
     instrument.value=sheet.instrument||'guitar';
     updateTuning();
@@ -784,8 +894,14 @@ export function setupTabEditor(get,{select,changed=()=>{},dropTarget=document}){
     if(sheet.passage!==undefined)selectPassage(sheet.passage);
     invalidate();
     input.setSelectionRange(0,0);
-    requestAnimationFrame(()=>section.onchange());
+    section.onchange();
   }
   panel.hidden=false;
-  return {setSheet,load,hasDraft:()=>!!(input.value.trim()||midi),preview:previewTab};
+  // Changing preview mode alone leaves the editable draft intact.
+  const snapshot=()=>[input.value,title.value,midi,instrument.value,tuning.value,capo.value,
+    section.value,exclusions().join(','),result?.order,orderPanel.open,orderPanel.classList.contains('pending'),
+    repairs.open,guide.hidden,even.checked,ghosts.checked];
+  return {setSheet,load,hasDraft:()=>!!(input.value.trim()||midi),preview:previewTab,
+    get reading(){return reading!==undefined;},snapshot,
+    matches:prior=>snapshot().every((value,i)=>value===prior[i])};
 }

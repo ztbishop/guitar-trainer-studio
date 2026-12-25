@@ -1,5 +1,49 @@
 // Evidence-based Hex tolerance, never a fret limit or an attack generator.
 export const HEX_SPIKE_LIMITS=Object.freeze({velocity:20,durationMs:70,followMs:200,distance:9,transientMs:5,settleMs:20});
+
+// Keep the timing and strength tests identical when the corroborating
+// string arrives before or after the second signal.
+export function chordRetriggerCandidate(record,note,release,at,grouped) {
+  const {event,slots}=record;
+  // A short wheel excursion or a separately forgiven transient can
+  // preserve a physical release for this check only, never held credit.
+  const prior=release?.retrigger;
+  if(prior){
+    if(!grouped || !(Math.abs(note.channelBendValue*note.pitchBendRange/8192)<0.5) ||
+        (prior.transient && (!(note.velocity>prior.transient.velocity) ||
+          at<prior.transient.end || at-prior.transient.end>10)))return null;
+    release=prior;
+  }
+  if(!release || event.isPercussive || event.mixedTracks || event.gracePitches ||
+      slots.length<2 || event.notes.some(n=>n.bendRange || n.trillMidi!=null || n.hasVibrato) ||
+      !Number.isInteger(note.stringHint) || note.stringHint<1 || note.stringHint>6 ||
+      !Number.isInteger(note.channel) || note.channel<1 || note.channel>16 ||
+      note.rawMidi!==note.midi || note.midi!==release.midi)return null;
+  const durationMs=release.end-release.start,releaseGapMs=at-release.end,followMs=at-release.start;
+  if(!(durationMs>=0 && durationMs<=(grouped?30:20) && releaseGapMs>=0 && releaseGapMs<=30 && followMs<=45))return null;
+  const matching=slots.filter(s=>s.midi===note.midi);
+  const slot=matching[0],first=slot?.attackInput;
+  // A clipped attack cannot be followed by a stronger velocity. Require
+  // a much tighter release and gap for this one exception.
+  const clipped=grouped && first?.velocity===127 && note.velocity===127 && durationMs<=15 && releaseGapMs<=10;
+  if(matching.length!==1 || !first || slot.evidence!=='attack' || slot.heldRefresh ||
+      slot.hitAt!==release.start || slot.channel!==note.channel || slot.string!==note.stringHint ||
+      first.stringHint!==note.stringHint || first.rawMidi!==release.rawMidi ||
+      !(first.velocity>0 && (note.velocity>first.velocity || clipped) && note.velocity<=127))return null;
+  // An onset corrected by the wheel must have reached the written pitch.
+  if(first.rawMidi!==note.midi && !(Math.abs(first.soundingMidi-note.midi)<=(grouped?0.125:0.1)))return null;
+  return {slot,trackingSpike:{reason:'released-chord-retrigger',rawMidi:first.rawMidi,midi:note.midi,
+    channel:note.channel,stringHint:note.stringHint,velocity:first.velocity,replacementVelocity:note.velocity,
+    durationMs,releaseGapMs,followMs,attackAt:release.start,at,
+    ...(prior?{interruption:prior.transient?'brief-neighbor':'wheel'}:{})}};
+}
+
+export function confirmedChordRetrigger(record,note,release,at,groupingMs,grouped=false) {
+  if(!record.slots.some(s=>s.evidence==='attack' && s.channel!==note.channel &&
+      s.midi!==note.midi && (grouped || at>=s.hitAt) && Math.abs(at-s.hitAt)<=groupingMs))return null;
+  return chordRetriggerCandidate(record,note,release,at,grouped);
+}
+
 export function spikeCandidate(event,note,feedback,record,index,at) {
   if(feedback?.type!=='wrong' || !feedback.wrongPitch || event?.isPercussive ||
       !Number.isInteger(note.channel) || note.channel<1 || note.channel>16 ||

@@ -62,7 +62,11 @@ A ringing string, a squeak or a missed chord tone can make MIDI disagree with wh
 
 Open **Practice** and find **MIDI tolerance**. Click **?** to return to this guide or **Presets…** to compare settings. Try **General** for mixed playing, **Chords** for strumming and muted beats, or **Soloing** for scales and cleaner individual attacks. Fishman Hex in Wait starts with Chords on first use. Saved choices take priority.
 
-Choose **Bend and slide gauges ↓** near the top of MIDI tolerance to jump to these controls.
+When comping, give each muted **X** its own stroke. Leave **Group notes from the same strum** on. Under **Allow notes to keep ringing on repeated chords**, try **Three notes** for a four-note chord or **Four notes** for a six-note chord. In Wait, **Count ringing notes before X** lets Poly and Hex move on with three confirmed notes on a repeated four-note chord. The fourth still counts as missed if absent. If a brush across extra strings earns a repeat in Hex, choose **Skipped strings only** for stricter grading. See [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums).
+
+Choose **Presets… → Save current…** to name your settings in this browser. Choose a name from **My presets** to preview it, then **Apply** under **Saved** to switch. [Managing presets](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
+
+Use **MIDI tracking ↓** to jump to pitch and noise filters or **Bend and slide gauges ↓** to reach the controls below. Both shortcuts leave your results intact.
 
 - **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts at **Off · Standard (fretted)**. Choose **Balanced (±25 cents)** to turn it on for bottleneck playing. Precise and Forgiving also turn it on. Slide into a single note and hold briefly inside the green band.
 - **[Bend accuracy](docs/PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato)** starts at **Forgiving**, which accepts the full written range. Choose **Moderate** for halfway or **Accurate** to reach the target.
@@ -76,11 +80,13 @@ If a held note briefly reads one fret high or low, try **MIDI tolerance → Allo
 
 If a squeak keeps counting as a note, try **Ignore brief off-target notes** at **30 ms**. Both settings can hide a genuine quick mistake. Compare the same two measures before and after changing one setting. Changing tolerance starts a fresh attempt.
 
+If notes seem to disappear, **Settings → Record MIDI & feedback** saves a [report comparing incoming and logged attacks](docs/PLAYER-REFERENCE.md#midi-tracking).
+
 [See what each tolerance control forgives](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 
 ### Tempo and Loop
 
-1. Lower **Tempo** to 70–80% and turn on **Metronome** if it helps. Adjust the **Play** and **Resume** count-ins separately.
+1. Lower **Tempo** to 70–80% and turn on **Metronome** if it helps. Use **Click volume** to hear the beat over the guitar. Adjust the **Play** and **Resume** count-ins separately.
 2. Drag across the score, or set the first and last measures under **Loop** and choose **Enable Loop**. Include a measure before the difficult part to practice the transition.
 3. Pause and open the status button beside **Settings** for **Practice results**. Choose a suggested **Loop to review**. **History** keeps up to 50 completed attempts and loop passes with MIDI input.
 
@@ -112,7 +118,9 @@ If **Whole-song repairs ready** appears, check the summary and choose **Apply re
 
 For long rows or uncertain timing, try **Even practice for Wait mode**. It divides the score into short measures with up to eight evenly spaced notes or chords each. You can include simple parenthesized ghost frets when the legend identifies them. Select **Wait for Me** in Practice to advance at your own pace. Realtime will use the same estimated spacing.
 
-If **Standard** still cannot read the whole sheet, choose **Import mode → Notes Only (experimental)**. It can read frets without aligned barlines and use string labels when some strings are omitted. Check **Review adjustments** for silent strings, chords and simplified effects. Use **Wait for Me** to practice once in written order. Switch back to Standard for repeat order or MIDI rhythm.
+When **Use Notes Only** appears, check whether the preview covers the whole TAB or still needs corrections. The button switches **Import mode** for the current selection. It simplifies effects such as bends for practice and keeps the original text and PDF. Check **Review adjustments** for silent strings, chords and simplified effects. Use **Wait for Me** to practice once in written order. Switch back to **Standard** for repeat order or MIDI rhythm.
+
+If **Whole text** still needs corrections, choose **Guide me in Notes Only** when offered. Check each choice against the music, compare the edits, then choose **Apply guided draft**. This updates the editable text and its PDF. **Undo last TAB correction** immediately restores your previous draft and settings.
 
 Under **Review problems**, **Show** selects the strings and **Edit** jumps to a problem. Click **Preview TAB** after typing. Quick edits preview immediately. For example, if `29` means two notes, choose **Split as 2-9** when offered. Check the other strings for alignment.
 
@@ -210,6 +218,8 @@ Make a playable score follow a performance or a video lesson. [Try the illustrat
 2. Choose **Continuous** for one uninterrupted performance. It fills gaps between the first and last matched measures. Choose **Lesson** to leave explanations and pauses unscored. Click **Auto-sync**.
 3. Press **Play** and check the beginning, middle and end. Adjust **Sync points** if the beat drifts. Use **Timed measures** when you need to move one measure’s start or end around a break. [Compare the two editors](docs/MEDIA-SYNC.md#which-editor-am-i-looking-at)
 4. Choose **Save profile** to keep the timing, then **Finish editing** to restore grading and loops. Select **Recording** and practice in **Realtime**. **Scores → Save to Library** keeps the score and recording together.
+
+Already have sync points? Choose **Open timing…** in the editor or [drop a timing file](docs/MEDIA-SYNC.md#open-a-timing-file) on it. Review the points and choose **Apply sync points**.
 
 For YouTube or a recording that can’t be analyzed, [place sync points by hand](docs/MEDIA-SYNC.md#sync-points).
 

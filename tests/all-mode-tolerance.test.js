@@ -161,6 +161,6 @@ for(const mode of ['collect','together','realtime'])for(const hex of [false,true
 test('saved unlimited Multiple migrates to Two without overriding explicit choices',()=>{
  const load=value=>readPracticePreferences({getItem:()=>JSON.stringify(value)}).heldNoteTolerance;
  assert.equal(load({heldNoteTolerance:'multiple'}),'two');
- for(const choice of ['off','one','two','three'])assert.equal(load({heldNoteTolerance:choice}),choice);
- assert.equal(load({heldNoteTolerance:'four'}),'two');
+ for(const choice of ['off','one','two','three','four','five'])assert.equal(load({heldNoteTolerance:choice}),choice);
+ for(const invalid of ['six','constructor',4,['four']])assert.equal(load({heldNoteTolerance:invalid}),'two');
 });

@@ -16,6 +16,82 @@ function exercise(){
   return {score, wav};
 }
 
+async function timingFiles(page){
+  const media=id=>page.locator('#media-'+id),click=id=>media(id).click();
+  const points=()=>page.evaluate(()=>s.media.points.map(p=>p.millisecondOffset));
+  const original=await points(),src=await media('audio').getAttribute('src');
+  const status=media('paste-status');
+  const drop=(files,target='timeline')=>media(target).evaluate((node,files)=>{
+    const dataTransfer=new DataTransfer();
+    for(const [name,text] of files)dataTransfer.items.add(new File([text],name));
+    for(const type of ['dragover','drop']){
+      const event=new DragEvent(type,{dataTransfer,bubbles:true,cancelable:true});
+      node.dispatchEvent(event);
+      if(!event.defaultPrevented)throw Error('Unhandled timing '+type);
+    }
+  },files);
+  const [picker]=await Promise.all([page.waitForEvent('filechooser'),click('open-timing')]);
+  await picker.setFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from('[[0,1],[3,8],[6,15]]')});
+  await status.filter({hasText:'3 sync points'}).waitFor();
+  assert.deepEqual(await points(),original,'review before replacing');
+  await click('apply-pasted-sync');await click('options-back');
+  assert.deepEqual(await points(),[1000,8000,15000]);
+  await layout(page,true);
+  for(const width of [1152,1200,1279,1280,1351,1366,1441]){
+    await page.setViewportSize({width,height:720});
+    const row=await media('editor-toolbar').evaluate(toolbar=>{
+      const button=toolbar.querySelector('#media-open-timing');
+      const height=toolbar.offsetHeight,visible=Boolean(button.offsetWidth);
+      button.hidden=true;
+      const baseline=toolbar.offsetHeight;
+      button.hidden=false;
+      return {height,baseline,visible};
+    });
+    assert.equal(row.visible,width>=1280);
+    assert.equal(row.height,row.baseline,'No additional session row at '+width);
+  }
+  for(const [files,error] of [
+    [[['wrong.txt','e|---3---|']],/Soundslice JSON/],
+    [[['bad.json','[[0,1],[5,12]]']],/does not match/],
+    [[['big.txt','x'.repeat(1000001)]],/1 MB/],
+    [[['a.txt',''],['b.json','']],/one .json/],
+    [[['long.json','[[0,1],[6,50]]']],/beyond the recording/]
+  ]){
+    await drop(files);
+    await status.filter({hasText:error}).waitFor();
+    assert.deepEqual(await points(),[1000,8000,15000]);
+    if(files[0][0]==='long.json')assert(await media('fit-sync').isVisible());
+    await click('options-back');
+  }
+  // Simulate a slow local read. The user's newer paste must win.
+  await media('timing-file').evaluate(picker=>{
+    const file=new File(['[[0,3],[6,16]]'],'slow.json');
+    file.text=()=>new Promise(resolve=>{window.finishRead=()=>resolve('[[0,3],[6,16]]');});
+    const transfer=new DataTransfer();
+    transfer.items.add(file);picker.files=transfer.files;
+    picker.dispatchEvent(new Event('change'));
+  });
+  await page.setViewportSize({width:390,height:800});
+  assert(await media('open-timing').isHidden());
+  await click('load-options');
+  assert(await media('choose-timing').isVisible());
+  await media('sync-json').fill('[[0,0],[6,22]]');
+  await page.evaluate(()=>window.finishRead());
+  assert.equal(await media('sync-json').inputValue(),'[[0,0],[6,22]]');
+  await drop([['song.TXT','0 2\n3 7.5\n6 16']],'sync-json');
+  await status.filter({hasText:'song.TXT'}).waitFor();
+  assert(await media('fit-sync').isHidden());
+  assert.equal(await page.locator('#score-drop-notice').textContent(),'');
+  assert.deepEqual(await points(),[1000,8000,15000]);
+  await click('apply-pasted-sync');await click('options-back');
+  assert.deepEqual(await points(),[2000,7500,16000]);
+  await page.setViewportSize({width:1366,height:650});
+  await click('undo');assert.deepEqual(await points(),[1000,8000,15000]);
+  await click('undo');assert.deepEqual(await points(),original);
+  assert.equal(await media('audio').getAttribute('src'),src);
+  assert(await page.evaluate(()=>!s.isPlaying && s.media.editing));
+}
+
 async function layout(page,points){
   for(const [width,height] of [[1366,650],[1280,600],[1280,720],[1440,800],[1441,800],[1536,864],[1920,970]]){
     await page.setViewportSize({width,height});
@@ -93,6 +169,8 @@ async function layout(page,points){
       });
       await media('popup').waitFor({state:'hidden'});
     }
+    await load();
+    await timingFiles(page);
     await load();
     assert.equal(await media('editor-view').innerText(),'Sync points');
     assert.equal(await media('sync-mode').locator('option:checked').innerText(),'Lesson');
@@ -206,6 +284,8 @@ async function layout(page,points){
     assert.equal(await media('editor-view').innerText(),'Timed measures');
     await layout(page,false);
     await click('edit-timed-measures');
+    assert(await media('open-timing').isHidden());
+    assert(await media('choose-timing').isDisabled());
     assert(await media('editor-reset-timing').isVisible());
     await click('draft-use');
     await page.waitForFunction(()=>s.media.preview && s.media.editing && s.playerReady && s.media.timingPlan?.visits.length===3);
@@ -238,6 +318,6 @@ async function layout(page,points){
     assert.deepEqual(await times(),[[2,2000,3900],[3,4250,6000],[5,8000,10000]]);
     assert.equal(await page.evaluate(()=>s.media.timingPlan.intervals[0].label),'Unscored break');
     assert.deepEqual(errors,[]);
-    console.log('PASS laptop layout, fit views, long jump, bounded Continuous, retained edits, grading, profile reload and manual break');
+    console.log('PASS timing files, laptop layout, fit views, long jump, bounded Continuous, retained edits, grading, profile reload and manual break');
   }finally{await browser?.close();server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

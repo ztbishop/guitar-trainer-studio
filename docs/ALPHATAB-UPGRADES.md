@@ -121,6 +121,8 @@ Run the full-recording, sync-practice and explanation Chrome regressions for ext
 
 The host schedules a pre-rendered Sonivox click on the active audio context. The full-recording browser regression checks output with the synth master muted and the count tempo across an unusually stretched anchor. The metronome host regression checks the same sample during repeated Wait restarts.
 
+For Realtime synth playback, verify that the native metronome channel still accepts linear mix gains above unity through the API, worker and synth. The host scales the slider by 2.5 for Sonivox and 5 for GeneralUser. Check mute, bank changes, fallback and recording playback with `tests/metronome-host.test.js`, `tests/run-track-sounds-browser.cjs` and `tests/run-recording-click-browser.cjs`. When changing the reader or banks, render a loud chord exercise with the click off and at maximum, compare the isolated click levels and check the mixed sample peaks. Recalibrate if the percussion key, velocity, sample or mixer behavior changes.
+
 Qualify pause and resume after skipping into a later recorded take of the same written bar. Native Pause can issue an asynchronous seek to an earlier beat. The adapter retains recording time and the audio sync browser regression checks the second take.
 
 The display-only score overlay also supports auditioning a proposed take while ordinary recording timing is selected. Verify the chosen occurrence, hidden native cursor and bounded stop with the audio sync browser regression.
