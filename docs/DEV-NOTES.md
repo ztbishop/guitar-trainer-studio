@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Compact MIDI tolerance help
+
+The older comparison hid rows by input and practice mode, so players looking for the brief-note and retrigger controls could see neither. Both views now show the ten settings in the same order. The individual controls also have help for all six bend and slide choices. Hover or focus previews help, and click or tap pins it. Escape dismisses help first. Grading, saved keys, preset values and timing are unchanged.
+
+Automated checks cover the compact layout, disabled rows, dynamic held-note examples, touch, keyboard and pointer help, preset application and channel controls with simulated ports. A separate isolated Chrome check saved and restored an enabled 50 ms brief filter. This is a UI check only. Physical Connect acceptance is pending.
+
 ## Recording drops and extra playback bars
 
 The Media Sync drop handler treated a recording as a timing file. The reported timing array was valid, but the GP played 42 measures and the array reached bar 44. The local editor now offers [Match timing to recording](MEDIA-SYNC.md#open-a-timing-file) for a longer sequence with every downbeat. It looks for one extra passage. A proposal needs pitch evidence in at least four measures and mean agreement of at least 0.55 on the selected track. This is a heuristic for review. Opening the file alone leaves the alignment unchanged.

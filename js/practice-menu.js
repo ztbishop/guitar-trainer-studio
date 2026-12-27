@@ -2,6 +2,7 @@ import {isPitchedTrack} from './practice-tracks.js';
 import {heldNoteLimit} from './held-note-tolerance.js';
 import {applicableValue, matchingPresets, presetChanges, presetNames, tolerancePresets} from './tolerance-presets.js';
 import {initSavedToleranceMenu} from './saved-tolerance-menu.js';
+import {initToleranceHelp} from './tolerance-help.js';
 const savedMenus=new WeakMap();
 
 // Keep the familiar main-track selector. Only show the extra choices when
@@ -61,6 +62,7 @@ export function initToleranceGuide(state,onApply,doc=globalThis.document) {
   }
   const saved=initSavedToleranceMenu(guide,state,onApply,presetLabel);
   savedMenus.set(guide,saved);
+  initToleranceHelp(doc.getElementById('practice-popup'),guide);
   doc.getElementById('midi-guide-open').addEventListener('click',()=>{
     saved.open();
     guide.showModal();
@@ -112,18 +114,13 @@ function syncPracticeOptions(state,panel,wait,hex,multi){
   const help=panel.querySelector('#held-note-help');
   const explanation=heldNoteHelp(state,wait,hex);
   if(help.textContent!==explanation)help.textContent=explanation;
-  panel.querySelector('#practice-input-label').textContent=hex?'Hex':'Poly';
-  panel.querySelector('#practice-fret-row').hidden=multi;
-  panel.querySelector('#practice-poly-row').hidden=multi || hex;
-  for(const option of panel.querySelectorAll('[data-filter]')){
-    option.hidden=applicableValue(state,tolerancePresets.General,option.dataset.filter)===undefined;
-  }
+  panel.querySelector('#practice-input-label').textContent=state.midi.activeInputId?(hex?'Hex':'Poly'):'MIDI offline';
   for(const row of panel.querySelectorAll('#midi-guide tr[data-setting]')){
     const key=row.dataset.setting;
-    row.hidden=applicableValue(state,tolerancePresets.General,key)===undefined;
-    if(row.hidden)continue;
+    row.classList.toggle('is-unavailable',applicableValue(state,tolerancePresets.General,key)===undefined);
     presetNames.forEach((name,i)=>{
-      row.cells[i+1].textContent=presetLabel(key,applicableValue(state,tolerancePresets[name],key));
+      const preset=tolerancePresets[name];
+      row.cells[i+1].textContent=presetLabel(key,applicableValue(state,preset,key) ?? preset[key]);
     });
   }
 }

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {createAppServer}=require('../local-web-server.cjs');
 
 async function checkPresetSwitching(browser,base){
-  const context=await browser.newContext({viewport:{width:390,height:844}});
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
   await context.addInitScript(()=>{
     const input={id:'test-hex',manufacturer:'Fishman',name:'TriplePlay',type:'input',state:'connected',
       addEventListener(){},removeEventListener(){}};
@@ -44,7 +44,7 @@ async function checkPresetSwitching(browser,base){
   await page.keyboard.press('Escape');
   await page.locator('#btn-practice').click();
   await page.locator('#practice-score-feedback > summary').click();
-  assert(await page.locator('#infer-poly-mistakes').isHidden());
+  assert(await page.locator('#infer-poly-mistakes').isVisible() && await page.locator('#infer-poly-mistakes').isDisabled());
   await page.locator('#show-tab-circles').uncheck();
   assert.equal(await page.locator('#practice-feedback-summary').textContent(),'Staff · Frets');
   await page.locator('.practice-input-filters').evaluate(el=>{el.open=true;});
@@ -68,7 +68,11 @@ async function checkPresetSwitching(browser,base){
   assert.equal(await settling.inputValue(),'80');
   assert.deepEqual(await guide.locator('[data-setting="pitchSettlingMs"] td:not(.saved-column)').allTextContents(),['65 ms','80 ms','65 ms']);
   labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
-  assert.match(await guide.locator('[data-setting="ignoreBriefErrors"]').textContent(),/30 ms minimum error duration/);
+  const info=guide.locator('[data-setting="ignoreBriefErrors"] .tolerance-info');
+  await info.tap();
+  assert.match(await guide.getByRole('tooltip').innerText(),/wrong note lasting 40 ms/);
+  await page.keyboard.press('Escape');
+  assert(await guide.isVisible() && await guide.getByRole('tooltip').isHidden());
   assert.deepEqual(await active(),['Chords']);
   const previous=await practice();
   // A matching preset must not reset even when activated via keyboard.
@@ -149,6 +153,11 @@ async function checkPresetSwitching(browser,base){
   assert(await page.locator('#ringing-before-rake').isEnabled());
   await allowance.selectOption('five');
   await checkExample('one note','one');
+  await allowance.focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await page.getByRole('tooltip').innerText(),await helpText.textContent());
+  await page.keyboard.press('Escape');
+  assert(await page.locator('#practice-popup').isVisible());
   assert.match(await page.locator('#practice-tolerance-summary').textContent(),/^Custom/);
   await open.click();
   assert.deepEqual(await active(),[]);
@@ -205,11 +214,11 @@ async function checkPresetSwitching(browser,base){
   assert.doesNotMatch(await helpText.textContent(),/just before a muted strum/);
   assert(await page.locator('#midi-latency-ms').isEnabled());
   assert.equal(await page.locator('#midi-latency-ms').inputValue(),'25');
-  assert(await page.locator('#partial-after-rake').isHidden());
-  assert(await page.locator('#ringing-before-rake').isHidden());
+  assert(await page.locator('#partial-after-rake').isVisible() && await page.locator('#partial-after-rake').isDisabled());
+  assert(await page.locator('#ringing-before-rake').isVisible() && await page.locator('#ringing-before-rake').isDisabled());
   assert(await page.locator('#extra-string-tolerance').isVisible());
   await open.click();
-  assert.equal(await guide.getByRole('rowheader').count(),8);
+  assert.equal(await guide.getByRole('rowheader').count(),10);
   assert.deepEqual(await active(),['General']);
   await button('Chords').click();
   assert.deepEqual(await active(),['Chords']);
@@ -228,9 +237,9 @@ async function checkPresetSwitching(browser,base){
   await page.locator('#practice-score-feedback > summary').click();
   assert(await page.locator('#infer-poly-mistakes').isVisible());
   assert(!(await page.locator('#show-tab-circles').isChecked()));
-  assert(await page.locator('#extra-string-tolerance').isHidden());
+  assert(await page.locator('#extra-string-tolerance').isVisible() && await page.locator('#extra-string-tolerance').isDisabled());
   await open.click();
-  assert.equal(await guide.getByRole('rowheader').count(),5);
+  assert.equal(await guide.getByRole('rowheader').count(),10);
   assert.equal(await settling.inputValue(),'80');
   assert.deepEqual(await active(),[]); // Fret filtering from the Hex Chords choice is still on.
   await button('Soloing').click();
@@ -330,9 +339,11 @@ async function checkPresetSwitching(browser,base){
           assert.deepEqual(await guide.locator('thead th:not(.saved-column)').allTextContents(),['Setting','General','Chords','Soloing']);
           const labels=await filters.locator('.practice-filter-option:not([hidden]) > label').allTextContents();
           const rows=await guide.getByRole('rowheader').allTextContents();
+          assert.equal(await guide.locator('button.tolerance-info').count(),10);
+          assert.equal(await guide.locator('tr.is-unavailable').count(),6);
           assert.equal(rows.length,labels.length);
           labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
-          assert.equal(rows.length,4,'Poly Realtime includes strum grouping and pitch settling without a device');
+          assert.equal(rows.length,10,'All settings stay visible in Poly Realtime without a device');
           assert.deepEqual(await guide.locator('[data-setting="heldNoteTolerance"] td:not(.saved-column)').allTextContents(),['Two notes','Two notes','Off']);
           assert.deepEqual(await guide.locator('[data-setting="filterScoreRange"] td:not(.saved-column)').allTextContents(),['Off','Off','Off']);
           assert.deepEqual(await guide.locator('thead th[aria-current="true"]').allTextContents(),['General']);
@@ -352,7 +363,21 @@ async function checkPresetSwitching(browser,base){
           assert(await opener.evaluate(el=>document.activeElement===el));
           assert(!await filters.evaluate(el=>el.open));
           await page.locator('.practice-input-filters > summary').click();
-          assert.match(await page.locator('.practice-filter-intro').textContent(),/MIDI misses a note or picks up an extra string/);
+          assert.equal(await filters.locator('button.tolerance-info').count(),16);
+          assert(await page.locator('#minimum-error-ms').isVisible() && await page.locator('#minimum-error-ms').isDisabled());
+          assert(await page.locator('#filter-hex-spikes').isVisible() && await page.locator('#filter-hex-spikes').isDisabled());
+          assert(await page.locator('#spike-filter-help').isHidden());
+          const tip=page.getByRole('tooltip'), info=filters.locator('[data-filter=filterHexSpikes] .tolerance-info');
+          await info.hover();
+          await tip.waitFor();
+          assert.match(await tip.innerText(),/retrigger/);
+          assert(await tip.evaluate(el=>{const b=el.getBoundingClientRect();return b.left>=0 && b.top>=0 && b.right<=innerWidth && b.bottom<=innerHeight;}));
+          await info.click();
+          await page.mouse.move(1,1);
+          await page.waitForTimeout(220);
+          assert(await tip.isVisible());
+          await info.click();
+          assert(await tip.isHidden());
           for(const section of ['midi-tracking','pitch-gauges']){
             const jump=page.locator('#jump-'+section);
             await jump.focus();await page.keyboard.press('Enter');

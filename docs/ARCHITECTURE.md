@@ -1,5 +1,11 @@
 # Guitar Trainer Studio architecture
 
+## MIDI tolerance help and availability
+
+The descriptions in `index.html` remain attached to the controls by `aria-describedby`. `tolerance-help.js` reads those descriptions on demand, including the current held-note example from `practice-menu.js`. Practice and Presets share a single popup inside the active surface. Help buttons stay outside the control labels, remain usable for disabled settings and never dispatch a preference change.
+
+`applicableValue` still determines which preset values participate in matching and application. The comparison displays unavailable rows in gray, including validated values from a saved preset. An absent saved field shows a dash. The per-input duration stays visible and is editable only with brief filtering enabled on a selected input. The Hex retrigger switch remains `filterHexSpikes`.
+
 ## Realtime synth timing and corrected chord tones
 
 - `practice-engine.js` keeps native position, seek and speed handling authoritative. `SynthPracticeClock` starts guarding projections after two nearby moving synth reports. It caps the input and expiry timer estimates at 40 real ms past the latest report, scaled once for speed. Ordered MIDI estimates cannot fall back behind an earlier input during recovery. A genuinely earlier timestamp can still be evaluated earlier. A timer cannot raise that floor. Latency is applied downstream once. Pause, seek, speed and session changes clear the guard. Media Sync uses its own clock. No extra wait or timer runs on a pick.

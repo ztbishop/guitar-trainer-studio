@@ -12,7 +12,7 @@
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
     <link rel="stylesheet" href="./style.css?rev=timing-files-11" />
-    <link rel="stylesheet" href="./menu-controls.css" />
+    <link rel="stylesheet" href="./menu-controls.css?rev=tolerance-18" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css?rev=timing-files-11" />
     <link rel="stylesheet" href="./workspace-panels.css" />
@@ -496,7 +496,7 @@
               <button type="submit" autofocus>Close</button>
             </form>
             <div class="midi-guide-scroll" tabindex="0" role="region" aria-label="MIDI tolerance presets">
-              <p><strong>General</strong> for mixed playing. <strong>Chords</strong> for strumming, rhythm guitar and comping. <strong>Soloing</strong> for melodies, scales and strict chord drills.</p>
+              <p><strong>General</strong> for mixed playing. <strong>Chords</strong> for strumming, rhythm guitar and comping. <strong>Soloing</strong> for melodies, scales and strict chord drills. Gray rows stay unchanged.</p>
               <div class="saved-tolerances">
                 <div class="saved-tolerance-actions">
                   <button type="button" id="save-tolerance">Save current…</button>
@@ -519,44 +519,34 @@
                 </thead>
                 <tbody>
                   <tr data-setting="heldNoteTolerance">
-                    <th scope="row">Allow notes to keep ringing on repeated chords
-                      <span>Strum again and let matching notes ring. Off requires a fresh attack on every note.</span></th>
+                    <th scope="row">Allow notes to keep ringing on repeated chords</th>
                   </tr>
                   <tr data-setting="groupChordStrums">
-                    <th scope="row">Group notes from the same strum
-                      <span>Groups nearby plucks. In Hex, matching notes can keep ringing across a muted strum (X) when the same chord returns.</span></th>
+                    <th scope="row">Group notes from the same strum</th>
                   </tr>
                   <tr data-setting="extraStringTolerance">
-                    <th scope="row">Ignore extra chord strings <small>Hex only</small>
-                      <span>Skipped covers gaps in a chord. All includes outer strings.</span></th>
+                    <th scope="row">Ignore extra chord strings <small>Hex only</small></th>
                   </tr>
                   <tr data-setting="ringingBeforeRake">
-                    <th scope="row">Count ringing notes before X <small>Wait only</small>
-                      <span>Allows partial credit for three confirmed notes out of four on a repeat before X. Choose at least Two held notes.</span></th>
+                    <th scope="row">Count ringing notes before X <small>Wait only</small></th>
                   </tr>
                   <tr data-setting="partialAfterRake">
-                    <th scope="row">Allow one missing note after X <small>Wait only</small>
-                      <span>After a mute, three correct notes in a four-note chord can earn partial credit. A wrong note blocks it.</span></th>
+                    <th scope="row">Allow one missing note after X <small>Wait only</small></th>
                   </tr>
                   <tr data-setting="pitchSettlingMs">
-                    <th scope="row">Allow pitch to settle
-                      <span>Gives a held note time to correct by one fret. Longer waits can hide quick slips.</span></th>
+                    <th scope="row">Allow pitch to settle</th>
                   </tr>
                   <tr data-setting="filterHexSpikes">
-                    <th scope="row">Filter confirmed tracking spikes <small>Hex only</small>
-                      <span>Filters false starts and repeat signals from one string.</span></th>
+                    <th scope="row">Filter tracking spikes and retriggers <small>Hex only</small></th>
                   </tr>
                   <tr data-setting="filterHexSemitones">
-                    <th scope="row">Forgive quick one-fret corrections <small>Hex only</small>
-                      <span>Forgives a brief wrong fret if a stronger correct chord note follows on that string. Can hide slips.</span></th>
+                    <th scope="row">Forgive quick one-fret corrections <small>Hex only</small></th>
                   </tr>
                   <tr data-setting="ignoreBriefErrors">
-                    <th scope="row">Ignore brief off-target notes
-                      <span>Try a 30 ms minimum error duration for squeaks. Shorter mistakes also disappear.</span></th>
+                    <th scope="row">Ignore brief off-target notes</th>
                   </tr>
                   <tr data-setting="filterScoreRange">
-                    <th scope="row">Ignore notes outside written fret range
-                      <span>Ignores notes over five frets outside the written shape. Open strings still count.</span></th>
+                    <th scope="row">Ignore notes outside written fret range</th>
                   </tr>
                 </tbody>
                 <tfoot>
@@ -568,7 +558,7 @@
           </dialog>
           <details class="practice-input-filters practice-tuning">
             <summary><span id="practice-filters-title">MIDI tolerance</span><span id="practice-tolerance-summary" class="practice-setting-summary"></span></summary>
-            <p class="field-help practice-filter-intro">Use these settings if MIDI misses a note or picks up an extra string. Changing grading pauses practice and clears results.</p>
+            <p class="field-help practice-filter-intro">Hover over ⓘ for help. Click or tap to keep it open. Changing grading pauses practice and clears results.</p>
             <div class="practice-filter-jumps">
               <button type="button" id="jump-midi-tracking">MIDI tracking ↓</button>
               <button type="button" id="jump-pitch-gauges">Bend and slide gauges ↓</button>
@@ -584,11 +574,11 @@
                 <option value="four">Four notes</option>
                 <option value="five">Five notes</option>
               </select>
-              <p id="held-note-help" class="field-help" aria-live="polite" aria-atomic="true"></p>
+              <p id="held-note-help" class="field-help" hidden aria-live="polite" aria-atomic="true"></p>
             </div>
             <div class="practice-filter-option" data-filter="groupChordStrums">
               <label class="toggle-row" for="group-chord-strums"><input type="checkbox" id="group-chord-strums" aria-describedby="group-chord-strums-help" checked /><span>Group notes from the same strum</span></label>
-              <p id="group-chord-strums-help" class="field-help">Keep nearby plucks on one beat. In Hex, matching notes can ring across a muted strum (X). Give the X and the next chord separate strokes.</p>
+              <p id="group-chord-strums-help" class="field-help" hidden>Your pick crosses one string at a time. This keeps nearby notes on the same beat. In Hex, matching notes can ring across a muted strum (X). Give the X and the next chord separate strokes.</p>
             </div>
             <div class="practice-filter-option practice-filter-select" data-filter="extraStringTolerance">
               <label for="extra-string-tolerance">Ignore extra chord strings <small>Hex only</small></label>
@@ -597,15 +587,15 @@
                 <option value="internal" selected>Skipped strings only</option>
                 <option value="all">All unwritten strings</option>
               </select>
-              <p id="muted-noise-help" class="field-help">Skipped strings fall between chord notes. All includes the outer strings.</p>
+              <p id="muted-noise-help" class="field-help" hidden>If the chord uses strings 6 and 4, Skipped strings only forgives brushing string 5. All unwritten strings also forgives strings outside the chord.</p>
             </div>
             <div class="practice-filter-option" data-filter="ringingBeforeRake">
               <label class="toggle-row" for="ringing-before-rake"><input type="checkbox" id="ringing-before-rake" aria-describedby="ringing-before-rake-help" /><span>Count ringing notes before X <small>Wait only</small></span></label>
-              <p id="ringing-before-rake-help" class="field-help">Before X, Wait can move on with three confirmed notes in a repeated four-note chord. The fourth counts as missed. Choose at least Two held notes.</p>
+              <p id="ringing-before-rake-help" class="field-help" hidden>Before X, Wait can move on with three confirmed notes in a repeated four-note chord. The fourth counts as missed. Choose at least Two held notes.</p>
             </div>
             <div class="practice-filter-option" data-filter="partialAfterRake">
               <label class="toggle-row" for="partial-after-rake"><input type="checkbox" id="partial-after-rake" aria-describedby="partial-after-rake-help" /><span>Allow one missing note after X <small>Wait only</small></span></label>
-              <p id="partial-after-rake-help" class="field-help">After X, Wait can move on with one miss if you play at least three different correct notes and no wrong notes in the same strum.</p>
+              <p id="partial-after-rake-help" class="field-help" hidden>After X, Wait can move on with one miss if you play at least three different correct notes and no wrong notes in the same strum.</p>
             </div>
             <h3 id="midi-tracking-heading" tabindex="-1">MIDI tracking</h3>
             <div class="practice-filter-option practice-filter-select" data-filter="pitchSettlingMs">
@@ -617,20 +607,20 @@
                 <option value="80">80 ms</option>
                 <option value="100">100 ms</option>
               </select>
-              <p id="pitch-settling-help" class="field-help">If MIDI starts one fret off, wait this long for the held note to reach the right pitch. Correct notes count immediately. Poly needs one note on the channel. Match Pitch-bend range in Settings.</p>
+              <p id="pitch-settling-help" class="field-help" hidden>If MIDI starts one fret off, wait this long for the held note to reach the right pitch. Correct notes count immediately. Poly needs one note on the channel. Match Pitch-bend range in Settings.</p>
             </div>
             <div class="practice-filter-option" data-filter="filterHexSpikes">
-              <label class="toggle-row" for="filter-hex-spikes"><input id="filter-hex-spikes" type="checkbox" checked aria-describedby="spike-filter-help" /><span>Filter confirmed tracking spikes <small>Hex only</small></span></label>
-              <p id="spike-filter-help" class="field-help">Filters confirmed false starts and rapid same-string retriggers, including duplicate chord tones in Realtime.</p>
+              <label class="toggle-row" for="filter-hex-spikes"><input id="filter-hex-spikes" type="checkbox" checked aria-describedby="spike-filter-help" /><span>Filter tracking spikes and retriggers <small>Hex only</small></span></label>
+              <p id="spike-filter-help" class="field-help" hidden>One pick can send two signals on the same string. That second signal is a retrigger. This switch filters confirmed duplicates and false starts automatically. There’s no timer to set.</p>
             </div>
             <div class="practice-filter-option" data-filter="filterHexSemitones">
               <label class="toggle-row" for="filter-hex-semitones"><input id="filter-hex-semitones" type="checkbox" aria-describedby="semitone-filter-help" /><span>Forgive quick one-fret corrections <small>Hex only</small></span></label>
-              <p id="semitone-filter-help" class="field-help">In chords, forgives a brief wrong fret followed within 25 ms by a stronger correct note on the same string. Can hide real slips.</p>
+              <p id="semitone-filter-help" class="field-help" hidden>In chords, forgives a brief wrong fret followed within 25 ms by a stronger correct note on the same string. Can hide real slips.</p>
             </div>
             <div class="practice-filter-option" data-filter="ignoreBriefErrors">
               <label class="toggle-row" for="ignore-brief-errors"><input id="ignore-brief-errors" type="checkbox" aria-describedby="brief-error-help" /><span>Ignore brief off-target notes</span></label>
-              <p id="brief-error-help" class="field-help">Forgives wrong notes shorter than the duration below, including real brief mistakes. Each MIDI input remembers its own setting.</p>
-              <div id="brief-error-duration-row" class="menu-row brief-error-duration" hidden>
+              <p id="brief-error-help" class="field-help" hidden>Choose how long a wrong note must last to count. For example, at 50 ms a wrong note lasting 40 ms is forgiven. Correct notes count immediately. Each MIDI input remembers its own duration. Retrigger timing is separate.</p>
+              <div id="brief-error-duration-row" class="menu-row brief-error-duration">
                 <label for="minimum-error-ms">Minimum error duration (ms)</label>
                 <div class="menu-number"><input id="minimum-error-ms" type="number" min="5" max="100" step="5" value="30" aria-describedby="brief-error-help" />
                   <div class="menu-steppers"><button id="minimum-error-down" type="button" aria-label="Decrease minimum error duration by 5 milliseconds">▾</button><button id="minimum-error-up" type="button" aria-label="Increase minimum error duration by 5 milliseconds">▴</button></div>
@@ -640,10 +630,9 @@
             <p id="brief-error-availability" class="field-help"></p>
             <div class="practice-filter-option" data-filter="filterScoreRange">
               <label class="toggle-row" for="filter-score-range"><input id="filter-score-range" type="checkbox" aria-describedby="range-filter-help" /><span>Ignore notes outside written fret range</span></label>
-              <p id="range-filter-help" class="field-help">Written shape ±5 frets, plus open strings. Can hide real mistakes.</p>
+              <p id="range-filter-help" class="field-help" hidden>Ignores pitches more than five frets outside the written shape. Open strings still count. Poly checks every possible string. Use one practice track.</p>
             </div>
             <h3 id="pitch-gauges-heading" tabindex="-1">Bend and slide gauges</h3>
-            <p class="field-help">Select a written bend or slide to see its target, even with MIDI offline. The dot follows individual MIDI notes even with Ignore bends selected. Gauge choices only affect the display.</p>
             <div class="practice-filter-select">
               <label for="bend-accuracy">Bend accuracy</label>
               <select id="bend-accuracy" aria-describedby="written-bend-help">
@@ -652,9 +641,12 @@
                 <option value="accurate">Accurate · reach target</option>
                 <option value="written">Written note only</option>
               </select>
-              <p id="written-bend-help" class="field-help">Forgiving accepts the full written range. Moderate and Accurate follow the bend and release in order. Presets keep your choice.</p>
+              <p id="written-bend-help" class="field-help" hidden>Forgiving accepts the full written range. Moderate and Accurate follow the bend and release in order. Presets keep your choice.</p>
             </div>
-            <label class="toggle-row"><input type="checkbox" id="show-bend-feedback" checked /><span>Show live bend feedback</span></label>
+            <div class="practice-gauge-toggle">
+              <label class="toggle-row"><input type="checkbox" id="show-bend-feedback" aria-describedby="bend-display-help" checked /><span>Show live bend feedback</span></label>
+              <p id="bend-display-help" class="field-help" hidden>Select a written bend or slide to see its target, even with MIDI offline. The dot follows individual MIDI notes even with Ignore bends selected. Showing or hiding the gauge leaves grading unchanged.</p>
+            </div>
             <div class="practice-filter-select">
               <label for="slide-guitar">Slide guitar</label>
               <select id="slide-guitar" aria-describedby="slide-guitar-help">
@@ -663,7 +655,7 @@
                 <option value="balanced">Balanced · ±25 cents</option>
                 <option value="forgiving">Forgiving · ±40 cents</option>
               </select>
-              <p id="slide-guitar-help" class="field-help">Balanced, Precise and Forgiving check every eligible single note, even without a slide marking. Try Balanced for bottleneck playing. Reach the note within 200 ms and hold briefly. Marked slides can take longer.</p>
+              <p id="slide-guitar-help" class="field-help" hidden>Balanced, Precise and Forgiving check every eligible single note, even without a slide marking. Try Balanced for bottleneck playing. Reach the note within 200 ms and hold briefly. Marked slides can take longer.</p>
             </div>
             <div class="practice-filter-select">
               <label for="slide-gauge">Slide gauge</label>
@@ -672,7 +664,7 @@
                 <option value="written" selected>Written slides only</option>
                 <option value="all">All eligible notes</option>
               </select>
-              <p id="slide-gauge-help" class="field-help">Standard shows written slides by default. Slide guitar shows all eligible notes. Each remembers its own choice.</p>
+              <p id="slide-gauge-help" class="field-help" hidden>Standard shows written slides by default. Slide guitar shows all eligible notes. Each remembers its own choice.</p>
             </div>
             <div class="practice-filter-select">
               <label for="pitch-gauge-position">Gauge position</label>
@@ -681,7 +673,7 @@
                 <option value="upper-left">Upper left</option>
                 <option value="bottom-center">Bottom center</option>
               </select>
-              <p id="pitch-position-help" class="field-help">Both gauges look below or above the measure, then over a neighboring measure on the same line. If space is tight, they use the upper left.</p>
+              <p id="pitch-position-help" class="field-help" hidden>Both gauges look below or above the measure, then over a neighboring measure on the same line. If space is tight, they use the upper left.</p>
             </div>
             <div class="practice-filter-select">
               <label for="pitch-gauge-opacity">Gauge background</label>
@@ -690,7 +682,7 @@
                 <option value="75" selected>75% · recommended</option>
                 <option value="100">100% · solid</option>
               </select>
-              <p id="pitch-gauge-help" class="field-help">Applies to both live gauges. Lower the opacity if the gauge covers the music. Test your input in Settings → Diagnostics.</p>
+              <p id="pitch-gauge-help" class="field-help" hidden>Applies to both live gauges. Lower the opacity if the gauge covers the music. Test your input in Settings → Diagnostics.</p>
             </div>
             <details class="practice-filter-details"><summary>How these settings work</summary>
               <p class="field-help"><strong>Held notes.</strong> In Wait, Two also allows a third ringing note on the repeat just before X. With the Before X option, Hex can also recognize a string that stops ringing just as the preceding repeat begins.</p>
@@ -1100,17 +1092,17 @@
           <div id="midi-single-channel-section" class="midi-mode-section">
             <label class="field-group field-group--compact" for="midi-single-channel-select">
               <span class="field-label">Listen to channel</span>
-              <span class="field-help">Any accepts notes on all channels.</span>
+              <span class="field-help">Poly only. Any accepts notes on all channels.</span>
               <select id="midi-single-channel-select">
                 <option value="any">Any</option>
               </select>
             </label>
           </div>
 
-          <div id="midi-hex-channel-section" class="midi-mode-section is-hidden">
+          <div id="midi-hex-channel-section" class="midi-mode-section">
             <label class="field-group field-group--compact" for="hex-channel-base-select">
               <span class="field-label">Base string channel</span>
-              <span class="field-help">Channel for the lowest string.</span>
+              <span class="field-help">Hex only. Channel for the lowest string.</span>
               <select id="hex-channel-base-select">
                 <option value="1">1</option>
                 <option value="2">2</option>
@@ -1477,7 +1469,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=media-drop-17"></script>
+    <script src="./js/asset-revision.js?rev=tolerance-18"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

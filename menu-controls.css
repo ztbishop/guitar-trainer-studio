@@ -542,7 +542,6 @@
 #midi-guide tfoot button[aria-disabled="true"] {
   background: transparent; color: var(--muted-strong); border-color: transparent; cursor: default; transform: none;
 }
-#midi-guide tbody th span { display: block; margin-top: 2px; color: var(--muted-strong); font-weight: 400; }
 #midi-guide small { display: inline-block; padding: 1px 5px; color: var(--practice-blue); background: var(--practice-tint); border-radius: 4px; font-size: .74rem; white-space: nowrap; }
 #midi-guide p { margin: 10px 16px 0; font-size: .86rem; line-height: 1.4; }
 #midi-guide .midi-guide-scroll > p:last-child { margin-bottom: 14px; }
@@ -587,11 +586,39 @@
 @media (max-height: 460px) {
   #midi-guide tfoot { position: static; }
 }
-#practice-popup .practice-filter-option { min-width: 0; padding: 8px 0 12px; border-bottom: 1px solid rgba(125,139,156,.2); }
+#practice-popup .practice-filter-option { min-width: 0; padding: 5px 0; border-bottom: 1px solid rgba(125,139,156,.2); }
+#practice-popup :is(.practice-filter-option,.practice-filter-select,.practice-gauge-toggle),
+#practice-popup #midi-guide tbody th:first-child {
+  position: relative; padding-right: 40px;
+}
+#practice-popup :is(.practice-filter-option,.practice-gauge-toggle) { min-height: 36px; }
+#practice-popup button.tolerance-info {
+  display: grid; place-items: center; position: absolute; right: 1px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; min-height: 0; padding: 0; border: none; border-radius: 50%;
+  background: transparent; color: var(--practice-blue); box-shadow: none; cursor: help;
+}
+#practice-popup .tolerance-info::before {
+  content: "i"; border: 1.5px solid; border-radius: 50%; width: 17px; text-align: center;
+  font: bold 14px/17px Georgia, serif;
+}
+#practice-popup button.tolerance-info:is(:hover,:focus-visible,[aria-expanded=true]) { background: var(--practice-tint); }
+#practice-popup button.tolerance-info:focus-visible { outline: 2px solid var(--menu-accent); }
+#practice-popup [data-filter=ignoreBriefErrors] .tolerance-info { top: 7px; transform: none; }
+#practice-popup #tolerance-explanation {
+  position: fixed; inset: auto; z-index: 10; margin: 0; padding: 12px 14px; box-sizing: border-box;
+  width: min(330px, 100vw - 20px); max-height: calc(100dvh - 20px); overflow: auto;
+  color: #22384d; background: #fff; border: 1px solid #9fb6c9; border-radius: 9px;
+  box-shadow: 0 5px 18px rgb(16 39 65 / 20%); font-size: .92rem; line-height: 1.45; font-weight: 400;
+}
+#midi-guide tr.is-unavailable :is(th,td) { color: #687481; background: rgb(120 130 140 / 8%); font-weight: 400; }
+#midi-guide tr.is-unavailable small { color: inherit; background: rgb(120 130 140 / 10%); }
+#practice-popup .practice-filter-select:has(select:disabled) > label,
+#practice-popup .brief-error-duration:has(input:disabled) > label,
+#practice-popup :is(#practice-poly-row,#practice-fret-row):has(input:disabled),
+#options-overlay :is(#midi-single-channel-section,#midi-hex-channel-section):has(select:disabled) { opacity: .6; }
 #practice-popup .practice-filter-option .toggle-row { box-sizing: border-box; align-items: center; gap: 10px; }
 #practice-popup .practice-filter-option .toggle-row > span { min-width: 0; font-weight: 600; }
 #practice-popup .practice-filter-option small { display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--menu-input-border); border-radius: 4px; color: var(--muted); font-size: .72rem; font-weight: 400; white-space: nowrap; }
-#practice-popup .practice-filter-option .field-help { margin: 0 0 0 32px; }
 #practice-popup .practice-filter-option input { flex: 0 0 auto; }
 #practice-popup .practice-filter-option .toggle-row:has(input:disabled) { opacity: .55; cursor: default; }
 #practice-popup .practice-filter-details { margin-top: 12px; }
@@ -599,7 +626,6 @@
 
 #practice-popup .brief-error-duration { margin: 10px 0 0 32px; gap: 12px; }
 #practice-popup .brief-error-duration { grid-template-columns: minmax(0, 1fr) var(--menu-number-group); }
-#practice-popup .brief-error-duration[hidden] { display: none; }
 #practice-popup #brief-error-availability:empty { display: none; }
 /* Device setup follows one reading column; diagnostics retain their own layout. */
 #options-overlay .midi-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }

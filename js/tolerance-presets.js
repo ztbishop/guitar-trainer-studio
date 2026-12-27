@@ -15,7 +15,7 @@ export const tolerancePresets=Object.freeze({
 export const presetNames=Object.freeze(Object.keys(tolerancePresets));
 const keys=Object.keys(general);
 
-// Omit unavailable settings from the menu, comparison and application. Before X
+// Show unavailable settings but skip them when matching or applying. Before X
 // can become available in this same operation when held notes change to Two.
 export function applicableValue(state,preset,key){
   if(key==='ignoreBriefErrors')return state.midi.activeInputId?false:undefined;

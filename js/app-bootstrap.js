@@ -756,9 +756,7 @@ function renderMidiUi() {
   const statusPillEl = document.getElementById('midi-status-pill');
   const inputSelect = document.getElementById('midi-input-select');
   const inputModes = document.querySelectorAll('input[name="midi-input-mode"]');
-  const singleSection = document.getElementById('midi-single-channel-section');
   const singleChannelSelect = document.getElementById('midi-single-channel-select');
-  const hexSection = document.getElementById('midi-hex-channel-section');
   const baseSelect = document.getElementById('hex-channel-base-select');
   const lastEventEl = document.getElementById('midi-last-event');
   const debugToggleEl = document.getElementById('midi-debug-toggle');
@@ -792,12 +790,6 @@ function renderMidiUi() {
   for(const mode of inputModes) {
     mode.checked = mode.value === AppState.inputMode;
     mode.disabled = !deviceAvailable;
-  }
-  if (singleSection) {
-    singleSection.classList.toggle('is-hidden', AppState.inputMode !== 'single-channel');
-  }
-  if (hexSection) {
-    hexSection.classList.toggle('is-hidden', AppState.inputMode !== 'hex-6ch');
   }
   if (singleChannelSelect) {
     populateMidiChannelOptions(singleChannelSelect, { includeAny: true, max: 16 });
@@ -1006,7 +998,7 @@ function renderTrainerUi() {
   if(rangeFilter){rangeFilter.checked=AppState.filterScoreRange;rangeFilter.disabled=multi || AppState.media.editing;}
   for (const id of ['show-tab-mistakes','infer-poly-mistakes']) {
     const control=document.getElementById(id);
-    if(control)control.disabled=multi;
+    if(control)control.disabled=multi || (id==='infer-poly-mistakes' && AppState.inputMode==='hex-6ch');
   }
   if(semitoneFilter){semitoneFilter.checked=AppState.filterHexSemitones;semitoneFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
   if(spikeFilter){spikeFilter.checked=AppState.filterHexSpikes;spikeFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}

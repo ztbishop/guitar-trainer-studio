@@ -4,6 +4,7 @@
 (() => {
   const script = new URL(document.currentScript.src);
   const modules = [
+    'practice-menu', 'tolerance-help', 'brief-error-controls', 'saved-tolerance-menu', 'tolerance-presets',
     'fretboard-ui', 'workspace-panels', 'wait-session', 'wait-chord-gesture', 'realtime-session', 'hex-tracking-spikes',
     'hex-bass-onset', 'ringing-repeat', 'practice-engine', 'synth-practice-clock',
     'midi-capture', 'midi-device-preferences', 'midi-router', 'tab-feedback',

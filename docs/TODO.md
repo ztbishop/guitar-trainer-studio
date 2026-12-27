@@ -1,5 +1,10 @@
 # Guitar Trainer Studio status and to-do
 
+## MIDI tolerance menu
+
+- [x] Keep unavailable settings visible in gray. Provide on-demand help for the compact Practice and Presets views and name retriggers on the existing tracking spike switch. [Browser checks](DEV-NOTES.md#compact-midi-tolerance-help)
+- [ ] With the physical Connect, compare Practice and Presets offline and after reconnecting. Verify that opening help leaves the attempt and saved choices intact.
+
 ## Comping response
 
 - [x] Protect Realtime synth timing during delayed playback updates, report gaps, preserve independently ringing tones through a corrected string, keep TAB error detail separate from credited chord frets and tighten Hex strum recognition. Restore changed MIDI IDs and select a single Connect on first use. [Trigger replays](DEV-NOTES.md#trigger-replays-and-playback-interruptions)

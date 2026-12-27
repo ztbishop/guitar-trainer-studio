@@ -23,9 +23,10 @@ export function initSavedToleranceMenu(guide,state,onApply,label){
   const locked=()=>state.media.editing || state.media.returning;
   function preview(message){
     const preset=selected(),visible=Boolean(preset);
-    const values=availableTolerance(state,preset?.values);
-    const changes=savedToleranceChanges(state,values);
-    const matches=visible && Object.keys(values).length>0 && !changes;
+    const values=preset?.values ?? {};
+    const available=availableTolerance(state,values);
+    const changes=savedToleranceChanges(state,available);
+    const matches=visible && Object.keys(available).length>0 && !changes;
     table.classList.toggle('preview-saved',visible);
     for(const cell of column){
       cell.hidden=!visible;

@@ -100,7 +100,9 @@ The indicator describes this sample at the selected range. A range mismatch can 
 
 If MIDI briefly reports a neighboring fret and corrects while the string rings, try [Allow pitch to settle](PLAYER-REFERENCE.md#midi-tracking) under **Practice → MIDI tolerance**. Start with **80 ms** for comping. Poly needs one sounding note on that channel until the pitch settles.
 
-For repeated chords, try **Ignore brief off-target notes** at **30 ms** if the report shows short extra pitches. Compare **50 ms** if they last longer. Play a deliberate wrong note too. A short mistake can disappear along with the tracking noise. Use **Presets… → Save current…** to keep your own combination.
+Both channel layouts stay visible in Settings. Gray controls are unavailable for the current input. In **Practice → MIDI tolerance**, use ⓘ for help even when a setting is gray.
+
+If a single pluck sends two signals on one string in Hex, check **Filter tracking spikes and retriggers**. For repeated chords, try **Ignore brief off-target notes** at **30 ms** if the report shows short extra pitches. Compare **50 ms** if they last longer. Play a deliberate wrong note too. A short mistake can disappear along with the tracking noise. Use **Presets… → Save current…** to keep your own combination.
 
 ## Playing tests
 
