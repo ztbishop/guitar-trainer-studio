@@ -1,6 +1,6 @@
 import {TimingDefaults} from './practice-timing.js';
 import {heldNoteLimit} from './held-note-tolerance.js';
-import {confirmedChordRetrigger} from './hex-tracking-spikes.js';
+import {confirmedChordRetrigger,HEX_SPIKE_LIMITS} from './hex-tracking-spikes.js';
 export const RETRIGGER_MS=30;
 export const MUTE_SEPARATION_MS=100;
 export const STRUM_SPAN_MS=80;
@@ -64,6 +64,19 @@ export function waitChordRetrigger(session,index,release,note,at){
   const rapid=rapidReattack(release,note,at);
   if(!release.retrigger && !rapid)return null;
   const record=session.records[index],prior=session.records[index-1],event=session.events[index-1];
+  // After X, a short same-string re-key can otherwise start a new burst
+  // and erase the other pitches from the one-missing-note check.
+  if(rapid && event?.isPercussive && !prior.skipped && prior.slots[0]?.hit &&
+      session.partialAfterRake && record.slots.length>=4 &&
+      plainChord(session.events[index]) && !record.wrongNotes.length && !record.retries &&
+      record.burst && at-record.burst.at<=Math.min(STRUM_SPAN_MS,session.chordWindowMs)){
+    const slot=record.slots.find(s=>s.evidence==='attack' && s.hitAt===release.start &&
+      s.hitAt>=record.burst.at && s.channel===note.channel && s.string===note.stringHint && s.midi===note.midi);
+    if(slot){
+      slot.heldRefresh={channel:note.channel,at};
+      return {record,slot};
+    }
+  }
   if(!prior || prior.skipped || record.retries || record.wrongNotes.length ||
       !plainChord(event) || !plainChord(session.events[index]) ||
       !prior.slots.every(s=>s.hit) || !identicalChord(prior.slots,record.slots,true))return null;
@@ -82,6 +95,29 @@ export function waitChordRetrigger(session,index,release,note,at){
   if(!release.retrigger || record.slots.some(s=>s.hit || s.missed))return null;
   const repeat=confirmedChordRetrigger({event,slots:prior.slots},note,release,at,TimingDefaults.chordGroupingMs,true);
   return repeat && {record:prior,...repeat};
+}
+// A bass key that completed a compact upstroke can briefly cut out and
+// return after the ordinary tail guard. Require the original upper keys
+// to be ringing. Never extend the guard from the returning note.
+export function bassReturnBeforeRake(session,index,note,at,release){
+  const tail=session.tail;
+  if(!session.hex || !session.groupChordStrums || !session.filterHexSpikes ||
+      session.events[index].practiceBreakBefore || !release || release.start!==tail.lastAt ||
+      (note.stringHint!==5 && note.stringHint!==6) ||
+      release.midi!==note.midi || release.rawMidi!==(note.rawMidi??note.midi) ||
+      at<release.end || at-release.end>HEX_SPIKE_LIMITS.rekeyMs ||
+      at-release.start>=Math.min(STRUM_SPAN_MS,tail.window))return false;
+  const prior=session.records[index-1];
+  if(prior.slots.length<4 || !plainChord(session.events[index-1]) ||
+      !prior.slots.some(s=>s.evidence==='attack' && s.hitAt===release.start &&
+        s.channel===note.channel && s.string===note.stringHint && s.midi===note.midi))return false;
+  let ringing=0;
+  for(const s of prior.slots){
+    if(s.channel!==note.channel && s.evidence==='attack' && s.hitAt<=release.start &&
+        release.start-s.hitAt<=STRUM_SPAN_MS && session.held.get(s.channel+':'+s.midi)?.at===s.hitAt)
+      ringing++;
+  }
+  return ringing>=2;
 }
 // Collect can finish on the first string of a retry. A later string may
 // sound twice across the chord-to-X boundary. Extend once from that string's
@@ -173,7 +209,15 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   if(!rake && independent && extended && !previous.practiceBreakBefore && !prior.wrongNotes.length &&
       !prior.slots.some(s=>s.hit) && plainChord(events[index-2])){
     const earlier=records[index-2];
-    if(!earlier.skipped && identicalChord(prior.slots,earlier.slots,hex))ringingSource=earlier;
+    if(!earlier.skipped && identicalChord(prior.slots,earlier.slots,hex)){
+      // Poly can report the missing stroke just inside the next window.
+      // Compare the spacing with the last actual strum. A burst closer to
+      // the skipped repeat keeps its fresh hits but cannot borrow the rest.
+      const elapsed=record.burst.scoreMs-earlier.firstHitMs;
+      const midpoint=(prior.timeMs-earlier.timeMs)+(record.timeMs-prior.timeMs)/2;
+      if(!hex && Number.isFinite(earlier.firstHitMs) && elapsed<midpoint)return null;
+      ringingSource=earlier;
+    }
   }
   const pending=record.slots.filter(s=>!s.hit && !s.missed),burst=record.burst;
   const window=realtime||chordMode==='together'?chordWindowMs:Math.min(200,chordWindowMs);

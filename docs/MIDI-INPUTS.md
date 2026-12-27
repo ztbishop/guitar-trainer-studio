@@ -30,6 +30,8 @@ If all six strings send on the same channel, choose **Poly / single channel** un
 2. Choose regular **MIDI** for notes and chords or **MPE** for pitch changes. Route the output to a MIDI port the browser can see. You may need a virtual loopback port.
 3. Select that port in **Settings → Input device**. Choose **Poly / single channel → Listen to channel → Any**. Try one note before a chord.
 
+For a timing check, play the same short pattern twice with the same audio settings. Compare the first full chord, repeats and muted strokes separately. A software converter can report a held pitch without sending a new attack when you strum it again. **MIDI input latency** shifts the timing of incoming attacks in Realtime. It cannot replace a missing attack. If a report says **Capture limit reached**, use a shorter excerpt. Pitch and pressure messages can fill the report before playback ends.
+
 ## Try before you buy
 
 Use a free trial to play the same two measures with your own instrument. Try repeated notes, a full strum or your lowest bass notes. Check for missed or extra notes in **Wait for Me** before changing the trainer’s tolerance.

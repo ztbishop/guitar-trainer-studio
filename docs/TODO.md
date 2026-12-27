@@ -4,8 +4,9 @@
 
 Start with the four-bar Am7 exercise from *The Life of a Fool* at 112 BPM. Select the input first, then apply **Practice → MIDI tolerance → Presets → Chords** in each mode. Check Four ringing notes, grouping on, All unwritten strings and the 50 ms filter. Save any unsaved custom setup under a name before switching.
 
-- [ ] **Fishman Hex.** Use Trigger with channel 6 descending. Play through all four passes in Realtime and Wait with natural alternating strokes. Let the chords ring and give each X its own stroke. Watch for all-red chords, delayed feedback and Wait stalls.
-- [ ] **Software Poly.** Repeat with MIDI Guitar 3 or Guitarcatcher. Prioritize an uninterrupted Realtime take, then try Wait. The older direct Poly reports were all Wait. Check for timing drift across repeats.
+- [x] **First live results.** The player reported 99% in Fishman Realtime. Reproduced the Fishman Wait jump and analyzed the first direct software Poly Realtime takes. See [replays and remaining limits](DEV-NOTES.md#live-software-poly-and-hex-wait).
+- [ ] **Fishman Hex retest.** Use Trigger with channel 6 descending. Play all four passes in Wait with natural alternating strokes. Check measure 3, the upstroke before beat 4, for a jump to the chord beyond X. Check for a stall just after X. Try a deliberately quick separate rake, then check Realtime again.
+- [ ] **Software Poly retest.** Prioritize Guitarcatcher MIDI. Compare 0 and 70 ms input compensation in Realtime on the same loopback port, then try a slower rake in Wait. Compare simpler and denser shapes with synchronized dry audio if possible. For MIDI Guitar 3 try Legacy, confirm the channel and match bend ranges. Keep expressive captures short and check the report for the message limit.
 - [ ] **Deliberate mistakes on both inputs.** In separate takes, skip a chord, skip an X, hold a wrong fret and brush an unwritten string. Note the exact beats. Verify that missing strokes and wrong pitches still count and that a brush cannot fill a missing pitch. On the six-string exercise, pick just one string while five ring and check that the repeat stays incomplete.
 - [ ] **Changing chords.** Try a different song with frequent chord changes in both modes. Check that the previous shape cannot supply missing notes of the new chord.
 

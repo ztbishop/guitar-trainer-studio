@@ -1,5 +1,13 @@
 # Guitar Trainer Studio architecture
 
+## Chord confirmation near a beat boundary
+
+Realtime keeps the existing exclusive endpoint for attacks and finalizes on its existing clock. At closing only, a grouped repeat of four or more notes can use up to 5 ms less than the normal 60 ms for checking ringing evidence. The full strum must fit, and speed converts the remaining score span to elapsed milliseconds. A stale clock more than one grouping interval late cannot rescue the chord. No added timer or MIDI queue.
+
+The Realtime Poly wheel path preserves grouped, uncorrected chord keys under 25 cents of absolute deviation with a known bend range. A larger change discards evidence on the affected channel. Returning to center cannot restore it. The existing pitch, bend and slide handlers still receive the messages. When looking across an empty identical repeat in Poly, compare elapsed score time since the earlier chord's first hit with the midpoint between the two expected intervals. A burst closer to the missed repeat gets only its fresh hits.
+
+In Wait Hex, grouping and the tracking filter can keep a bass return with the previous chord before X. Require a matching final attack on string 5 or 6 of a plain chord of at least four notes, key duration and release gap each at most 45 ms, return before 80 ms and within the configured window, and two other original pitches still active from the same 80 ms strum. No moving deadline. After X, a same-key repeat within 30 ms and a release gap of at most 15 ms can refresh a collected pitch without splitting the compact strum used by the one-missing-note rule. The missing pitch stays missed.
+
 ## Poly chord repeats and extra pitches
 
 In both sessions, `supportedHeldTone` checks grouped plain repeats of four or more pitches. A compact off-target attack within 80 ms can coexist with verified ringing credit. The wrong pitch still counts unless a separate filter clears it. A neighboring pitch blocks the affected held note. An attack less than 100 ms after a fresh note of the last chord cannot borrow that chord. Fresh attacks stay immediately eligible. Poly still requires a fresh chord pitch and cannot bridge a written X.

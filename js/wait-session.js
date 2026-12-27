@@ -5,7 +5,7 @@ import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {TimingDefaults} from './practice-timing.js';
 import {heldNoteLimit} from './held-note-tolerance.js';
 import {rememberExtra,ringingRepeat,REPEAT_SETTLE_MS} from './ringing-repeat.js';
-import {plainChord,chordSettleAt,heldSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,waitChordRetrigger,chordTailBeforeRake,missingBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
+import {plainChord,chordSettleAt,heldSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,waitChordRetrigger,chordTailBeforeRake,bassReturnBeforeRake,missingBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
 import {MidiPitchState,PITCH_SETTLE_MS,DEFAULT_PITCH_SETTLING_MS,validPitchSettling} from './midi-pitch.js';
 import {outsideScoreRange} from './score-range-filter.js';
 import {HEX_SPIKE_LIMITS,spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset,confirmedChordRetrigger} from './hex-tracking-spikes.js';
@@ -386,8 +386,8 @@ export class WaitSession {
   rememberHeldNote(event,note,at) {
     // Only one key per Hex string can supply evidence for a repeat.
     if(this.hex)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
-    const groupedChord=this.hex && this.groupChordStrums && this.heldNoteTolerance!=='off' &&
-      (event.isPercussive || plainChord(event));
+    const groupedChord=this.groupChordStrums && this.heldNoteTolerance!=='off' &&
+      (this.hex ? event.isPercussive || plainChord(event) : event.notes.length>=4 && plainChord(event));
     this.held.set(note.channel+':'+note.midi,{...note,at,groupedChord});
   }
   creditChordRetrigger(r,repeat,note,at) {
@@ -438,7 +438,8 @@ export class WaitSession {
       // of the preceding chord can therefore spend the X on the very same stroke.
       // Measure from chord completion, even if Collect started much earlier.
       if(event.isPercussive && this.tail?.index===index-1 && !this.tail.percussive) {
-        if(chordTailBeforeRake(this.tail,note,at,release,this.hex))
+        if(chordTailBeforeRake(this.tail,note,at,release,this.hex) ||
+            bassReturnBeforeRake(this,index,note,at,release))
           return {type:'ignored-strum-tail',eventId:this.records[index-1].eventId,midi:note.midi,complete:false};
         this.tail=null;
       }
@@ -640,9 +641,10 @@ export class WaitSession {
     }
     for(const [key,value] of this.held)if(value.channel===note.channel && (value.rawMidi??value.midi)===note.midi){
       const record=this.records[index],burst=record?.burst;
-      const softBass=this.hex && this.groupChordStrums && this.filterHexSpikes &&
-        value.stringHint>=5 && value.velocity<=HEX_SPIKE_LIMITS.velocity;
-      if(note.at>=value.at && note.at-value.at<=(softBass?HEX_SPIKE_LIMITS.rekeyMs:RETRIGGER_MS))
+      const shortBass=this.hex && this.groupChordStrums && this.filterHexSpikes && value.stringHint>=5 &&
+        (value.velocity<=HEX_SPIKE_LIMITS.velocity ||
+          (this.tail && this.tail.lastAt===value.at && this.tail.index===index-1 && this.events[index]?.isPercussive));
+      if(note.at>=value.at && note.at-value.at<=(shortBass?HEX_SPIKE_LIMITS.rekeyMs:RETRIGGER_MS))
         this.releases.set(this.releaseKey(note),{midi:value.midi,rawMidi:note.midi,start:value.at,end:note.at});
       if(this.chordMode==='collect' && burst && note.at>=value.at && note.at-value.at<=SHORT_RAKE_NOTE_MS &&
           this.events[index+1]?.isPercussive && !this.events[index+1].practiceBreakBefore &&
@@ -916,7 +918,7 @@ export class WaitSession {
       // Hex pickups can send many small wheel changes on a ringing note.
       // Compare with the original key, including any onset correction.
       // Once it leaves the pitch, returning the wheel cannot recreate it.
-      if(value.groupedChord && this.pitch.range){
+      if(this.hex && value.groupedChord && this.pitch.range){
         const pitch=(value.rawMidi??value.midi)+note.bendValue*this.pitch.range/8192;
         if(Math.abs(pitch-value.midi)<0.5)continue;
       }else if(note.bendValue===0)continue;

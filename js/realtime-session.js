@@ -18,6 +18,10 @@ import {checkPolyExtras} from './poly-chord-extras.js';
 // An X can take any pitch. Be more restrictive than the 120 ms grace
 // for a matching written pitch when the preceding chord is still open.
 const EARLY_MUTE_MS=60;
+// At finalization only, let an in-time repeat use the last 55–60 ms of
+// its own beat. Never extend the attack window or hold up the next beat.
+const HELD_EDGE_MS=5;
+const POLY_DRIFT_SEMITONES=0.25;
 
 // One string from a compact X may release just AFTER the first, unwritten
 // string of the next strum arrives. Remember it only for the very next
@@ -96,13 +100,19 @@ export class RealtimeSession extends WaitSession {
   }
   checkHeld(r,window,scoreMs,speed,at){
     if(!r.burst || r.skipped || r.finalized || scoreMs<window.start)return false;
-    // A clock tick can step over both the settling time and the end of
-    // the beat. The original attack and its full interval must still fit.
-    if(realtimeWindowExpired(window,scoreMs) && (!this.groupChordStrums ||
-        !Number.isFinite(r.burst.scoreMs) || scoreMs>window.end+TimingDefaults.chordGroupingMs*speed ||
-        realtimeWindowExpired(window,r.burst.scoreMs+this.timing.chordGroupingMs*speed)))return false;
+    let chordWindowMs=this.timing.chordGroupingMs;
+    if(realtimeWindowExpired(window,scoreMs)){
+      if(!this.groupChordStrums || !Number.isFinite(r.burst.scoreMs) ||
+          scoreMs>window.end+TimingDefaults.chordGroupingMs*speed)return false;
+      if(realtimeWindowExpired(window,r.burst.scoreMs+chordWindowMs*speed)){
+        const remaining=(window.end-r.burst.scoreMs)/speed;
+        if(remaining<=0 || remaining<chordWindowMs-HELD_EDGE_MS || r.slots.length<4 ||
+            !plainChord(r.event) || !plainChord(this.events[r.index-1]))return false;
+        chordWindowMs=remaining;
+      }
+    }
     const support=supportedHeldTone(this.events,this.records,this.held,r.index,at,{hex:this.hex,
-      groupChordStrums:this.groupChordStrums,heldNoteTolerance:this.heldNoteTolerance,realtime:true,chordWindowMs:this.timing.chordGroupingMs});
+      groupChordStrums:this.groupChordStrums,heldNoteTolerance:this.heldNoteTolerance,realtime:true,chordWindowMs});
     if(!support)return false;
     const noteIds=[];
     for(const {slot,source} of support.supports){
@@ -462,7 +472,15 @@ export class RealtimeSession extends WaitSession {
     }
     const attack=this.pitchAttacks.get(note.channel);
     if(attack){const r=this.records[attack.index];this.inputClock={scoreMs:attack.note._scoreMs??r.timeMs,speed:attack.note._speed??1};}
-    if(!this.hex && note.bendValue!==0)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
+    if(!this.hex && note.bendValue!==0){
+      // Software converters can stream a wheel sample every few ms. Preserve
+      // a stable chord key, never a changed pitch or a corrected raw onset.
+      const drift=this.pitch.range && Math.abs(note.bendValue*this.pitch.range/8192)<POLY_DRIFT_SEMITONES;
+      for(const [key,value] of this.held)if(value.channel===note.channel){
+        if(drift && value.groupedChord && (value.rawMidi??value.midi)===value.midi)continue;
+        this.held.delete(key);
+      }
+    }
     const correction=this.updatePitch(note,at,attack?.index,allowCorrection);
     if(correction || !allowCorrection || !this.started || this.completed || this.pausedAt!==null ||
         !Number.isFinite(scoreMs))return correction;
