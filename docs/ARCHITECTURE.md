@@ -2,6 +2,8 @@
 
 ## MIDI tolerance help and availability
 
+The checkbox and dropdown pairs use the existing grading fields. Unchecked maps to `off` for held notes and extra strings and to zero for pitch settling. `createToleranceProfiles` keeps validated `inactiveChoices` separately in each practice profile for display and re-enabling. This metadata stays out of the grader, preset matching and named presets. The brief filter retains its existing per-input switch and duration. Its dropdown includes a saved integer between 5 ms steps when needed.
+
 The descriptions in `index.html` remain attached to the controls by `aria-describedby`. `tolerance-help.js` reads those descriptions on demand, including the current held-note example from `practice-menu.js`. Practice and Presets share a single popup inside the active surface. Help buttons stay outside the control labels, remain usable for disabled settings and never dispatch a preference change.
 
 `applicableValue` still determines which preset values participate in matching and application. The comparison displays unavailable rows in gray, including validated values from a saved preset. An absent saved field shows a dash. The per-input duration stays visible and is editable only with brief filtering enabled on a selected input. The Hex retrigger switch remains `filterHexSpikes`.

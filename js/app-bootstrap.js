@@ -13,7 +13,7 @@ import {bendAccuracy} from './bend-practice.js';
 import {slideMode} from './slide-practice.js';
 import {initEdition} from './app-edition.js';
 import {practiceTrackKey} from './practice-tracks.js';
-import {initToleranceGuide,syncPracticeMenuSummary} from './practice-menu.js';
+import {initToleranceChoices,initToleranceGuide,syncPracticeMenuSummary} from './practice-menu.js';
 import {clearPracticeReview,showMidiConnection,showPracticeOverview} from './practice-overview.js';
 import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 // app-bootstrap.js
@@ -75,7 +75,7 @@ import {initLessonImport} from './lesson-import.js';
 import {initTextTab} from './text-tab-dialog.js';
 import {initPracticeReference} from './practice-reference.js';
 import {initWorkspacePanels} from './workspace-panels.js';
-import {readPitchRange,savePitchRange,validPitchRange,validPitchSettling} from './midi-pitch.js';
+import {readPitchRange,savePitchRange,validPitchRange} from './midi-pitch.js';
 import {frameTask} from './frame-task.js';
 import {beginMediaPlayback,endMediaPlayback,toggleMediaPlayback,pauseMediaPlayback,updateMediaPosition,seekMediaTime,seekMediaTick,embeddedMedia,applyMediaSyncPoints,setMediaEditing,revealMediaScoreTarget,showDraftPosition} from './alphatab-host.js';
 
@@ -84,7 +84,7 @@ let syncPlaybackToolbar;
 let chordControls=null;
 let attemptControls=null;
 let audioControls=null,scoreLibrary=null,mediaControls=null,pitchControls=null;
-let briefErrorControls=null;
+let briefErrorControls=null,syncToleranceChoices=null;
 let waitUiRevision=0,suppressWaitPaint=false;
 const scheduleMidiUi=frameTask(()=>renderMidiUi());
 let pitchMonitor,gaugeLayout;
@@ -584,13 +584,11 @@ function wirePracticeControls(closeMenus) {
     }
     resetRealtimeSession('input-tolerance');configureWaitSession();renderMidiUi();renderTrainerUi();
   });
-  for(const section of ['midi-tracking','pitch-gauges']){
-    document.getElementById('jump-'+section).addEventListener('click',()=>{
-      const heading=document.getElementById(section+'-heading');
-      heading.focus({preventScroll:true});
-      heading.scrollIntoView({block:'start'});
-    });
-  }
+  syncToleranceChoices=initToleranceChoices(AppState,toleranceProfiles,(key,value,reason)=>{
+    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
+    AppState[key]=value;savePracticePreferences(AppState);
+    resetRealtimeSession(reason);configureWaitSession();renderTrainerUi();
+  });
   const bendMode=document.getElementById('bend-accuracy');
   bendMode.addEventListener('change',()=>{
     const mode=bendAccuracy(bendMode.value);
@@ -616,14 +614,6 @@ function wirePracticeControls(closeMenus) {
     AppState[slideGaugeKey(AppState.slideGuitar)]=event.target.value;
     savePracticePreferences(AppState);schedulePitchUi();
   });
-  const settling=document.getElementById('pitch-settling-ms');
-  settling?.addEventListener('change',()=>{
-    const value=Number(settling.value);
-    if(!validPitchSettling(value) || AppState.pitchSettlingMs===value)return;
-    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
-    AppState.pitchSettlingMs=value;savePracticePreferences(AppState);
-    resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
-  });
   const spikeFilter=document.getElementById('filter-hex-spikes');
   spikeFilter.addEventListener('change',()=>{
     const enabled=spikeFilter.checked;
@@ -642,13 +632,6 @@ function wirePracticeControls(closeMenus) {
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
     AppState.filterScoreRange=enabled;savePracticePreferences(AppState);resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
   });
-  const heldNotes=document.getElementById('held-note-tolerance');
-  heldNotes.addEventListener('change',()=>{
-    const value=heldNotes.value;
-    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
-    AppState.heldNoteTolerance=value;savePracticePreferences(AppState);
-    resetRealtimeSession('held-note-setting');configureWaitSession();renderTrainerUi();
-  });
   for(const [id,key] of [['group-chord-strums','groupChordStrums'],['partial-after-rake','partialAfterRake'],['ringing-before-rake','ringingBeforeRake']]){
     const control=document.getElementById(id);
     control.addEventListener('change',()=>{
@@ -659,13 +642,6 @@ function wirePracticeControls(closeMenus) {
       configureWaitSession();renderTrainerUi();
     });
   }
-  const mutedNoise=document.getElementById('extra-string-tolerance');
-  mutedNoise.addEventListener('change',()=>{
-    const tolerance=mutedNoise.value;
-    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
-    AppState.extraStringTolerance=tolerance;
-    savePracticePreferences(AppState);resetRealtimeSession('muted-string-setting');configureWaitSession();renderTrainerUi();
-  });
   for(const mode of document.querySelectorAll('input[name="practice-mode"]'))mode.checked=mode.value===AppState.mode;
   document.getElementById('listen-only').addEventListener('change',event=>{
     if(AppState.media.editing || AppState.mode!=='realtime')return;
@@ -973,10 +949,10 @@ function renderTrainerUi() {
   }
   mediaControls?.sync();
   briefErrorControls?.sync();
+  syncToleranceChoices?.();
   attemptControls?.sync();
   const tempoSummary=transportControls?.sync();
   chordControls?.sync();
-  const mutedNoise=document.getElementById('extra-string-tolerance');
   const partial=document.getElementById('partial-after-rake');
   const ringing=document.getElementById('ringing-before-rake');
   if(ringing){
@@ -984,11 +960,8 @@ function renderTrainerUi() {
     ringing.disabled=AppState.mode!=='wait' || AppState.media.editing || heldNoteLimit(AppState.heldNoteTolerance)<2;
   }
   if(partial){partial.checked=AppState.partialAfterRake;partial.disabled=AppState.mode!=='wait' || AppState.media.editing;}
-  if(mutedNoise){mutedNoise.value=AppState.extraStringTolerance;mutedNoise.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
-  const heldNotes=document.getElementById('held-note-tolerance');
   const grouped=document.getElementById('group-chord-strums');
   if(grouped){grouped.checked=AppState.groupChordStrums;grouped.disabled=AppState.media.editing;}
-  if(heldNotes){heldNotes.value=AppState.heldNoteTolerance;heldNotes.disabled=AppState.media.editing;}
   const spikeFilter=document.getElementById('filter-hex-spikes');
   const semitoneFilter=document.getElementById('filter-hex-semitones');
   const rangeFilter=document.getElementById('filter-score-range');
@@ -1009,8 +982,6 @@ function renderTrainerUi() {
   }
   if(semitoneFilter){semitoneFilter.checked=AppState.filterHexSemitones;semitoneFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
   if(spikeFilter){spikeFilter.checked=AppState.filterHexSpikes;spikeFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
-  const settling=document.getElementById('pitch-settling-ms');
-  if(settling){settling.value=String(AppState.pitchSettlingMs);settling.disabled=AppState.media.editing || AppState.media.returning;}
   syncPracticeMenuSummary(AppState);
   const latencyInput = document.getElementById('midi-latency-ms');
   if (latencyInput) {

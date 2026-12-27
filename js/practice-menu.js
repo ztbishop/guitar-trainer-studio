@@ -3,7 +3,39 @@ import {heldNoteLimit} from './held-note-tolerance.js';
 import {applicableValue, matchingPresets, presetChanges, presetNames, tolerancePresets} from './tolerance-presets.js';
 import {initSavedToleranceMenu} from './saved-tolerance-menu.js';
 import {initToleranceHelp} from './tolerance-help.js';
+import {validPitchSettling} from './midi-pitch.js';
 const savedMenus=new WeakMap();
+
+export function initToleranceChoices(state,profiles,onChange,doc=globalThis.document){
+  const rows=[
+    ['held-note-tolerance','heldNoteTolerance','off','held-note-setting'],
+    ['extra-string-tolerance','extraStringTolerance','off','muted-string-setting'],
+    ['pitch-settling-ms','pitchSettlingMs',0,'input-tolerance'],
+  ].map(([id,key,off,reason])=>{
+    const toggle=doc.getElementById(id+'-enabled'),select=doc.getElementById(id);
+    function change(){
+      const choice=off===0?Number(select.value):select.value;
+      const value=toggle.checked?choice:off;
+      if(toggle.disabled || value===state[key] || (off===0 && !validPitchSettling(value)))return;
+      onChange(key,value,reason);
+    }
+    toggle.addEventListener('change',change);
+    select.addEventListener('change',change);
+    return {toggle,select,key,off};
+  });
+  return function sync(){
+    for(const {toggle,select,key,off} of rows){
+      const enabled=state[key]!==off;
+      const available=!state.media.editing && !state.media.returning &&
+        (key!=='extraStringTolerance' || state.inputMode==='hex-6ch');
+      toggle.checked=enabled;
+      toggle.disabled=!available;
+      select.disabled=!available || !enabled;
+      const value=String(enabled?state[key]:profiles.choice(key));
+      if(select.value!==value)select.value=value;
+    }
+  };
+}
 
 // Keep the familiar main-track selector. Only show the extra choices when
 // there is another pitched part, and preserve keyboard focus while checking.

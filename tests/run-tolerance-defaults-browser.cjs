@@ -83,12 +83,14 @@ async function checkPresetSwitching(browser,base){
   assert(await page.evaluate(async prior=>(await import('./js/app-state.js')).AppState.waitTrainer!==prior,attempt));
   await attempt.dispose();
   assert.deepEqual(await active(),['Soloing']);
-  assert.equal(await page.locator('#held-note-tolerance').inputValue(),'off');
+  assert(!await page.locator('#held-note-tolerance-enabled').isChecked());
+  assert(await page.locator('#held-note-tolerance').isDisabled());
   const helpText=page.locator('#held-note-help');
   assert.match(await helpText.textContent(),/^Strike every note again/);
   assert(!(await page.locator('#partial-after-rake').isChecked()));
   assert(!(await page.locator('#ringing-before-rake').isChecked()));
-  assert.equal(await page.locator('#extra-string-tolerance').inputValue(),'off');
+  assert(!await page.locator('#extra-string-tolerance-enabled').isChecked());
+  assert(await page.locator('#extra-string-tolerance').isDisabled());
   assert(!(await page.locator('#filter-score-range').isChecked()));
   const saved=await practice();
   assert.equal(saved.bendAccuracy,'accurate');
@@ -124,11 +126,29 @@ async function checkPresetSwitching(browser,base){
   await page.keyboard.press('Escape');
   await page.locator('.practice-input-filters > summary').click();
   await page.locator('#ignore-brief-errors').check();
+  const duration=page.locator('#minimum-error-ms');
+  await duration.selectOption('50');
+  await page.locator('#ignore-brief-errors').uncheck();
+  assert(await duration.isDisabled());
+  await page.locator('#ignore-brief-errors').check();
+  assert.equal(await duration.inputValue(),'50');
+  await duration.selectOption('65');
+  for(const [id,key,value] of [['held-note-tolerance','heldNoteTolerance','three'],['extra-string-tolerance','extraStringTolerance','all']]){
+    const toggle=page.locator('#'+id+'-enabled'),select=page.locator('#'+id);
+    await select.selectOption(value);
+    await toggle.uncheck();
+    assert.equal((await practice()).fishmanHexWait[key],'off');
+    assert(await select.isDisabled() && await toggle.isEnabled());
+    await toggle.check();
+    assert.equal((await practice()).fishmanHexWait[key],value);
+    assert(await select.isEnabled());
+  }
+  await page.locator('#held-note-tolerance').selectOption('two');
   await page.locator('#filter-hex-semitones').check();
   await page.locator('#group-chord-strums').uncheck();
   const allowance=page.locator('#held-note-tolerance');
   assert.equal(await allowance.getAttribute('aria-describedby'),'held-note-help');
-  assert.equal(await page.locator('label[for="held-note-tolerance"]').innerText(),'Allow notes to keep ringing on repeated chords');
+  assert.equal(await page.locator('label[for="held-note-tolerance-enabled"]').innerText(),'Allow notes to keep ringing on repeated chords');
   const checkExample=async(four,six)=>{
     const text=await helpText.innerText();
     assert(text.startsWith(`On a four-note chord, strike at least ${four} again. On a six-note chord, strike at least ${six}. All remaining notes must still be ringing.`),text);
@@ -251,12 +271,18 @@ async function checkPresetSwitching(browser,base){
   assert.equal((await practice()).extraStringTolerance,'all');
   await page.keyboard.press('Escape');
   assert.equal(await settling.inputValue(),'65');
-  await settling.selectOption('0');
+  const settleToggle=page.locator('#pitch-settling-ms-enabled');
+  await settling.selectOption('40');
+  await settleToggle.uncheck();
+  assert(await settling.isDisabled());
   assert.equal((await practice()).pitchSettlingMs,0);
   assert.equal((await practice()).fishmanHexWait.pitchSettlingMs,65);
   await page.reload();await firstLoad();
   await page.locator('.practice-input-filters > summary').click();
-  assert.equal(await settling.inputValue(),'0');
+  assert(!await settleToggle.isChecked());
+  assert.equal(await settling.inputValue(),'40');
+  await settleToggle.check();
+  assert.equal((await practice()).pitchSettlingMs,40);
   await settling.selectOption('100');
   assert.equal((await practice()).pitchSettlingMs,100);
   // Both choices follow the player from Hex Wait to Poly Realtime, even
@@ -293,7 +319,8 @@ async function checkPresetSwitching(browser,base){
         if(reload)await page.reload();else await page.goto(base);
         await page.locator('#fretboard-content svg').waitFor();
         assert.equal(await page.locator('#held-note-tolerance').inputValue(),returning?'one':'two');
-        assert.equal(await page.locator('#extra-string-tolerance').inputValue(),returning?'off':'internal');
+        assert.equal(await page.locator('#extra-string-tolerance-enabled').isChecked(),!returning);
+        assert.equal(await page.locator('#extra-string-tolerance').inputValue(),'internal');
         assert(await page.locator('#filter-hex-spikes').isChecked());
         assert(!await page.locator('#filter-hex-semitones').isChecked());
         assert(await page.locator('#filter-hex-semitones').isDisabled());
@@ -378,14 +405,10 @@ async function checkPresetSwitching(browser,base){
           assert(await tip.isVisible());
           await info.click();
           assert(await tip.isHidden());
-          for(const section of ['midi-tracking','pitch-gauges']){
-            const jump=page.locator('#jump-'+section);
-            await jump.focus();await page.keyboard.press('Enter');
-            assert(await page.locator('#'+section+'-heading').evaluate(el=>{
-              const rect=el.getBoundingClientRect();
-              return document.activeElement===el && rect.top>=0 && rect.bottom<=innerHeight;
-            }),section+' shortcut at '+width);
-          }
+          assert.equal(await filters.locator('.practice-filter-jumps').count(),0);
+          assert.deepEqual(await filters.locator('h3').allTextContents(),['Chords & strums','MIDI tracking','Bend and slide gauges']);
+          assert.equal(await filters.locator('[data-filter] input[type=checkbox]').count(),10);
+          assert.equal(await filters.locator('[data-filter] select').count(),4);
           await opener.click();
           assert.equal(await body.evaluate(el=>el.scrollTop),0);
           await guide.getByRole('button',{name:'Close'}).click();

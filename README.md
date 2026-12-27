@@ -66,7 +66,7 @@ When comping, give each muted **X** its own stroke. Leave **Group notes from the
 
 Choose **Presets… → Save current…** to name your settings in this browser. Choose a name from **My presets** to preview it, then **Apply** under **Saved** to switch. [Managing presets](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 
-Use **MIDI tracking ↓** to jump to pitch and noise filters or **Bend and slide gauges ↓** to reach the controls below. Hover over ⓘ for help or click or tap to keep it open. Gray settings are unavailable in the current setup.
+Use the checkbox to turn a tolerance on or off. The dropdown beside it remembers your last choice. Hover over ⓘ for help or click or tap to keep it open. Gray settings are unavailable in the current setup.
 
 - **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts at **Off · Standard (fretted)**. Choose **Balanced (±25 cents)** to turn it on for bottleneck playing. Precise and Forgiving also turn it on. Slide into a single note and hold briefly inside the green band.
 - **[Bend accuracy](docs/PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato)** starts at **Forgiving**, which accepts the full written range. Choose **Moderate** for halfway or **Accurate** to reach the target.

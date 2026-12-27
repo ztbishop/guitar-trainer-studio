@@ -17,6 +17,21 @@ export const FEEDBACK_PREFERENCE_KEYS = Object.keys(feedbackDefaults);
 
 const fishmanDefaults = tolerancePresets.Chords;
 
+// An unchecked control still displays its last choice. Store that separately
+// from the off/0 values used by grading and named presets.
+function inactiveChoices(values,previous,defaults){
+  const choices={};
+  for(const key of ['heldNoteTolerance','extraStringTolerance','pitchSettlingMs']){
+    const off=key==='pitchSettlingMs'?0:'off';
+    if(values[key]!==off)continue;
+    const value=previous?.[key]===off?previous.inactiveChoices?.[key]:previous?.[key];
+    const valid=key==='pitchSettlingMs'?validPitchSettling(value):
+      key==='heldNoteTolerance'?validHeldNoteTolerance(value):['internal','all'].includes(value);
+    choices[key]=valid && value!==off?value:defaults[key];
+  }
+  return Object.keys(choices).length?choices:undefined;
+}
+
 // Old versions saved all these fields together. A saved false may be an
 // intentional stricter choice, so migrate every valid stored field.
 export function createToleranceProfiles(generalPreferences, storage) {
@@ -37,20 +52,31 @@ export function createToleranceProfiles(generalPreferences, storage) {
     }
     if(profile===saved && typeof saved?.allowMutedStringNoise==='boolean' && !saved.extraStringTolerance)
       fishman.extraStringTolerance=general.extraStringTolerance;
+    general.inactiveChoices=inactiveChoices(general,saved,tolerancePresets.General);
+    fishman.inactiveChoices=inactiveChoices(fishman,profile,fishmanDefaults);
   } catch { /* Use in-memory settings when storage is unavailable. */ }
+  function remember(state){
+    const values=pick(state);
+    values.inactiveChoices=inactiveChoices(values,active?fishman:general,active?fishmanDefaults:tolerancePresets.General);
+    if(active)fishman=values;else general=values;
+  }
   return {
+    choice(key){
+      const profile=active?fishman:general;
+      return profile.inactiveChoices?.[key] ?? (active?fishmanDefaults:tolerancePresets.General)[key];
+    },
     sync(state){
       const input=state.midi.availableInputs.find(port=>port.id===state.midi.activeInputId);
       const useFishman=state.mode==='wait' && state.inputMode==='hex-6ch' && Boolean(input) &&
         /fishman|triple[\s-]*play/i.test(`${input.name} ${input.manufacturer}`);
       if(useFishman===active)return false;
-      if(active)fishman=pick(state);else general=pick(state);
+      remember(state);
       active=useFishman;
-      Object.assign(state,active?fishman:general);
+      Object.assign(state,pick(active?fishman:general));
       return true;
     },
     save(state){
-      if(active)fishman=pick(state);else general=pick(state);
+      remember(state);
       savePracticePreferences({...state,...general},storage,fishman);
     },
   };
@@ -100,6 +126,7 @@ export function savePracticePreferences(state, storage, fishmanHexWait) {
     storage ??= globalThis.window?.localStorage;
     storage?.setItem(PRACTICE_PREFERENCES_KEY, JSON.stringify({
       mode: state.mode,
+      inactiveChoices:state.inactiveChoices,
       fishmanHexWait,
       groupChordStrums:state.groupChordStrums!==false,
       ringingBeforeRake:state.ringingBeforeRake===true,

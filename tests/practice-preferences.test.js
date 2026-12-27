@@ -49,6 +49,46 @@ test('saved true/false choices, Wait and Together timing survive a fresh read wi
   }
 });
 
+test('disabled dropdowns retain separate choices across profiles and reload without enabling grading',()=>{
+  const store=storage();
+  const load=()=>{
+    const prefs=readPracticePreferences(store);
+    const state={...prefs,ui:prefs.feedback,inputMode:'hex-6ch',
+      midi:{activeInputId:'f',availableInputs:[{id:'f',name:'TriplePlay Connect'}]}};
+    const profiles=createToleranceProfiles(state,store);
+    profiles.sync(state);
+    return {state,profiles};
+  };
+  const off={heldNoteTolerance:'off',extraStringTolerance:'off',pitchSettlingMs:0};
+  const realtime={heldNoteTolerance:'one',extraStringTolerance:'internal',pitchSettlingMs:40};
+  const wait={heldNoteTolerance:'five',extraStringTolerance:'all',pitchSettlingMs:100};
+  let {state,profiles}=load();
+  for(const [mode,values] of [['realtime',realtime],['wait',wait]]){
+    state.mode=mode;profiles.sync(state);
+    Object.assign(state,values);profiles.save(state);
+    Object.assign(state,off);profiles.save(state);
+  }
+  ({state,profiles}=load());
+  for(const [mode,values] of [['wait',wait],['realtime',realtime],['wait',wait]]){
+    state.mode=mode;profiles.sync(state);
+    for(const key of Object.keys(off)){
+      assert.equal(state[key],off[key]);
+      assert.equal(profiles.choice(key),values[key]);
+    }
+    assert(!('inactiveChoices' in state));
+  }
+});
+
+test('invalid remembered choices fall back to valid values without overriding a saved off switch',()=>{
+  const store=storage(JSON.stringify({heldNoteTolerance:'off',extraStringTolerance:'off',pitchSettlingMs:0,
+    inactiveChoices:{heldNoteTolerance:'ten',extraStringTolerance:'off',pitchSettlingMs:150}}));
+  const state=readPracticePreferences(store),profiles=createToleranceProfiles(state,store);
+  assert.equal(profiles.choice('heldNoteTolerance'),'two');
+  assert.equal(profiles.choice('extraStringTolerance'),'internal');
+  assert.equal(profiles.choice('pitchSettlingMs'),65);
+  assert.deepEqual([state.heldNoteTolerance,state.extraStringTolerance,state.pitchSettlingMs],['off','off',0]);
+});
+
 test('Fishman Wait defaults and edits survive reload independently of Poly and Realtime',()=>{
   const store=storage();
   function load(){

@@ -80,9 +80,9 @@ export function initToleranceHelp(panel,guide){
   guide.addEventListener('close',close);
   panel.addEventListener('scroll',event=>{
     if(!active || event.target===tip)return;
-    // Tabbing to an offscreen button scrolls the panel after focus.
+    // A pending scroll can finish just after focus or pointer entry.
     const bounds=event.target.getBoundingClientRect(),b=active.getBoundingClientRect();
-    if(active===doc.activeElement && b.bottom>bounds.top && b.top<bounds.bottom)position();
+    if((active===doc.activeElement || active.matches(':hover')) && b.bottom>bounds.top && b.top<bounds.bottom)position();
     else close();
   },true);
   window.addEventListener('resize',close);

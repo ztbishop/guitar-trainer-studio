@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Consistent tolerance controls
+
+The two jump buttons looked like additional settings. The three section headings remain. Held notes, extra strings and pitch settling now use checkboxes with adjacent values. The brief-note duration uses the same layout, with units in each choice and the explanation under ⓘ. It offers 5–100 ms in 5 ms steps and preserves previously typed values between steps. Grading and preset defaults are unchanged.
+
+Automated coverage includes restoring disabled choices per practice profile, old durations, custom presets, touch and keyboard help and narrow screens. Physical MIDI confirmation remains open.
+
 ## Combined file drops and PDF marking
 
 The [combined drop](MEDIA-SYNC.md#load-your-own-recording) uses the current score when no score is included. A new digital score accompanied by a PDF or recording goes through the usual replacement checks. One recording can travel with a timing file in either order. File order does not imply musical order. The player still reviews the supplied timing before applying it. A standalone score still needs an empty notation pane for drag and drop.

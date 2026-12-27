@@ -2,6 +2,7 @@
 
 ## MIDI tolerance menu
 
+- [x] Remove the two jump buttons and pair adjustable tolerances with checkboxes and inline dropdowns. Keep disabled choices on reload.
 - [x] Keep unavailable settings visible in gray. Provide on-demand help for the compact Practice and Presets views and name retriggers on the existing tracking spike switch. [Browser checks](DEV-NOTES.md#compact-midi-tolerance-help)
 - [ ] With the physical Connect, compare Practice and Presets offline and after reconnecting. Verify that opening help leaves the attempt and saved choices intact.
 
