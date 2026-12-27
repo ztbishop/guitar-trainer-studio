@@ -1,5 +1,6 @@
 // Bounded, opt-in evidence capture. Never suppresses or alters MIDI/grading.
 import {AppState} from './app-state.js';
+import {onRakeDecision} from './wait-rake-recovery.js';
 import {onOverlapDecision} from './poly-overlap.js';
 
 const LIMIT=10000;
@@ -38,6 +39,7 @@ function captureSettings(){
     groupChordStrums:AppState.groupChordStrums!==false,
     ringingBeforeRake:AppState.ringingBeforeRake===true,
     partialAfterRake:AppState.partialAfterRake===true,
+    recoverMissedRake:AppState.recoverMissedRake===true,
     waitChordMode:AppState.waitChord.mode,waitChordWindowMs:AppState.waitChord.windowMs,
     ...(AppState.mode==='realtime'?{playbackSpeed:AppState.playbackSpeed,latencyMs:AppState.trainer.latencyMs}:{}),
     extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,
@@ -153,6 +155,15 @@ export function captureMidiOutcome(row,outcome) {
   row.handlerDurationMs=Math.max(0,performance.now()-startedClock-row.receivedTimeMs);
   captureSlideCredit(outcome);
   row.grading=gradingInfo(row,outcome?.slide?.result==='reached'?null:outcome);
+  if(outcome?.type==='pending-rake'){
+    const source=events;
+    onRakeDecision(outcome,result=>{
+      if(source!==events)return;
+      row.grading=gradingInfo(row,result);
+      row.rakeDecidedAfterSequence=events.length;
+      revision++;
+    });
+  }
   if(outcome?.type==='pending-poly-overlap'){
     const source=events;
     onOverlapDecision(outcome,(result,confirmed,elapsed)=>{
@@ -216,6 +227,7 @@ function snapshotView(){
     scoreFileName:AppState.ui.loadedFileName,practiceTrackId:AppState.practiceTrackId,
     visibility:{staff:AppState.ui.showNotationFeedback,tabHighlights:AppState.ui.showTabCircles,tabFrets:AppState.ui.showTabMistakes,polyInference:AppState.ui.inferPolyMistakes},
     results:structuredClone(trainer.results??null),lastFeedback:structuredClone(trainer.lastFeedback??null),
+    missedRakes:(trainer.history??[]).filter(r=>r.outcome==='missed-rake').map(r=>({eventId:r.eventId,pass:r.pass})),
     partialChords:(trainer.history??[]).filter(r=>r.outcome==='partial-after-rake'||r.outcome==='partial-before-rake').map(r=>({eventId:r.eventId,pass:r.pass,outcome:r.outcome,confirmed:r.confirmed,unconfirmedMidi:r.unconfirmedMidi})),
     heldSupport:structuredClone((trainer.history??[]).filter(r=>r.supportedHeldNotes?.length)
       .map(r=>({eventId:r.eventId,pass:r.pass,notes:r.supportedHeldNotes,

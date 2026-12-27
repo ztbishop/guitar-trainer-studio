@@ -5,7 +5,7 @@
   const script = new URL(document.currentScript.src);
   const modules = [
     'practice-menu', 'practice-preferences', 'tolerance-help', 'brief-error-controls', 'saved-tolerance-menu', 'tolerance-presets',
-    'fretboard-ui', 'workspace-panels', 'wait-session', 'wait-chord-gesture', 'realtime-session', 'hex-tracking-spikes',
+    'fretboard-ui', 'fretboard-held-notes', 'workspace-panels', 'app-state', 'wait-controller', 'wait-rake-recovery', 'wait-session', 'wait-chord-gesture', 'realtime-session', 'hex-tracking-spikes',
     'hex-bass-onset', 'ringing-repeat', 'poly-chord-extras', 'practice-engine', 'synth-practice-clock',
     'midi-capture', 'midi-device-preferences', 'midi-router', 'tab-feedback',
     'score-drop', 'pdf-view-layout', 'audio-sync-controls', 'audio-sync-score', 'media-timing-match',

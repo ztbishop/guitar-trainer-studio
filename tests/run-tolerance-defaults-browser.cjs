@@ -73,7 +73,8 @@ async function checkPresetSwitching(browser,base){
   await open.click();
   const labels=await page.locator('[data-filter]:not([hidden]) > label').allTextContents();
   const rows=await guide.getByRole('rowheader').allTextContents();
-  assert.equal(rows.length,10);
+  assert.equal(rows.length,11);
+  assert.deepEqual(await guide.locator('[data-setting="recoverMissedRake"] td:not(.saved-column)').allTextContents(),['Off','On','Off']);
   assert.deepEqual(await guide.locator('[data-setting="groupChordStrums"] td:not(.saved-column)').allTextContents(),['On','On','On']);
   const settling=page.locator('#pitch-settling-ms');
   assert.equal(await settling.inputValue(),'80');
@@ -112,6 +113,7 @@ async function checkPresetSwitching(browser,base){
   assert(await page.locator('#held-note-tolerance').isDisabled());
   const helpText=page.locator('#held-note-help');
   assert.match(await helpText.textContent(),/^Strike every note again/);
+  assert(!(await page.locator('#recover-missed-rake').isChecked()));
   assert(!(await page.locator('#partial-after-rake').isChecked()));
   assert(!(await page.locator('#ringing-before-rake').isChecked()));
   assert(!await page.locator('#extra-string-tolerance-enabled').isChecked());
@@ -145,6 +147,7 @@ async function checkPresetSwitching(browser,base){
   assert.deepEqual(await active(),['Soloing']);
   await button('Chords').focus();await page.keyboard.press('Enter');
   assert.deepEqual(await active(),['Chords']);
+  assert(await page.locator('#recover-missed-rake').isChecked());
   assert(await page.locator('#partial-after-rake').isChecked());
   assert(await page.locator('#ringing-before-rake').isChecked());
   assert(await page.locator('#filter-score-range').isChecked());
@@ -266,11 +269,12 @@ async function checkPresetSwitching(browser,base){
   assert.doesNotMatch(await helpText.textContent(),/just before a muted strum/);
   assert(await page.locator('#midi-latency-ms').isEnabled());
   assert.equal(await page.locator('#midi-latency-ms').inputValue(),'25');
+  assert(await page.locator('#recover-missed-rake').isVisible() && await page.locator('#recover-missed-rake').isDisabled());
   assert(await page.locator('#partial-after-rake').isVisible() && await page.locator('#partial-after-rake').isDisabled());
   assert(await page.locator('#ringing-before-rake').isVisible() && await page.locator('#ringing-before-rake').isDisabled());
   assert(await page.locator('#extra-string-tolerance').isVisible());
   await open.click();
-  assert.equal(await guide.getByRole('rowheader').count(),10);
+  assert.equal(await guide.getByRole('rowheader').count(),11);
   assert.deepEqual(await active(),['General']);
   await button('Chords').click();
   assert.deepEqual(await active(),['Chords']);
@@ -296,7 +300,7 @@ async function checkPresetSwitching(browser,base){
   await page.locator('#group-chord-strums').check();
   assert.equal(await page.locator('#extra-string-tolerance').inputValue(),'all');
   await open.click();
-  assert.equal(await guide.getByRole('rowheader').count(),10);
+  assert.equal(await guide.getByRole('rowheader').count(),11);
   assert.equal(await settling.inputValue(),'80');
   assert.deepEqual(await active(),[]); // Fret filtering from the Hex Chords choice is still on.
   await guide.locator('[data-setting=extraStringTolerance] .tolerance-info').tap();
@@ -434,11 +438,11 @@ async function checkPresetSwitching(browser,base){
           assert.deepEqual(await guide.locator('thead th:not(.saved-column)').allTextContents(),['Setting','General','Chords','Soloing']);
           const labels=await filters.locator('[data-filter]:not([hidden]) > label').allTextContents();
           const rows=await guide.getByRole('rowheader').allTextContents();
-          assert.equal(await guide.locator('button.tolerance-info').count(),10);
-          assert.equal(await guide.locator('tr.is-unavailable').count(),5);
+          assert.equal(await guide.locator('button.tolerance-info').count(),11);
+          assert.equal(await guide.locator('tr.is-unavailable').count(),6);
           assert.equal(rows.length,labels.length);
           labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
-          assert.equal(rows.length,10,'All settings stay visible in Poly Realtime without a device');
+          assert.equal(rows.length,11,'All settings stay visible in Poly Realtime without a device');
           assert.deepEqual(await guide.locator('[data-setting="heldNoteTolerance"] td:not(.saved-column)').allTextContents(),['Two notes','Four notes','Off']);
           assert.deepEqual(await guide.locator('[data-setting="ignoreBriefErrors"] td:not(.saved-column)').allTextContents(),['Off','On · 50 ms','Off']);
           assert.deepEqual(await guide.locator('[data-setting="filterScoreRange"] td:not(.saved-column)').allTextContents(),['Off','Off','Off']);
@@ -459,7 +463,7 @@ async function checkPresetSwitching(browser,base){
           assert(await opener.evaluate(el=>document.activeElement===el));
           assert(!await filters.evaluate(el=>el.open));
           await page.locator('.practice-input-filters > summary').click();
-          assert.equal(await filters.locator('button.tolerance-info').count(),16);
+          assert.equal(await filters.locator('button.tolerance-info').count(),17);
           assert(await page.locator('#minimum-error-ms').isVisible() && await page.locator('#minimum-error-ms').isDisabled());
           assert(await page.locator('#filter-hex-spikes').isVisible() && await page.locator('#filter-hex-spikes').isDisabled());
           assert(await page.locator('#spike-filter-help').isHidden());
@@ -483,7 +487,7 @@ async function checkPresetSwitching(browser,base){
           assert(await tip.isHidden());
           assert.equal(await filters.locator('.practice-filter-jumps').count(),0);
           assert.deepEqual(await filters.locator('h3').allTextContents(),['Chords & strums','MIDI tracking','Bend and slide grading','Bend and slide gauges']);
-          assert.equal(await filters.locator('[data-filter] input[type=checkbox]').count(),10);
+          assert.equal(await filters.locator('[data-filter] input[type=checkbox]').count(),11);
           assert.equal(await filters.locator('[data-filter] select').count(),4);
           await opener.click();
           assert.equal(await body.evaluate(el=>el.scrollTop),0);

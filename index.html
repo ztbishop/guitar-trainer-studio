@@ -532,6 +532,9 @@
                   <tr data-setting="ringingBeforeRake">
                     <th scope="row">Count ringing notes before X <small>Wait only</small></th>
                   </tr>
+                  <tr data-setting="recoverMissedRake">
+                    <th scope="row">Keep going after a missed X <small>Wait only</small></th>
+                  </tr>
                   <tr data-setting="partialAfterRake">
                     <th scope="row">Allow one missing note after X <small>Wait only</small></th>
                   </tr>
@@ -588,6 +591,10 @@
             <div class="practice-filter-option" data-filter="ringingBeforeRake">
               <label class="toggle-row" for="ringing-before-rake"><input type="checkbox" id="ringing-before-rake" aria-describedby="ringing-before-rake-help" /><span>Count ringing notes before X <small>Wait only</small></span></label>
               <p id="ringing-before-rake-help" class="field-help" hidden>Before X, Wait can move on with three confirmed notes in a repeated four-note chord. The fourth counts as missed. Choose at least Two held notes.</p>
+            </div>
+            <div class="practice-filter-option" data-filter="recoverMissedRake">
+              <label class="toggle-row" for="recover-missed-rake"><input type="checkbox" id="recover-missed-rake" aria-describedby="recover-missed-rake-help" /><span>Keep going after a missed X <small>Wait only</small></span></label>
+              <p id="recover-missed-rake-help" class="field-help" hidden>When you repeat a chord of four or more notes at a steady pace, MIDI may miss the muted strum. If all the notes stop together and the full chord returns on time, Wait counts one miss for X and grades that chord. Stopping alone never moves you ahead.</p>
             </div>
             <div class="practice-filter-option" data-filter="partialAfterRake">
               <label class="toggle-row" for="partial-after-rake"><input type="checkbox" id="partial-after-rake" aria-describedby="partial-after-rake-help" /><span>Allow one missing note after X <small>Wait only</small></span></label>
@@ -1457,7 +1464,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=tolerance-25"></script>
+    <script src="./js/asset-revision.js?rev=tolerance-26"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

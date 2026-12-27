@@ -445,11 +445,11 @@ The app waits for the required pitches. The two optional X settings can let you 
 
 **Allow notes to keep ringing on repeated chords** sets how many notes can carry over when you strum the same chord again. Check the box and choose One through Five, or uncheck it to require every note again. Two is the initial choice. The examples under ⓘ update to show how many notes to strike again on four-note and six-note chords. See [Chords & strums](#chords--strums).
 
-In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack.
+In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack for credit.
 
 With **Count ringing notes before X**, Wait can move on when MIDI reports one new note and two still ringing in a repeated four-note chord before a mute. With grouping on, Poly and Hex also accept two new notes and one still ringing, or three new notes. Strike the new notes together and keep them sounding through the chord window. Wait gives the fourth pitch its full window and marks it missed if it never arrives and isn't ringing. Choose at least Two held notes to use this option. Give X its own stroke.
 
-Written muted **X** beats need a fresh MIDI attack. If your muted strum produces no MIDI at all, Wait cannot detect it. In mixed chords, pitched notes remain required.
+Written muted **X** beats need a fresh MIDI attack for credit. If MIDI misses the stroke, [Keep going after a missed X](#chords--strums) can help Wait follow a repeated chord. In mixed chords, pitched notes remain required.
 
 ### Slides, hammer-ons and pull-offs
 
@@ -577,7 +577,7 @@ Choose a name in **My presets** to preview the **Saved** column. A dash means th
 
 Named presets live in this browser profile at this site address. Library backups exclude them. Clearing site data removes them. Older presets leave new options unchanged.
 
-| Preset | Good for | Pitch settling | Held notes | Extra chord strings | Both X options in Wait | Written fret range |
+| Preset | Good for | Pitch settling | Held notes | Extra chord strings | X options in Wait | Written fret range |
 | --- | --- | --- | --- | --- | --- | --- |
 | **General** | Mixed playing and fingerstyle | 65 ms | Two | Skipped strings only | Off | Off |
 | **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Four | All unwritten strings | On | On in Hex |
@@ -587,7 +587,7 @@ With a MIDI input selected, **Apply** under **Chords** turns on **Ignore brief o
 
 All three turn on **Group notes from the same strum** and leave the bend and slide settings unchanged. In Hex they filter confirmed tracking spikes and turn off **Forgive quick wrong-fret retriggers**.
 
-The highlighted column matches the available settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
+The highlighted column matches the available settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves the three Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
 
 Fishman and TriplePlay inputs in Hex Wait start with the Chords practice settings. Other setups start with General. The browser remembers these two sets of practice choices separately. The brief filter belongs to the MIDI input and starts off with 30 ms selected. Changing modes preserves that filter. You may see **Custom** if your filter or previously saved choices differ from the preset. The pitch-bend range starts at ±12 semitones. Match the converter’s actual range, including ±48 for outputs that use it. [Choose a device setup](MIDI-INPUTS.md#choose-a-setup-for-your-playing)
 
@@ -630,7 +630,8 @@ In **Wait for Me** with Hex strum grouping and **Filter tracking spikes and retr
 
 - **Ignore extra chord strings** covers gaps between written strings with **Skipped strings only**. **All unwritten strings** also covers outer strings. Hex uses the string channel. Poly uses the estimate described above. Neither supplies a missing pitch.
 - **Count ringing notes before X** can give partial credit for a repeated chord just before a mute in Wait. Choose at least Two held notes to enable it.
-- **Allow one missing note after X** applies to the first chord after a written muted strum in Wait. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait and save independently in this browser.
+- **Keep going after a missed X** helps when MIDI goes silent on a muted stroke. Play the same four- to six-note chord twice, mute, then play the chord again, all evenly spaced. If every pitch stops together on the muted beat and the full chord returns on time, Wait marks X missed once and grades that chord. Stopping alone never advances the score. Only a possible recovery gets a 100 ms check to distinguish a short rake from a ringing chord. A late rake that sounds exactly like a sustained chord can still fool it. Turn this off for strict practice or if you often pause before X. It applies to standard fretted playing.
+- **Allow one missing note after X** applies to the first chord after a written muted strum in Wait. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. All three X options work in Hex and Poly Wait and save independently in this browser. **Chords** turns them on. **General** and **Soloing** turn them off. Older profiles keep the new recovery option off until you enable it or apply Chords in Wait.
 
 ### MIDI tracking
 
@@ -660,7 +661,7 @@ If playback hiccups during Realtime practice with the built-in synth, look for *
 
 ### Fine-tuning
 
-For quiet fingerpicking or fast melodies, keep brief filtering off initially. Soft notes can be intentional. If squeaks or short extra notes cause distracting errors, try **Ignore brief off-target notes** at **30 ms** in either Hex or Poly. It checks the duration of wrong notes and lets correct notes count immediately, even when played softly. It can hide a real quick mistake. For strict chord drills, turn off held notes, extra-string forgiveness, written-range filtering and both X options.
+For quiet fingerpicking or fast melodies, keep brief filtering off initially. Soft notes can be intentional. If squeaks or short extra notes cause distracting errors, try **Ignore brief off-target notes** at **30 ms** in either Hex or Poly. It checks the duration of wrong notes and lets correct notes count immediately, even when played softly. It can hide a real quick mistake. For strict chord drills, turn off held notes, extra-string forgiveness, written-range filtering and all three X options.
 
 For a more forgiving custom Hex setup, try Two held notes, Skipped strings only, tracking-spike filtering on, written-range filtering on, and brief off-target filtering on at 60 ms. This can also hide real wrong notes shorter than 60 ms. Brief filtering and duration save separately for each MIDI input. Changing a tolerance option pauses practice and clears results. If MIDI notes consistently arrive late in Realtime, adjust **Settings → MIDI input latency (ms)** for the selected device. Start at 0 ms. Changing this setting clears Realtime results.
 

@@ -62,7 +62,7 @@ A ringing string, a squeak or a missed chord tone can make MIDI disagree with wh
 
 Open **Practice → MIDI tolerance → Presets…** to compare settings. Try **General** for mixed playing, **Chords** for strumming and muted beats, or **Soloing** for scales and cleaner individual attacks. With your MIDI input selected, **Apply** under **Chords** allows up to four ringing notes on repeated chords and ignores off-target notes shorter than 50 ms. Saved custom presets stay intact.
 
-When comping, give each muted **X** its own stroke. Leave **Group notes from the same strum** on. With **Chords**, strike at least two notes again on a six-note repeat. In Wait, **Count ringing notes before X** lets Poly and Hex move on with three confirmed notes on a repeated four-note chord. The fourth still counts as missed if absent. If a brush across extra strings earns a repeat in Hex, choose **Skipped strings only** for stricter grading. See [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums).
+When comping, give each muted **X** its own stroke. Leave **Group notes from the same strum** on. With **Chords**, strike at least two notes again on a six-note repeat. In Wait, **Count ringing notes before X** lets Poly and Hex move on with three confirmed notes on a repeated four-note chord. The fourth still counts as missed if absent. **Keep going after a missed X** lets Wait count one miss and grade the next full repeat if all the chord notes stopped together on the muted beat. If a brush across extra strings earns a repeat in Hex, choose **Skipped strings only** for stricter grading. See [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums).
 
 Choose **Presets… → Save current…** to name your settings in this browser. Choose a name from **My presets** to preview it, then **Apply** under **Saved** to switch. [Managing presets](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 
@@ -248,7 +248,7 @@ Back up your library first and keep your original recordings. Close other Traine
 | Symptom | Try this first |
 | --- | --- |
 | No notes register | Allow MIDI access, select the input and check **MIDI active**. Confirm the converter sends MIDI to the browser. |
-| Wait gets stuck | Check the track and tuning. Try **One at a time** and pick each pitch again. A muted **X** needs a fresh MIDI attack. |
+| Wait gets stuck | Check the track and tuning. Try **One at a time** and pick each pitch again. A muted **X** needs a fresh MIDI attack for credit. For repeated chords try **Keep going after a missed X**. |
 | Every note looks late | Check the audio path, then increase **Settings → MIDI input latency (ms)** in small steps and repeat a steady phrase. |
 | Playback is silent | Wait keeps accompaniment silent. Try Realtime, check **Audio → Playback source**, volumes and track mutes. |
 | No grading or looping | Choose **Finish editing** in Media Sync and turn **Listen only** off. |

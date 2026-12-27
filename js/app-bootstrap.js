@@ -147,7 +147,7 @@ function savePracticePreferences(state){toleranceProfiles.save(state);}
 function configureWaitSession({preserveReview=false}={}) {
   if(!preserveReview)clearPracticeReview();
   toleranceProfiles?.sync(AppState);
-  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,groupChordStrums:AppState.groupChordStrums,bendAccuracy:AppState.bendAccuracy,slideGuitar:AppState.slideGuitar,pitchSettlingMs:AppState.pitchSettlingMs,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
+  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,groupChordStrums:AppState.groupChordStrums,bendAccuracy:AppState.bendAccuracy,slideGuitar:AppState.slideGuitar,pitchSettlingMs:AppState.pitchSettlingMs,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,recoverMissedRake:AppState.recoverMissedRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
 }
 
 function projectedPracticeLoop(loop) {
@@ -623,7 +623,7 @@ function wirePracticeControls(closeMenus) {
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
     AppState.filterScoreRange=enabled;savePracticePreferences(AppState);resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
   });
-  for(const [id,key] of [['group-chord-strums','groupChordStrums'],['partial-after-rake','partialAfterRake'],['ringing-before-rake','ringingBeforeRake']]){
+  for(const [id,key] of [['group-chord-strums','groupChordStrums'],['partial-after-rake','partialAfterRake'],['recover-missed-rake','recoverMissedRake'],['ringing-before-rake','ringingBeforeRake']]){
     const control=document.getElementById(id);
     control.addEventListener('change',()=>{
       const enabled=control.checked;
@@ -944,6 +944,8 @@ function renderTrainerUi() {
   attemptControls?.sync();
   const tempoSummary=transportControls?.sync();
   chordControls?.sync();
+  const recovery=document.getElementById('recover-missed-rake');
+  if(recovery){recovery.checked=AppState.recoverMissedRake;recovery.disabled=AppState.mode!=='wait' || AppState.media.editing;}
   const partial=document.getElementById('partial-after-rake');
   const ringing=document.getElementById('ringing-before-rake');
   if(ringing){
@@ -1143,6 +1145,7 @@ export async function bootstrap() {
   AppState.waitChord=preferences.waitChord;
   AppState.ringingBeforeRake=preferences.ringingBeforeRake;
   AppState.partialAfterRake=preferences.partialAfterRake;
+  AppState.recoverMissedRake=preferences.recoverMissedRake;
   AppState.extraStringTolerance=preferences.extraStringTolerance;
   AppState.groupChordStrums=preferences.groupChordStrums;
   AppState.heldNoteTolerance=preferences.heldNoteTolerance;

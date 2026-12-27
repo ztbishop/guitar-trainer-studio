@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Wait recovery after a missed X
+
+Enabled in Chords for Wait only. Older profiles keep recovery off until selected. Saved recipes without this key leave the current choice alone. A release cannot score or advance X. The next distinct full chord can establish a miss. The 100 ms observation period starts on that stroke and resolves on input or the next practice clock tick. Normal attacks have no new delay.
+
+Using Chords and the 50 ms brief filter, the 06:28 Fishman Wait excerpt improved from 92% and nine wrong notes to 99% with 112 correct, zero wrong and one missed X at measure 3 beat 4. The result held at ten offsets of the 50 ms clock. Seven more Fishman Wait recordings and two earlier Poly Wait excerpts were unchanged. Replaying eleven Hex and two software Poly Realtime performances as Wait, plus collapsing the nineteen Hex streams to one channel, produced no further changes. These simulations do not establish live Poly performance.
+
+In each input mode, 58 of 60 synthetic silent Xs recovered. Two fast returns fell inside the 100 ms quiet guard. Across both modes none of 600 silence, single-note, partial, wrong or short-stroke controls triggered recovery. In an intentionally difficult splice of 51 previously X-graded attacks after synthetic stops, an 80 ms check accepted one Hex and two collapsed Poly examples as returning chords. Checking for early or duplicate releases through 100 ms kept all 102 as X. These are MIDI labels, without independent audio confirmation. A late sustained full chord can be indistinguishable from the intended repeat. Keep the live comparison on the checklist.
+
 ## Live software Poly and Hex Wait
 
 Replayed private Am7 reports at 112 BPM against the trainer using the original settings, interpolating score time between recorded attack timestamps. The baseline matched both software snapshots including pending counts. At a 10 ms clock and zero compensation, Guitarcatcher moved from 309 correct, 107 missed and 30 extra (69%) to 328, 88 and 30 (74%). The 19 recovered notes were ringing. MIDI Guitar 3 moved from 97, 84 and 11 (51%) to 131, 50 and 10 (69%). Its 10,000-message cap included 5,033 wheel and 4,714 pressure messages. The recording stopped with 235 targets pending. Neither replay scored the unrecorded remainder. The report used ±12. Interpreting the same wheel data at ±48 gave 63%. Match the actual output range.

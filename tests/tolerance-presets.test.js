@@ -31,9 +31,9 @@ test('Fishman Wait takes chord defaults without changing the input filter until 
   assert.equal(state.midi.minErrorMs,50);
   assert.equal(state.heldNoteTolerance,'off');
   assert.equal(state.extraStringTolerance,'off');
-  assert(!state.ringingBeforeRake && !state.partialAfterRake && !state.filterScoreRange);
+  assert(!state.recoverMissedRake && !state.ringingBeforeRake && !state.partialAfterRake && !state.filterScoreRange);
   apply(state,'Chords');
-  assert(state.ringingBeforeRake && state.partialAfterRake && state.filterScoreRange);
+  assert(state.recoverMissedRake && state.ringingBeforeRake && state.partialAfterRake && state.filterScoreRange);
   assert.equal(state.extraStringTolerance,'all');
   assert.equal(state.heldNoteTolerance,'four');
   assert.equal(state.midi.ignoreBriefErrors,true);
@@ -43,7 +43,7 @@ test('Fishman Wait takes chord defaults without changing the input filter until 
   assert.equal(state.midi.minErrorMs,50);
   assert.equal(state.heldNoteTolerance,'two');
   assert.equal(state.extraStringTolerance,'internal');
-  assert(!state.ringingBeforeRake && !state.partialAfterRake && !state.filterScoreRange);
+  assert(!state.recoverMissedRake && !state.ringingBeforeRake && !state.partialAfterRake && !state.filterScoreRange);
 });
 
 test('Chords matches only 50 ms on a selected input, offline Apply never writes a device',()=>{
@@ -82,9 +82,9 @@ test('Poly applies the extra-string scope, skips Hex filters and preserves Wait 
   assert.deepEqual(matchingPresets(state),[]);
   apply(state,'General');
   assert.equal(state.extraStringTolerance,'internal');
-  assert(!state.ringingBeforeRake && !state.partialAfterRake);
+  assert(!state.recoverMissedRake && !state.ringingBeforeRake && !state.partialAfterRake);
   apply(state,'Chords');
-  assert(state.ringingBeforeRake && state.partialAfterRake && !state.filterScoreRange);
+  assert(state.recoverMissedRake && state.ringingBeforeRake && state.partialAfterRake && !state.filterScoreRange);
   assert.equal(state.extraStringTolerance,'all');
   assert(state.filterHexSemitones && !state.filterHexSpikes);
   assert.deepEqual(matchingPresets(state),['Chords']);
@@ -96,7 +96,7 @@ test('the Chords comparison distinguishes an available Off setting from a hidden
   assert.equal(value('ignoreBriefErrors'),true);
   assert.equal(value('filterScoreRange'),false);
   assert.equal(value('extraStringTolerance'),'all');
-  for(const key of ['filterHexSpikes','filterHexSemitones','ringingBeforeRake','partialAfterRake']){
+  for(const key of ['filterHexSpikes','filterHexSemitones','ringingBeforeRake','partialAfterRake','recoverMissedRake']){
     assert.equal(value(key),undefined,key);
   }
   state.midi.activeInputId='';

@@ -54,6 +54,8 @@ export function createToleranceProfiles(generalPreferences, storage) {
     storage ??= globalThis.window?.localStorage;
     const saved=JSON.parse(storage?.getItem(PRACTICE_PREFERENCES_KEY)??'null');
     const profile=saved?.fishmanHexWait??saved;
+    // Existing profiles keep their original Wait behavior until the player opts in.
+    if(profile && typeof profile.recoverMissedRake!=='boolean')fishman.recoverMissedRake=false;
     for(const key of Object.keys(fishman)){
       const value=profile?.[key];
       if(key==='heldNoteTolerance' && value==='multiple'){
@@ -107,7 +109,7 @@ export function readPracticePreferences(storage) {
   try {
     storage ??= globalThis.window?.localStorage;
     const saved = JSON.parse(storage?.getItem(PRACTICE_PREFERENCES_KEY) ?? 'null');
-    for (const key of ['countInOnPlay','countInAfterBreak','countInOnLoop','filterHexSemitones','partialAfterRake','ringingBeforeRake','groupChordStrums']) {
+    for (const key of ['countInOnPlay','countInAfterBreak','countInOnLoop','filterHexSemitones','partialAfterRake','recoverMissedRake','ringingBeforeRake','groupChordStrums']) {
       if (typeof saved?.[key] === 'boolean') defaults[key] = saved[key];
     }
     // Older profiles used the Play checkbox for both starting and resuming.
@@ -150,6 +152,7 @@ export function savePracticePreferences(state, storage, fishmanHexWait) {
       groupChordStrums:state.groupChordStrums!==false,
       ringingBeforeRake:state.ringingBeforeRake===true,
       partialAfterRake:state.partialAfterRake===true,
+      recoverMissedRake:state.recoverMissedRake===true,
       countInOnPlay: state.countInOnPlay !== false,
       countInOnResume: state.countInOnResume !== false,
       countInAfterBreak: state.countInAfterBreak !== false,

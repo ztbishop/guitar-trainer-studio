@@ -2,13 +2,13 @@
 import {DEFAULT_PITCH_SETTLING_MS} from './midi-pitch.js';
 const general=Object.freeze({
   pitchSettlingMs:DEFAULT_PITCH_SETTLING_MS,
-  groupChordStrums:true, ringingBeforeRake:false, partialAfterRake:false,
+  groupChordStrums:true, ringingBeforeRake:false, partialAfterRake:false, recoverMissedRake:false,
   heldNoteTolerance:'two', extraStringTolerance:'internal', filterHexSpikes:true,
   filterHexSemitones:false, filterScoreRange:false,
 });
 export const tolerancePresets=Object.freeze({
   General:general,
-  Chords:Object.freeze({...general,heldNoteTolerance:'four',pitchSettlingMs:80,ringingBeforeRake:true,partialAfterRake:true,
+  Chords:Object.freeze({...general,heldNoteTolerance:'four',pitchSettlingMs:80,ringingBeforeRake:true,partialAfterRake:true,recoverMissedRake:true,
     extraStringTolerance:'all',filterScoreRange:true}),
   Soloing:Object.freeze({...general,heldNoteTolerance:'off',extraStringTolerance:'off'}),
 });
@@ -28,7 +28,7 @@ export function applicableValue(state,preset,key){
     return hex && preset[key];
   }
   if(!hex && (key==='filterHexSpikes' || key==='filterHexSemitones'))return;
-  if(state.mode!=='wait' && (key==='ringingBeforeRake' || key==='partialAfterRake'))return;
+  if(state.mode!=='wait' && (key==='ringingBeforeRake' || key==='partialAfterRake' || key==='recoverMissedRake'))return;
   return preset[key];
 }
 

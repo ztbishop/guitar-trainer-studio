@@ -1,5 +1,11 @@
 # Guitar Trainer Studio architecture
 
+## Wait recovery after a missed muted stroke
+
+Only WaitController arms `wait-rake-recovery.js` when `recoverMissedRake` is enabled. Require two clean repetitions, a multi-note X and the same plain four- to six-pitch chord on adjacent equal score steps. The observed interval between the two strums sets the pace (100 to 400 ms, 30% tolerance). Each released key must still belong to the previous chord, including any verified refresh. Hex checks strings and Poly checks pitches. Require all releases within 65 ms, a quiet gap on each side and a new stroke on the next step. Pauses and practice breaks clear evidence.
+
+Only that candidate queues MIDI in timestamp order. The full chord must attack within 80 ms (or a shorter Together window) and stay through 100 ms. A release of an expected pitch or buffer overflow falls back to normal X processing. The next input or existing 50 ms clock resolves the queue. A successful recovery records one `missed-rake` using the single-miss path, advances and sends the queued inputs through ordinary grading. Capture and fretboard follow the final decision. Realtime never uses this path.
+
 ## Chord confirmation near a beat boundary
 
 Realtime keeps the existing exclusive endpoint for attacks and finalizes on its existing clock. At closing only, a grouped repeat of four or more notes can use up to 5 ms less than the normal 60 ms for checking ringing evidence. The full strum must fit, and speed converts the remaining score span to elapsed milliseconds. A stale clock more than one grouping interval late cannot rescue the chord. No added timer or MIDI queue.
