@@ -214,12 +214,12 @@ Make a playable score follow a performance or a video lesson. [Try the illustrat
 
 ### Play along with a recording
 
-1. Open the matching score, choose **Media Sync** (the clapperboard) and load a local audio or video file. For one performance in a longer video, use **Sync Range → Part of recording** to mark its start and end.
+1. Open the matching score, choose **Media Sync** (the clapperboard) and drop a local audio or video file there or click **Choose audio / video**. For one performance in a longer video, use **Sync Range → Part of recording** to mark its start and end.
 2. Choose **Continuous** for one uninterrupted performance. It fills gaps between the first and last matched measures. Choose **Lesson** to leave explanations and pauses unscored. Click **Auto-sync**.
 3. Press **Play** and check the beginning, middle and end. Adjust **Sync points** if the beat drifts. Use **Timed measures** when you need to move one measure’s start or end around a break. [Compare the two editors](docs/MEDIA-SYNC.md#which-editor-am-i-looking-at)
 4. Choose **Save profile** to keep the timing, then **Finish editing** to restore grading and loops. Select **Recording** and practice in **Realtime**. **Scores → Save to Library** keeps the score and recording together.
 
-Already have sync points? Choose **Open timing…** in the editor or [drop a timing file](docs/MEDIA-SYNC.md#open-a-timing-file) on it. Review the points and choose **Apply sync points**.
+Already have sync points? Choose **Open timing…** in the editor or [drop a timing file](docs/MEDIA-SYNC.md#open-a-timing-file) on it. Review the points and choose **Apply sync points**. If **Match timing to recording** appears, check the extra passage and ending before accepting the timing.
 
 For YouTube or a recording that can’t be analyzed, [place sync points by hand](docs/MEDIA-SYNC.md#sync-points).
 

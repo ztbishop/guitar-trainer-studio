@@ -4,6 +4,7 @@ import {scoreQueries,passageScore,followTake,suggestionDraft,setPerformanceAncho
 import {createPassageRange,createRecordingSearch,cropSearchAudio,restoreRecordingTimes} from './audio-sync-range.js';
 import {HOP,SAMPLE_RATE} from './audio-sync-match.js';
 import {createMissingMeasureForm} from './missing-measure.js';
+import {matchExtraTiming} from './media-timing-match.js';
 
 const rawHashBytes = 256 * 1024 * 1024; // Preserve existing recording identities on both sides of this boundary.
 const largeRecordingIds=new WeakMap();
@@ -452,7 +453,28 @@ export function createAudioSuggestions({after,context,playhead,preview,review}) 
     check();
     return results;
   }
-  return {sync,reset,refineStandard,
+  async function reviewTiming(bars,timingText,stillCurrent){
+    if(job || applying || !sync())throw Error(help.textContent || 'Wait for the current analysis to finish.');
+    const snapshot=context(),controller=new AbortController(),{signal}=controller;
+    const task={snapshot,controller};
+    const unchanged=()=>job===task && current(snapshot) && stillCurrent();
+    job=task;sync();
+    try{
+      const {samples,sourceSha256}=await searchAudio(snapshot,null,signal);
+      if(!unchanged())return;
+      const {features}=await analyze({featuresOnly:true,samples},samples,signal);
+      if(!unchanged())return;
+      const queries=scoreQueries(snapshot.timeline,snapshot.trackId);
+      const {matches,note}=matchExtraTiming(bars,queries,features,snapshot.duration);
+      const draft=await suggestionDraft({measures:snapshot.timeline.measures,trackId:snapshot.trackId,
+        scoreSha256:snapshot.scoreSha256,sourceSha256,matches,choices:matches.map(()=>0),timingText});
+      if(!unchanged())return;
+      if(await review(draft,unchanged,false,false)===false)return;
+      panel.open=false;
+      return note;
+    }finally{if(job===task){job=null;sync();}}
+  }
+  return {sync,reset,refineStandard,reviewTiming,
     get searchRange(){return search.bounds;},updateClock:search.updateClock,chooseTimes:search.chooseTimes,
     get musicRanges(){return panel.open?musicRanges:null;},selectScoreBeat(index,fraction){
     if(!result || !panel.open || !current(result.snapshot) || job || applying)return false;

@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Recording drops and extra playback bars
+
+The Media Sync drop handler treated a recording as a timing file. The reported timing array was valid, but the GP played 42 measures and the array reached bar 44. The local editor now offers [Match timing to recording](MEDIA-SYNC.md#open-a-timing-file) for a longer sequence with every downbeat. It looks for one extra passage. A proposal needs pitch evidence in at least four measures and mean agreement of at least 0.55 on the selected track. This is a heuristic for review. Opening the file alone leaves the alignment unchanged.
+
+Isolated Chrome reproduced both failures and then loaded the same GP, Performance MP4 and timing JSON through browser drops. Both timing pickers worked. The proposed gap ran from 10.86 to 17.84 seconds after measure 5. Measure 6 retained all three interior anchors. The last measure started at 105.94 seconds with an estimated end at 108.36. Accepting the draft, saving a profile and reloading the same files restored identical anchors across all 42 measures. The source files stayed outside Git. Owner listening through the gap and final note remains open.
+
+Node 24 with Playwright passed 1,854 tests with five external fixture skips. Syntax and whitespace checks passed. Chrome covered [recording drops, replacement cancellation and timing review](../tests/run-media-editor-browser.cjs), saved timing, lesson import, score and Trainer JSON drops, guides and the cache upgrade from origin/main. The cache check originally expected new requests for unchanged stylesheets. It now verifies the active versioned stylesheet and compares both files with normalized line endings when Chrome reuses a cached copy. Updated scripts still require fresh requests.
+
 ## Trigger replays and playback interruptions
 
 Compared with `d66a555` using 22 distinct private MIDI and feedback reports. Replayed accepted messages in order with the original timestamps and logged attack positions, interpolating the clock between attacks. Checked grouping both ways on six schedules. All 20 older recordings, including six Wait excerpts, retained their scores and progress at the recorded settings. The owner identified the two newer takes as Trigger. Both used Three held notes, All unwritten strings, grouping, Hex spike and written-range filters, 0 ms latency and brief filtering off.

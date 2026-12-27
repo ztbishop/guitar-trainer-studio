@@ -145,6 +145,8 @@
 
 ## Timing files in Media Sync
 
+- [x] Load dropped local recordings and review extra bars in a timing file against the recording. Verified the reported GP, Performance MP4 and timing JSON in isolated Chrome, including saved profile reload. [Checks](DEV-NOTES.md#recording-drops-and-extra-playback-bars)
+- [ ] Listen through the proposed gap and estimated ending on the usual laptop. Verify the return to measure 6 and adjust the final blue block if needed.
 - [x] [Open or drop timing](MEDIA-SYNC.md#open-a-timing-file), review before applying and keep the toolbar row count unchanged.
 - [ ] Owner check with a familiar score and recording. Try a file on the usual laptop, listen across a repeat and check Undo.
 

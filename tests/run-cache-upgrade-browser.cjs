@@ -3,6 +3,7 @@
 const {chromium} = require('playwright');
 const {createAppServer} = require('../local-web-server.cjs');
 const http = require('node:http');
+const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 
@@ -67,6 +68,7 @@ async function run() {
         await page.click('#pdf-create-score');
         await page.locator('#pdf-analysis [data-field=arrange]').waitFor();
         for (const file of ['js/app-bootstrap.js','js/media-controls.js','js/media-timing-file.js','media-sync.css',
+          'js/audio-sync-controls.js','js/audio-sync-score.js','js/media-timing-match.js',
           'js/fretboard-ui.js','js/workspace-panels.js','js/wait-session.js','js/wait-chord-gesture.js','js/realtime-session.js','js/hex-tracking-spikes.js',
           'js/library-store.js','js/pdf-companion.js','js/pdf-editor-layout.js',
           'js/text-tab/text-tab-editor.js','js/text-tab/text-tab-import.js',
@@ -75,7 +77,15 @@ async function run() {
           'js/text-tab/text-tab-directions.js','js/text-tab/text-tab-review.js',
           'js/text-tab/text-tab-repair.js','js/text-tab/text-tab-rows.js',
           'style.css','assets/styles/text-tab.css']) {
-          assert.ok(hits.some(hit => hit.startsWith('/' + file + '?')), file);
+          // An unchanged, versioned stylesheet can legitimately stay cached
+          // across a JS-only update. Verify both its active URL and contents.
+          const fetched=hits.some(hit => hit.startsWith('/' + file + '?'));
+          if(step==='returning' && file.endsWith('.css') && !fetched){
+            const href=await page.locator('link[rel="stylesheet"][href^="./'+file+'?"]').evaluate(link=>link.sheet?.href);
+            assert.ok(href?.startsWith(url+file+'?'),file);
+            const css=root=>fs.readFileSync(path.resolve(root,file),'utf8').replaceAll('\r\n','\n');
+            assert.ok(css(process.argv[2])===css(path.resolve(__dirname,'..')),file+' changed without a cache refresh');
+          }else assert.ok(fetched,file);
         }
       }
       await page.goto(url + 'assets/pdf-recording.html');

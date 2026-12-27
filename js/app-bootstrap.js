@@ -473,6 +473,11 @@ function wireFilePicker(closeMenu,textTab) {
       if (!recognize && !cleanPdf && !companion && files.some(isTrainerJson)) {
         if (!files.every(isTrainerJson)) throw Error('Choose Trainer JSON files separately from music, PDFs and images.');
         if (pendingOpen) throw Error('Wait for the current score to finish opening.');
+        if(files.length===1 && /\.timesync\.json$/i.test(files[0].name)){
+          if(!score || !mediaControls)throw Error('Open the score and recording in Media Sync before opening its timing file.');
+          closeMenu();
+          return mediaControls.openTimingFile(files[0]);
+        }
         return await scoreLibrary.importFiles(files,true);
       }
       const file=await readScoreSelection(files,cleanPdf);

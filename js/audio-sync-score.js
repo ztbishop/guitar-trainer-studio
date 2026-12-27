@@ -160,7 +160,7 @@ export function selectedVisits(measures,matches,choices) {
   });
 }
 
-export async function suggestionDraft({measures,matches,choices,trackId,scoreSha256,sourceSha256,gapSearch}) {
+export async function suggestionDraft({measures,matches,choices,trackId,scoreSha256,sourceSha256,gapSearch,timingText}) {
   const musicalVisits = selectedVisits(measures,matches,choices);
   const reference = ({visit,originalVisit,scoreMeasure,occurrence}) => ({visit,originalVisit,scoreMeasure,occurrence});
   const intervals = [];
@@ -171,11 +171,11 @@ export async function suggestionDraft({measures,matches,choices,trackId,scoreSha
   }
   const originalPlaybackOrder = measures.map(m => m.measureNumber);
   const recordingId = 'audio-'+sourceSha256;
-  const originalTimingText = JSON.stringify({trackId,musicalVisits,intervals});
+  const originalTimingText = timingText ?? JSON.stringify({trackId,musicalVisits,intervals});
   const timingSha256 = await fingerprint(new TextEncoder().encode(originalTimingText));
   const candidatePlan = {format:INTERVAL_TIMING_FORMAT,version:1,scoreSha256,sourceSha256,timingSha256,recordingId,
     originalPlaybackOrder,musicalVisits,intervals,scoreOmissions:[],repeatResolution:{kind:'unchanged',omittedOriginalVisits:[]}};
-  const matchingEvidence = {method:'audio-passage-search-v2',trackId};
+  const matchingEvidence = {method:timingText?'timing-file-audio-match':'audio-passage-search-v2',trackId};
   if (gapSearch && musicalVisits.some((v,i)=>i>0 && v.originalVisit>musicalVisits[i-1].originalVisit+1)) {
     const {gapReviewChoices} = await import('./audio-sync-partial-gaps.js');
     const suggestions = gapReviewChoices(gapSearch.score,gapSearch.features,matches,musicalVisits,gapSearch.featureOffset);

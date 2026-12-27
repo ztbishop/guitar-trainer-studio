@@ -26,7 +26,7 @@ With the score open, choose **Media Sync** in the toolbar or under **⋯ More**.
 
 | Recording source | What to do |
 | --- | --- |
-| **Local audio / video** | Choose a file your browser can play. This is the simplest way to get a waveform and automatic matching. |
+| **Local audio / video** | Drop one recording onto Media Sync or click **Choose audio / video**. Pick the performance that matches your score. If you also have a timing file, wait for the recording to load before dropping it. |
 | **Audio / video URL** | Paste a direct link to the media file and click **Load link**. A host may allow playback but block analysis. |
 | **YouTube video** | Paste a video link or ID and click **Load link**. Use [manual sync points](#sync-points) because YouTube playback doesn’t give the analyzer access to the audio. |
 | **Score's embedded backing audio** | In a compatible Guitar Pro file, choose **Load embedded audio**. Listen to any included timing before replacing it. |
@@ -35,9 +35,11 @@ Loading selects **Recording** and leaves playback paused. The initial Start and 
 
 ### Open a timing file
 
-With the matching score and recording loaded, choose **Open timing…** beside **Load / options** or drop one `.json` or `.txt` file anywhere in the sync editor. On a smaller screen, use **Load / options → Open or paste timing**. You can also paste the points there.
+With the matching score and recording loaded, choose **Open timing…** beside **Load / options** or drop one `.json` or `.txt` file in the sync editor. On a smaller screen, use **Load / options → Open or paste timing**. You can also paste the points there. A file ending in `.timesync.json` also opens from **Scores → Open File**.
 
 Review the times, then choose **Apply sync points**. **Undo** restores your previous points. Listen through the first beat, repeats and ending before choosing **Save profile**.
+
+If **Match timing to recording** appears, the file has extra bars. Choose it to compare the times with your local recording. In **Timed measures**, listen on both sides of the suggested gap. The recording keeps playing there while the score waits and grading pauses. Check the last measure, especially if the editor estimated its end. Adjust the blue blocks as needed, then choose **Use reviewed timing** and **Save profile**.
 
 Use [Soundslice JSON or one bar and time per line](MEDIA-SYNC-REFERENCE.md#timing-file-formats). For a saved profile export, use **Saved profiles → Transfer sync profiles only → Import profiles**. If you’re editing timed measures, save or export that work before using **Reset timing** to return to sync points.
 

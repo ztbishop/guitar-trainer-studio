@@ -276,9 +276,11 @@ The editor starts a draft from one row of saved boxes. The repair planner number
 
 ## Timing files in Media Sync
 
-`media-timing-file.js` handles one local .json or .txt file up to 1 MB. File drops on the editor and its options panel prevent the document score handler from opening a Trainer file or TAB. Elsewhere score drops are unchanged. The toolbar shortcut and the existing options disclosure use the same input. A newer request, manual input or replaced point set supersedes a pending read.
+`media-timing-file.js` routes one dropped recording through the local picker’s replacement and profile logic. The editor and options panel accept timing JSON or text up to 1 MB. During editing the score and video also accept recordings and timing JSON. TAB drops on the score still go to the text importer. Scores → Open File recognizes the specific .timesync.json suffix before Trainer JSON import. A newer request, manual input or replaced point set supersedes a pending read.
 
 The field accepts Soundslice arrays and plain playback-bar/seconds pairs. The latter use the same zero-based performed measure order. File review checks against the current timeline and duration without editing. Apply and explicit Fit revalidate through the existing point and timing review paths in `media-controls.js`. Timed measures, drafts and bounded Continuous alignments keep their existing editing restrictions. Profile transfer remains separate.
+
+For local audio or video and a longer consecutive map, explicit **Match timing to recording** reuses the audio worker’s pitch features. `media-timing-match.js` tests one contiguous extra passage, considering the last downbeat as either the end or a final start. It compares the selected track at the supplied times, including interior anchors. Only an editable draft is proposed. The draft retains the original timing text and binds the result to the score and recording. The normal reviewed timing path handles acceptance, gaps and saving. Strict sync point validation and lesson delivery are unchanged.
 
 ## Resetting timing in Media Sync
 
