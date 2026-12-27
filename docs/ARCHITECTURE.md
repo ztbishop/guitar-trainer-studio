@@ -1,5 +1,13 @@
 # Guitar Trainer Studio architecture
 
+## Poly chord repeats and extra pitches
+
+In both sessions, `supportedHeldTone` checks grouped plain repeats of four or more pitches. A compact off-target attack within 80 ms can coexist with verified ringing credit. The wrong pitch still counts unless a separate filter clears it. A neighboring pitch blocks the affected held note. An attack less than 100 ms after a fresh note of the last chord cannot borrow that chord. Fresh attacks stay immediately eligible. Poly still requires a fresh chord pitch and cannot bridge a written X.
+
+`poly-chord-extras.js` implements the existing extra-string choice for grouped Poly. Only validated four- or five-note TAB shapes on six strings qualify. Check the staff tuning, capo, transposition, a single plausible unused string and two fresh chord tones within 60 ms of the pitch. Exclude ambiguous shapes, nearby one-fret mistakes and mixed parts. One missing pitch requires a release within 80 ms and stays missing. Wait can recognize a brush just after advancement without consuming a required next pitch. Decisions run on existing attack, release and settlement paths without a new timer. Feedback history records estimated strings separately in `polyExtraDecisions`. The display-only Poly fret estimate remains independent.
+
+Poly now saves and applies `extraStringTolerance` through the same controls as Hex. Older named presets without that key leave it untouched. In Poly the control is disabled with grouping off. The retained value returns on re-enabling grouping. Hex channel rules are unchanged.
+
 ## Chords preset and device preferences
 
 `tolerance-presets.js` supplies four held notes for Chords and a separate 50 ms brief filter for the selected MIDI input. Built-in and saved presets both return practice and MIDI changes to one Apply handler. Only Chords requires the enabled filter at exactly 50 ms. General and Soloing disable it and ignore its remembered duration. Offline matching and Apply skip the filter, while the comparison still displays its value.

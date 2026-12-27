@@ -67,18 +67,21 @@ test('Chords matches only 50 ms on a selected input, offline Apply never writes 
   }
 });
 
-test('Poly skips string options and Realtime preserves both Wait choices',()=>{
+test('Poly applies the extra-string scope, skips Hex filters and preserves Wait options in Realtime',()=>{
   const state={...setup('realtime','single-channel'),filterHexSemitones:true,filterHexSpikes:false,
     extraStringTolerance:'all',ringingBeforeRake:true,partialAfterRake:true};
-  assert.deepEqual(matchingPresets(state),['General']);
+  assert.deepEqual(matchingPresets(state),[]);
   apply(state,'Chords');
   assert.equal(state.pitchSettlingMs,80);
+  assert.equal(state.extraStringTolerance,'all');
   assert.deepEqual(matchingPresets(state),['Chords']);
   apply(state,'Soloing');
+  assert.equal(state.extraStringTolerance,'off');
   assert(state.ringingBeforeRake && state.partialAfterRake);
   state.mode='wait';
   assert.deepEqual(matchingPresets(state),[]);
   apply(state,'General');
+  assert.equal(state.extraStringTolerance,'internal');
   assert(!state.ringingBeforeRake && !state.partialAfterRake);
   apply(state,'Chords');
   assert(state.ringingBeforeRake && state.partialAfterRake && !state.filterScoreRange);
@@ -92,7 +95,8 @@ test('the Chords comparison distinguishes an available Off setting from a hidden
   const value=key=>applicableValue(state,tolerancePresets.Chords,key);
   assert.equal(value('ignoreBriefErrors'),true);
   assert.equal(value('filterScoreRange'),false);
-  for(const key of ['extraStringTolerance','filterHexSpikes','filterHexSemitones','ringingBeforeRake','partialAfterRake']){
+  assert.equal(value('extraStringTolerance'),'all');
+  for(const key of ['filterHexSpikes','filterHexSemitones','ringingBeforeRake','partialAfterRake']){
     assert.equal(value(key),undefined,key);
   }
   state.midi.activeInputId='';

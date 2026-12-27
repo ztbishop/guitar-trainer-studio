@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Poly comping replay
+
+Compared with `ff2bac5` using the Chords preset. In 22 private Fishman captures, simulated Poly collapsed note channels and omitted per-string wheel data. Across three Trigger takes Realtime rose from 63.98% to 90.50% at a 10 ms replay interval. Missing pitches fell from 216 to 47 and extra penalties from 365 to 79. A 50 ms clock at five offsets gave 87.80–88.64%. Hex stayed at 98.64%. Across all 16 Realtime takes including deliberate controls, simulated Poly rose from 58.28% to 73.91%. The six Wait excerpts advanced 87 times compared with 74 and counted 123 extras compared with 179. Live removal of a penalty can change subsequent gates, unlike a retrospective estimate.
+
+Removing 288 separate pitched strokes one by one left eight with partial credit and none with full credit. One removed X picked up a neighboring attack. All 32 synthetic one- and two-fret substitutions lasting 65 or 120 ms were penalized. Simulated ghost pitches plus dropping 10% or 20% of expected attacks over five seeds averaged 72.05% and 62.51% respectively. These are stress tests, not measurements of a software converter.
+
+Seven original October Wait reports used Poly through a loopback input. The two comping excerpts rose from 79% to 90% and 87% to 88% at a 5 ms replay interval. Both advanced the same number of times. The identified slow MIDI Guitar 3 take stayed at 88%. The other three music takes stayed at 100%, 42% and 90%. A piano control remained unchanged. No extra-string estimate removed an error in these seven reports. The actual converter cannot be identified from the port name alone. No native Poly Realtime capture was found.
+
+Node passed 1,884 tests with six skips. Isolated Chrome verified controls, preset matching, saved choices and help. Hardware and live software input checks remain open.
+
 ## Chords preset for comping
 
 Chords now allows four ringing notes on repeats. Applying it with a MIDI input selected enables Ignore brief off-target notes at 50 ms in Wait and Realtime. Existing practice and input choices stay in place until Apply. General, Soloing and the grading rules are unchanged.

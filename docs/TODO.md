@@ -2,6 +2,8 @@
 
 ## MIDI tolerance menu
 
+- [x] Extend extra-string tolerance to grouped Poly and preserve independent ringing credit in Wait and Realtime. [Replay results](DEV-NOTES.md#poly-comping-replay)
+- [ ] Verify a native software Poly Realtime take with repeated four-note chords, a deliberately omitted stroke and a sustained wrong fret. Check the remaining sensitivity to clock timing.
 - [x] Update Chords to Four ringing notes and a 50 ms brief-note filter on Apply. Preserve stored profiles and named presets. [Checks and replay](DEV-NOTES.md#chords-preset-for-comping)
 - [ ] With a connected pickup, apply Chords in Wait and Realtime. Compare full six-string repeats with a deliberate single-string pick while the other five ring.
 - [x] Pair the two pitch correction settings in Practice and Presets. Explain one ringing note and two separate MIDI notes with the same fret example.

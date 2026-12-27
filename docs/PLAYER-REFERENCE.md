@@ -577,7 +577,7 @@ Choose a name in **My presets** to preview the **Saved** column. A dash means th
 
 Named presets live in this browser profile at this site address. Library backups exclude them. Clearing site data removes them. Older presets leave new options unchanged.
 
-| Preset | Good for | Pitch settling | Held notes | Extra chord strings in Hex | Both X options in Wait | Written fret range |
+| Preset | Good for | Pitch settling | Held notes | Extra chord strings | Both X options in Wait | Written fret range |
 | --- | --- | --- | --- | --- | --- | --- |
 | **General** | Mixed playing and fingerstyle | 65 ms | Two | Skipped strings only | Off | Off |
 | **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Four | All unwritten strings | On | On in Hex |
@@ -601,6 +601,10 @@ On a **six-note chord**, Three needs at least three new notes, Four needs two an
 
 **Group notes from the same strum** lets you strum without stopping each string first. You still need a new attack. For example, on a repeated Am7 with Three held notes, a fresh G can complete the chord if A, C and E are still active. If E has ended, Realtime can count A, C and G and leave E missing. A later pluck in the same stroke can replace a ringing note once without an extra penalty. Turn this option off for deliberately spread chords or if the trainer groups two quick picks. Uncheck **Allow notes to keep ringing on repeated chords** to require a new attack on every pitch.
 
+**Poly repeats in Wait and Realtime.** With grouping and ringing enabled, an extra pitch during a repeated chord of four or more notes can count as an error while the other verified ringing pitches keep their credit. A pitch one fret away from a missing note blocks ringing credit for that note. If the next strum starts less than 100 ms after a fresh note of the previous chord, you need fresh attacks for the repeat. This keeps a late string from completing a second chord. Fully played chords can still register immediately.
+
+**Extra strings in Poly.** With grouping on, the trainer estimates brushes on four- and five-note chords in six-string TAB. At least two fresh chord notes must arrive within 60 ms of the extra pitch. That pitch must fit one unused string near the written shape or on an open string. If one chord pitch is missing, the extra note must also end within 80 ms. The missing pitch stays uncredited. An intentional extra note can sound the same as a brush to MIDI. Choose **Skipped strings only** to check outer strings too, or switch off **Ignore extra chord strings** for stricter practice. Turning off grouping grays out this control in Poly and keeps your selection.
+
 **Wait for Me → One at a time** can confirm a compact repeated chord of four or more notes after 90 ms with grouping on and at least Two held notes allowed. It checks every required pitch and briefly keeps late strings with the completed stroke. A full set of fresh notes still advances immediately. You still have unlimited time to pick missing notes. **Together** keeps your chosen window.
 
 If **Wait for Me** jumps two chords on one strum, leave **Group notes from the same strum** and **Filter tracking spikes and retriggers** on. In both Wait modes, a Hex pickup can report the last string twice after a small pitch wobble. When the trainer confirms a duplicate, it keeps that note with the chord you just finished. This also works when **Ignore brief off-target notes** already filtered out a split-second neighboring pitch between the two signals.
@@ -620,7 +624,7 @@ In **Realtime** with grouping on and at least Two held notes allowed, a missed r
 
 **Realtime** can recognize a separate muted **X** up to 60 ms early after a completed chord when at least 100 ms separates the attacks. One missed rake can turn several Xs red but counts as one miss. Releasing strings alone cannot confirm a rake. In grouped Hex, the next chord can start slightly early even if its first unwritten string overlaps the end of the X. The last ringing string from the X must release and sound its written pitch again within that new stroke. In Hex, a string left out of one chord can start the next chord early when its pitch matches.
 
-- **Ignore extra chord strings (Hex)** can forgive selected unwritten strings in chords. It does not supply missing required pitches.
+- **Ignore extra chord strings** covers gaps between written strings with **Skipped strings only**. **All unwritten strings** also covers outer strings. Hex uses the string channel. Poly uses the estimate described above. Neither supplies a missing pitch.
 - **Count ringing notes before X** can give partial credit for a repeated chord just before a mute in Wait. Choose at least Two held notes to enable it.
 - **Allow one missing note after X** applies to the first chord after a written muted strum in Wait. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait and save independently in this browser.
 

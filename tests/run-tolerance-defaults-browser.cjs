@@ -289,18 +289,26 @@ async function checkPresetSwitching(browser,base){
   await page.locator('#practice-score-feedback > summary').click();
   assert(await page.locator('#infer-poly-mistakes').isVisible());
   assert(!(await page.locator('#show-tab-circles').isChecked()));
-  assert(await page.locator('#extra-string-tolerance').isVisible() && await page.locator('#extra-string-tolerance').isDisabled());
+  assert(await page.locator('#extra-string-tolerance').isVisible() && await page.locator('#extra-string-tolerance').isEnabled());
+  await page.locator('#group-chord-strums').uncheck();
+  assert(await page.locator('#extra-string-tolerance-enabled').isDisabled());
+  assert(await page.locator('#extra-string-tolerance').isDisabled());
+  await page.locator('#group-chord-strums').check();
+  assert.equal(await page.locator('#extra-string-tolerance').inputValue(),'all');
   await open.click();
   assert.equal(await guide.getByRole('rowheader').count(),10);
   assert.equal(await settling.inputValue(),'80');
   assert.deepEqual(await active(),[]); // Fret filtering from the Hex Chords choice is still on.
+  await guide.locator('[data-setting=extraStringTolerance] .tolerance-info').tap();
+  assert.match(await guide.getByRole('tooltip').innerText(),/Poly estimates/);
+  await page.keyboard.press('Escape');
   await button('Soloing').click();
   assert.deepEqual(await active(),['Soloing']);
-  assert.equal((await practice()).extraStringTolerance,'all');
+  assert.equal((await practice()).extraStringTolerance,'off');
   assert.equal((await practice()).filterScoreRange,false);
   await button('General').click();
   assert.deepEqual(await active(),['General']);
-  assert.equal((await practice()).extraStringTolerance,'all');
+  assert.equal((await practice()).extraStringTolerance,'internal');
   await page.keyboard.press('Escape');
   assert.equal(await settling.inputValue(),'65');
   const settleToggle=page.locator('#pitch-settling-ms-enabled');
@@ -427,7 +435,7 @@ async function checkPresetSwitching(browser,base){
           const labels=await filters.locator('[data-filter]:not([hidden]) > label').allTextContents();
           const rows=await guide.getByRole('rowheader').allTextContents();
           assert.equal(await guide.locator('button.tolerance-info').count(),10);
-          assert.equal(await guide.locator('tr.is-unavailable').count(),6);
+          assert.equal(await guide.locator('tr.is-unavailable').count(),5);
           assert.equal(rows.length,labels.length);
           labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
           assert.equal(rows.length,10,'All settings stay visible in Poly Realtime without a device');

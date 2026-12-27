@@ -184,7 +184,16 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   // attack even if that string corrects during the strum. A duplicate or
   // an unrelated extra attack still blocks support.
   const errors=record.wrongNotes;
-  if(burst.wrong || errors.some(n=>!n.pending)){
+  const polyRepeat=!hex && grouped && record.slots.length>=4;
+  // A late pitch can still be scored as an attack, but must not borrow a
+  // whole chord from the very same stroke. Never delay a full fresh chord.
+  if(polyRepeat && prior.slots.some(s=>s.evidence==='attack' &&
+      burst.at-(s.heldRefresh?.at??s.hitAt)<MUTE_SEPARATION_MS))return null;
+  // Poly has no string identity. Preserve independently verified pitches
+  // through a compact off-target attack, keeping the error itself chargeable.
+  const polyWrong=polyRepeat && errors.length && errors.every(n=>n.wrongPitch &&
+    Math.abs(n.at-burst.at)<=STRUM_SPAN_MS);
+  if(!polyWrong && (burst.wrong || errors.some(n=>!n.pending))){
     if(!independent || !hex || !errors.length || !errors.every(n=>n.wrongPitch &&
         (pending.some(s=>s.string===n.stringHint) ||
          record.slots.some(s=>s.string===n.stringHint && s.channel===n.channel &&
@@ -219,6 +228,10 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   const supports=[];
   let missing=null,usedRelease=false;
   for(const slot of pending){
+    if(polyWrong && errors.some(n=>Math.abs(n.midi-slot.midi)<=1)){
+      if(independent)continue;
+      return null;
+    }
     const source=ringingSource.slots.find(s=>s.midi===slot.midi && (!hex || s.string===slot.string));
     let evidence=extended && source.heldRefresh?source.heldRefresh:{channel:source.channel,at:source.originAt??source.hitAt};
     if(rake){

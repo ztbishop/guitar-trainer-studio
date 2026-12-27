@@ -71,7 +71,7 @@ export function initToleranceChoices(state,profiles,onChange,doc=globalThis.docu
     for(const {toggle,select,key,off} of rows){
       const enabled=state[key]!==off;
       const available=!state.media.editing && !state.media.returning &&
-        (key!=='extraStringTolerance' || state.inputMode==='hex-6ch');
+        (key!=='extraStringTolerance' || state.inputMode==='hex-6ch' || state.groupChordStrums);
       toggle.checked=enabled;
       toggle.disabled=!available;
       select.disabled=!available || !enabled;

@@ -16,6 +16,7 @@ import {nextConnection,legatoArrival,isLandingRetrigger} from './legato.js';
 import {SlidePractice,slideTarget} from './slide-practice.js';
 import {deferOverlap,resolveOverlap} from './poly-overlap.js';
 import {waitOrnament} from './ornament-rules.js';
+import {trackPolyExtra,checkPolyExtras,releasePolyExtra,polyBrushTail} from './poly-chord-extras.js';
 const HEX_RELEASE_OVERLAP_MS=10;
 const SHORT_RAKE_NOTE_MS=80;
 const neighboringPitch=(slot,raw)=>!slot.hit && !slot.missed && !slot.bendRange &&
@@ -31,6 +32,7 @@ export class WaitSession {
     });
     this.ignoreBriefErrors=ignoreBriefErrors===true;this.minErrorMs=briefErrorMs(minErrorMs);this.pendingErrors=new Map();this.activeBriefErrors=new Map();
     this.hex=hex;this.lastFeedback=null;this.liveWrong=new Map();this.held=new Map();
+    this.polyReleases=new WeakMap();
     this.releases=new Map();this.retriggerKeys=new Map();this.extraKeys=new Map();
     this.bendAccuracy=bendAccuracy(accuracy,allowWrittenBendRanges);
     this.allowWrittenBendRanges=this.bendAccuracy!=='written';this.bendGestures=new BendGestures();
@@ -78,6 +80,7 @@ export class WaitSession {
     this.lastFeedback={type:'retry',eventId:record.eventId,complete:false};return true;
   }
   clearAttemptHits(record) {
+    record.polyCandidates?.clear();
     record.slots.forEach(slot=>{slot.hit=false;slot.channel=null;delete slot.trillReturn;delete slot.heldRefresh;delete slot.originAt;delete slot.attackInput;});
     this.bendGestures.forgetRecord(record);
   }
@@ -154,6 +157,13 @@ export class WaitSession {
     const rapid=release && this.heldNoteTolerance!=='off' && !this.events[index].practiceBreakBefore &&
       rapidChordRepeat(this.records[index-1],this.records[index],release,played,at,this.hex);
     const feedback=this.grade(index,rapid?{...played,rapidRepeat:true}:played,at,false,release);
+    if(!this.hex && this.groupChordStrums && feedback){
+      const record=this.records[index];
+      const entry=feedback.type==='wrong' && feedback.wrongPitch ? record.wrongNotes.at(-1) : null;
+      if(entry)trackPolyExtra(this,index,entry);
+      if(record.polyCandidates && checkPolyExtras(this,record,at) && entry && !record.wrongNotes.includes(entry))
+        return this.lastFeedback;
+    }
     // Poly can report a whole connection as Note Ons, even with the wheel off.
     if(feedback?.type==='correct' && feedback.complete &&
         (played.rawMidi??played.midi)===played.midi && this.bendGestures.isOnlyVoice(played)){
@@ -314,6 +324,7 @@ export class WaitSession {
       deltaMs:credit.hit.deltaMs,pitch:{rawMidi:g.raw,soundingMidi:g.pitch,range:g.range,bendValue:note.bendValue}};
   }
   removeWrong(record,wrong) {
+    record.polyCandidates?.delete(wrong);
     record.wrongNotes.splice(record.wrongNotes.indexOf(wrong),1);
     if(!wrong.pending)record.wrong--;
     this.pendingErrors.delete(wrong);this.activeBriefErrors.delete(wrong);
@@ -349,6 +360,7 @@ export class WaitSession {
     return true;
   }
   confirmWrong(entry,record,at) {
+    if(record.polyCandidates?.has(entry) && checkPolyExtras(this,record,at,entry) && !this.pendingErrors.has(entry))return;
     this.pendingErrors.delete(entry);delete entry.pending;delete entry.settling;record.wrong++;
     if(entry.wrongPitch && this.held.has(entry.channel+':'+entry.midi))this.liveWrong.set(entry.channel+':'+entry.midi,{...entry});
     if(this.lastFeedback?.type==='pending-off-target' && this.lastFeedback.eventId===entry.eventId &&
@@ -445,6 +457,8 @@ export class WaitSession {
           }
           this.tail=null;
         } else {
+          if(polyBrushTail(this,index,note,at))
+            return {type:'ignored-poly-extra',eventId:this.records[index-1].eventId,midi:note.midi,complete:false};
           if(!tail.seen.has(identity) && tail.pitches.has(note.midi)) {
             tail.seen.add(identity);
             if(heldNoteLimit(this.heldNoteTolerance)>1)refreshHeldEvidence(this.records[index-1],note,at,this.hex);
@@ -570,6 +584,7 @@ export class WaitSession {
       if(releasedAt!==undefined)slot.releasedAt=releasedAt;
       noteIds.push(...slot.noteIds);
     }
+    if(record.polyCandidates)checkPolyExtras(this,record,at);
     if(supported.missing)return this.finishPartial(record,supported.missing,'partial-before-rake');
     const {slot}=supported.supports[0];
     // A late string from the same stroke must not spend the next chord or X.
@@ -609,6 +624,7 @@ export class WaitSession {
       (record.briefErrorDecisions??=[]).push(decision);
       this.lastFeedback={...decision,eventId:entry.eventId,complete:false};briefChanged=true;
     }
+    if(!this.hex && this.groupChordStrums)briefChanged=releasePolyExtra(this,note)||briefChanged;
     briefChanged=this.flushPendingErrors(note.at)||briefChanged;
     for(const [entry] of this.activeBriefErrors)if(entry.channel===note.channel && (entry.rawMidi??entry.midi)===note.midi)this.activeBriefErrors.delete(entry);
     const precursor=this.singlePrecursors.get(note.channel);
@@ -934,6 +950,7 @@ export class WaitSession {
       ...(record.slide?{slide:{...record.slide}}:{}),
       pitchCorrections:(record.pitchCorrections??[]).map(c=>({...c})),
       trackingSpikes:(record.trackingSpikes??[]).map(c=>({...c})),
+      ...(record.polyExtraDecisions?{polyExtraDecisions:record.polyExtraDecisions.map(c=>({...c}))}:{}),
       briefErrorDecisions:(record.briefErrorDecisions??[]).map(d=>({...d})),
       pendingErrorCount:record.wrongNotes.filter(n=>n.pending).length,
       wrongNotes:record.wrongNotes.filter(n=>!n.pending).map(note=>({...note})),retries:record.retries}));

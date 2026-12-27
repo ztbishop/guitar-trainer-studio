@@ -66,6 +66,8 @@ When comping, give each muted **X** its own stroke. Leave **Group notes from the
 
 Choose **Presets… → Save current…** to name your settings in this browser. Choose a name from **My presets** to preview it, then **Apply** under **Saved** to switch. [Managing presets](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 
+**Ignore extra chord strings** works in both Hex and Poly. With strum grouping on, Poly uses the written chord and nearby pitches to estimate a brush. If an intentional extra note goes unmarked, try **Skipped strings only** or turn the setting off.
+
 Use the checkbox to turn a tolerance on or off. The dropdown beside it remembers your last choice. Hover over ⓘ for help or click or tap to keep it open. Gray settings are unavailable in the current setup.
 
 - **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts unchecked for standard fretted playing. For bottleneck playing, check it under **Bend and slide grading** and try **Balanced (±25 cents)**. Slide into a single note and hold briefly inside the green band.

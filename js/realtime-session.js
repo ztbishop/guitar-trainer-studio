@@ -12,6 +12,7 @@ import {realtimeOrnament} from './ornament-rules.js';
 import {legatoArrival} from './legato.js';
 import {APPROACH_MS,slideTarget} from './slide-practice.js';
 import {deferOverlap,resolveOverlap} from './poly-overlap.js';
+import {checkPolyExtras} from './poly-chord-extras.js';
 
 // Real milliseconds between attacks, independent of playback speed.
 // An X can take any pitch. Be more restrictive than the 120 ms grace
@@ -108,6 +109,7 @@ export class RealtimeSession extends WaitSession {
       slot.hit={at,channel:source.channel};slot.channel=source.channel;slot.evidence='held';
       slot.originAt=source.originAt??source.hitAt;noteIds.push(...slot.noteIds);
     }
+    if(r.polyCandidates)checkPolyExtras(this,r,at);
     this.lastFeedback={type:'supported-held-tone',eventId:r.eventId,noteIds,complete:r.slots.every(s=>s.hit)};
     return true;
   }

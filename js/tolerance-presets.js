@@ -27,7 +27,7 @@ export function applicableValue(state,preset,key){
     if(state.additionalPracticeTrackIds?.length)return;
     return hex && preset[key];
   }
-  if(!hex && (key==='extraStringTolerance' || key==='filterHexSpikes' || key==='filterHexSemitones'))return;
+  if(!hex && (key==='filterHexSpikes' || key==='filterHexSemitones'))return;
   if(state.mode!=='wait' && (key==='ringingBeforeRake' || key==='partialAfterRake'))return;
   return preset[key];
 }

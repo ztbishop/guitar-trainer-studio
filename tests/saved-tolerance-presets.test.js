@@ -77,8 +77,12 @@ test('missing, invalid, unsupported and hidden settings do not replace current c
   assert.equal(presets.length,1);
   const state=setup();state.midi.activeInputId='';state.inputMode='single-channel';state.mode='realtime';
   state.additionalPracticeTrackIds=['2'];
-  assert.deepEqual(availableTolerance(state,presets[0].values),{pitchSettlingMs:40});
-  assert.deepEqual(savedToleranceChanges(state,presets[0].values),{practice:{pitchSettlingMs:40},midi:{}});
+  state.extraStringTolerance='off';
+  const active={pitchSettlingMs:40,extraStringTolerance:'all'};
+  assert.deepEqual(availableTolerance(state,presets[0].values),active);
+  assert.deepEqual(savedToleranceChanges(state,presets[0].values),{practice:active,midi:{}});
+  assert.equal(currentTolerance(state).extraStringTolerance,'off');
+  assert.equal(savedToleranceChanges(state,{pitchSettlingMs:state.pitchSettlingMs}),null);
   assert.equal(currentTolerance(state).filterHexSpikes,undefined);
   assert.equal(currentTolerance(state).groupChordStrums,true);
   for(const raw of ['{invalid',JSON.stringify({...data,version:99})]){

@@ -527,7 +527,7 @@
                     <th scope="row">Group notes from the same strum</th>
                   </tr>
                   <tr data-setting="extraStringTolerance">
-                    <th scope="row">Ignore extra chord strings <small>Hex only</small></th>
+                    <th scope="row">Ignore extra chord strings</th>
                   </tr>
                   <tr data-setting="ringingBeforeRake">
                     <th scope="row">Count ringing notes before X <small>Wait only</small></th>
@@ -575,15 +575,15 @@
             </div>
             <div class="practice-filter-option" data-filter="groupChordStrums">
               <label class="toggle-row" for="group-chord-strums"><input type="checkbox" id="group-chord-strums" aria-describedby="group-chord-strums-help" checked /><span>Group notes from the same strum</span></label>
-              <p id="group-chord-strums-help" class="field-help" hidden>Your pick crosses one string at a time. This keeps nearby notes on the same beat. In Hex, matching notes can ring across a muted strum (X). Give the X and the next chord separate strokes.</p>
+              <p id="group-chord-strums-help" class="field-help" hidden>Keeps nearby notes on the same beat. In Poly, an extra pitch can leave other ringing notes credited. A late note alone cannot carry the chord into the next beat. In Hex, matching notes can ring across a muted strum (X). Give the X and the next chord separate strokes.</p>
             </div>
             <div class="practice-filter-option practice-filter-select" data-filter="extraStringTolerance">
-              <label class="toggle-row" for="extra-string-tolerance-enabled"><input type="checkbox" id="extra-string-tolerance-enabled" checked aria-describedby="muted-noise-help" /><span id="extra-string-tolerance-label">Ignore extra chord strings <small>Hex only</small></span></label>
+              <label class="toggle-row" for="extra-string-tolerance-enabled"><input type="checkbox" id="extra-string-tolerance-enabled" checked aria-describedby="muted-noise-help" /><span id="extra-string-tolerance-label">Ignore extra chord strings</span></label>
               <select id="extra-string-tolerance" aria-labelledby="extra-string-tolerance-label" aria-describedby="muted-noise-help">
                 <option value="internal" selected>Skipped strings only</option>
                 <option value="all">All unwritten strings</option>
               </select>
-              <p id="muted-noise-help" class="field-help" hidden>If the chord uses strings 6 and 4, Skipped strings only forgives brushing string 5. All unwritten strings also forgives strings outside the chord.</p>
+              <p id="muted-noise-help" class="field-help" hidden>Skipped strings only covers gaps like string 5 between 6 and 4. All unwritten strings includes outer strings too. Hex identifies the string. Poly estimates it from the chord shape and nearby attacks on four- or five-note chords with strum grouping on. A brush never fills a missing note.</p>
             </div>
             <div class="practice-filter-option" data-filter="ringingBeforeRake">
               <label class="toggle-row" for="ringing-before-rake"><input type="checkbox" id="ringing-before-rake" aria-describedby="ringing-before-rake-help" /><span>Count ringing notes before X <small>Wait only</small></span></label>
@@ -1457,7 +1457,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=tolerance-23"></script>
+    <script src="./js/asset-revision.js?rev=tolerance-24"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

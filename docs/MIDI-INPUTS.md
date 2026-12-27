@@ -37,6 +37,8 @@ Use a free trial to play the same two measures with your own instrument. Try rep
 - [Guitarcatcher](https://www.nudistaudio.com/guitarcatcher) offers a 10-day trial.
 - [Jam Origin’s trial](https://www.jamorigin.com/download/) includes **MIDI Guitar 3** and **MIDI Bass 3** in one installer. Playback pauses occasionally during the trial. I tried MIDI Guitar 3 in the [playing tests](#playing-tests). MIDI Bass 3 is untested here.
 
+For repeated chords in Poly, try **Practice → MIDI tolerance → Presets… → Chords**. Keep **Group notes from the same strum** enabled. **Ignore extra chord strings** estimates brushes from the written chord shape and timing. Play a deliberate wrong fret and skip a strum to check the result with your converter. [How Poly handles chord repeats](PLAYER-REFERENCE.md#chords--strums)
+
 ## Choose a setup for your playing
 
 Find your playing style, then use the **Guitar Trainer** column and the column for your converter. Under **Practice → MIDI tolerance → Presets…**, choose the **bold preset**. Set **Bend accuracy** and **Slide guitar** separately. Changing presets leaves both choices alone.
