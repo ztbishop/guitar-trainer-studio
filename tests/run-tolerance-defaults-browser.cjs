@@ -92,7 +92,13 @@ async function checkPresetSwitching(browser,base){
   assert.match(await guide.getByRole('tooltip').innerText(),/wrong note lasting 40 ms/);
   await page.keyboard.press('Escape');
   assert(await guide.isVisible() && await guide.getByRole('tooltip').isHidden());
+  assert.deepEqual(await active(),[]);
+  assert.deepEqual(await settings(),device);
+  assert.deepEqual(await guide.locator('[data-setting="ignoreBriefErrors"] td:not(.saved-column)').allTextContents(),['Off','On · 50 ms','Off']);
+  await button('Chords').click();
   assert.deepEqual(await active(),['Chords']);
+  assert.deepEqual(await settings(),{...device,ignoreBriefErrors:true,minErrorMs:50});
+  assert.equal(await page.locator('#held-note-tolerance').inputValue(),'four');
   const previous=await practice();
   // A matching preset must not reset even when activated via keyboard.
   const attempt=await page.evaluateHandle(async()=>(await import('./js/app-state.js')).AppState.waitTrainer);
@@ -144,9 +150,9 @@ async function checkPresetSwitching(browser,base){
   assert(await page.locator('#filter-score-range').isChecked());
   await page.keyboard.press('Escape');
   await page.locator('.practice-input-filters > summary').click();
-  await page.locator('#ignore-brief-errors').check();
+  assert(await page.locator('#ignore-brief-errors').isChecked());
   const duration=page.locator('#minimum-error-ms');
-  await duration.selectOption('50');
+  assert.equal(await duration.inputValue(),'50');
   await page.locator('#ignore-brief-errors').uncheck();
   assert(await duration.isDisabled());
   await page.locator('#ignore-brief-errors').check();
@@ -214,6 +220,12 @@ async function checkPresetSwitching(browser,base){
   assert.equal(await guide.locator('[data-setting=ignoreBriefErrors] .saved-column').innerText(),'On · 65 ms');
   assert(await same(original));
   await original.dispose();
+  const custom=await page.evaluate(()=>localStorage.getItem('gts.savedTolerancePresets'));
+  await button('Chords').click();
+  assert.equal(await duration.inputValue(),'50');
+  assert.equal(await allowance.inputValue(),'four');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('gts.savedTolerancePresets')),custom);
+  assert.equal(await guide.locator('[data-setting=ignoreBriefErrors] .saved-column').innerText(),'On · 65 ms');
   await button('General').click();
   assert(await page.locator('#group-chord-strums').isChecked());
   await page.reload();await firstLoad();
@@ -229,6 +241,7 @@ async function checkPresetSwitching(browser,base){
   assert(!await same(general));await general.dispose();
   assert(!await page.locator('#group-chord-strums').isChecked());
   assert(await page.locator('#ignore-brief-errors').isChecked());
+  assert.equal(await duration.inputValue(),'65');
   assert.equal((await practice()).fishmanHexWait.heldNoteTolerance,'five');
   assert.equal(await allowance.inputValue(),'five');
   await checkExample('one note','one');
@@ -418,7 +431,8 @@ async function checkPresetSwitching(browser,base){
           assert.equal(rows.length,labels.length);
           labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
           assert.equal(rows.length,10,'All settings stay visible in Poly Realtime without a device');
-          assert.deepEqual(await guide.locator('[data-setting="heldNoteTolerance"] td:not(.saved-column)').allTextContents(),['Two notes','Two notes','Off']);
+          assert.deepEqual(await guide.locator('[data-setting="heldNoteTolerance"] td:not(.saved-column)').allTextContents(),['Two notes','Four notes','Off']);
+          assert.deepEqual(await guide.locator('[data-setting="ignoreBriefErrors"] td:not(.saved-column)').allTextContents(),['Off','On · 50 ms','Off']);
           assert.deepEqual(await guide.locator('[data-setting="filterScoreRange"] td:not(.saved-column)').allTextContents(),['Off','Off','Off']);
           assert.deepEqual(await guide.locator('thead th[aria-current="true"]').allTextContents(),['General']);
           for(const name of ['General','Chords','Soloing']){

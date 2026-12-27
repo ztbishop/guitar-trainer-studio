@@ -35,8 +35,7 @@ export function initSavedToleranceMenu(guide,state,onApply,label){
     heading.setAttribute('aria-current',String(matches));
     for(const cell of cells){
       const key=cell.parentElement.dataset.setting;
-      cell.textContent=values[key]===undefined?'—':key==='ignoreBriefErrors' && values[key] && values.minErrorMs?
-        'On · '+values.minErrorMs+' ms':label(key,values[key]);
+      cell.textContent=values[key]===undefined?'—':label(key,values[key],values.minErrorMs);
     }
     save.disabled=unavailable || !editor.hidden || Boolean(locked());
     remove.disabled=!visible || !editor.hidden || Boolean(locked());

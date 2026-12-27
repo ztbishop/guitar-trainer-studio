@@ -580,20 +580,22 @@ Named presets live in this browser profile at this site address. Library backups
 | Preset | Good for | Pitch settling | Held notes | Extra chord strings in Hex | Both X options in Wait | Written fret range |
 | --- | --- | --- | --- | --- | --- | --- |
 | **General** | Mixed playing and fingerstyle | 65 ms | Two | Skipped strings only | Off | Off |
-| **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Two | All unwritten strings | On | On in Hex |
+| **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Four | All unwritten strings | On | On in Hex |
 | **Soloing** | Melodies, scales and strict chord drills | 65 ms | Off | Off | Off | Off |
 
-All three turn on **Group notes from the same strum** and leave the bend and slide settings unchanged. They filter confirmed tracking spikes in Hex. They turn off **Forgive quick wrong-fret retriggers** in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
+With a MIDI input selected, **Apply** under **Chords** turns on **Ignore brief off-target notes** at **50 ms** for that input in both Wait and Realtime. A quick mistake can disappear along with a tracking glitch. **General** and **Soloing** turn the filter off and keep its duration. If you applied Chords while offline, select your input and apply Chords again to set the filter.
+
+All three turn on **Group notes from the same strum** and leave the bend and slide settings unchanged. In Hex they filter confirmed tracking spikes and turn off **Forgive quick wrong-fret retriggers**.
 
 The highlighted column matches the available settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
 
-On first use, Fishman and TriplePlay inputs in Hex Wait start with **Chords**. Other setups start with **General**. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Existing settings take priority. Brief filtering starts off with a saved duration of 30 ms. The pitch-bend range starts at ±12 semitones. Match the converter’s actual range, including ±48 for outputs that use it. [Choose a device setup](MIDI-INPUTS.md#choose-a-setup-for-your-playing)
+Fishman and TriplePlay inputs in Hex Wait start with the Chords practice settings. Other setups start with General. The browser remembers these two sets of practice choices separately. The brief filter belongs to the MIDI input and starts off with 30 ms selected. Changing modes preserves that filter. You may see **Custom** if your filter or previously saved choices differ from the preset. The pitch-bend range starts at ±12 semitones. Match the converter’s actual range, including ±48 for outputs that use it. [Choose a device setup](MIDI-INPUTS.md#choose-a-setup-for-your-playing)
 
 Expand **MIDI tolerance** for chord settings. Scroll to **MIDI tracking** for pitch and noise filters, then **Bend and slide grading** for playing rules and **Bend and slide gauges** for visual feedback. Check a box to enable a tolerance. Unchecking it keeps the selected value visible in gray for next time. Switching modes grays out unavailable settings and keeps your choices for next time.
 
 ### Chords & strums
 
-Start with **Chords**. Under **Allow notes to keep ringing on repeated chords**, the preset selects **Two notes**. Green marks can appear separately as MIDI reports each string. If the pickup sends only one new note when you repeat a four-note chord, try **Three notes**. Four and Five give the same result on a four-note chord. Every beat still needs a new stroke.
+Start with **Chords**. Under **Allow notes to keep ringing on repeated chords**, the preset selects **Four notes**. Green marks can appear separately as MIDI reports each string. On a four-note repeat, Three, Four and Five all let one fresh note complete the chord if the other three are still ringing. Every beat still needs a new stroke.
 
 On a **six-note chord**, Three needs at least three new notes, Four needs two and Five needs one. Try Four first for full strums. Five can accept a single picked note if the other five are still ringing. If more notes need to carry over than your limit allows, the trainer waits for more new notes. In Realtime, those unconfirmed notes turn red when the beat ends.
 

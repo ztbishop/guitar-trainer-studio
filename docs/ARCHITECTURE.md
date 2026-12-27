@@ -1,5 +1,11 @@
 # Guitar Trainer Studio architecture
 
+## Chords preset and device preferences
+
+`tolerance-presets.js` supplies four held notes for Chords and a separate 50 ms brief filter for the selected MIDI input. Built-in and saved presets both return practice and MIDI changes to one Apply handler. Only Chords requires the enabled filter at exactly 50 ms. General and Soloing disable it and ignore its remembered duration. Offline matching and Apply skip the filter, while the comparison still displays its value.
+
+The Fishman Hex Wait profile inherits practice defaults only. Changing profiles leaves the device filter alone. Valid saved choices take precedence, including the older `multiple` spelling for Two. A previous profile can now show Custom without any storage change. Named presets remain independent snapshots.
+
 ## MIDI tolerance help and availability
 
 Practice and Presets display `pitchSettlingMs` and `filterHexSemitones` consecutively. These controls keep their existing keys and independent timing. `filterHexSpikes` follows them as a separate switch.

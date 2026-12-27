@@ -99,7 +99,7 @@ test('Fishman Wait defaults and edits survive reload independently of Poly and R
   let {state,profile}=load();
   profile.save(state); // Saving an unrelated setting before connecting must preserve first-use defaults.
   state.mode='wait';profile.sync(state);
-  assert.deepEqual([state.extraStringTolerance,state.heldNoteTolerance,state.filterScoreRange,state.partialAfterRake,state.ringingBeforeRake],['all','two',true,true,true]);
+  assert.deepEqual([state.extraStringTolerance,state.heldNoteTolerance,state.filterScoreRange,state.partialAfterRake,state.ringingBeforeRake],['all','four',true,true,true]);
   assert.equal(state.filterHexSemitones,false);
   state.partialAfterRake=false;state.filterHexSemitones=true;profile.save(state);
   ({state,profile}=load());profile.sync(state);
@@ -122,17 +122,23 @@ test('legacy Fishman choices override the new defaults field by field',()=>{
   assert.deepEqual([state.extraStringTolerance,state.partialAfterRake,state.ringingBeforeRake],['off',false,true]);
 });
 
-test('an existing Fishman Hex Wait profile displays Chords or Custom without rewriting saved settings',()=>{
-  // Practice stores the individual settings, so the renamed preset needs no migration.
+test('existing Fishman Hex Wait choices survive the new Chords defaults without rewriting saved settings',()=>{
   const previous={heldNoteTolerance:'two',extraStringTolerance:'all',ringingBeforeRake:true,partialAfterRake:true,
     filterHexSpikes:true,filterHexSemitones:false,filterScoreRange:true,allowWrittenBendRanges:true};
-  for(const [fishmanHexWait,expected] of [[previous,'Chords'],[{...previous,partialAfterRake:false},'Custom']]){
+  for(const heldNoteTolerance of ['two','multiple','off','three','four','five']){
+    const fishmanHexWait={...previous,heldNoteTolerance};
     const saved=JSON.stringify({mode:'wait',fishmanHexWait}),store=storage(saved);
     const {state,summary}=practiceMenu(store);
     state.inputMode='hex-6ch';
-    state.midi={activeInputId:'fishman',availableInputs:[{id:'fishman',name:'TriplePlay Connect'}]};
-    createToleranceProfiles(state,store).sync(state);
-    assert.equal(summary('tolerance'),expected);
+    state.midi={activeInputId:'fishman',availableInputs:[{id:'fishman',name:'TriplePlay Connect'}],ignoreBriefErrors:true,minErrorMs:35};
+    const profiles=createToleranceProfiles(state,store);
+    profiles.sync(state);
+    state.midi.activeInputId='';profiles.sync(state);
+    state.midi.activeInputId='fishman';profiles.sync(state);
+    assert.equal(state.heldNoteTolerance,heldNoteTolerance==='multiple'?'two':heldNoteTolerance);
+    assert.equal(state.midi.minErrorMs,35);
+    assert.equal(state.midi.ignoreBriefErrors,true);
+    assert.equal(summary('tolerance'),'Custom');
     assert.equal(store.getItem(PRACTICE_PREFERENCES_KEY),saved);
   }
 });
@@ -253,7 +259,7 @@ test('fretted, bottleneck and bend gauge settings round-trip independently acros
     for(const mode of ['wait','realtime'])for(const inputMode of ['hex-6ch','single-channel']){
       Object.assign(state,{mode,inputMode});
       profiles.sync(state);
-      assert.equal(summary('tolerance'),mode==='wait' && inputMode==='hex-6ch'?'Chords':'General');
+      assert.equal(summary('tolerance'),mode==='wait' && inputMode==='hex-6ch'?'Custom':'General');
       profiles.save(state);
       const restored=readPracticePreferences(store);
       assert.equal(restored.showBendFeedback,bends);

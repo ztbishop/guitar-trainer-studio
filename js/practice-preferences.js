@@ -56,6 +56,10 @@ export function createToleranceProfiles(generalPreferences, storage) {
     const profile=saved?.fishmanHexWait??saved;
     for(const key of Object.keys(fishman)){
       const value=profile?.[key];
+      if(key==='heldNoteTolerance' && value==='multiple'){
+        fishman[key]='two';
+        continue;
+      }
       if(key==='pitchSettlingMs'){
         if(validPitchSettling(value))fishman[key]=value;
         continue;

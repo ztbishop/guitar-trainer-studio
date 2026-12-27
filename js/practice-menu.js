@@ -1,6 +1,6 @@
 import {isPitchedTrack} from './practice-tracks.js';
 import {heldNoteLimit} from './held-note-tolerance.js';
-import {applicableValue, matchingPresets, presetChanges, presetNames, tolerancePresets} from './tolerance-presets.js';
+import {applicableValue, matchingPresets, presetBriefMs, presetChanges, presetNames, tolerancePresets} from './tolerance-presets.js';
 import {initSavedToleranceMenu} from './saved-tolerance-menu.js';
 import {initToleranceHelp} from './tolerance-help.js';
 import {validPitchSettling} from './midi-pitch.js';
@@ -105,7 +105,8 @@ export function syncExtraPracticeTracks(state) {
   panel.querySelector('summary').textContent=ids.length ? (ids.length+1)+' parts' : 'Parts';
 }
 
-function presetLabel(key,value) {
+function presetLabel(key,value,briefMs) {
+  if (key==='ignoreBriefErrors' && value && briefMs) return 'On · '+briefMs+' ms';
   if (key==='pitchSettlingMs') return value?value+' ms':'Off';
   if (key==='heldNoteTolerance') return {off:'Off',one:'One note',two:'Two notes',three:'Three notes',four:'Four notes',five:'Five notes'}[value];
   if (key==='extraStringTolerance') return {internal:'Skipped strings only',all:'All unwritten strings',off:'Off'}[value];
@@ -196,7 +197,8 @@ function syncPracticeOptions(state,panel,wait,hex,multi){
     row.classList.toggle('is-unavailable',applicableValue(state,tolerancePresets.General,key)===undefined);
     presetNames.forEach((name,i)=>{
       const preset=tolerancePresets[name];
-      row.cells[i+1].textContent=presetLabel(key,applicableValue(state,preset,key) ?? preset[key]);
+      const value=key==='ignoreBriefErrors'?presetBriefMs(preset)>0:applicableValue(state,preset,key) ?? preset[key];
+      row.cells[i+1].textContent=presetLabel(key,value,presetBriefMs(preset));
     });
   }
 }

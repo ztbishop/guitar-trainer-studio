@@ -11,29 +11,60 @@ function apply(state,name){
   const change=presetChanges(state,name);
   assert.ok(change);
   Object.assign(state,change.practice);
-  if(change.disableBrief)state.midi.ignoreBriefErrors=false;
+  Object.assign(state.midi,change.midi);
   assert.equal(presetChanges(state,name),null);
   assert(matchingPresets(state).includes(name));
 }
 
-test('General and Chords agree with the existing first-use profiles, including switching back from Soloing',()=>{
+test('Fishman Wait takes chord defaults without changing the input filter until Apply',()=>{
   const state=setup();
   const profiles=createToleranceProfiles(state,{getItem:()=>null});
   assert.deepEqual(matchingPresets(state),['General']);
   profiles.sync(state);
-  assert.deepEqual(matchingPresets(state),['Chords']);
+  assert.equal(state.heldNoteTolerance,'four');
+  assert.equal(state.midi.ignoreBriefErrors,false);
+  assert.deepEqual(matchingPresets(state),[]);
+  assert.deepEqual(presetChanges(state,'Chords'),{practice:{},midi:{ignoreBriefErrors:true,minErrorMs:50}});
+  apply(state,'Chords');
   apply(state,'Soloing');
+  assert.equal(state.midi.ignoreBriefErrors,false);
+  assert.equal(state.midi.minErrorMs,50);
   assert.equal(state.heldNoteTolerance,'off');
   assert.equal(state.extraStringTolerance,'off');
   assert(!state.ringingBeforeRake && !state.partialAfterRake && !state.filterScoreRange);
   apply(state,'Chords');
   assert(state.ringingBeforeRake && state.partialAfterRake && state.filterScoreRange);
   assert.equal(state.extraStringTolerance,'all');
-  assert.equal(state.heldNoteTolerance,'two');
+  assert.equal(state.heldNoteTolerance,'four');
+  assert.equal(state.midi.ignoreBriefErrors,true);
+  assert.equal(state.midi.minErrorMs,50);
   apply(state,'General');
+  assert.equal(state.midi.ignoreBriefErrors,false);
+  assert.equal(state.midi.minErrorMs,50);
   assert.equal(state.heldNoteTolerance,'two');
   assert.equal(state.extraStringTolerance,'internal');
   assert(!state.ringingBeforeRake && !state.partialAfterRake && !state.filterScoreRange);
+});
+
+test('Chords matches only 50 ms on a selected input, offline Apply never writes a device',()=>{
+  for(const mode of ['wait','realtime'])for(const input of ['single-channel','hex-6ch']){
+    const state=setup(mode,input);
+    state.midi.activeInputId='';
+    const original=structuredClone(state.midi);
+    apply(state,'Chords');
+    assert.deepEqual(state.midi,original);
+    state.midi.activeInputId='usb';
+    state.midi.ignoreBriefErrors=true;
+    assert.deepEqual(matchingPresets(state),[]);
+    apply(state,'Chords');
+    assert.equal(state.heldNoteTolerance,'four');
+    assert.equal(state.midi.minErrorMs,50);
+    assert.equal(state.midi.ignoreBriefErrors,true);
+    state.midi.minErrorMs=45;
+    assert.deepEqual(matchingPresets(state),[]);
+    state.midi.minErrorMs=50;
+    assert.deepEqual(matchingPresets(state),['Chords']);
+  }
 });
 
 test('Poly skips string options and Realtime preserves both Wait choices',()=>{
@@ -59,7 +90,7 @@ test('Poly skips string options and Realtime preserves both Wait choices',()=>{
 test('the Chords comparison distinguishes an available Off setting from a hidden control',()=>{
   const state=setup('realtime','single-channel');
   const value=key=>applicableValue(state,tolerancePresets.Chords,key);
-  assert.equal(value('ignoreBriefErrors'),false);
+  assert.equal(value('ignoreBriefErrors'),true);
   assert.equal(value('filterScoreRange'),false);
   for(const key of ['extraStringTolerance','filterHexSpikes','filterHexSemitones','ringingBeforeRake','partialAfterRake']){
     assert.equal(value(key),undefined,key);

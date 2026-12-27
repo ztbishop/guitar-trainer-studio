@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Chords preset for comping
+
+Chords now allows four ringing notes on repeats. Applying it with a MIDI input selected enables Ignore brief off-target notes at 50 ms in Wait and Realtime. Existing practice and input choices stay in place until Apply. General, Soloing and the grading rules are unchanged.
+
+Replaying 22 private captures with the new preset reproduced the comparison. Across three Trigger takes, combined Realtime results rose from 87.24% to 98.64% in Hex and from 49.07% to 63.98% in simulated Poly. The six-string exercise scored 95% and 91% respectively. The Poly simulation merged channels and omitted per-string bends. These results describe the recorded signals and cannot establish what a real Poly input or the player would do. With five strings still ringing, a simulated single fresh note fell short on a six-note repeat with Four and earned full credit with Five.
+
+Isolated Chrome checked the comparison, device settings, keyboard use and reload at desktop and phone widths. A custom Five / 65 ms preset survived applying Chords and restored its original values. The Node suite passed 1,859 tests with six skipped. Live pickup verification remains open.
+
 ## Pitch correction labels
 
 Practice and Presets now put **Allow held notes to settle into pitch** beside **Forgive quick wrong-fret retriggers**. Their ⓘ popups use the same fret 4 to fret 5 example. The first handles a held note changing pitch. The second checks a release and a stronger new chord note on one Hex string. The dropdown only changes the first window. The grading and gauge headings remain separate. No settings or grading rules changed.

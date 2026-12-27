@@ -571,14 +571,14 @@ function wirePracticeControls(closeMenus) {
     clearActiveMidiNotes();configureWaitSession();renderTrainerUi();
   });
   chordControls.sync();
-  initToleranceGuide(AppState,({practice,disableBrief,midi})=>{
+  initToleranceGuide(AppState,({practice,midi})=>{
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes(false);
     if(Object.keys(practice).length){
       Object.assign(AppState,practice);
       savePracticePreferences(AppState);
     }
-    if(disableBrief || midi && Object.keys(midi).length){
-      Object.assign(AppState.midi,disableBrief?{ignoreBriefErrors:false}:midi);
+    if(Object.keys(midi).length){
+      Object.assign(AppState.midi,midi);
       saveActiveMidiSettings();
     }
     resetRealtimeSession('input-tolerance');configureWaitSession();renderMidiUi();renderTrainerUi();
