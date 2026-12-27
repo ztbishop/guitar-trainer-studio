@@ -2,6 +2,7 @@
 
 ## MIDI tolerance menu
 
+- [x] Pair the two pitch correction settings in Practice and Presets. Explain one ringing note and two separate MIDI notes with the same fret example.
 - [x] Separate bend and slide grading from gauge display. Retain the fretted and bottleneck choices and disable shared display controls only when both gauges are off.
 - [x] Move the brief-note filter's availability hint into ⓘ so the offline menu keeps the same row spacing.
 - [x] Remove the two jump buttons and pair adjustable tolerances with checkboxes and inline dropdowns. Keep disabled choices on reload.

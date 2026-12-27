@@ -98,7 +98,7 @@ The indicator describes this sample at the selected range. A range mismatch can 
 3. Try **Easy chords** in **Wait for Me → One at a time**. Brush across the strings slowly, then strum normally. **Together** requires the notes within a limited time, initially 200 ms.
 4. If the pitches are right but the screen is busy, reduce **Practice → Visual feedback**. If a tracking artifact changes your score, compare [tolerance settings](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance). A filter can forgive an extra note. It can’t recover a note that never arrived.
 
-If MIDI briefly reports a neighboring fret and corrects while the string rings, try [Allow pitch to settle](PLAYER-REFERENCE.md#midi-tracking) under **Practice → MIDI tolerance**. Start with **80 ms** for comping. Poly needs one sounding note on that channel until the pitch settles.
+If MIDI briefly reports a neighboring fret and corrects while the string rings, try [Allow held notes to settle into pitch](PLAYER-REFERENCE.md#midi-tracking) under **Practice → MIDI tolerance**. Start with **80 ms** for comping. Poly needs one sounding note on that channel until the pitch settles.
 
 Both channel layouts stay visible in Settings. Gray controls are unavailable for the current input. In **Practice → MIDI tolerance**, use ⓘ for help even when a setting is gray.
 

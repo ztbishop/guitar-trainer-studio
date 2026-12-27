@@ -499,7 +499,7 @@ Open **Practice → MIDI tolerance → Bend and slide gauges**. To see marked sl
 | **All eligible notes** | Single notes suitable for pitch tracking, including written slides. This is the default for Precise, Balanced and Forgiving slide guitar. |
 | Unchecked | Hide the slide gauge. Bend feedback stays independent. |
 
-Standard remembers its own choice. The three slide guitar tolerances share a second saved choice. Both apply to Hex and Poly in Wait and Realtime. **Show bend gauge** saves separately and starts on.
+Standard remembers its own choice. The three slide guitar tolerances share a second saved choice. Both apply to Hex and Poly in Wait and Realtime. **Show bend gauge** saves separately and starts on. The two gauges share a single display. If a chord combines a bend and a slide, you may see no preview or only one live reading.
 
 Select either end of a written slide or let playback reach it. The gauge shows both pitches **before you pick**, for example **E4 → F♯4**. The line marks the destination. The dot moves toward it as you slide up or down. A slide into or out of an unspecified pitch has no pair of written pitches to display. If Wait advances while you are bending, the gauge keeps following the held note.
 
@@ -583,7 +583,7 @@ Named presets live in this browser profile at this site address. Library backups
 | **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Two | All unwritten strings | On | On in Hex |
 | **Soloing** | Melodies, scales and strict chord drills | 65 ms | Off | Off | Off | Off |
 
-All three turn on **Group notes from the same strum** and leave the bend and slide settings unchanged. They filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
+All three turn on **Group notes from the same strum** and leave the bend and slide settings unchanged. They filter confirmed tracking spikes in Hex. They turn off **Forgive quick wrong-fret retriggers** in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
 
 The highlighted column matches the available settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
 
@@ -624,16 +624,17 @@ In **Realtime** with grouping on and at least Two held notes allowed, a missed r
 
 ### MIDI tracking
 
-**Allow pitch to settle** helps when a held note briefly registers one fret low or high. For example, you play fret 5 on low E and MIDI reports G♯, then A after 62 ms. With **65 ms** or **80 ms**, the trainer credits the original pick without flashing a wrong fret. A correct first pitch counts immediately. Wait for Me advances when the note resolves. Realtime uses the timing of your pick.
+**Allow held notes to settle into pitch** helps when a held note briefly registers one fret low or high. For example, you play fret 5 on low E and MIDI reports G♯, then A after 62 ms. With **65 ms** or **80 ms**, the trainer credits the original pick without flashing a wrong fret. A correct first pitch counts immediately. Wait for Me advances when the note resolves. Realtime uses the timing of your pick.
 
-- Choose **40 ms** for a shorter wait, **65 ms** for general playing, **80 ms** for chords or **100 ms** for a slow tracker. Longer waits can hide quick playing mistakes. Uncheck **Allow pitch to settle** to disable early pitch correction. Written bend ranges and marked slides have separate rules.
+- Choose **40 ms** for a shorter wait, **65 ms** for general playing, **80 ms** for chords or **100 ms** for a slow tracker. Longer waits can hide quick playing mistakes. Uncheck **Allow held notes to settle into pitch** to disable early pitch correction. Written bend ranges and marked slides have separate rules.
 - Match **Settings → Pitch-bend range** to the converter. **Ignore bends** prevents pitch settling. In Poly, the moving pitch must be alone on its MIDI channel from the pick through the correction. If two strings ring on that channel, a shared pitch change can't identify which one moved.
 - A released wrong note still counts unless another filter forgives it. A separate pick is graded normally. A MIDI report shows a provisional pitch as `pending-off-target` and a successful correction as `pitch-corrected`.
+
+**Forgive quick wrong-fret retriggers (Hex)** handles two separate notes on the same string during a chord. For example, MIDI reports fret 4 for 15 ms, ends it, then starts the intended fret 5 at 20 ms. The first note must last at most 20 ms. The correct note must start within 10 ms of the release and 25 ms of the first note, with at least 40% higher MIDI velocity. This fixed limit is independent of the pitch settling dropdown. The option starts off because a real slip can look the same.
 
 Other MIDI tracking options handle different messages.
 
 - **Filter tracking spikes and retriggers (Hex)** filters false starts and rapid retriggers. One pick can send two signals on one string. This switch checks for that automatically. If the same string reports a chord tone again more strongly within 45 ms, the trainer checks the release and other strings before treating it as one pick. Usually the first note can last up to 30 ms with grouping on or 20 ms with it off. A very soft bass start can last longer within the same 45 ms if two other chord tones confirm it. A brief pulse on a skipped string can also help confirm a bass retrigger when the other pitches are still ringing. Two maximum-strength messages can qualify with grouping on if the first lasts at most 15 ms and the gap is at most 10 ms. Turn this off if you want to count an intentional extra pick that fits this pattern.
-- **Forgive quick one-fret corrections (Hex)** starts off. Try it for strummed chords if a wrong fret flashes just before the correct one. The first note must release quickly and the stronger correct note must arrive on the same string within 25 ms. Leave it off to catch real slips that follow this pattern.
 - **Bass tracking in Realtime** uses the same Hex spike filter with grouping on. A bass string can briefly report an upper chord pitch as the bass starts. If the two messages overlap on that string and the high pitch ends almost immediately, the bass counts once. The upper pitch needs a separate attack or verified ringing note. A bass pitch that returns as a brief one-fret error clears can keep ringing without starting the next chord by itself. Poly cannot distinguish that overlap from two real notes on different strings.
 - **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes. Select a MIDI input, turn on this filter and choose a duration beside the checkbox from 5 to 100 ms in 5 ms steps. Previously saved durations between steps still appear when loaded. At 50 ms a wrong note lasting 40 ms is forgiven. The retrigger switch works independently. In both Poly and Hex, Realtime rechecks ringing notes as soon as the error clears, within the original time limit.
 

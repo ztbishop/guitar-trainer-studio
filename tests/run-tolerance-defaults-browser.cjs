@@ -78,6 +78,14 @@ async function checkPresetSwitching(browser,base){
   const settling=page.locator('#pitch-settling-ms');
   assert.equal(await settling.inputValue(),'80');
   assert.deepEqual(await guide.locator('[data-setting="pitchSettlingMs"] td:not(.saved-column)').allTextContents(),['65 ms','80 ms','65 ms']);
+  const pitchRow=rows.findIndex(text=>text.trim()==='Allow held notes to settle into pitch');
+  assert(pitchRow>=0 && rows[pitchRow+1].startsWith('Forgive quick wrong-fret retriggers'));
+  for(const [key,example] of [['pitchSettlingMs',/One held note.*fret 4.*fret 5.*pitch-bend/],
+    ['filterHexSemitones',/Two separate notes.*fret 4.*fret 5.*25 ms/]]){
+    await guide.locator('[data-setting="'+key+'"] .tolerance-info').tap();
+    assert.match(await guide.getByRole('tooltip').innerText(),example);
+    await page.keyboard.press('Escape');
+  }
   labels.forEach((label,i)=>assert(rows[i].trim().startsWith(label.trim()),label));
   const info=guide.locator('[data-setting="ignoreBriefErrors"] .tolerance-info');
   await info.tap();

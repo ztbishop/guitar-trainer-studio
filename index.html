@@ -536,13 +536,13 @@
                     <th scope="row">Allow one missing note after X <small>Wait only</small></th>
                   </tr>
                   <tr data-setting="pitchSettlingMs">
-                    <th scope="row">Allow pitch to settle</th>
+                    <th scope="row">Allow held notes to settle into pitch</th>
+                  </tr>
+                  <tr data-setting="filterHexSemitones">
+                    <th scope="row">Forgive quick wrong-fret retriggers <small>Hex only</small></th>
                   </tr>
                   <tr data-setting="filterHexSpikes">
                     <th scope="row">Filter tracking spikes and retriggers <small>Hex only</small></th>
-                  </tr>
-                  <tr data-setting="filterHexSemitones">
-                    <th scope="row">Forgive quick one-fret corrections <small>Hex only</small></th>
                   </tr>
                   <tr data-setting="ignoreBriefErrors">
                     <th scope="row">Ignore brief off-target notes</th>
@@ -595,22 +595,22 @@
             </div>
             <h3 id="midi-tracking-heading">MIDI tracking</h3>
             <div class="practice-filter-option practice-filter-select" data-filter="pitchSettlingMs">
-              <label class="toggle-row" for="pitch-settling-ms-enabled"><input type="checkbox" id="pitch-settling-ms-enabled" checked aria-describedby="pitch-settling-help" /><span id="pitch-settling-ms-label">Allow pitch to settle</span></label>
+              <label class="toggle-row" for="pitch-settling-ms-enabled"><input type="checkbox" id="pitch-settling-ms-enabled" checked aria-describedby="pitch-settling-help" /><span id="pitch-settling-ms-label">Allow held notes to settle into pitch</span></label>
               <select id="pitch-settling-ms" aria-labelledby="pitch-settling-ms-label" aria-describedby="pitch-settling-help">
                 <option value="40">40 ms</option>
                 <option value="65" selected>65 ms</option>
                 <option value="80">80 ms</option>
                 <option value="100">100 ms</option>
               </select>
-              <p id="pitch-settling-help" class="field-help" hidden>If MIDI starts one fret off, wait this long for the held note to reach the right pitch. Correct notes count immediately. Poly needs one note on the channel. Match Pitch-bend range in Settings.</p>
+              <p id="pitch-settling-help" class="field-help" hidden>One held note changes pitch. You pick fret 5 once. MIDI reports fret 4, then corrects to fret 5 with a pitch-bend message while the note rings. You choose how long to allow for the correction. Correct notes count immediately. Poly needs one note alone on the channel.</p>
+            </div>
+            <div class="practice-filter-option" data-filter="filterHexSemitones">
+              <label class="toggle-row" for="filter-hex-semitones"><input id="filter-hex-semitones" type="checkbox" aria-describedby="semitone-filter-help" /><span>Forgive quick wrong-fret retriggers <small>Hex only</small></span></label>
+              <p id="semitone-filter-help" class="field-help" hidden>Two separate notes on the same string. During a chord, MIDI reports fret 4, ends that note, then sends a stronger fret 5. This can forgive the first note, including a real slip. The 25 ms limit between starts stays fixed when you adjust pitch settling.</p>
             </div>
             <div class="practice-filter-option" data-filter="filterHexSpikes">
               <label class="toggle-row" for="filter-hex-spikes"><input id="filter-hex-spikes" type="checkbox" checked aria-describedby="spike-filter-help" /><span>Filter tracking spikes and retriggers <small>Hex only</small></span></label>
               <p id="spike-filter-help" class="field-help" hidden>One pick can send two signals on the same string. That second signal is a retrigger. This switch filters confirmed duplicates and false starts automatically. There’s no timer to set.</p>
-            </div>
-            <div class="practice-filter-option" data-filter="filterHexSemitones">
-              <label class="toggle-row" for="filter-hex-semitones"><input id="filter-hex-semitones" type="checkbox" aria-describedby="semitone-filter-help" /><span>Forgive quick one-fret corrections <small>Hex only</small></span></label>
-              <p id="semitone-filter-help" class="field-help" hidden>In chords, forgives a brief wrong fret followed within 25 ms by a stronger correct note on the same string. Can hide real slips.</p>
             </div>
             <div class="practice-filter-option practice-filter-select" data-filter="ignoreBriefErrors">
               <label class="toggle-row" for="ignore-brief-errors"><input id="ignore-brief-errors" type="checkbox" aria-describedby="brief-error-help" /><span>Ignore brief off-target notes</span></label>
@@ -1127,7 +1127,7 @@
             <p class="field-help">Poly/Hex mode, MIDI channel, Hex base channel and order, pitch-bend range and latency save separately for each selected input in this browser. Select a device before changing its settings.</p>
             <p class="field-help">The last selected input reconnects automatically, including if it appears before the first score loads. While it is unavailable, the app waits without selecting another input. Choosing another device or None replaces that preference; None cancels automatic selection. Use the same browser address and port to retain saved choices.</p>
             <p class="field-help">If a device ID changes, automatic recovery requires a unique matching name and manufacturer. Identically named inputs may require manual selection.</p>
-            <p class="field-help">Hex channels run consecutively from the lowest string. Reverse counts downward. To adjust early pitch corrections in either input mode, open Practice → MIDI tolerance → Allow pitch to settle.</p>
+            <p class="field-help">Hex channels run consecutively from the lowest string. Reverse counts downward. To adjust early pitch corrections in either input mode, open Practice → MIDI tolerance → Allow held notes to settle into pitch.</p>
             <p class="field-help">In Poly and Hex, one held note on a channel can reach the next pitch of a marked slide, hammer-on or pull-off. Ignore bends skips pitch-bend messages. Both gauges still show individual notes. Choose Bend accuracy in Practice → MIDI tolerance.</p>
           </details>
         </div>

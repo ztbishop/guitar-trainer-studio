@@ -76,7 +76,7 @@ Use the checkbox to turn a tolerance on or off. The dropdown beside it remembers
 
 **Pitch steps** on the Settings button means recent MIDI shifts landed only on semitones while slide guitar or Accurate bends were enabled. [Test your input](#test-pitch-without-a-song) before tightening the tolerance.
 
-If a held note briefly reads one fret high or low, try **MIDI tolerance → Allow pitch to settle** at **80 ms** for chords. Match **Settings → Pitch-bend range** to your converter. Poly needs just one note sounding on the correcting channel.
+If a held note briefly reads one fret high or low, try **MIDI tolerance → Allow held notes to settle into pitch** at **80 ms** for chords. Match **Settings → Pitch-bend range** to your converter. Poly needs just one note sounding on the correcting channel.
 
 If one pick registers twice in Hex, check **Filter tracking spikes and retriggers**. If a squeak counts as a wrong note, try **Ignore brief off-target notes** at **30 ms**. Both settings can hide a genuine quick mistake. Compare the same two measures before and after changing one setting. Changing tolerance starts a fresh attempt.
 

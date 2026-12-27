@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Pitch correction labels
+
+Practice and Presets now put **Allow held notes to settle into pitch** beside **Forgive quick wrong-fret retriggers**. Their ⓘ popups use the same fret 4 to fret 5 example. The first handles a held note changing pitch. The second checks a release and a stronger new chord note on one Hex string. The dropdown only changes the first window. The grading and gauge headings remain separate. No settings or grading rules changed.
+
+An overlap check used a simultaneous slide landing and bend in Wait and Realtime. The ambiguous chord had no preview. Injecting both held readings into the display selected one at a time and the same panel returned to showing a bend after the slide ended. Isolated Chrome also handled 200 synthetic display updates without a second panel or errors. Physical pickup behavior remains unverified.
+
 ## Bend and slide menu
 
 Slide guitar and Show slide gauge now have separate checkboxes and remembered dropdown values. Standard fretted playing and hidden gauges keep their previous meanings. Both gauges share the indented placement and background settings. The chord and tracking sections retain their order, including the adjacent before and after X controls and the pair of Hex tracking filters.

@@ -2,6 +2,8 @@
 
 ## MIDI tolerance help and availability
 
+Practice and Presets display `pitchSettlingMs` and `filterHexSemitones` consecutively. These controls keep their existing keys and independent timing. `filterHexSpikes` follows them as a separate switch.
+
 `initSlideControls` separates Slide guitar mode changes from display events. A disabled slide mode still maps to `standard` and a hidden slide gauge to `off` in the current fretted or bottleneck preference. Optional `slideChoices` holds validated dropdown values for re-enabling them. These values are outside grading and presets. Both gauge switches refresh display controls immediately. Placement and opacity remain in `gts.pitchDisplay`.
 
 The checkbox and dropdown pairs use the existing grading fields. Unchecked maps to `off` for held notes and extra strings and to zero for pitch settling. `createToleranceProfiles` keeps validated `inactiveChoices` separately in each practice profile for display and re-enabling. This metadata stays out of the grader, preset matching and named presets. The brief filter retains its existing per-input switch and duration. Its dropdown includes a saved integer between 5 ms steps when needed.
