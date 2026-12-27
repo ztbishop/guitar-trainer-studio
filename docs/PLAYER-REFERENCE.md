@@ -469,11 +469,11 @@ If Wait stalls, check that the score includes the link and the device sends pitc
 
 ### Slide guitar
 
-Open **Practice → MIDI tolerance → Bend and slide gauges**. Choose **Slide guitar → Balanced** to turn on bottleneck practice. Precise and Forgiving also turn it on. This applies across songs in Hex and Poly, Wait and Realtime. Switching it pauses practice and clears the current results. Changing presets or Bend accuracy leaves your slide choices alone.
+Open **Practice → MIDI tolerance → Bend and slide grading**. Check **Slide guitar** to practice bottleneck playing. The first time you turn it on, the dropdown starts at **Balanced**. After that it remembers your last choice. This applies across songs in Hex and Poly, Wait and Realtime. Switching it pauses practice and clears the current results. Changing presets or Bend accuracy leaves your slide choices alone.
 
 | Setting | What counts |
 | --- | --- |
-| **Off · Standard (fretted)** (default) | Keep the usual fretted-note rules, including marked slides. |
+| **Slide guitar** unchecked (default) | Keep the usual fretted-note rules, including marked slides. |
 | **Precise** | Within 15 cents above or below the target. |
 | **Balanced** | Within 25 cents above or below the target. |
 | **Forgiving** | Within 40 cents above or below the target. |
@@ -483,31 +483,31 @@ A semitone is 100 cents. For example, an F♯ that reads 20 cents flat is inside
 - **Single notes** — Pick on pitch or approach from either direction. Reach the target within 200 ms of the pick, even when the score has no slide marking. Give each new unlinked note its own pick.
 - **Marked slides** — Keep the first note ringing and glide through the intermediate frets. You can follow several consecutive written slides on one pick. The 200 ms limit applies to the initial approach. In Wait, take your time reaching each linked note. In Realtime, arrive during its playing window. The arrival time determines the timing result.
 - **Hold briefly** — Stay inside the band for 40 ms, less on fast notes. This helps distinguish a landing from a passing pitch. Once you earn the note, vibrato won't take the credit away.
-- **Live feedback** — The line is the target, the green band is your slide guitar tolerance and the dot follows your MIDI pitch. Follow **Move higher** or **Move lower** toward the line. [Slide gauge](#when-the-gauges-appear) changes which notes show feedback without affecting the score.
+- **Live feedback** — The line is the target, the green band is your slide guitar tolerance and the dot follows your MIDI pitch. Follow **Move higher** or **Move lower** toward the line. [Show slide gauge](#when-the-gauges-appear) changes which notes show feedback without affecting the score.
 
 Match **Settings → Pitch-bend range** to your converter for slide guitar intonation and hold checks. With a range selected, the trainer can also group a quick run of separate notes toward an unmarked target. Two separate picks alone do not establish an unmarked slide. **Ignore bends** skips the intonation and hold checks. Passing frets on a written slide still count as part of the movement. In Poly, mute other strings on the same channel.
 
-Chords, written bends, hammer-ons and pull-offs keep their own grading. Return to **Off · Standard (fretted)** for ordinary fretted playing.
+Chords, written bends, hammer-ons and pull-offs keep their own grading. Uncheck **Slide guitar** for ordinary fretted playing.
 
 ### When the gauges appear
 
-Open **Practice → MIDI tolerance → Bend and slide gauges**. To see marked slides while playing normally, keep **Slide guitar → Off · Standard (fretted)** and **Slide gauge → Written slides only**. You can change the gauge during a song without pausing or resetting your score.
+Open **Practice → MIDI tolerance → Bend and slide gauges**. To see marked slides while playing normally, leave **Slide guitar** unchecked under grading. Check **Show slide gauge** and select **Written slides only**. You can change the gauge during a song without pausing or resetting your score.
 
-| Slide gauge | When it appears |
+| Show slide gauge | When it appears |
 | --- | --- |
 | **Written slides only** | A marked slide connects two pitches. This is the Standard default. |
 | **All eligible notes** | Single notes suitable for pitch tracking, including written slides. This is the default for Precise, Balanced and Forgiving slide guitar. |
-| **Off** | Hide the slide gauge. Bend feedback stays independent. |
+| Unchecked | Hide the slide gauge. Bend feedback stays independent. |
 
-Standard remembers its own choice. The three slide guitar tolerances share a second saved choice. Both apply to Hex and Poly in Wait and Realtime. **Show live bend feedback** saves separately and starts on.
+Standard remembers its own choice. The three slide guitar tolerances share a second saved choice. Both apply to Hex and Poly in Wait and Realtime. **Show bend gauge** saves separately and starts on.
 
 Select either end of a written slide or let playback reach it. The gauge shows both pitches **before you pick**, for example **E4 → F♯4**. The line marks the destination. The dot moves toward it as you slide up or down. A slide into or out of an unspecified pitch has no pair of written pitches to display. If Wait advances while you are bending, the gauge keeps following the held note.
 
 Under **Practice → MIDI tolerance → Bend and slide gauges**, **Gauge position** starts at **Near active measure** for both gauges. In notation and marked PDFs, look below the measure, under the TAB if shown. If space is tight, the trainer tries above the measure, then over the next measure on the same line, then the previous one. It falls back to the upper left if none fit or the measure is unavailable. In split view it tries notation first. Choose **Upper left** or **Bottom center** for a fixed position if the gauge covers printed directions or other music.
 
-Keep one note sounding on the moving channel. **Gauge background** changes the background of both gauges. Try **50%** for more visible music, **75%** (default) for a balance or **100%** for a solid background. These choices save in this browser. Hiding a gauge or changing its background preserves the grade.
+The indented **Gauge position** and **Gauge background** settings apply to both gauges. They stay visible in gray when both gauges are off. Turn on either gauge to adjust them. Try **50%** for more visible music, **75%** (default) for a balance or **100%** for a solid background. These choices save in this browser. Hiding a gauge or changing its background preserves the grade.
 
-**To try it without a guitar**, choose **Slide guitar → Balanced** and **Slide gauge → All eligible notes**. Open the *First notes* demo and look under the first measure before pressing Play. Use **Realtime → Listen only** to watch the targets during playback without recording misses.
+**To try it without a guitar**, check **Slide guitar** and select **Balanced**. Check **Show slide gauge** and select **All eligible notes**. Open the *First notes* demo and look under the first measure before pressing Play. Use **Realtime → Listen only** to watch the targets during playback without recording misses.
 
 The target stays available with **MIDI offline**. During practice, both gauges follow individual MIDI notes even with **Settings → Pitch-bend range → Ignore bends** selected. For example, if a B-string slide from fret 5 to 7 sends three notes, the dot steps from E4 through F4 to F♯4. **Target note received** means the MIDI note matches the destination. Separate notes alone cannot show how sharp or flat you are between frets.
 
@@ -519,7 +519,7 @@ Showing a target never awards credit or moves Wait forward. To check whether you
 
 ### Bends, pre-bends, whammy and vibrato
 
-Choose **Practice → MIDI tolerance → Bend and slide gauges → Bend accuracy**. The same choice applies to Hex and Poly in Wait and Realtime. Changing accuracy pauses practice and clears the current results. Switching MIDI presets leaves both bend controls alone.
+Choose **Practice → MIDI tolerance → Bend and slide grading → Bend accuracy**. The same choice applies to Hex and Poly in Wait and Realtime. Changing accuracy pauses practice and clears the current results. Switching MIDI presets leaves both bend controls alone.
 
 | Bend accuracy | What counts for a written C to D bend |
 | --- | --- |
@@ -532,7 +532,7 @@ In **Moderate** and **Accurate**, keep the same note ringing. For a pre-bend tha
 
 **Wait** gives you time to finish. If you let go early, pick again. In **Realtime**, pick on time and finish before the written note ends, including any tie. The timing result uses your original pick.
 
-**Show live bend feedback** starts on. The dot follows your pitch and the line marks the current goal. The readout tells you how far to raise or lower the note. There are 100 cents in a semitone. The gauge can keep following a Forgiving bend after the score advances. Hide it at any time without changing your score.
+**Show bend gauge** starts on. The dot follows your pitch and the line marks the current goal. The readout tells you how far to raise or lower the note. There are 100 cents in a semitone. The gauge can keep following a Forgiving bend after the score advances. Hide it at any time without changing your score.
 
 For movement tracking, match **Settings → Pitch-bend range** to your converter. Use one sounding note per channel. If the device sends only fresh notes, choose **Forgiving**. If you see **Range credit**, the trainer could check the pitch but could not verify movement. This happens for chords, overlapping voices at the start, a bend cut short by a loop or a range setting that cannot track the bend, including **Ignore bends**. Each chord tone still needs its own credit. A fine bend halfway from C to C♯ does not admit C♯ as a starting note.
 
@@ -589,7 +589,7 @@ The highlighted column matches the available settings. Applying a preset in Poly
 
 On first use, Fishman and TriplePlay inputs in Hex Wait start with **Chords**. Other setups start with **General**. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Existing settings take priority. Brief filtering starts off with a saved duration of 30 ms. The pitch-bend range starts at ±12 semitones. Match the converter’s actual range, including ±48 for outputs that use it. [Choose a device setup](MIDI-INPUTS.md#choose-a-setup-for-your-playing)
 
-Expand **MIDI tolerance** for chord settings. Scroll to **MIDI tracking** for pitch and noise filters, followed by **Bend and slide gauges**. Check a box to enable a tolerance. Unchecking it keeps the selected value visible in gray for next time. Switching modes grays out unavailable settings and keeps your choices for next time.
+Expand **MIDI tolerance** for chord settings. Scroll to **MIDI tracking** for pitch and noise filters, then **Bend and slide grading** for playing rules and **Bend and slide gauges** for visual feedback. Check a box to enable a tolerance. Unchecking it keeps the selected value visible in gray for next time. Switching modes grays out unavailable settings and keeps your choices for next time.
 
 ### Chords & strums
 
@@ -645,7 +645,7 @@ If playback hiccups during Realtime practice with the built-in synth, look for *
 
 - **Ignore notes outside written fret range** filters notes more than five frets outside the written shape. Open strings still count. The app cannot tell where your hand is.
 - [**Slide guitar**](#slide-guitar) lets you practice bottleneck intonation on single notes. [**Slide gauge**](#when-the-gauges-appear) also works in Standard.
-- [**Bend accuracy** and **Show live bend feedback**](#bends-pre-bends-whammy-and-vibrato) apply across presets, devices and practice modes.
+- [**Bend accuracy** and **Show bend gauge**](#bends-pre-bends-whammy-and-vibrato) apply across presets, devices and practice modes.
 
 ### Fine-tuning
 

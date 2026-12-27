@@ -49,7 +49,7 @@ Find your playing style, then use the **Guitar Trainer** column and the column f
 | Bend practice | **Soloing** · Accurate bends · Standard slide | Smooth, ±12 | MPE | MPE + Glide, ±12 |
 | Bottleneck slide | **Soloing** · Forgiving bends · Balanced slide (±25 cents) | Smooth, ±12 | MPE | MPE + Glide, ±12 |
 
-**Standard** means **Off · Standard (fretted)**. Keep it for written slides played with your fingers. For mixed songs with expressive passages, use the lead guitar converter settings with the General preset. These are starting points. The [playing tests](#playing-tests) cover rhythm guitar.
+**Standard** means the **Slide guitar** checkbox is unchecked. Keep it for written slides played with your fingers. For mixed songs with expressive passages, use the lead guitar converter settings with the General preset. These are starting points. The [playing tests](#playing-tests) cover rhythm guitar.
 
 - **[Fishman TriplePlay Utility](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=16)** → **Bend Mode**. Auto allows deliberate bends and moves through slides in semitone steps. Smooth sends continuous pitch. Start with [±12 on both ends](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=15). Step rounds to semitones. Trigger sends new notes as you cross them.
 - **[Guitarcatcher](https://www.nudistaudio.com/guitarcatcher/mpe-guide)** → **Output**. MIDI sends single-channel notes without pitch bends. MPE sends independent pitch changes. Check its output range before setting the trainer. Use **±48** only if the output matches.
@@ -66,7 +66,7 @@ In Poly, some converters start the new MIDI note just before ending the old one.
 
 **First-use [presets](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)** depend on your setup. Fishman Hex in Wait starts with Chords. Other setups start with General. Saved settings take priority. In Poly, Chords allows 80 ms for pitch settling compared with 65 ms in General. If a converter misses attacks entirely, check its sensitivity before relaxing grading.
 
-- Keep **[Slide guitar](PLAYER-REFERENCE.md#slide-guitar) → Off · Standard (fretted)** (default) for fretted playing, including marked [slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs). For bottleneck, choose **Balanced**. MIDI presets leave your slide and bend settings alone.
+- Leave **[Slide guitar](PLAYER-REFERENCE.md#slide-guitar)** unchecked (default) for fretted playing, including marked [slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs). For bottleneck, check **Slide guitar** and choose **Balanced**. MIDI presets leave your slide and bend settings alone.
 - **[Bend accuracy](PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato) → Forgiving** (default) accepts any pitch from the lowest to highest written bend pitch. Try **Accurate** to practice reaching each destination in order.
 
 ## Check live pitch without a song

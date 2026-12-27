@@ -17,6 +17,19 @@ export const FEEDBACK_PREFERENCE_KEYS = Object.keys(feedbackDefaults);
 
 const fishmanDefaults = tolerancePresets.Chords;
 
+// Last dropdown selections are display preferences. Only the existing
+// slideGuitar and slideGauge* values control practice and gauge visibility.
+function slideChoices(saved){
+  if(!saved)return;
+  const choices={};
+  const mode=slideMode(saved.slideGuitar);
+  if(mode!=='standard')choices.slideGuitar=mode;
+  for(const key of ['slideGaugeFretted','slideGaugeBottleneck']){
+    if(['written','all'].includes(saved[key]))choices[key]=saved[key];
+  }
+  return Object.keys(choices).length?choices:undefined;
+}
+
 // An unchecked control still displays its last choice. Store that separately
 // from the off/0 values used by grading and named presets.
 function inactiveChoices(values,previous,defaults){
@@ -110,6 +123,8 @@ export function readPracticePreferences(storage) {
     defaults.allowWrittenBendRanges=defaults.bendAccuracy!=='written';
     defaults.showBendFeedback=saved?.showBendFeedback!==false;
     defaults.slideGuitar=slideMode(saved?.slideGuitar);
+    const remembered=slideChoices(saved?.slideChoices);
+    if(remembered)defaults.slideChoices=remembered;
     Object.assign(defaults,slideGaugeSettings(saved));
     for (const key of FEEDBACK_PREFERENCE_KEYS) {
       if (typeof saved?.feedback?.[key] === 'boolean') defaults.feedback[key] = saved.feedback[key];
@@ -146,6 +161,7 @@ export function savePracticePreferences(state, storage, fishmanHexWait) {
       bendAccuracy:bendAccuracy(state.bendAccuracy,state.allowWrittenBendRanges),
       showBendFeedback:state.showBendFeedback!==false,
       slideGuitar:slideMode(state.slideGuitar),
+      slideChoices:slideChoices(state.slideChoices),
       ...slideGaugeSettings(state),
     }));
   } catch { /* Preferences still apply to the current session if storage is unavailable. */ }

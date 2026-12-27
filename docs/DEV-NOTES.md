@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Bend and slide menu
+
+Slide guitar and Show slide gauge now have separate checkboxes and remembered dropdown values. Standard fretted playing and hidden gauges keep their previous meanings. Both gauges share the indented placement and background settings. The chord and tracking sections retain their order, including the adjacent before and after X controls and the pair of Hex tracking filters.
+
+Chrome checks with synthetic MIDI cover saved preferences, shared control availability, gauge visibility during play and unchanged bend and slide results in Wait and Realtime. Physical pickup acceptance remains pending.
+
 ## Consistent tolerance controls
 
 The brief-note filter used to show an extra paragraph while MIDI was offline or Media Sync was open. The same guidance now appears inside ⓘ. The browser check verifies adjacent filter rows and opens the disabled control’s help without a MIDI input.

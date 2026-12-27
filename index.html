@@ -12,7 +12,7 @@
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
     <link rel="stylesheet" href="./style.css?rev=timing-files-11" />
-    <link rel="stylesheet" href="./menu-controls.css?rev=tolerance-21" />
+    <link rel="stylesheet" href="./menu-controls.css?rev=tolerance-22" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css?rev=timing-files-11" />
     <link rel="stylesheet" href="./workspace-panels.css" />
@@ -621,8 +621,8 @@
               <label class="toggle-row" for="filter-score-range"><input id="filter-score-range" type="checkbox" aria-describedby="range-filter-help" /><span>Ignore notes outside written fret range</span></label>
               <p id="range-filter-help" class="field-help" hidden>Ignores pitches more than five frets outside the written shape. Open strings still count. Poly checks every possible string. Use one practice track.</p>
             </div>
-            <h3 id="pitch-gauges-heading">Bend and slide gauges</h3>
-            <div class="practice-filter-select">
+            <h3>Bend and slide grading</h3>
+            <div class="practice-filter-option practice-filter-select">
               <label for="bend-accuracy">Bend accuracy</label>
               <select id="bend-accuracy" aria-describedby="written-bend-help">
                 <option value="forgiving">Forgiving · full range</option>
@@ -632,46 +632,45 @@
               </select>
               <p id="written-bend-help" class="field-help" hidden>Forgiving accepts the full written range. Moderate and Accurate follow the bend and release in order. Presets keep your choice.</p>
             </div>
-            <div class="practice-gauge-toggle">
-              <label class="toggle-row"><input type="checkbox" id="show-bend-feedback" aria-describedby="bend-display-help" checked /><span>Show live bend feedback</span></label>
-              <p id="bend-display-help" class="field-help" hidden>Select a written bend or slide to see its target, even with MIDI offline. The dot follows individual MIDI notes even with Ignore bends selected. Showing or hiding the gauge leaves grading unchanged.</p>
-            </div>
-            <div class="practice-filter-select">
-              <label for="slide-guitar">Slide guitar</label>
-              <select id="slide-guitar" aria-describedby="slide-guitar-help">
-                <option value="standard">Off · Standard (fretted)</option>
+            <div class="practice-filter-option practice-filter-select">
+              <label class="toggle-row" for="slide-guitar-enabled"><input type="checkbox" id="slide-guitar-enabled" aria-describedby="slide-guitar-help" /><span id="slide-guitar-label">Slide guitar</span></label>
+              <select id="slide-guitar" aria-labelledby="slide-guitar-label" aria-describedby="slide-guitar-help" disabled>
                 <option value="precise">Precise · ±15 cents</option>
-                <option value="balanced">Balanced · ±25 cents</option>
+                <option value="balanced" selected>Balanced · ±25 cents</option>
                 <option value="forgiving">Forgiving · ±40 cents</option>
               </select>
-              <p id="slide-guitar-help" class="field-help" hidden>Balanced, Precise and Forgiving check every eligible single note, even without a slide marking. Try Balanced for bottleneck playing. Reach the note within 200 ms and hold briefly. Marked slides can take longer.</p>
+              <p id="slide-guitar-help" class="field-help" hidden>Leave this unchecked for normal fretted playing, including written slides. Check it for bottleneck guitar. The trainer then measures how close you land to each eligible single note. Try Balanced to start.</p>
             </div>
-            <div class="practice-filter-select">
-              <label for="slide-gauge">Slide gauge</label>
-              <select id="slide-gauge" aria-describedby="slide-gauge-help">
-                <option value="off">Off</option>
+            <h3 id="pitch-gauges-heading">Bend and slide gauges</h3>
+            <div class="practice-filter-option">
+              <label class="toggle-row" for="show-bend-feedback"><input type="checkbox" id="show-bend-feedback" aria-describedby="bend-display-help" checked /><span>Show bend gauge</span></label>
+              <p id="bend-display-help" class="field-help" hidden>See the target of a written bend, even with MIDI offline. The dot follows your pitch while you play. Hiding the gauge leaves bend grading unchanged.</p>
+            </div>
+            <div class="practice-filter-option practice-filter-select">
+              <label class="toggle-row" for="show-slide-gauge"><input type="checkbox" id="show-slide-gauge" aria-describedby="slide-gauge-help" checked /><span id="slide-gauge-label">Show slide gauge</span></label>
+              <select id="slide-gauge" aria-labelledby="slide-gauge-label" aria-describedby="slide-gauge-help">
                 <option value="written" selected>Written slides only</option>
                 <option value="all">All eligible notes</option>
               </select>
-              <p id="slide-gauge-help" class="field-help" hidden>Standard shows written slides by default. Slide guitar shows all eligible notes. Each remembers its own choice.</p>
+              <p id="slide-gauge-help" class="field-help" hidden>See pitch targets on written slides or all eligible notes. Fretted playing and slide guitar remember separate choices. Hiding this gauge leaves grading unchanged.</p>
             </div>
-            <div class="practice-filter-select">
+            <div class="practice-filter-option practice-filter-select gauge-detail">
               <label for="pitch-gauge-position">Gauge position</label>
               <select id="pitch-gauge-position" aria-describedby="pitch-position-help">
                 <option value="near" selected>Near active measure</option>
                 <option value="upper-left">Upper left</option>
                 <option value="bottom-center">Bottom center</option>
               </select>
-              <p id="pitch-position-help" class="field-help" hidden>Both gauges look below or above the measure, then over a neighboring measure on the same line. If space is tight, they use the upper left.</p>
+              <p id="pitch-position-help" class="field-help" hidden>Choose where both gauges appear. Near active measure looks above or below the music, then over a neighboring measure. If space is tight, it uses the upper left. Turn on either gauge to adjust this.</p>
             </div>
-            <div class="practice-filter-select">
+            <div class="practice-filter-option practice-filter-select gauge-detail">
               <label for="pitch-gauge-opacity">Gauge background</label>
               <select id="pitch-gauge-opacity" aria-describedby="pitch-gauge-help">
                 <option value="50">50% · see through</option>
                 <option value="75" selected>75% · recommended</option>
                 <option value="100">100% · solid</option>
               </select>
-              <p id="pitch-gauge-help" class="field-help" hidden>Applies to both live gauges. Lower the opacity if the gauge covers the music. Test your input in Settings → Diagnostics.</p>
+              <p id="pitch-gauge-help" class="field-help" hidden>Choose how much of the music shows through both gauges. Lower the percentage to see more of the score. Turn on either gauge to adjust this.</p>
             </div>
             <details class="practice-filter-details"><summary>How these settings work</summary>
               <p class="field-help"><strong>Held notes.</strong> In Wait, Two also allows a third ringing note on the repeat just before X. With the Before X option, Hex can also recognize a string that stops ringing just as the preceding repeat begins.</p>
@@ -1458,7 +1457,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=tolerance-20"></script>
+    <script src="./js/asset-revision.js?rev=tolerance-22"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

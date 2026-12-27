@@ -2,6 +2,7 @@
 
 ## MIDI tolerance menu
 
+- [x] Separate bend and slide grading from gauge display. Retain the fretted and bottleneck choices and disable shared display controls only when both gauges are off.
 - [x] Move the brief-note filter's availability hint into ⓘ so the offline menu keeps the same row spacing.
 - [x] Remove the two jump buttons and pair adjustable tolerances with checkboxes and inline dropdowns. Keep disabled choices on reload.
 - [x] Keep unavailable settings visible in gray. Provide on-demand help for the compact Practice and Presets views and name retriggers on the existing tracking spike switch. [Browser checks](DEV-NOTES.md#compact-midi-tolerance-help)

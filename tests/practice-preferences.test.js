@@ -201,6 +201,22 @@ test('slide choices are separate from bend accuracy and profile-specific presets
     assert.equal(readPracticePreferences(storage(JSON.stringify({slideGuitar}))).slideGuitar,'standard');
 });
 
+test('remembered slide dropdowns never activate grading or a hidden gauge',()=>{
+  const slideChoices={slideGuitar:'precise',slideGaugeFretted:'all',slideGaugeBottleneck:'written'};
+  const store=storage(JSON.stringify({slideGuitar:'standard',slideGaugeFretted:'off',slideGaugeBottleneck:'off',
+    showBendFeedback:false,slideChoices:{...slideChoices,unexpected:true}}));
+  const prefs=readPracticePreferences(store);
+  assert.deepEqual(prefs.slideChoices,slideChoices);
+  assert.equal(prefs.slideGuitar,'standard');
+  assert.equal(slideGaugeMode(prefs),'off');
+  assert.equal(slideGaugeMode({...prefs,slideGuitar:'precise'}),'off');
+  assert.equal(prefs.showBendFeedback,false);
+  createToleranceProfiles(prefs,store).save({...prefs,ui:prefs.feedback});
+  assert.deepEqual(readPracticePreferences(store),prefs);
+  const invalid=storage(JSON.stringify({slideChoices:{slideGuitar:'bad',slideGaugeFretted:'off',slideGaugeBottleneck:1}}));
+  assert.equal(readPracticePreferences(invalid).slideChoices,undefined);
+});
+
 test('slide gauge defaults and migration preserve valid choices independently',()=>{
   for(const showSlideFeedback of [undefined,true,false,'false',null]){
     const store=storage(JSON.stringify({showSlideFeedback}));

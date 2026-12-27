@@ -68,9 +68,9 @@ Choose **Presets… → Save current…** to name your settings in this browser.
 
 Use the checkbox to turn a tolerance on or off. The dropdown beside it remembers your last choice. Hover over ⓘ for help or click or tap to keep it open. Gray settings are unavailable in the current setup.
 
-- **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts at **Off · Standard (fretted)**. Choose **Balanced (±25 cents)** to turn it on for bottleneck playing. Precise and Forgiving also turn it on. Slide into a single note and hold briefly inside the green band.
+- **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts unchecked for standard fretted playing. For bottleneck playing, check it under **Bend and slide grading** and try **Balanced (±25 cents)**. Slide into a single note and hold briefly inside the green band.
 - **[Bend accuracy](docs/PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato)** starts at **Forgiving**, which accepts the full written range. Choose **Moderate** for halfway or **Accurate** to reach the target.
-- **[Slide gauge](docs/PLAYER-REFERENCE.md#when-the-gauges-appear)** defaults to **Written slides only** in Standard and **All eligible notes** in slide guitar. Choose either setting or **Off** in each mode. The browser remembers both choices separately. **Show live bend feedback** has its own saved switch and starts on.
+- **[Show slide gauge](docs/PLAYER-REFERENCE.md#when-the-gauges-appear)** defaults to **Written slides only** in Standard and **All eligible notes** in slide guitar. Uncheck it to hide the gauge. Both modes remember their own choices. **Show bend gauge** has a separate switch and starts on.
 - Click a written slide or bend to see the target before you play, even with MIDI offline. During practice, the dot follows individual MIDI notes even with **Ignore bends** selected. Match the pitch-bend range to see movement between notes. Gauge settings leave grading alone.
 - **Gauge position** defaults to **Near active measure** in notation and PDF. **Gauge background** starts at 75%. The browser saves both choices independently of MIDI presets and grading.
 

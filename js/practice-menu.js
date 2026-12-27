@@ -4,7 +4,51 @@ import {applicableValue, matchingPresets, presetChanges, presetNames, toleranceP
 import {initSavedToleranceMenu} from './saved-tolerance-menu.js';
 import {initToleranceHelp} from './tolerance-help.js';
 import {validPitchSettling} from './midi-pitch.js';
+import {slideMode} from './slide-practice.js';
+import {slideGaugeKey,slideGaugeMode,slideGaugeSettings} from './slide-gauge-settings.js';
 const savedMenus=new WeakMap();
+
+export function initSlideControls(state,changeMode,saveDisplay,doc=globalThis.document){
+  const get=id=>doc.getElementById(id);
+  const enabled=get('slide-guitar-enabled'),mode=get('slide-guitar');
+  const bend=get('show-bend-feedback'),show=get('show-slide-gauge'),gauge=get('slide-gauge');
+  const position=get('pitch-gauge-position'),background=get('pitch-gauge-opacity');
+  const defaults=slideGaugeSettings();
+  function sync(){
+    enabled.checked=state.slideGuitar!=='standard';
+    enabled.disabled=state.media.editing;
+    mode.disabled=enabled.disabled || !enabled.checked;
+    const tolerance=enabled.checked?state.slideGuitar:(state.slideChoices.slideGuitar ?? 'balanced');
+    if(mode.value!==tolerance)mode.value=tolerance;
+    bend.checked=state.showBendFeedback;
+    const key=slideGaugeKey(state.slideGuitar),choice=slideGaugeMode(state);
+    show.checked=choice!=='off';
+    gauge.disabled=!show.checked;
+    const visibleChoice=show.checked?choice:(state.slideChoices[key] ?? defaults[key]);
+    if(gauge.value!==visibleChoice)gauge.value=visibleChoice;
+    position.disabled=background.disabled=!bend.checked && !show.checked;
+  }
+  function setMode(){
+    const value=enabled.checked?slideMode(mode.value):'standard';
+    if(value===state.slideGuitar)return;
+    if(!enabled.checked)state.slideChoices.slideGuitar=state.slideGuitar;
+    changeMode(value);
+  }
+  function display(event){
+    if(event.target===bend)state.showBendFeedback=bend.checked;
+    else {
+      const key=slideGaugeKey(state.slideGuitar);
+      if(!show.checked && state[key]!=='off')state.slideChoices[key]=state[key];
+      state[key]=show.checked?gauge.value:'off';
+    }
+    sync();
+    saveDisplay();
+  }
+  for(const control of [enabled,mode])control.addEventListener('change',setMode);
+  for(const control of [bend,show,gauge])control.addEventListener('change',display);
+  sync();
+  return sync;
+}
 
 export function initToleranceChoices(state,profiles,onChange,doc=globalThis.document){
   const rows=[

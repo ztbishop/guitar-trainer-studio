@@ -147,7 +147,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     // that report each new fret just before releasing the previous one.
     const stepped=async kind=>{
       const inputs=[{},{overlap:true}];
-      if(kind==='bend' || await page.locator('#slide-guitar').inputValue()==='standard')
+      if(kind==='bend' || !await page.locator('#slide-guitar-enabled').isChecked())
         inputs.push({overlap:true,range:12});
       inputs.push({hex:true});
       for(const mode of ['realtime','collect'])for(const {hex=false,overlap=false,range=0} of inputs){
@@ -215,7 +215,10 @@ const {createAppServer}=require('../local-web-server.cjs');
       buffer:Buffer.from(new at.exporter.Gp7Exporter().export(slide.readScore(),settings))});
     await page.waitForFunction(()=>bendState.playerReady && bendState.expectedEvents.length===3);
     const slideSetting=page.locator('#slide-gauge');
-    const setGauge=value=>select('slide-gauge',value);
+    const setGauge=async value=>{
+      await page.locator('#show-slide-gauge').evaluate((box,on)=>{if(box.checked!==on)box.click();},value!=='off');
+      if(value!=='off')await select('slide-gauge',value);
+    };
     assert.equal(await slideSetting.inputValue(),'written');
     await play('wait');
     await page.locator('#bend-route').filter({hasText:'E4 → F♯4'}).waitFor();
@@ -247,8 +250,9 @@ const {createAppServer}=require('../local-web-server.cjs');
     await stepped('slide');
     await page.locator('#btn-practice').click();
     await page.locator('.practice-input-filters').evaluate(el=>{el.open=true;});
-    assert.equal(await page.locator('#slide-guitar').inputValue(),'standard');
-    await page.locator('#slide-guitar').selectOption('balanced');
+    assert(!await page.locator('#slide-guitar-enabled').isChecked());
+    await page.locator('#slide-guitar-enabled').check();
+    assert.equal(await page.locator('#slide-guitar').inputValue(),'balanced');
     assert.equal(await slideSetting.inputValue(),'all');
     assert.equal(await page.locator('#bend-accuracy').inputValue(),'accurate');
     await page.locator('#show-bend-feedback').uncheck();
@@ -283,7 +287,7 @@ const {createAppServer}=require('../local-web-server.cjs');
     await gauge.locator('.bend-pointer').waitFor({state:'hidden'});
     console.log('PASS Slide guitar grades a single pick through an approach and two marked slides with independent live feedback.');
     await stepped('slide');
-    await select('slide-guitar','standard');
+    await page.locator('#slide-guitar-enabled').evaluate(box=>box.click());
     const hammerPull=new at.importer.AlphaTexImporter();
     hammerPull.initFromString(String.raw`\title "Hammer and pull" \tempo 100 . 5.2{h}.4 7.2{h}.4 5.2.4 5.2.4`,settings);
     await page.locator('#score-file-input').setInputFiles({name:'hammer-pull.gp',mimeType:'application/octet-stream',

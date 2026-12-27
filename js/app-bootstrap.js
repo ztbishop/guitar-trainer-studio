@@ -6,14 +6,13 @@ import {initBriefErrorControls} from './brief-error-controls.js';
 import {renderBendFeedback} from './bend-feedback.js';
 import {initPitchGaugeLayout} from './pitch-gauge-layout.js';
 import {pitchGaugePreview} from './pitch-gauge-preview.js';
-import {slideGaugeKey,slideGaugeMode,slideGaugeSettings} from './slide-gauge-settings.js';
+import {slideGaugeSettings} from './slide-gauge-settings.js';
 import {createLivePitchGauge} from './pitch-gauge-live.js';
 import {initPitchMonitor} from './pitch-monitor.js';
 import {bendAccuracy} from './bend-practice.js';
-import {slideMode} from './slide-practice.js';
 import {initEdition} from './app-edition.js';
 import {practiceTrackKey} from './practice-tracks.js';
-import {initToleranceChoices,initToleranceGuide,syncPracticeMenuSummary} from './practice-menu.js';
+import {initSlideControls,initToleranceChoices,initToleranceGuide,syncPracticeMenuSummary} from './practice-menu.js';
 import {clearPracticeReview,showMidiConnection,showPracticeOverview} from './practice-overview.js';
 import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 // app-bootstrap.js
@@ -84,7 +83,7 @@ let syncPlaybackToolbar;
 let chordControls=null;
 let attemptControls=null;
 let audioControls=null,scoreLibrary=null,mediaControls=null,pitchControls=null;
-let briefErrorControls=null,syncToleranceChoices=null;
+let briefErrorControls=null,syncToleranceChoices=null,syncSlideControls=null;
 let waitUiRevision=0,suppressWaitPaint=false;
 const scheduleMidiUi=frameTask(()=>renderMidiUi());
 let pitchMonitor,gaugeLayout;
@@ -598,20 +597,12 @@ function wirePracticeControls(closeMenus) {
     scheduleMidiUi();
     savePracticePreferences(AppState);resetRealtimeSession('bend-accuracy');configureWaitSession();renderTrainerUi();
   });
-  document.getElementById('show-bend-feedback').addEventListener('change',event=>{
-    AppState.showBendFeedback=event.target.checked;
-    savePracticePreferences(AppState);schedulePitchUi();
-  });
-  document.getElementById('slide-guitar').addEventListener('change',event=>{
-    const mode=slideMode(event.target.value);
-    if(mode===AppState.slideGuitar)return;
+  syncSlideControls=initSlideControls(AppState,mode=>{
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
     AppState.slideGuitar=mode;
     scheduleMidiUi();
     savePracticePreferences(AppState);resetRealtimeSession('slide-guitar');configureWaitSession();renderTrainerUi();
-  });
-  document.getElementById('slide-gauge').addEventListener('change',event=>{
-    AppState[slideGaugeKey(AppState.slideGuitar)]=event.target.value;
+  },()=>{
     savePracticePreferences(AppState);schedulePitchUi();
   });
   const spikeFilter=document.getElementById('filter-hex-spikes');
@@ -967,13 +958,7 @@ function renderTrainerUi() {
   const rangeFilter=document.getElementById('filter-score-range');
   const bendMode=document.getElementById('bend-accuracy');
   if(bendMode){bendMode.value=AppState.bendAccuracy;bendMode.disabled=AppState.media.editing;}
-  const liveBends=document.getElementById('show-bend-feedback');
-  if(liveBends)liveBends.checked=AppState.showBendFeedback;
-  const slideControl=document.getElementById('slide-guitar');
-  slideControl.value=AppState.slideGuitar;slideControl.disabled=AppState.media.editing;
-  const gaugeControl=document.getElementById('slide-gauge');
-  const gaugeMode=slideGaugeMode(AppState);
-  if(gaugeControl.value!==gaugeMode)gaugeControl.value=gaugeMode;
+  syncSlideControls?.();
   const multi=AppState.additionalPracticeTrackIds.length>0;
   if(rangeFilter){rangeFilter.checked=AppState.filterScoreRange;rangeFilter.disabled=multi || AppState.media.editing;}
   for (const id of ['show-tab-mistakes','infer-poly-mistakes']) {
@@ -1169,6 +1154,7 @@ export async function bootstrap() {
   AppState.bendAccuracy=preferences.bendAccuracy;
   AppState.showBendFeedback=preferences.showBendFeedback;
   AppState.slideGuitar=preferences.slideGuitar;
+  AppState.slideChoices=preferences.slideChoices ?? {};
   Object.assign(AppState,slideGaugeSettings(preferences));
   const displayPreferences=readDisplayPreferences();
   AppState.viewMode=displayPreferences.viewMode;

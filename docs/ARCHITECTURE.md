@@ -2,6 +2,8 @@
 
 ## MIDI tolerance help and availability
 
+`initSlideControls` separates Slide guitar mode changes from display events. A disabled slide mode still maps to `standard` and a hidden slide gauge to `off` in the current fretted or bottleneck preference. Optional `slideChoices` holds validated dropdown values for re-enabling them. These values are outside grading and presets. Both gauge switches refresh display controls immediately. Placement and opacity remain in `gts.pitchDisplay`.
+
 The checkbox and dropdown pairs use the existing grading fields. Unchecked maps to `off` for held notes and extra strings and to zero for pitch settling. `createToleranceProfiles` keeps validated `inactiveChoices` separately in each practice profile for display and re-enabling. This metadata stays out of the grader, preset matching and named presets. The brief filter retains its existing per-input switch and duration. Its dropdown includes a saved integer between 5 ms steps when needed.
 
 The descriptions in `index.html` remain attached to the controls by `aria-describedby`. `tolerance-help.js` reads those descriptions on demand, including the current held-note example and the brief filter’s availability hint. Practice and Presets share a single popup inside the active surface. Help buttons stay outside the control labels, remain usable for disabled settings and never dispatch a preference change.
@@ -375,7 +377,7 @@ For a paired five-line staff and six-line TAB, the guide checks for overprinting
 
 `index.html` and `menu-controls.css` put the main track, optional Parts selector and paired mode choices at the top of Practice. Mode-specific controls follow immediately. Wait shows the chord window only with Together. Realtime offers Listen only for a loaded score. MIDI tolerance, Visual feedback and Practice history follow. Settings groups the device-specific Realtime latency with the input. Tempo owns the count-in controls for Play, Resume and recording breaks. The History shortcut in `toolbar-ui.js` must open and reveal the history section even when other sections are expanded.
 
-The menu starts with Chords & strums and has focusable shortcuts to MIDI tracking (including the written fret range) and Bend and slide gauges. Visibility follows mode, MIDI input and track selection. Hiding a control keeps its preference, including the Poly estimate switch when using Hex. All four Visual feedback choices remain independent of grading. Jumping to a section or comparing presets leaves the current attempt intact.
+Practice groups Chords & strums, MIDI tracking, Bend and slide grading, and Bend and slide gauges. Unavailable options stay visible in gray. The four Visual feedback choices remain independent of grading. Opening help or comparing presets leaves the current attempt intact.
 
 - `tolerance-presets.js` defines General, Chords and Soloing and the eligibility rules shared by matching and Apply. `practice-preferences.js` uses General and Chords as the general and Fishman Hex Wait defaults. Chords is the former Comping preset. No preset identifier is stored, so existing settings need no migration.
 - `practice-menu.js` builds the comparison and derives matches from current values, including the selected input's brief filter. Pitch settling distinguishes Chords from General even in Poly Realtime. If no preset matches, the menu shows Custom.
