@@ -100,7 +100,8 @@ const {createAppServer}=require('../local-web-server.cjs');
     await page.locator('input[name=practice-mode][value=wait]').check();
     await page.locator('.practice-input-filters').evaluate(el=>el.open=true);
     assert.equal(await slideGauge.inputValue(),'written');
-    await el('slide-guitar').selectOption('balanced');
+    await el('slide-guitar-enabled').check();
+    assert.equal(await el('slide-guitar').inputValue(),'balanced');
     assert.equal(await slideGauge.inputValue(),'all');
     await closeMenu();
     await el('play-pause-button').click();
@@ -122,9 +123,9 @@ const {createAppServer}=require('../local-web-server.cjs');
     assert.ok(box.y+box.height<(await measure.boundingBox()).y);
     // This ordinary note stays at the same Wait gate through display changes.
     for(const choice of ['written','off']){
-      await select(slideGauge,choice);
+      if(choice==='off')await toggle('show-slide-gauge');else await select(slideGauge,choice);
       await panel.waitFor({state:'hidden'});
-      await select(slideGauge,'all');
+      if(choice==='off')await toggle('show-slide-gauge');else await select(slideGauge,'all');
       await placed('above');
     }
     assert.ok(await page.locator('.bend-pointer').isHidden());

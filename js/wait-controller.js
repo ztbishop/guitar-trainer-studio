@@ -3,6 +3,7 @@ import {practiceTargetIndex,SEEK_TOLERANCE_TICKS} from './practice-range.js';
 import {WaitSession} from './wait-session.js';
 import {noteStatesFromRecords} from './practice-visuals.js';
 import {MidiPitchState} from './midi-pitch.js';
+import {watchRake,observeRake,fullReturn,queueRakeInput} from './wait-rake-recovery.js';
 
 export class WaitController {
   constructor(transport,onChange=()=>{},now=()=>performance.now()) {
@@ -17,6 +18,7 @@ export class WaitController {
     this.chordSettings={ringingBeforeRake:chordSettings.ringingBeforeRake===true,partialAfterRake:chordSettings.partialAfterRake===true,chordMode:chordSettings.mode,chordWindowMs:chordSettings.windowMs,extraStringTolerance:chordSettings.extraStringTolerance,heldNoteTolerance:chordSettings.heldNoteTolerance,filterHexSpikes:chordSettings.filterHexSpikes,filterHexSemitones:chordSettings.filterHexSemitones,filterScoreRange:chordSettings.filterScoreRange,allowWrittenBendRanges:chordSettings.allowWrittenBendRanges,rangeStaves:chordSettings.rangeStaves,ignoreBriefErrors:chordSettings.ignoreBriefErrors,minErrorMs:chordSettings.minErrorMs};
     this.pitchState=new MidiPitchState(chordSettings.pitchBendRange);
     this.chordSettings.groupChordStrums=chordSettings.groupChordStrums;
+    this.recoverMissedRake=chordSettings.recoverMissedRake===true;
     this.chordSettings.pitchSettlingMs=chordSettings.pitchSettlingMs;
     this.chordSettings.bendAccuracy=chordSettings.bendAccuracy;
     this.chordSettings.slideGuitar=chordSettings.slideGuitar;
@@ -45,9 +47,10 @@ export class WaitController {
     if(this.phase==='complete') {matchState='match';status='Wait practice complete';}
     const stats=this.session?.stats()??null;
     const history=this.session?.feedbackHistory(this.pass)??[];
+    const missedRakes=stats?.missed ? history.filter(r=>r.outcome==='missed-rake').length : 0;
     const lastPartial=stats?.missed ? history.findLast(r=>r.unconfirmedMidi!=null) : null;
     this.onChange({phase:this.phase,active:this.active,currentEvent,currentEventIndex:this.index,matchState,status,
-      summary:stats?`${this.loop?`Pass ${this.pass} • `:''}Correct ${stats.correct} • Wrong ${stats.wrong} • Remaining ${stats.pending}${stats.retries?` • Chord retries ${stats.retries}`:''}${lastPartial?` • Partial chords ${stats.missed} (last ${lastPartial.confirmed} of ${lastPartial.confirmed+1} confirmed)`:''}${stats.supportedHeld?` • Held-note support ${stats.supportedHeld} (reattack unverified)`:''}`:'No targets loaded',
+      summary:stats?`${this.loop?`Pass ${this.pass} • `:''}Correct ${stats.correct} • Wrong ${stats.wrong} • Remaining ${stats.pending}${stats.retries?` • Chord retries ${stats.retries}`:''}${lastPartial?` • Partial chords ${stats.missed-missedRakes} (last ${lastPartial.confirmed} of ${lastPartial.confirmed+1} confirmed)`:''}${missedRakes?` • Missed X ${missedRakes}`:''}${stats.supportedHeld?` • Held-note support ${stats.supportedHeld} (reattack unverified)`:''}`:'No targets loaded',
       results:stats,noteStates:noteStatesFromRecords(this.session?.records,true,{hex:this.hex}),lastFeedback:this.session?.lastFeedback,
       history,passHistory:this.passHistory,
       liveWrongNotes:[...(this.session?.liveWrong.values()??[])],
@@ -64,7 +67,10 @@ export class WaitController {
       this.pausedFrom='waiting';
       this.beginGate(this.index,this.pendingCount);return true;
     }
-    this.advance(this.now());this.pausedAt=this.now();
+    this.advance(this.now());
+    if(this.rake?.queue)this.resolveRake(false);
+    if(!this.active)return true;
+    this.rake=null;this.pausedAt=this.now();
     this.session.clearInputEvidence();
     // Cancelling an unfinished count retains its source. A pause while
     // actually practicing uses Resume, even at the opening chord.
@@ -106,9 +112,40 @@ export class WaitController {
       this.session.tail=null;this.session.clearLiveWrong();
     }
     this.index=index;this.phase='seeking';this.desiredTick=this.events[index].startTick;
+    this.rake=this.recoverMissedRake?watchRake(this.session,index):null;
     this.publish();this.transport.hold(this.desiredTick);
   }
   noteOn(note) {
+    if(this.rake && Number.isFinite(note.at) && (this.phase==='waiting' || this.phase==='seeking')){
+      const at=note.at-this.pauseOffset;
+      if(this.rake.queue && at>=this.rake.deadline)this.resolveRake(true);
+      if(this.rake && !this.rake.queue)observeRake(this.rake,this.session,note,at);
+      if(this.rake?.queue){
+        // Keep timestamps and ordering, including offs and pitch changes.
+        // Fall back to ordinary X grading under excessive input.
+        const released=note.type==='note-off' && this.rake.slots.some(s=>s.midi===note.midi);
+        if(!released && this.rake.queue.length<128){
+          return queueRakeInput(this.rake,note,this.events[this.index].id);
+        }
+        this.resolveRake(false);
+      }
+    }
+    return this.processInput(note);
+  }
+  resolveRake(check){
+    const watch=this.rake;
+    this.rake=null;
+    if(check && fullReturn(watch,this.session)){
+      const record=this.session.records[this.index];
+      this.session.finishPartial(record,record.slots[0],'missed-rake');
+      this.finishGate();
+    }
+    for(const {note,callbacks} of watch.queue){
+      const result=this.processInput(note);
+      for(const callback of callbacks)callback(result);
+    }
+  }
+  processInput(note) {
     // Target identity is ready before the asynchronous native cursor seek.
     // Accept attacks during positioning; never depend on playback/duration.
     // Releases also apply while paused, so stale held markers never reappear.
@@ -165,6 +202,10 @@ export class WaitController {
   }
   advance(at=this.now()) {
     if(!this.active || !['waiting','seeking','settling'].includes(this.phase))return;
+    if(this.rake?.queue && at-this.pauseOffset>=this.rake.deadline){
+      this.resolveRake(true);
+      if(!this.active || this.phase==='count-in')return;
+    }
     if(this.session.flushPendingErrors(at-this.pauseOffset))this.publish();
     if(this.phase==='settling'){if(!this.session.pendingErrors.size)this.complete();return;}
     const settled=this.session.settle(this.index,at-this.pauseOffset);
@@ -178,6 +219,7 @@ export class WaitController {
     if(paused) {this.manualPaused=true;this.pausedAt=this.now();this.pausedFrom=this.phase;this.phase='paused';this.transport.pause();this.publish();}
   }
   newAttemptHere(tick=this.position) {
+    this.rake=null;
     // Keep the active gate and transport state, including an in-flight gate seek.
     // No native seek or release/acquire is needed to clear an attempt's results.
     const index=this.active ? this.index : practiceTargetIndex(this.events,tick);
@@ -199,6 +241,7 @@ export class WaitController {
     this.publish();this.transport.finish(this.endTick);
   }
   stop() {
+    this.rake=null;
     this.countInGeneration=(this.countInGeneration || 0)+1;
     const wasActive=this.active||this.phase==='complete';
     this.active=false;this.phase='idle';this.index=-1;this.manualPaused=false;this.desiredTick=null;

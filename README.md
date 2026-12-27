@@ -24,7 +24,7 @@ Open [MIDI inputs](docs/MIDI-INPUTS.md) for setup steps, [software trials](docs/
 
 ### Connect a Fishman TriplePlay
 
-For separate string channels, choose **Hexaphonic (6 channels)**. [Check the string order](docs/MIDI-INPUTS.md#connect-a-fishman-tripleplay) before you play.
+On first use, the trainer can select a connected **Fishman Connect** or **TriplePlay Connect** and set **Hexaphonic (6 channels)** from 6 down to 1. [Check the string order](docs/MIDI-INPUTS.md#connect-a-fishman-tripleplay) before you play. You can change the input or channel order in **Settings**.
 
 ### Connect Guitarcatcher
 
@@ -60,25 +60,27 @@ A ringing string, a squeak or a missed chord tone can make MIDI disagree with wh
 
 ### Practice and MIDI input tolerance
 
-Open **Practice** and find **MIDI tolerance**. Click **?** to return to this guide or **Presets…** to compare settings. Try **General** for mixed playing, **Chords** for strumming and muted beats, or **Soloing** for scales and cleaner individual attacks. Fishman Hex in Wait starts with Chords on first use. Saved choices take priority.
+Open **Practice → MIDI tolerance → Presets…** to compare settings. Try **General** for mixed playing, **Chords** for strumming and muted beats, or **Soloing** for scales and cleaner individual attacks. With your MIDI input selected, **Apply** under **Chords** allows up to four ringing notes on repeated chords and ignores off-target notes shorter than 50 ms. Saved custom presets stay intact.
 
-When comping, give each muted **X** its own stroke. Leave **Group notes from the same strum** on. Under **Allow notes to keep ringing on repeated chords**, try **Three notes** for a four-note chord or **Four notes** for a six-note chord. In Wait, **Count ringing notes before X** lets Poly and Hex move on with three confirmed notes on a repeated four-note chord. The fourth still counts as missed if absent. If a brush across extra strings earns a repeat in Hex, choose **Skipped strings only** for stricter grading. See [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums).
+When comping, give each muted **X** its own stroke. Leave **Group notes from the same strum** on. With **Chords**, strike at least two notes again on a six-note repeat. In Wait, **Count ringing notes before X** lets Poly and Hex move on with three confirmed notes on a repeated four-note chord. The fourth still counts as missed if absent. **Keep going after a missed X** lets Wait count one miss and grade the next full repeat if all the chord notes stopped together on the muted beat. If a brush across extra strings earns a repeat in Hex, choose **Skipped strings only** for stricter grading. See [held notes and muted strums](docs/PLAYER-REFERENCE.md#chords--strums).
 
 Choose **Presets… → Save current…** to name your settings in this browser. Choose a name from **My presets** to preview it, then **Apply** under **Saved** to switch. [Managing presets](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 
-Use **MIDI tracking ↓** to jump to pitch and noise filters or **Bend and slide gauges ↓** to reach the controls below. Both shortcuts leave your results intact.
+**Ignore extra chord strings** works in both Hex and Poly. With strum grouping on, Poly uses the written chord and nearby pitches to estimate a brush. If an intentional extra note goes unmarked, try **Skipped strings only** or turn the setting off.
 
-- **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts at **Off · Standard (fretted)**. Choose **Balanced (±25 cents)** to turn it on for bottleneck playing. Precise and Forgiving also turn it on. Slide into a single note and hold briefly inside the green band.
+Use the checkbox to turn a tolerance on or off. The dropdown beside it remembers your last choice. Hover over ⓘ for help or click or tap to keep it open. Gray settings are unavailable in the current setup.
+
+- **[Slide guitar](docs/PLAYER-REFERENCE.md#slide-guitar)** starts unchecked for standard fretted playing. For bottleneck playing, check it under **Bend and slide grading** and try **Balanced (±25 cents)**. Slide into a single note and hold briefly inside the green band.
 - **[Bend accuracy](docs/PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato)** starts at **Forgiving**, which accepts the full written range. Choose **Moderate** for halfway or **Accurate** to reach the target.
-- **[Slide gauge](docs/PLAYER-REFERENCE.md#when-the-gauges-appear)** defaults to **Written slides only** in Standard and **All eligible notes** in slide guitar. Choose either setting or **Off** in each mode. The browser remembers both choices separately. **Show live bend feedback** has its own saved switch and starts on.
+- **[Show slide gauge](docs/PLAYER-REFERENCE.md#when-the-gauges-appear)** defaults to **Written slides only** in Standard and **All eligible notes** in slide guitar. Uncheck it to hide the gauge. Both modes remember their own choices. **Show bend gauge** has a separate switch and starts on.
 - Click a written slide or bend to see the target before you play, even with MIDI offline. During practice, the dot follows individual MIDI notes even with **Ignore bends** selected. Match the pitch-bend range to see movement between notes. Gauge settings leave grading alone.
 - **Gauge position** defaults to **Near active measure** in notation and PDF. **Gauge background** starts at 75%. The browser saves both choices independently of MIDI presets and grading.
 
 **Pitch steps** on the Settings button means recent MIDI shifts landed only on semitones while slide guitar or Accurate bends were enabled. [Test your input](#test-pitch-without-a-song) before tightening the tolerance.
 
-If a held note briefly reads one fret high or low, try **MIDI tolerance → Allow pitch to settle** at **80 ms** for chords. Match **Settings → Pitch-bend range** to your converter. Poly needs just one note sounding on the correcting channel.
+If a held note briefly reads one fret high or low, try **MIDI tolerance → Allow held notes to settle into pitch** at **80 ms** for chords. Match **Settings → Pitch-bend range** to your converter. Poly needs just one note sounding on the correcting channel.
 
-If a squeak keeps counting as a note, try **Ignore brief off-target notes** at **30 ms**. Both settings can hide a genuine quick mistake. Compare the same two measures before and after changing one setting. Changing tolerance starts a fresh attempt.
+If one pick registers twice in Hex, check **Filter tracking spikes and retriggers**. If a squeak counts as a wrong note, try **Ignore brief off-target notes** at **30 ms**. Both settings can hide a genuine quick mistake. Compare the same two measures before and after changing one setting. Changing tolerance starts a fresh attempt.
 
 If notes seem to disappear, **Settings → Record MIDI & feedback** saves a [report comparing incoming and logged attacks](docs/PLAYER-REFERENCE.md#midi-tracking).
 
@@ -173,9 +175,11 @@ Read your original sheet music while the trainer follows the beat. You can mark 
 
 **Try it with First notes.** Download the [one-page PDF](docs/examples/First-notes.pdf). If GitHub shows a preview, use **Download raw file**. Open **Scores → Demo Scores → First notes**, then choose **Scores → PDF → Attach PDF or images…** and select the download. The score supplies the pitches and timing. The PDF supplies the page you read.
 
-For your own music, you can start with **Scores → Open File** and select the PDF. Choose **Open digital score…** for a Guitar Pro, MusicXML or MIDI file, or **Attach to current score** if the right score is open. This pairing supports **Wait for Me** and MIDI grading. [Have a PDF without a matching score?](#if-you-only-have-a-pdf)
+Drop a PDF and its matching Guitar Pro, MusicXML or MIDI score together on the trainer. Or select the PDF in **Scores → Open File** and choose **Open digital score…** or **Attach to current score**. This pairing supports **Wait for Me** and MIDI grading. [Have a PDF without a matching score?](#if-you-only-have-a-pdf)
 
 ### Mark measures and follow the beat
+
+An amber dot on **View** means the PDF has no marked measures. **View → Mark measures** opens the tools and keeps your reading view selected. From **Notation**, the PDF appears until you choose **Done marking**.
 
 1. Choose **Find boxes in score**. For First notes, expect four boxes, each covering the notation and tab. If a barline is missing, choose **Correct this page**, make the correction and return to **Review whole score**.
 2. Choose **Use score boxes** to accept the results. For manual marking, draw each measure or draw several full rows. Choose **Tool → Split at click** and click the barlines. Check the saved count and choose **Done marking**. Reopen **Scores → PDF → Mark measures** to trim either end of a line. For a gap between measures, tap their shared **↔** and drag the arrows apart. Choose **Done marking**.
@@ -214,12 +218,14 @@ Make a playable score follow a performance or a video lesson. [Try the illustrat
 
 ### Play along with a recording
 
-1. Open the matching score, choose **Media Sync** (the clapperboard) and load a local audio or video file. For one performance in a longer video, use **Sync Range → Part of recording** to mark its start and end.
+**Drop the files together** anywhere on the trainer. Include one digital score, one recording and, if available, the matching PDF and timing file. The order doesn’t matter. If the right score is already open, drop just the recording and timing. [Review supplied timing](docs/MEDIA-SYNC.md#open-a-timing-file) before using Auto-sync.
+
+1. Open the matching score, choose **Media Sync** (the clapperboard) and drop a local audio or video file there or click **Choose audio / video**. For one performance in a longer video, use **Sync Range → Part of recording** to mark its start and end.
 2. Choose **Continuous** for one uninterrupted performance. It fills gaps between the first and last matched measures. Choose **Lesson** to leave explanations and pauses unscored. Click **Auto-sync**.
 3. Press **Play** and check the beginning, middle and end. Adjust **Sync points** if the beat drifts. Use **Timed measures** when you need to move one measure’s start or end around a break. [Compare the two editors](docs/MEDIA-SYNC.md#which-editor-am-i-looking-at)
 4. Choose **Save profile** to keep the timing, then **Finish editing** to restore grading and loops. Select **Recording** and practice in **Realtime**. **Scores → Save to Library** keeps the score and recording together.
 
-Already have sync points? Choose **Open timing…** in the editor or [drop a timing file](docs/MEDIA-SYNC.md#open-a-timing-file) on it. Review the points and choose **Apply sync points**.
+Already have sync points? Choose **Open timing…** in the editor or [drop a timing file](docs/MEDIA-SYNC.md#open-a-timing-file) on it. Review the points and choose **Apply sync points**. If **Match timing to recording** appears, check the extra passage and ending before accepting the timing.
 
 For YouTube or a recording that can’t be analyzed, [place sync points by hand](docs/MEDIA-SYNC.md#sync-points).
 
@@ -242,7 +248,7 @@ Back up your library first and keep your original recordings. Close other Traine
 | Symptom | Try this first |
 | --- | --- |
 | No notes register | Allow MIDI access, select the input and check **MIDI active**. Confirm the converter sends MIDI to the browser. |
-| Wait gets stuck | Check the track and tuning. Try **One at a time** and pick each pitch again. A muted **X** needs a fresh MIDI attack. |
+| Wait gets stuck | Check the track and tuning. Try **One at a time** and pick each pitch again. A muted **X** needs a fresh MIDI attack for credit. For repeated chords try **Keep going after a missed X**. |
 | Every note looks late | Check the audio path, then increase **Settings → MIDI input latency (ms)** in small steps and repeat a steady phrase. |
 | Playback is silent | Wait keeps accompaniment silent. Try Realtime, check **Audio → Playback source**, volumes and track mutes. |
 | No grading or looping | Choose **Finish editing** in Media Sync and turn **Listen only** off. |

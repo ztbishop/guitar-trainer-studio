@@ -37,7 +37,10 @@ for(const hex of [true,false]){
     // #683 lands in the next early window. #684 clears the previous error
     // at +116 ms, leaving just 4 ms to check the two ringing notes.
     assert.equal(on(0,113).eventId,'beat2');
-    assert.deepEqual(held(),[]);
+    // Grouped Poly can already verify the two unaffected pitches at +60.
+    // Hex still waits for the release on the conflicting bass string.
+    assert.deepEqual(held(),hex?[]:[60,64]);
+    assert.equal(s.feedbackHistory()[1].pendingErrorCount,1);
     const clock=s.clockAt;
     assert.equal(release(116),true);
     assert.deepEqual(held(),[60,64]);
@@ -84,7 +87,10 @@ for(const hex of [true,false]){
     }
     const another=repeat(hex);
     another.on(1,31,56);another.release(116);
-    assert.deepEqual(another.held(),[]);
+    // The second wrong pitch conflicts with the fresh G, not the held C or E.
+    assert.deepEqual(another.held(),hex?[]:[60,64]);
+    another.tick(135);
+    assert.equal(another.s.stats().wrong,1);
     const unrelated=repeat(hex);
     unrelated.off(0,116,43);
     assert.deepEqual(unrelated.held(),[]);

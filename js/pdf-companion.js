@@ -92,8 +92,9 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
   if(readingControls)readingControls.append(byId('position'));
   const native = document.getElementById('alphatab-wrapper');
   let pdf, documentTask, key, boxes = {}, page = 1, editing = false, mode = 'pdf', generation = 0;
-  let drag, current, trainerState;
+  let drag, current, trainerState,temporaryPdf=false;
   const display = recording ? null : initPdfViewLayout(native, view, closeMenu, value => {
+    temporaryPdf=false;
     mode = value;
     current = undefined;
     sync();
@@ -286,7 +287,16 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     attachStatus.textContent = text;
     attachStatus.hidden = !text;
   }
+  function updateMarkingHint(){
+    if(recording)return;
+    const button=byId('view-button'),unmarked=Boolean(pdf && !Object.keys(boxes).length);
+    button.toggleAttribute('data-unmarked',unmarked);
+    button.title=unmarked?'No PDF measures marked. Choose View → Mark measures.':'Score view';
+    if(unmarked)button.setAttribute('aria-description',button.title);
+    else button.removeAttribute('aria-description');
+  }
   function saveBoxes() {
+    updateMarkingHint();
     positions?.refresh();
     const markers=positions?.data(), corrections=repeatControls?.data();
     if(attachedHash && saveLibraryBoxes){
@@ -710,6 +720,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(scrollToPage)reader.jump(page);
   }
   function setEditing(value) {
+    if(!value)temporaryPdf=false;
     if (value) startedWithoutBoxes=!Object.keys(boxes).length;
     if (value && !editing) heightScope.value='measure';
     tool.value='draw';
@@ -751,8 +762,8 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     attach.hidden = !canAttach;
     if (attach.disabled === canAttach) attach.disabled = !canAttach;
     if (cleanup.disabled !== state.media.editing) cleanup.disabled = state.media.editing;
-    const shownMode=repeatControls.active()?'split':mode;
-    if (display(pdf && !state.media.editing ? shownMode : null)) layoutChanged();
+    const shownMode=repeatControls.active()?'split':temporaryPdf?'pdf':mode;
+    if (display(pdf && !state.media.editing ? shownMode : null,mode)) layoutChanged();
     const shown = !view.hidden;
     const showTools=Boolean(pdf && !state.media.editing);
     if(readingControls.hidden===showTools)readingControls.hidden=displayControls.hidden=clearControls.hidden=!showTools;
@@ -795,6 +806,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     reader.clear();
     documentTask?.destroy(); documentTask = null;
     pdf = null; key = null; boxes = {}; mode = 'pdf'; current = null;loopRange=null;loopMeasures=null;
+    updateMarkingHint();
     positions?.reset();
     onDocumentChange?.(null);
     file.value = '';
@@ -855,6 +867,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       pdf = loaded; page = 1; current = undefined;
       printLayout=layout;
       key=storageKey;boxes=mapping;
+      updateMarkingHint();
       visitMapping=null;loopRange=undefined;
       if(!recording) attach.textContent='Detach PDF or images';
       attachedFile=libraryFile ?? selected;attachedHash=libraryFile?hash:null;
@@ -881,7 +894,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
         resetOrder(savedCorrections);
       }
       const placed=positions?.reset(savedMarkers,hash,incoming);
-      mode = 'pdf'; updateAttachStatus(''); closeMenu();
+      mode = 'pdf'; temporaryPdf=false; updateAttachStatus(''); closeMenu();
       setEditing((recording || !knownPair) && !Object.keys(boxes).length && !positions?.hasAny()); sync();
       onDocumentChange?.({document:loaded,hash,fileName:selected.name});
       if(recording && Object.keys(boxes).length)message(Object.keys(boxes).length+' measure boxes across '+loaded.numPages+' pages. Choose Mark measures to review them.');
@@ -977,7 +990,7 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     if(!editing) {
       const hint=beatHint();
       if(hint)message(hint,true);
-      scroll.focus({preventScroll:true});
+      (view.hidden ? byId('view-button') : scroll).focus({preventScroll:true});
     }
   };
   if(!recording) {
@@ -1018,12 +1031,12 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
     };
     function showEditor(){
       closeMenu();
-      if(mode==='notation')mode='pdf';
+      temporaryPdf=mode==='notation';
       // Reopening the toolbar must not discard a scan under review.
       if(!editing)setEditing(true);
       sync();
     }
-    startMarking.onclick=()=>{
+    byId('view-mark').onclick=startMarking.onclick=()=>{
       showEditor();
       (mark.hidden ? pageSelect : mark).focus({preventScroll:true});
     };

@@ -1,5 +1,6 @@
 // Display-only provenance for accepted MIDI attacks. Never changes input,
 // session records, grading, or the independent score/tab projections.
+import {onRakeDecision} from './wait-rake-recovery.js';
 import {onOverlapDecision} from './poly-overlap.js';
 
 export class FretboardHeldNotes {
@@ -10,6 +11,10 @@ export class FretboardHeldNotes {
     return credit?.noteIds.some(id=>['correct','completed-with-errors'].includes(states[id]))?credit.midi:null;
   }
   remember(event,outcome,activeNotes,{events=[],noteStates={}}={}) {
+    if(outcome?.type==='pending-rake'){
+      onRakeDecision(outcome,result=>this.remember(event,result,activeNotes,{events,noteStates}));
+      return false;
+    }
     if(outcome?.type==='pending-poly-overlap'){
       onOverlapDecision(outcome,result=>this.remember(event,result,activeNotes,{events,noteStates}));
       return false;

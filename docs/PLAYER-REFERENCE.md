@@ -134,7 +134,9 @@ A Trainer File or backup includes the full text and any source MIDI, including m
 
 ## If you only have a PDF
 
-When opening a PDF, choose **Open digital score…** to pair it with a score for grading. If the right score is already open, choose **Attach to current score**.
+Drop a PDF and digital score together to pair them for grading. You can include [a recording and timing file](MEDIA-SYNC.md#load-your-own-recording) in the same drop. When opening the PDF separately, choose **Open digital score…** or, if the right score is already open, **Attach to current score**.
+
+An amber dot on **View** means there are no measure boxes. **View → Mark measures** opens the same tools as **Scores → PDF → Mark measures**. The checkmark stays on **Notation**, **PDF** or **Side by side**. From **Notation**, choose **Done marking** to return to the digital score.
 
 For **Wait mode or pitch grading**, use a digital score that tells the trainer which notes to expect and when. First check whether the publisher offers the same arrangement as Guitar Pro, MusicXML or MIDI. If the PDF has printed standard notation, try [Create practice score (experimental)](#create-practice-score-from-pdf-experimental). You can select an exercise first and compare converters without uploading your book.
 
@@ -441,13 +443,13 @@ The app waits for the required pitches. The two optional X settings can let you 
 - **One at a time** collects the required notes without a time limit. This is the default.
 - **Together** shows the chord window (200 ms on first use). Play the required attacks within that time. Switching back to **One at a time** hides the window and remembers the duration.
 
-**Allow notes to keep ringing on repeated chords** sets how many notes can carry over when you strum the same chord again. Choose Off or One through Five. Two is the initial choice. The examples below the menu update to show how many notes to strike again on four-note and six-note chords. See [Chords & strums](#chords--strums).
+**Allow notes to keep ringing on repeated chords** sets how many notes can carry over when you strum the same chord again. Check the box and choose One through Five, or uncheck it to require every note again. Two is the initial choice. The examples under ⓘ update to show how many notes to strike again on four-note and six-note chords. See [Chords & strums](#chords--strums).
 
-In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack.
+In Wait mode, **Two** allows a third verified ringing tone when the repeated chord leads directly into a written muted strum (X). The X still needs its own fresh attack for credit.
 
 With **Count ringing notes before X**, Wait can move on when MIDI reports one new note and two still ringing in a repeated four-note chord before a mute. With grouping on, Poly and Hex also accept two new notes and one still ringing, or three new notes. Strike the new notes together and keep them sounding through the chord window. Wait gives the fourth pitch its full window and marks it missed if it never arrives and isn't ringing. Choose at least Two held notes to use this option. Give X its own stroke.
 
-Written muted **X** beats need a fresh MIDI attack. If your muted strum produces no MIDI at all, Wait cannot detect it. In mixed chords, pitched notes remain required.
+Written muted **X** beats need a fresh MIDI attack for credit. If MIDI misses the stroke, [Keep going after a missed X](#chords--strums) can help Wait follow a repeated chord. In mixed chords, pitched notes remain required.
 
 ### Slides, hammer-ons and pull-offs
 
@@ -467,11 +469,11 @@ If Wait stalls, check that the score includes the link and the device sends pitc
 
 ### Slide guitar
 
-Open **Practice → MIDI tolerance → Bend and slide gauges ↓**. Choose **Slide guitar → Balanced** to turn on bottleneck practice. Precise and Forgiving also turn it on. This applies across songs in Hex and Poly, Wait and Realtime. Switching it pauses practice and clears the current results. Changing presets or Bend accuracy leaves your slide choices alone.
+Open **Practice → MIDI tolerance → Bend and slide grading**. Check **Slide guitar** to practice bottleneck playing. The first time you turn it on, the dropdown starts at **Balanced**. After that it remembers your last choice. This applies across songs in Hex and Poly, Wait and Realtime. Switching it pauses practice and clears the current results. Changing presets or Bend accuracy leaves your slide choices alone.
 
 | Setting | What counts |
 | --- | --- |
-| **Off · Standard (fretted)** (default) | Keep the usual fretted-note rules, including marked slides. |
+| **Slide guitar** unchecked (default) | Keep the usual fretted-note rules, including marked slides. |
 | **Precise** | Within 15 cents above or below the target. |
 | **Balanced** | Within 25 cents above or below the target. |
 | **Forgiving** | Within 40 cents above or below the target. |
@@ -481,31 +483,31 @@ A semitone is 100 cents. For example, an F♯ that reads 20 cents flat is inside
 - **Single notes** — Pick on pitch or approach from either direction. Reach the target within 200 ms of the pick, even when the score has no slide marking. Give each new unlinked note its own pick.
 - **Marked slides** — Keep the first note ringing and glide through the intermediate frets. You can follow several consecutive written slides on one pick. The 200 ms limit applies to the initial approach. In Wait, take your time reaching each linked note. In Realtime, arrive during its playing window. The arrival time determines the timing result.
 - **Hold briefly** — Stay inside the band for 40 ms, less on fast notes. This helps distinguish a landing from a passing pitch. Once you earn the note, vibrato won't take the credit away.
-- **Live feedback** — The line is the target, the green band is your slide guitar tolerance and the dot follows your MIDI pitch. Follow **Move higher** or **Move lower** toward the line. [Slide gauge](#when-the-gauges-appear) changes which notes show feedback without affecting the score.
+- **Live feedback** — The line is the target, the green band is your slide guitar tolerance and the dot follows your MIDI pitch. Follow **Move higher** or **Move lower** toward the line. [Show slide gauge](#when-the-gauges-appear) changes which notes show feedback without affecting the score.
 
 Match **Settings → Pitch-bend range** to your converter for slide guitar intonation and hold checks. With a range selected, the trainer can also group a quick run of separate notes toward an unmarked target. Two separate picks alone do not establish an unmarked slide. **Ignore bends** skips the intonation and hold checks. Passing frets on a written slide still count as part of the movement. In Poly, mute other strings on the same channel.
 
-Chords, written bends, hammer-ons and pull-offs keep their own grading. Return to **Off · Standard (fretted)** for ordinary fretted playing.
+Chords, written bends, hammer-ons and pull-offs keep their own grading. Uncheck **Slide guitar** for ordinary fretted playing.
 
 ### When the gauges appear
 
-Open **Practice → MIDI tolerance → Bend and slide gauges ↓**. To see marked slides while playing normally, keep **Slide guitar → Off · Standard (fretted)** and **Slide gauge → Written slides only**. You can change the gauge during a song without pausing or resetting your score.
+Open **Practice → MIDI tolerance → Bend and slide gauges**. To see marked slides while playing normally, leave **Slide guitar** unchecked under grading. Check **Show slide gauge** and select **Written slides only**. You can change the gauge during a song without pausing or resetting your score.
 
-| Slide gauge | When it appears |
+| Show slide gauge | When it appears |
 | --- | --- |
 | **Written slides only** | A marked slide connects two pitches. This is the Standard default. |
 | **All eligible notes** | Single notes suitable for pitch tracking, including written slides. This is the default for Precise, Balanced and Forgiving slide guitar. |
-| **Off** | Hide the slide gauge. Bend feedback stays independent. |
+| Unchecked | Hide the slide gauge. Bend feedback stays independent. |
 
-Standard remembers its own choice. The three slide guitar tolerances share a second saved choice. Both apply to Hex and Poly in Wait and Realtime. **Show live bend feedback** saves separately and starts on.
+Standard remembers its own choice. The three slide guitar tolerances share a second saved choice. Both apply to Hex and Poly in Wait and Realtime. **Show bend gauge** saves separately and starts on. The two gauges share a single display. If a chord combines a bend and a slide, you may see no preview or only one live reading.
 
 Select either end of a written slide or let playback reach it. The gauge shows both pitches **before you pick**, for example **E4 → F♯4**. The line marks the destination. The dot moves toward it as you slide up or down. A slide into or out of an unspecified pitch has no pair of written pitches to display. If Wait advances while you are bending, the gauge keeps following the held note.
 
-Under **Practice → MIDI tolerance → Bend and slide gauges ↓**, **Gauge position** starts at **Near active measure** for both gauges. In notation and marked PDFs, look below the measure, under the TAB if shown. If space is tight, the trainer tries above the measure, then over the next measure on the same line, then the previous one. It falls back to the upper left if none fit or the measure is unavailable. In split view it tries notation first. Choose **Upper left** or **Bottom center** for a fixed position if the gauge covers printed directions or other music.
+Under **Practice → MIDI tolerance → Bend and slide gauges**, **Gauge position** starts at **Near active measure** for both gauges. In notation and marked PDFs, look below the measure, under the TAB if shown. If space is tight, the trainer tries above the measure, then over the next measure on the same line, then the previous one. It falls back to the upper left if none fit or the measure is unavailable. In split view it tries notation first. Choose **Upper left** or **Bottom center** for a fixed position if the gauge covers printed directions or other music.
 
-Keep one note sounding on the moving channel. **Gauge background** changes the background of both gauges. Try **50%** for more visible music, **75%** (default) for a balance or **100%** for a solid background. These choices save in this browser. Hiding a gauge or changing its background preserves the grade.
+The indented **Gauge position** and **Gauge background** settings apply to both gauges. They stay visible in gray when both gauges are off. Turn on either gauge to adjust them. Try **50%** for more visible music, **75%** (default) for a balance or **100%** for a solid background. These choices save in this browser. Hiding a gauge or changing its background preserves the grade.
 
-**To try it without a guitar**, choose **Slide guitar → Balanced** and **Slide gauge → All eligible notes**. Open the *First notes* demo and look under the first measure before pressing Play. Use **Realtime → Listen only** to watch the targets during playback without recording misses.
+**To try it without a guitar**, check **Slide guitar** and select **Balanced**. Check **Show slide gauge** and select **All eligible notes**. Open the *First notes* demo and look under the first measure before pressing Play. Use **Realtime → Listen only** to watch the targets during playback without recording misses.
 
 The target stays available with **MIDI offline**. During practice, both gauges follow individual MIDI notes even with **Settings → Pitch-bend range → Ignore bends** selected. For example, if a B-string slide from fret 5 to 7 sends three notes, the dot steps from E4 through F4 to F♯4. **Target note received** means the MIDI note matches the destination. Separate notes alone cannot show how sharp or flat you are between frets.
 
@@ -517,7 +519,7 @@ Showing a target never awards credit or moves Wait forward. To check whether you
 
 ### Bends, pre-bends, whammy and vibrato
 
-Choose **Practice → MIDI tolerance → Bend and slide gauges ↓ → Bend accuracy**. The same choice applies to Hex and Poly in Wait and Realtime. Changing accuracy pauses practice and clears the current results. Switching MIDI presets leaves both bend controls alone.
+Choose **Practice → MIDI tolerance → Bend and slide grading → Bend accuracy**. The same choice applies to Hex and Poly in Wait and Realtime. Changing accuracy pauses practice and clears the current results. Switching MIDI presets leaves both bend controls alone.
 
 | Bend accuracy | What counts for a written C to D bend |
 | --- | --- |
@@ -530,7 +532,7 @@ In **Moderate** and **Accurate**, keep the same note ringing. For a pre-bend tha
 
 **Wait** gives you time to finish. If you let go early, pick again. In **Realtime**, pick on time and finish before the written note ends, including any tie. The timing result uses your original pick.
 
-**Show live bend feedback** starts on. The dot follows your pitch and the line marks the current goal. The readout tells you how far to raise or lower the note. There are 100 cents in a semitone. The gauge can keep following a Forgiving bend after the score advances. Hide it at any time without changing your score.
+**Show bend gauge** starts on. The dot follows your pitch and the line marks the current goal. The readout tells you how far to raise or lower the note. There are 100 cents in a semitone. The gauge can keep following a Forgiving bend after the score advances. Hide it at any time without changing your score.
 
 For movement tracking, match **Settings → Pitch-bend range** to your converter. Use one sounding note per channel. If the device sends only fresh notes, choose **Forgiving**. If you see **Range credit**, the trainer could check the pitch but could not verify movement. This happens for chords, overlapping voices at the start, a bend cut short by a loop or a range setting that cannot track the bend, including **Ignore bends**. Each chord tone still needs its own credit. A fine bend halfway from C to C♯ does not admit C♯ as a starting note.
 
@@ -567,37 +569,45 @@ Wait and Realtime grade the selected parts together. Play shared pitches once wh
 
 The **MIDI tolerance** row shows the current preset or **Custom**. Choose **Presets…** to compare settings without expanding the individual controls. Click **Apply** under a preset to switch. **Changing presets pauses practice and clears the current results.** Opening the comparison or choosing a preset that already matches leaves your attempt alone.
 
+Hover over ⓘ or focus it with Tab for an explanation in either view. Click or tap to keep it open. Press Escape or select ⓘ again to dismiss it. Gray rows still offer help. Presets skip those rows when you apply them.
+
 To keep your own settings, open **Presets…** and choose **Save current…**. Enter a new name and select **Save**. Only settings available in the current mode are saved. When brief-note filtering is on, its duration is included for use with the selected input. The preset leaves your input selection, latency, bend and slide choices alone.
 
 Choose a name in **My presets** to preview the **Saved** column. A dash means the setting will stay as it is. Select **Apply** under **Saved** to use it. Adjusting a control leaves the saved copy and all built-in presets intact. To remove a saved copy, select its name, choose **Delete…** and confirm. Your active settings stay in place.
 
 Named presets live in this browser profile at this site address. Library backups exclude them. Clearing site data removes them. Older presets leave new options unchanged.
 
-| Preset | Good for | Pitch settling | Held notes | Extra chord strings in Hex | Both X options in Wait | Written fret range |
+| Preset | Good for | Pitch settling | Held notes | Extra chord strings | X options in Wait | Written fret range |
 | --- | --- | --- | --- | --- | --- | --- |
 | **General** | Mixed playing and fingerstyle | 65 ms | Two | Skipped strings only | Off | Off |
-| **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Two | All unwritten strings | On | On in Hex |
+| **Chords** | Rhythm guitar, jazz comping and muted strums | 80 ms | Four | All unwritten strings | On | On in Hex |
 | **Soloing** | Melodies, scales and strict chord drills | 65 ms | Off | Off | Off | Off |
 
-All three turn on **Group notes from the same strum** and leave the bend and slide settings unchanged. They filter confirmed tracking spikes in Hex. They turn off quick one-fret forgiveness in Hex and brief-note filtering for the selected input. Your saved minimum error duration stays available if you turn the filter back on.
+With a MIDI input selected, **Apply** under **Chords** turns on **Ignore brief off-target notes** at **50 ms** for that input in both Wait and Realtime. A quick mistake can disappear along with a tracking glitch. **General** and **Soloing** turn the filter off and keep its duration. If you applied Chords while offline, select your input and apply Chords again to set the filter.
 
-The highlighted column matches your current settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves both Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
+All three turn on **Group notes from the same strum** and leave the bend and slide settings unchanged. In Hex they filter confirmed tracking spikes and turn off **Forgive quick wrong-fret retriggers**.
 
-On first use, Fishman and TriplePlay inputs in Hex Wait start with **Chords**. Other setups start with **General**. This browser remembers your Fishman Hex Wait choices separately from general practice choices. Existing settings take priority. Brief filtering starts off with a saved duration of 30 ms. The pitch-bend range starts at ±12 semitones. Match the converter’s actual range, including ±48 for outputs that use it. [Choose a device setup](MIDI-INPUTS.md#choose-a-setup-for-your-playing)
+The highlighted column matches the available settings. Applying a preset in Poly skips Hex controls and turns off fret filtering. Realtime leaves the three Wait-only X options alone. In Poly Realtime, Chords allows a little longer for pitch to settle than General. With several practice tracks selected, the unavailable fret-range setting stays unchanged.
 
-Expand **MIDI tolerance** for chord settings. Use **MIDI tracking ↓** to reach the pitch, noise and fret-range filters or **Bend and slide gauges ↓** to reach the gauges. The shortcuts leave practice running. Switching modes hides options that no longer apply and keeps your choices for next time.
+Fishman and TriplePlay inputs in Hex Wait start with the Chords practice settings. Other setups start with General. The browser remembers these two sets of practice choices separately. The brief filter belongs to the MIDI input and starts off with 30 ms selected. Changing modes preserves that filter. You may see **Custom** if your filter or previously saved choices differ from the preset. The pitch-bend range starts at ±12 semitones. Match the converter’s actual range, including ±48 for outputs that use it. [Choose a device setup](MIDI-INPUTS.md#choose-a-setup-for-your-playing)
+
+Expand **MIDI tolerance** for chord settings. Scroll to **MIDI tracking** for pitch and noise filters, then **Bend and slide grading** for playing rules and **Bend and slide gauges** for visual feedback. Check a box to enable a tolerance. Unchecking it keeps the selected value visible in gray for next time. Switching modes grays out unavailable settings and keeps your choices for next time.
 
 ### Chords & strums
 
-Start with **Chords**. Under **Allow notes to keep ringing on repeated chords**, the preset selects **Two notes**. Green marks can appear separately as MIDI reports each string. If the pickup sends only one new note when you repeat a four-note chord, try **Three notes**. Four and Five give the same result on a four-note chord. Every beat still needs a new stroke.
+Start with **Chords**. Under **Allow notes to keep ringing on repeated chords**, the preset selects **Four notes**. Green marks can appear separately as MIDI reports each string. On a four-note repeat, Three, Four and Five all let one fresh note complete the chord if the other three are still ringing. Every beat still needs a new stroke.
 
 On a **six-note chord**, Three needs at least three new notes, Four needs two and Five needs one. Try Four first for full strums. Five can accept a single picked note if the other five are still ringing. If more notes need to carry over than your limit allows, the trainer waits for more new notes. In Realtime, those unconfirmed notes turn red when the beat ends.
 
-**Group notes from the same strum** lets you strum without stopping each string first. You still need a new attack. For example, on a repeated Am7 with Three held notes, a fresh G can complete the chord if A, C and E are still active. If E has ended, Realtime can count A, C and G and leave E missing. A later pluck in the same stroke can replace a ringing note once without an extra penalty. Turn this option off for deliberately spread chords or if the trainer groups two quick picks. Choose **Off** for held notes to require a new attack on every pitch.
+**Group notes from the same strum** lets you strum without stopping each string first. You still need a new attack. For example, on a repeated Am7 with Three held notes, a fresh G can complete the chord if A, C and E are still active. If E has ended, Realtime can count A, C and G and leave E missing. A later pluck in the same stroke can replace a ringing note once without an extra penalty. Turn this option off for deliberately spread chords or if the trainer groups two quick picks. Uncheck **Allow notes to keep ringing on repeated chords** to require a new attack on every pitch.
+
+**Poly repeats in Wait and Realtime.** With grouping and ringing enabled, an extra pitch during a repeated chord of four or more notes can count as an error while the other verified ringing pitches keep their credit. A pitch one fret away from a missing note blocks ringing credit for that note. If the next strum starts less than 100 ms after a fresh note of the previous chord, you need fresh attacks for the repeat. This keeps a late string from completing a second chord. Fully played chords can still register immediately.
+
+**Extra strings in Poly.** With grouping on, the trainer estimates brushes on four- and five-note chords in six-string TAB. At least two fresh chord notes must arrive within 60 ms of the extra pitch. That pitch must fit one unused string near the written shape or on an open string. If one chord pitch is missing, the extra note must also end within 80 ms. The missing pitch stays uncredited. An intentional extra note can sound the same as a brush to MIDI. Choose **Skipped strings only** to check outer strings too, or switch off **Ignore extra chord strings** for stricter practice. Turning off grouping grays out this control in Poly and keeps your selection.
 
 **Wait for Me → One at a time** can confirm a compact repeated chord of four or more notes after 90 ms with grouping on and at least Two held notes allowed. It checks every required pitch and briefly keeps late strings with the completed stroke. A full set of fresh notes still advances immediately. You still have unlimited time to pick missing notes. **Together** keeps your chosen window.
 
-If **Wait for Me** jumps two chords on one strum, leave **Group notes from the same strum** and **Filter confirmed tracking spikes** on. In both Wait modes, a Hex pickup can report the last string twice after a small pitch wobble. When the trainer confirms a duplicate, it keeps that note with the chord you just finished. This also works when **Ignore brief off-target notes** already filtered out a split-second neighboring pitch between the two signals.
+If **Wait for Me** jumps two chords on one strum, leave **Group notes from the same strum** and **Filter tracking spikes and retriggers** on. In both Wait modes, a Hex pickup can report the last string twice after a small pitch wobble. When the trainer confirms a duplicate, it keeps that note with the chord you just finished. This also works when **Ignore brief off-target notes** already filtered out a split-second neighboring pitch between the two signals.
 
 **Am7 → X → Am7** is an example of the same chord returning after a mute. In Hex with grouping on, play the X and then strum Am7 again. If the pickup still reports the same pitches on the same strings, they can count up to your held-note limit. This works in Wait and Realtime. A string that stops needs to sound again. A different chord after X needs its own notes. Poly cannot verify individual strings across X.
 
@@ -610,40 +620,48 @@ With **Hex** and grouping on, small pitch fluctuations on a held chord note can 
 - **Partial credit in Realtime** is possible if two extra strings sound clearly together and all four chord notes were ringing when the stroke began. If one or two stop in the first 20 ms before the second attack, only the pitches that keep ringing can earn credit. A brush on one string alone cannot earn this partial credit.
 - An accidental brush can sound the same to MIDI. Select **Skipped strings only** to require a new chord note while still forgiving extra strings inside the chord.
 
-In **Realtime** with grouping on and at least Two held notes allowed, a missed repeat can still leave notes ringing for the next strum of the same chord. The missed beat stays missed. In Hex, if one required string sends a wrong pitch, other strings that are still ringing can keep their credit.
+In **Realtime** with grouping on and at least Two held notes allowed, a missed repeat can still leave notes ringing for the next strum of the same chord. The missed beat stays missed. In Poly, a late note closer to the missed stroke can earn its own pitch without filling the next chord. For grouped chords of four or more notes, small pitch fluctuations under 25 cents can keep ringing credit in Poly. Match the trainer’s pitch-bend range to the converter.
 
-**Realtime** can recognize a separate muted **X** up to 60 ms early after a completed chord when at least 100 ms separates the attacks. One missed rake can turn several Xs red but counts as one miss. Releasing strings alone cannot confirm a rake. After the X, release the strings cleanly so the next chord can register even if you start a little early. In Hex, a string left out of one chord can start the next chord early when its pitch matches.
+In Hex, if one required string sends a wrong pitch and then the right one in the same strum, the other verified ringing strings can keep their credit. The extra pitch can still count as an error. With **Incorrect fret numbers** on, look beside the credited fret for the earlier mistake.
 
-- **Ignore extra chord strings (Hex)** can forgive selected unwritten strings in chords. It does not supply missing required pitches.
+In **Wait for Me** with Hex strum grouping and **Filter tracking spikes and retriggers** on, a brief return of the same bass note can stay with the chord you just finished while the other strings ring. Give the next X its own stroke. If an intentional fast bass-only rake gets absorbed, compare with the filter off.
+
+**Realtime** can recognize a separate muted **X** up to 60 ms early after a completed chord when at least 100 ms separates the attacks. One missed rake can turn several Xs red but counts as one miss. Releasing strings alone cannot confirm a rake. In grouped Hex, the next chord can start slightly early even if its first unwritten string overlaps the end of the X. The last ringing string from the X must release and sound its written pitch again within that new stroke. In Hex, a string left out of one chord can start the next chord early when its pitch matches.
+
+- **Ignore extra chord strings** covers gaps between written strings with **Skipped strings only**. **All unwritten strings** also covers outer strings. Hex uses the string channel. Poly uses the estimate described above. Neither supplies a missing pitch.
 - **Count ringing notes before X** can give partial credit for a repeated chord just before a mute in Wait. Choose at least Two held notes to enable it.
-- **Allow one missing note after X** applies to the first chord after a written muted strum in Wait. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. Both X options work in Hex and Poly Wait and save independently in this browser.
+- **Keep going after a missed X** helps when MIDI goes silent on a muted stroke. Play the same four- to six-note chord twice, mute, then play the chord again, all evenly spaced. If every pitch stops together on the muted beat and the full chord returns on time, Wait marks X missed once and grades that chord. Stopping alone never advances the score. Only a possible recovery gets a 100 ms check to distinguish a short rake from a ringing chord. A late rake that sounds exactly like a sustained chord can still fool it. Turn this off for strict practice or if you often pause before X. It applies to standard fretted playing.
+- **Allow one missing note after X** applies to the first chord after a written muted strum in Wait. Play the whole chord. If MIDI hears all but one of its pitches in that strum, Wait can move on with partial credit. It needs at least three different correct pitches, so 3 of 4, 4 of 5 and 5 of 6 qualify. A counted wrong note blocks partial credit. The missing note counts as missed. All three X options work in Hex and Poly Wait and save independently in this browser. **Chords** turns them on. **General** and **Soloing** turn them off. Older profiles keep the new recovery option off until you enable it or apply Chords in Wait.
 
 ### MIDI tracking
 
-**Allow pitch to settle** helps when a held note briefly registers one fret low or high. For example, you play fret 5 on low E and MIDI reports G♯, then A after 62 ms. With **65 ms** or **80 ms**, the trainer credits the original pick without flashing a wrong fret. A correct first pitch counts immediately. Wait for Me advances when the note resolves. Realtime uses the timing of your pick.
+**Allow held notes to settle into pitch** helps when a held note briefly registers one fret low or high. For example, you play fret 5 on low E and MIDI reports G♯, then A after 62 ms. With **65 ms** or **80 ms**, the trainer credits the original pick without flashing a wrong fret. A correct first pitch counts immediately. Wait for Me advances when the note resolves. Realtime uses the timing of your pick.
 
-- Choose **40 ms** for a shorter wait, **65 ms** for general playing, **80 ms** for chords or **100 ms** for a slow tracker. Longer waits can hide quick playing mistakes. **Off** disables early pitch correction. Written bend ranges and marked slides have separate rules.
+- Choose **40 ms** for a shorter wait, **65 ms** for general playing, **80 ms** for chords or **100 ms** for a slow tracker. Longer waits can hide quick playing mistakes. Uncheck **Allow held notes to settle into pitch** to disable early pitch correction. Written bend ranges and marked slides have separate rules.
 - Match **Settings → Pitch-bend range** to the converter. **Ignore bends** prevents pitch settling. In Poly, the moving pitch must be alone on its MIDI channel from the pick through the correction. If two strings ring on that channel, a shared pitch change can't identify which one moved.
 - A released wrong note still counts unless another filter forgives it. A separate pick is graded normally. A MIDI report shows a provisional pitch as `pending-off-target` and a successful correction as `pitch-corrected`.
 
+**Forgive quick wrong-fret retriggers (Hex)** handles two separate notes on the same string during a chord. For example, MIDI reports fret 4 for 15 ms, ends it, then starts the intended fret 5 at 20 ms. The first note must last at most 20 ms. The correct note must start within 10 ms of the release and 25 ms of the first note, with at least 40% higher MIDI velocity. This fixed limit is independent of the pitch settling dropdown. The option starts off because a real slip can look the same.
+
 Other MIDI tracking options handle different messages.
 
-- **Filter confirmed tracking spikes (Hex)** filters false starts and rapid retriggers. In Realtime, a pickup can report a chord tone twice. The trainer can keep the first hit without an extra penalty if the same string reports the same pitch more strongly within 45 ms. The first note must last at most 30 ms with grouping on or 20 ms with it off. The release gap must be at most 30 ms and another chord tone must confirm the strum. With grouping on, two maximum-strength messages can qualify if the first lasts at most 15 ms and the gap is at most 10 ms. Turn this off if you want to count an intentional extra pick that fits this pattern.
-- **Forgive quick one-fret corrections (Hex)** starts off. Try it for strummed chords if a wrong fret flashes just before the correct one. The first note must release quickly and the stronger correct note must arrive on the same string within 25 ms. Leave it off to catch real slips that follow this pattern.
+- **Filter tracking spikes and retriggers (Hex)** filters false starts and rapid retriggers. One pick can send two signals on one string. This switch checks for that automatically. If the same string reports a chord tone again more strongly within 45 ms, the trainer checks the release and other strings before treating it as one pick. Usually the first note can last up to 30 ms with grouping on or 20 ms with it off. A very soft bass start can last longer within the same 45 ms if two other chord tones confirm it. A brief pulse on a skipped string can also help confirm a bass retrigger when the other pitches are still ringing. Two maximum-strength messages can qualify with grouping on if the first lasts at most 15 ms and the gap is at most 10 ms. Turn this off if you want to count an intentional extra pick that fits this pattern.
 - **Bass tracking in Realtime** uses the same Hex spike filter with grouping on. A bass string can briefly report an upper chord pitch as the bass starts. If the two messages overlap on that string and the high pitch ends almost immediately, the bass counts once. The upper pitch needs a separate attack or verified ringing note. A bass pitch that returns as a brief one-fret error clears can keep ringing without starting the next chord by itself. Poly cannot distinguish that overlap from two real notes on different strings.
-- **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes. In both Poly and Hex, Realtime rechecks ringing notes as soon as the error clears, within the original time limit.
+- **Ignore brief off-target notes** forgives wrong notes shorter than your chosen duration, including real brief mistakes. Select a MIDI input, turn on this filter and choose a duration beside the checkbox from 5 to 100 ms in 5 ms steps. Previously saved durations between steps still appear when loaded. At 50 ms a wrong note lasting 40 ms is forgiven. The retrigger switch works independently. In both Poly and Hex, Realtime rechecks ringing notes as soon as the error clears, within the original time limit.
 
 If a strum looks wrong, use **Settings → Record MIDI & feedback** and save the report. The first lines compare the attacks the browser delivered with the number logged before grading. A held duplicate is an attack on a key that's already down. The timing figures measure browser delivery and processing. They cannot tell how long the pickup took to detect a note or whether it detected every pick. Search for `timedFromRake` to find repeats confirmed using the rhythm after X.
+
+If playback hiccups during Realtime practice with the built-in synth, look for **Synth timing gaps or jumps** near the top of the saved report. A gap means the trainer waited longer than usual for playback updates. A large **playback shortfall** means the score advanced less than the elapsed time. Repeat the passage with the same MIDI settings and a different audio output to compare. Leave **MIDI input latency** alone for an occasional hitch. That setting shifts every attack.
 
 ### Written notes
 
 - **Ignore notes outside written fret range** filters notes more than five frets outside the written shape. Open strings still count. The app cannot tell where your hand is.
 - [**Slide guitar**](#slide-guitar) lets you practice bottleneck intonation on single notes. [**Slide gauge**](#when-the-gauges-appear) also works in Standard.
-- [**Bend accuracy** and **Show live bend feedback**](#bends-pre-bends-whammy-and-vibrato) apply across presets, devices and practice modes.
+- [**Bend accuracy** and **Show bend gauge**](#bends-pre-bends-whammy-and-vibrato) apply across presets, devices and practice modes.
 
 ### Fine-tuning
 
-For quiet fingerpicking or fast melodies, keep brief filtering off initially. Soft notes can be intentional. If squeaks or short extra notes cause distracting errors, try **Ignore brief off-target notes** at **30 ms** in either Hex or Poly. It checks the duration of wrong notes and lets correct notes count immediately, even when played softly. It can hide a real quick mistake. For strict chord drills, turn off held notes, extra-string forgiveness, written-range filtering and both X options.
+For quiet fingerpicking or fast melodies, keep brief filtering off initially. Soft notes can be intentional. If squeaks or short extra notes cause distracting errors, try **Ignore brief off-target notes** at **30 ms** in either Hex or Poly. It checks the duration of wrong notes and lets correct notes count immediately, even when played softly. It can hide a real quick mistake. For strict chord drills, turn off held notes, extra-string forgiveness, written-range filtering and all three X options.
 
 For a more forgiving custom Hex setup, try Two held notes, Skipped strings only, tracking-spike filtering on, written-range filtering on, and brief off-target filtering on at 60 ms. This can also hide real wrong notes shorter than 60 ms. Brief filtering and duration save separately for each MIDI input. Changing a tolerance option pauses practice and clears results. If MIDI notes consistently arrive late in Realtime, adjust **Settings → MIDI input latency (ms)** for the selected device. Start at 0 ms. Changing this setting clears Realtime results.
 
@@ -735,7 +753,9 @@ For recording setup, source switching, timing, saving and preview controls, foll
 
 ### Settings and saved choices
 
-Settings selects the MIDI input and its mode/channel/bend configuration. Device settings save separately for each input. The last selected device can return automatically when reconnected; choosing None cancels that automatic selection.
+In **Settings**, choose your MIDI input and its mode, channels and bend range. On first use, one available Fishman Connect or TriplePlay Connect music input starts in Hex with channels 6 down to 1. You can override this. Choosing **None** stops automatic selection. Connecting another device during practice leaves your selection alone.
+
+The last selected input can return automatically. If the browser changes its ID, the trainer checks the input name and manufacturer. When there are several possible matches, select your input manually and check the settings. A new input starts with the last input’s brief-note filter and duration. A known input restores its own values, including latency. Other tolerance settings stay with your practice setup. Fishman Hex in Wait has its own saved choices.
 
 Practice mode, Wait chord settings, feedback switches, display choices and master volumes are remembered in this browser. Use a consistent website address and port to keep access to those saved choices. Practice results are temporary. **Record MIDI & feedback** shows when recording is active. Recording a report leaves grading unchanged.
 

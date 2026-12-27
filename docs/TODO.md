@@ -1,7 +1,33 @@
 # Guitar Trainer Studio status and to-do
 
+## Pick up here next time — live chord tests
+
+Start with the four-bar Am7 exercise from *The Life of a Fool* at 112 BPM. Select the input first, then apply **Practice → MIDI tolerance → Presets → Chords** in each mode. Check Four ringing notes, grouping on, All unwritten strings and the 50 ms filter. Save any unsaved custom setup under a name before switching.
+
+- [x] **First live results.** The player reported 99% in Fishman Realtime. Reproduced the Fishman Wait jump and analyzed the first direct software Poly Realtime takes. See [replays and remaining limits](DEV-NOTES.md#live-software-poly-and-hex-wait).
+- [ ] **Wait recovery in Hex and Poly.** Apply Chords in Wait and check **Keep going after a missed X**. Compare a normal rake, a stop without a follow-up, a deliberately omitted rake followed by a full repeat, and a late rake after a pause. Look for one missed X with the next chord in sync. Compare with the checkbox off. [Replay evidence](DEV-NOTES.md#wait-recovery-after-a-missed-x) still needs live confirmation.
+- [ ] **Fishman Hex retest.** Use Trigger with channel 6 descending. Play all four passes in Wait with natural alternating strokes. Check measure 3, the upstroke before beat 4, for a jump to the chord beyond X. Check for a stall just after X. Try a deliberately quick separate rake, then check Realtime again.
+- [ ] **Software Poly retest.** Prioritize Guitarcatcher MIDI. Compare 0 and 70 ms input compensation in Realtime on the same loopback port, then try a slower rake in Wait. Compare simpler and denser shapes with synchronized dry audio if possible. For MIDI Guitar 3 try Legacy, confirm the channel and match bend ranges. Keep expressive captures short and check the report for the message limit.
+- [ ] **Deliberate mistakes on both inputs.** In separate takes, skip a chord, skip an X, hold a wrong fret and brush an unwritten string. Note the exact beats. Verify that missing strokes and wrong pitches still count and that a brush cannot fill a missing pitch. On the six-string exercise, pick just one string while five ring and check that the repeat stays incomplete.
+- [ ] **Changing chords.** Try a different song with frequent chord changes in both modes. Check that the previous shape cannot supply missing notes of the new chord.
+
+Save a MIDI and feedback report for each take. Label the input or converter, mode, pass, bar and beat of any problem, especially the first stall before later mistakes. Compare with the [replay results and known limitations](DEV-NOTES.md#poly-comping-replay) before adjusting grading again.
+
+## MIDI tolerance menu
+
+- [x] Extend extra-string tolerance to grouped Poly and preserve independent ringing credit in Wait and Realtime. [Replay results](DEV-NOTES.md#poly-comping-replay)
+- [x] Update Chords to Four ringing notes and a 50 ms brief-note filter on Apply. Preserve stored profiles and named presets. [Checks and replay](DEV-NOTES.md#chords-preset-for-comping)
+- [x] Pair the two pitch correction settings in Practice and Presets. Explain one ringing note and two separate MIDI notes with the same fret example.
+- [x] Separate bend and slide grading from gauge display. Retain the fretted and bottleneck choices and disable shared display controls only when both gauges are off.
+- [x] Move the brief-note filter's availability hint into ⓘ so the offline menu keeps the same row spacing.
+- [x] Remove the two jump buttons and pair adjustable tolerances with checkboxes and inline dropdowns. Keep disabled choices on reload.
+- [x] Keep unavailable settings visible in gray. Provide on-demand help for the compact Practice and Presets views and name retriggers on the existing tracking spike switch. [Browser checks](DEV-NOTES.md#compact-midi-tolerance-help)
+- [ ] With the physical Connect, compare Practice and Presets offline and after reconnecting. Verify that opening help leaves the attempt and saved choices intact.
+
 ## Comping response
 
+- [x] Protect Realtime synth timing during delayed playback updates, report gaps, preserve independently ringing tones through a corrected string, keep TAB error detail separate from credited chord frets and tighten Hex strum recognition. Restore changed MIDI IDs and select a single Connect on first use. [Trigger replays](DEV-NOTES.md#trigger-replays-and-playback-interruptions)
+- [ ] Check the physical Connect at startup, after a USB reconnect and after overriding the channel setup. Compare the same Trigger pattern with the usual Windows output and multichannel output, keeping tolerance and tempo fixed. Save reports and note the bar of any audible hitch. Confirm the corrected bass fret stays clear in Realtime and try deliberately skipping a chord and an X.
 - [x] Give Poly and Hex the same Wait partial credit before X and Realtime release check. Resolve confirmed Hex bass overlaps and give partial credit only for verified ringing pitches when two extra strings mark a repeat. [Step and Trigger comparisons](DEV-NOTES.md#comping-with-step-and-trigger)
 - [ ] Verify live with the pickup. Repeat the Am7 exercise in Trigger with Monitor Hand Position off and the saved tolerances. Check the second stroke in measure 2 in both Wait modes and play the X separately. In Realtime deliberately omit one chord and one X, then play the same section normally. Compare with a true single-channel Poly source. Offline replays and simulated Poly input cannot verify pickup latency or perceived live feedback.
 - [x] Protect both Wait chord modes from two confirmed Hex duplicates just after chord completion. Tested fifth-string timing offline and kept single-string recognition exclusive to Realtime. [Wait checks and decision](DEV-NOTES.md#wait-duplicates-and-fifth-string-simulation)
@@ -143,6 +169,10 @@
 
 ## Timing files in Media Sync
 
+- [x] [Drop a score, recording, timing and PDF together](MEDIA-SYNC.md#load-your-own-recording) or add a recording and timing to the current score. Support score and PDF pairs, show the amber mark when there are no boxes, and keep the reading view checked during marking. [Verification](DEV-NOTES.md#combined-file-drops-and-pdf-marking)
+- [ ] Owner check on the usual display. Open a four-file set, review the gap and finish editing. Check the first PDF box, then try View → Mark measures from Notation.
+- [x] Load dropped local recordings and review extra bars in a timing file against the recording. Verified the reported GP, Performance MP4 and timing JSON in isolated Chrome, including saved profile reload. [Checks](DEV-NOTES.md#recording-drops-and-extra-playback-bars)
+- [ ] Listen through the proposed gap and estimated ending on the usual laptop. Verify the return to measure 6 and adjust the final blue block if needed.
 - [x] [Open or drop timing](MEDIA-SYNC.md#open-a-timing-file), review before applying and keep the toolbar row count unchanged.
 - [ ] Owner check with a familiar score and recording. Try a file on the usual laptop, listen across a repeat and check Undo.
 

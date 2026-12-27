@@ -13,7 +13,7 @@ Open the trainer in a browser with Web MIDI support, such as desktop Chrome. All
 I recommend **Fishman TriplePlay** for a six-string guitar. My TriplePlay Connect gave me the steadiest strumming on dense rhythm parts.
 
 1. Check [pickup height and fit](https://fishman.com/tripleplay-support/). In [TriplePlay Utility](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=13), set sensitivity for your usual picking strength and choose **Multi-Channel (Mono Mode)**.
-2. Select the TriplePlay input in the trainer. Choose **Hexaphonic (6 channels)** and enable **Reverse channel order**. Check that **Base string channel** is **6** for low E.
+2. Open **Settings**. On first use, the trainer selects a single available **Fishman Connect** or **TriplePlay Connect** music input at startup. If needed, select the input yourself. Check **Hexaphonic (6 channels)**, **Reverse channel order** and **Base string channel → 6** for low E. [Saved choices](PLAYER-REFERENCE.md#settings-and-saved-choices) take priority, including **None**.
 3. In **Settings → Diagnostics → Show MIDI debug**, pluck each open string separately. Check the channels against this table.
 
 | String in standard tuning | Low E | A | D | G | B | High E |
@@ -30,12 +30,16 @@ If all six strings send on the same channel, choose **Poly / single channel** un
 2. Choose regular **MIDI** for notes and chords or **MPE** for pitch changes. Route the output to a MIDI port the browser can see. You may need a virtual loopback port.
 3. Select that port in **Settings → Input device**. Choose **Poly / single channel → Listen to channel → Any**. Try one note before a chord.
 
+For a timing check, play the same short pattern twice with the same audio settings. Compare the first full chord, repeats and muted strokes separately. A software converter can report a held pitch without sending a new attack when you strum it again. **MIDI input latency** shifts the timing of incoming attacks in Realtime. It cannot replace a missing attack. If a report says **Capture limit reached**, use a shorter excerpt. Pitch and pressure messages can fill the report before playback ends.
+
 ## Try before you buy
 
 Use a free trial to play the same two measures with your own instrument. Try repeated notes, a full strum or your lowest bass notes. Check for missed or extra notes in **Wait for Me** before changing the trainer’s tolerance.
 
 - [Guitarcatcher](https://www.nudistaudio.com/guitarcatcher) offers a 10-day trial.
 - [Jam Origin’s trial](https://www.jamorigin.com/download/) includes **MIDI Guitar 3** and **MIDI Bass 3** in one installer. Playback pauses occasionally during the trial. I tried MIDI Guitar 3 in the [playing tests](#playing-tests). MIDI Bass 3 is untested here.
+
+For repeated chords in Poly, try **Practice → MIDI tolerance → Presets… → Chords**. Keep **Group notes from the same strum** enabled. **Ignore extra chord strings** estimates brushes from the written chord shape and timing. Play a deliberate wrong fret and skip a strum to check the result with your converter. [How Poly handles chord repeats](PLAYER-REFERENCE.md#chords--strums)
 
 ## Choose a setup for your playing
 
@@ -49,7 +53,7 @@ Find your playing style, then use the **Guitar Trainer** column and the column f
 | Bend practice | **Soloing** · Accurate bends · Standard slide | Smooth, ±12 | MPE | MPE + Glide, ±12 |
 | Bottleneck slide | **Soloing** · Forgiving bends · Balanced slide (±25 cents) | Smooth, ±12 | MPE | MPE + Glide, ±12 |
 
-**Standard** means **Off · Standard (fretted)**. Keep it for written slides played with your fingers. For mixed songs with expressive passages, use the lead guitar converter settings with the General preset. These are starting points. The [playing tests](#playing-tests) cover rhythm guitar.
+**Standard** means the **Slide guitar** checkbox is unchecked. Keep it for written slides played with your fingers. For mixed songs with expressive passages, use the lead guitar converter settings with the General preset. These are starting points. The [playing tests](#playing-tests) cover rhythm guitar.
 
 - **[Fishman TriplePlay Utility](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=16)** → **Bend Mode**. Auto allows deliberate bends and moves through slides in semitone steps. Smooth sends continuous pitch. Start with [±12 on both ends](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=15). Step rounds to semitones. Trigger sends new notes as you cross them.
 - **[Guitarcatcher](https://www.nudistaudio.com/guitarcatcher/mpe-guide)** → **Output**. MIDI sends single-channel notes without pitch bends. MPE sends independent pitch changes. Check its output range before setting the trainer. Use **±48** only if the output matches.
@@ -64,9 +68,9 @@ In Poly, some converters start the new MIDI note just before ending the old one.
 
 **Match the range.** Set **Settings → Pitch-bend range** and your converter to the same value (**±2, ±12, ±24 or ±48 semitones**). The trainer starts at **±12** and saves the range per input. Too small a setting understates movement. Too large a setting exaggerates it. **Ignore bends** skips pitch-bend messages. If your converter sends a new MIDI note at each fret, the [slide and bend gauges](PLAYER-REFERENCE.md#when-the-gauges-appear) still move in steps. On a [written slide](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs) from fret 5 to 7, a connected step through fret 6 adds no penalty.
 
-**First-use [presets](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)** depend on your setup. Fishman Hex in Wait starts with Chords. Other setups start with General. Saved settings take priority. In Poly, Chords allows 80 ms for pitch settling compared with 65 ms in General. If a converter misses attacks entirely, check its sensitivity before relaxing grading.
+**First-use [settings](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)** depend on your setup. Fishman Hex in Wait starts with the Chords practice settings. Other setups start with General. The brief-note filter stays with each MIDI input. Select your input and apply **Chords** to allow four ringing notes on repeats and turn on the 50 ms filter. Switching modes alone keeps your filter choice. In Wait, **Chords** also enables **Keep going after a missed X** for steady repeated chords. An undetected muted strum still counts as one miss when Wait recovers. If a converter misses attacks entirely, check its sensitivity before relaxing grading.
 
-- Keep **[Slide guitar](PLAYER-REFERENCE.md#slide-guitar) → Off · Standard (fretted)** (default) for fretted playing, including marked [slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs). For bottleneck, choose **Balanced**. MIDI presets leave your slide and bend settings alone.
+- Leave **[Slide guitar](PLAYER-REFERENCE.md#slide-guitar)** unchecked (default) for fretted playing, including marked [slides, hammer-ons and pull-offs](PLAYER-REFERENCE.md#slides-hammer-ons-and-pull-offs). For bottleneck, check **Slide guitar** and choose **Balanced**. MIDI presets leave your slide and bend settings alone.
 - **[Bend accuracy](PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato) → Forgiving** (default) accepts any pitch from the lowest to highest written bend pitch. Try **Accurate** to practice reaching each destination in order.
 
 ## Check live pitch without a song
@@ -98,7 +102,11 @@ The indicator describes this sample at the selected range. A range mismatch can 
 3. Try **Easy chords** in **Wait for Me → One at a time**. Brush across the strings slowly, then strum normally. **Together** requires the notes within a limited time, initially 200 ms.
 4. If the pitches are right but the screen is busy, reduce **Practice → Visual feedback**. If a tracking artifact changes your score, compare [tolerance settings](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance). A filter can forgive an extra note. It can’t recover a note that never arrived.
 
-If MIDI briefly reports a neighboring fret and corrects while the string rings, try [Allow pitch to settle](PLAYER-REFERENCE.md#midi-tracking) under **Practice → MIDI tolerance**. Start with **80 ms** for comping. Poly needs one sounding note on that channel until the pitch settles.
+If MIDI briefly reports a neighboring fret and corrects while the string rings, try [Allow held notes to settle into pitch](PLAYER-REFERENCE.md#midi-tracking) under **Practice → MIDI tolerance**. Start with **80 ms** for comping. Poly needs one sounding note on that channel until the pitch settles.
+
+Both channel layouts stay visible in Settings. Gray controls are unavailable for the current input. In **Practice → MIDI tolerance**, use ⓘ for help even when a setting is gray.
+
+If a single pluck sends two signals on one string in Hex, check **Filter tracking spikes and retriggers**. For repeated chords, try **Ignore brief off-target notes** at **30 ms** if the report shows short extra pitches. Compare **50 ms** if they last longer. Play a deliberate wrong note too. A short mistake can disappear along with the tracking noise. Use **Presets… → Save current…** to keep your own combination.
 
 ## Playing tests
 

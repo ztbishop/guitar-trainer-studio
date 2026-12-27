@@ -36,6 +36,10 @@ async function timingFiles(page){
   assert.deepEqual(await points(),original,'review before replacing');
   await click('apply-pasted-sync');await click('options-back');
   assert.deepEqual(await points(),[1000,8000,15000]);
+  await drop([['replacement.mp4','unused']]);
+  await media('replace').locator('[value="cancel"]').click();
+  assert.equal(await media('audio').getAttribute('src'),src);
+  assert.deepEqual(await points(),[1000,8000,15000]);
   await layout(page,true);
   for(const width of [1152,1200,1279,1280,1351,1366,1441]){
     await page.setViewportSize({width,height:720});
@@ -136,6 +140,13 @@ async function layout(page,points){
     await page.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.abort());
     await page.route('**/js/audio-sync-worker.js',route=>route.fulfill({contentType:'text/javascript',body:`
       self.onmessage=({data})=>{
+        if(data.featuresOnly){
+          const features=new Float32Array(25*12*32);
+          [4,6,0,0,7,9,11,0].forEach((pitch,i)=>{
+            for(let frame=i*50;frame<(i+1)*50;frame++)features[12*frame+pitch]=1;
+          });
+          return self.postMessage({features});
+        }
         if(!data.continuous || data.bars.length!==6)return self.postMessage({error:'Expected six bars in Continuous mode.'});
         // Full scan picks another take 22 seconds later. A 16-second
         // search window keeps the fifth measure of the initial take.
@@ -148,7 +159,7 @@ async function layout(page,points){
     const expected=t=>[[2,2000,t],[3,t,6000],[4,6000,8000],[5,8000,10000]];
     const continuous=()=>page.waitForFunction(()=>s.media.preview && s.playerReady && s.media.editing &&
       s.media.timingPlan?.visits.length===4 && !document.querySelector('#media-nudge-right').closest('[hidden]'));
-    async function load(){
+    async function load(dropRecording=false){
       await page.goto(url);
       await page.evaluate(async()=>{window.s=(await import('./js/app-state.js')).AppState;});
       await page.locator('#score-file-input').setInputFiles({name:'exercise.gp',mimeType:'application/octet-stream',buffer:score});
@@ -157,7 +168,13 @@ async function layout(page,points){
       await page.locator('#btn-media-sync').click();
       await media('popup').waitFor();
       await media('file').evaluate(el=>el.addEventListener('change',()=>el.dataset.selected=el.files[0]?.name));
-      await media('file').setInputFiles({name:'exercise.wav',mimeType:'audio/wav',buffer:wav});
+      if(dropRecording){
+        await media('source-card').evaluate((node,base64)=>{
+          const dataTransfer=new DataTransfer();
+          dataTransfer.items.add(new File([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],'exercise.wav'));
+          node.dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true}));
+        },wav.toString('base64'));
+      }else await media('file').setInputFiles({name:'exercise.wav',mimeType:'audio/wav',buffer:wav});
       await page.waitForFunction(()=>s.media.preview && s.playerReady && !document.querySelector('#media-listen').disabled,null,{timeout:12000}).catch(async error=>{
         console.error('Loading recording',await page.evaluate(()=>({
           status:document.querySelector('#media-status').textContent,ready:s.playerReady,preview:s.media.preview,
@@ -169,8 +186,23 @@ async function layout(page,points){
       });
       await media('popup').waitFor({state:'hidden'});
     }
-    await load();
+    await load(true);
     await timingFiles(page);
+    await load(true);
+    const file={name:'exercise.timesync.json',mimeType:'application/json',
+      buffer:Buffer.from(JSON.stringify(Array.from({length:8},(_,i)=>[i,2*i])))};
+    await page.locator('#score-file-input').setInputFiles(file);
+    await media('match-timing').waitFor();
+    assert(await media('apply-pasted-sync').isHidden());
+    await click('options-back');
+    await media('timing-file').setInputFiles(file);
+    await media('paste-status').filter({hasText:'score plays 6'}).waitFor();
+    await click('match-timing');
+    await media('draft-review-status').filter({hasText:'4.00 to 8.00'}).waitFor();
+    assert.equal(await page.evaluate(()=>Boolean(s.media.timingPlan)),false);
+    await click('draft-use');
+    await page.waitForFunction(()=>s.playerReady && s.media.timingPlan?.visits.length===6);
+    assert.deepEqual(await page.evaluate(()=>s.media.timingPlan.intervals.map(i=>[i.startMs,i.endMs])),[[4000,8000]]);
     await load();
     assert.equal(await media('editor-view').innerText(),'Sync points');
     assert.equal(await media('sync-mode').locator('option:checked').innerText(),'Lesson');

@@ -8,6 +8,8 @@ import { midiToNoteName } from './note-utils.js';
 import { getPracticeEvents, practiceRepeatIssue, tickToTimeMs } from './score-playback.js';
 import { practiceTrackIds, practiceTrackKey } from './practice-tracks.js';
 import { RealtimeSession } from './realtime-session.js';
+import {SynthPracticeClock} from './synth-practice-clock.js';
+import {captureClockAdjustment,capturePlaybackGap} from './midi-capture.js';
 import { eventsInRange } from './practice-range.js';
 import { noteStatesFromRecords } from './practice-visuals.js';
 import {practiceEvents,practiceTimeAtTick,mediaPracticeTime,practicePlanPosition,practiceTimingPlan} from './media-practice.js';
@@ -15,12 +17,14 @@ import {practiceEvents,practiceTimeAtTick,mediaPracticeTime,practicePlanPosition
 const timeAtTick=tick=>practiceTimeAtTick(AppState,tick,tickToTimeMs(AppState.playbackTimeline,tick));
 
 let realtime = null;
+const synthClock=new SynthPracticeClock();
 let finishTimer=null;
 let lastPositionTick = null;
 let finishedAwaitingRewind = false;
 let lastPracticePosition=null;
 
 export function resetRealtimeSession(reason = 'reset', tick = AppState.tickPosition) {
+  synthClock.reset();
   clearTimeout(finishTimer);finishTimer=null;
   lastPositionTick = tick;
   finishedAwaitingRewind = false;
@@ -111,6 +115,9 @@ export function newRealtimeAttemptHere(at = performance.now()) {
 }
 
 export function handlePlaybackPosition({currentTick, at = performance.now(), speed = 1, isSeek = false, isPauseSnap = false, isPlanTransition = false, mediaSeekChanged = false}) {
+  const synth=AppState.isPlaying && !AppState.media.preview && !AppState.media.editing &&
+    !AppState.listenOnly && !isSeek && !isPauseSnap && !isPlanTransition;
+  if(!synth)synthClock.reset();
   if(AppState.media.editing)return;
   if(AppState.listenOnly) {
     updateActiveTargetsFromPlayback(currentTick);
@@ -145,6 +152,7 @@ export function handlePlaybackPosition({currentTick, at = performance.now(), spe
   }
   lastPositionTick = currentTick;
   realtime.anchorPosition(scoreMs,at,speed);
+  if(synth)synthClock.position(realtime.anchor,currentTick,capturePlaybackGap);
   let refreshHistory=true;
   if (AppState.isPlaying && !outside) {
     realtime.started = true;
@@ -154,6 +162,7 @@ export function handlePlaybackPosition({currentTick, at = performance.now(), spe
 }
 
 export function handlePlaybackState() {
+  synthClock.reset();
   if(AppState.media.editing || AppState.listenOnly)return;
   if (!realtime) resetRealtimeSession('transport');
   if (AppState.isPlaying) {
@@ -171,7 +180,7 @@ export function handlePlaybackState() {
 export function advanceRealtimeClock(at = performance.now()) {
   if(AppState.media.editing || AppState.listenOnly)return;
   if (!realtime?.started || !AppState.isPlaying || realtime.completed) return;
-  const scoreMs = mediaPracticeTime(AppState,at,realtime.scoreTime(at));
+  const scoreMs = mediaPracticeTime(AppState,at,synthClock.project(at,realtime.scoreTime(at)));
   if (scoreMs === null) return;
   if(preparePracticeClock(scoreMs,at)){publishRealtimeMatch();return;}
   const refreshHistory=advancePlaybackClock(scoreMs-realtime.latencyMs*realtime.anchor.speed,realtime.anchor.speed,at);
@@ -475,7 +484,10 @@ export function handleMidiEvent(midiEvent) {
   AppState.midi.lastEvent = midiEvent;
   if(AppState.media.editing || AppState.listenOnly)return null;
   const at=Number.isFinite(midiEvent?.at)?midiEvent.at:performance.now();
-  const scoreMs=mediaPracticeTime(AppState,at,realtime?.scoreTime(at));
+  const raw=realtime?.scoreTime(at);
+  const scoreMs=mediaPracticeTime(AppState,at,synthClock.project(at,raw,true));
+  if(!AppState.media.preview && scoreMs!==raw && Number.isFinite(raw))
+    captureClockAdjustment(midiEvent,raw,scoreMs);
   const outside=preparePracticeClock(scoreMs,at);
   let changed=false;
   if(midiEvent?.type==='note-off' && realtime)changed=realtime.noteOff({...midiEvent,at:realtime.eventTime(at)},

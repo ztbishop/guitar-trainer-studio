@@ -23,9 +23,10 @@ export function initSavedToleranceMenu(guide,state,onApply,label){
   const locked=()=>state.media.editing || state.media.returning;
   function preview(message){
     const preset=selected(),visible=Boolean(preset);
-    const values=availableTolerance(state,preset?.values);
-    const changes=savedToleranceChanges(state,values);
-    const matches=visible && Object.keys(values).length>0 && !changes;
+    const values=preset?.values ?? {};
+    const available=availableTolerance(state,values);
+    const changes=savedToleranceChanges(state,available);
+    const matches=visible && Object.keys(available).length>0 && !changes;
     table.classList.toggle('preview-saved',visible);
     for(const cell of column){
       cell.hidden=!visible;
@@ -34,8 +35,7 @@ export function initSavedToleranceMenu(guide,state,onApply,label){
     heading.setAttribute('aria-current',String(matches));
     for(const cell of cells){
       const key=cell.parentElement.dataset.setting;
-      cell.textContent=values[key]===undefined?'—':key==='ignoreBriefErrors' && values[key] && values.minErrorMs?
-        'On · '+values.minErrorMs+' ms':label(key,values[key]);
+      cell.textContent=values[key]===undefined?'—':label(key,values[key],values.minErrorMs);
     }
     save.disabled=unavailable || !editor.hidden || Boolean(locked());
     remove.disabled=!visible || !editor.hidden || Boolean(locked());

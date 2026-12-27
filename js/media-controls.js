@@ -1,4 +1,5 @@
 import {bindTimingFiles,parseTimingText} from './media-timing-file.js';
+import {extraTimingBars} from './media-timing-match.js';
 import {initProfileManager} from './profile-manager.js';
 import {printedMeasure} from './printed-measure.js';
 // Media UI, browser players and profile intents. Native calls stay in the host.
@@ -49,6 +50,11 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   fitButton.textContent='Fit to recording for review';
   fitButton.title='Shorten all times in proportion to the recording length. Listen and adjust before using them for practice.';
   get('apply-pasted-sync').after(fitButton);
+  const matchButton=get('match-timing');
+  function showTimingMatch(visible){
+    matchButton.hidden=!visible;
+    get('apply-pasted-sync').hidden=visible;
+  }
   get('extra-tools').append(get('workflow-help'));
   const timelineSpacer=document.createElement('div');timelineSpacer.className='media-timeline-spacer';
   timelineSpacer.setAttribute('aria-hidden','true');get('timeline').before(timelineSpacer);
@@ -304,7 +310,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         message('Reviewed timing applied. Press Play to practice. Save profile is optional. Export draft retains original evidence.');
       }
     }});
-  let generation=0,scoreBytes=null,busy=false,savingProfile=false,playhead=null,dirty=false;
+  let generation=0,scoreBytes=null,busy=false,savingProfile=false,matchingTiming=false,playhead=null,dirty=false;
   let waveformHint='Waveform unavailable';
   let zoom=1,waveformBusy=false,waveformGeneration=0,dragging=false,lastTimelineInteraction=0,buffering=false;
   let waveformController=null;
@@ -530,6 +536,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     if(timingPlan||draftTiming)for(const key of ['remove-point','apply-time','add-point','apply-pasted-sync','undo','redo'])get(key).disabled=true;
     get('open-timing').hidden=Boolean(timingPlan || continuous || draftTiming);
     get('open-timing').disabled=get('choose-timing').disabled=get('apply-pasted-sync').disabled;
+    matchButton.disabled=get('choose-timing').disabled || Boolean(pendingReview || recordingError || matchingTiming);
     get('add-point').textContent=targetIndex()>=0?'Update sync point':'Add sync point';
     const movable=movementRange(selected)!==null;
     const scope=get('move-scope').value;
@@ -651,7 +658,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     player?.destroy();recordingError=null;reloadInProgress=false;buffering=false;player=null;source=null;localFile=null;peaks=[];timingPlan=null;
     resetMovement();
     get('point-time').value='0.000';renderTarget(0);seekGeneration++;
-    get('sync-json').value='';get('paste-status').textContent='';get('paste-sync').open=false;fitButton.hidden=true;
+    get('sync-json').value='';get('paste-status').textContent='';get('paste-sync').open=false;fitButton.hidden=true;showTimingMatch(false);
     waveformController?.abort();waveformController=null;
     waveformGeneration++;waveformBusy=false;waveformHint='Waveform unavailable';
     if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=null;
@@ -742,7 +749,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         get('sync-mode').value='continuous';selectPoint(0);fitMusic(true);
       }
       if(localFile)buildWaveform();
-
+      return true;
     } catch(error) {if(token===generation){disposal();message(error.message);renderLayout();throw error;}}
     finally {if(token===generation){busy=false;sync();}}
   }
@@ -769,8 +776,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     if(!AppState.media.preview || AppState.media.returning)return;
     message(AppState.media.editing?'Editing sync · Scoring paused. Use main Play/Pause; click the timeline to seek.':AppState.mode==='wait'?'Recording selected. Wait stays silent and seeks the video as you solve each target.':'Recording selected. Main Play/Pause and Tempo control it; Realtime grading remains active.');sync();
   }
-  function openEditor() {showEditor=true;renderLayout();persistLayout();closeMenu();
-    if(!player && !busy)document.querySelector('[data-launch-panel="media-popup"]').click();
+  function openEditor({prompt=true}={}) {showEditor=true;renderLayout();persistLayout();closeMenu();
+    if(!player && !busy && prompt)document.querySelector('[data-launch-panel="media-popup"]').click();
     else (timingPlan?(gapReview.select.hidden?editMeasures:gapReview.select):get('add-point')).focus({preventScroll:true});
   }
   function restorePlan(restored){
@@ -1289,7 +1296,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       if(!saved.contentId && !sourceMatches(saved,next) && !window.confirm('Use the saved sync points for this copy of '+saved.fileName+'?'))return;
       return relinkRecording(link,next,file,handle);
     }
-    if(await confirmReplacement('change recordings'))await loadRecording(next,file,{handle});
+    if(await confirmReplacement('change recordings'))return loadRecording(next,file,{handle});
   }
   async function chooseRecording(link=null){
     const score=AppState.currentScoreFile;
@@ -1486,7 +1493,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       let name='New timing';
       for(let i=2;names.has(name);i++)name='New timing '+i;
       useAlignment({points:fresh,timingPlan:null,profileId:'',name,dirty:false,selected:-1,undo:[],redo:[]});
-      get('sync-json').value='';get('paste-status').textContent='';get('paste-sync').open=false;fitButton.hidden=true;
+      get('sync-json').value='';get('paste-status').textContent='';get('paste-sync').open=false;fitButton.hidden=true;showTimingMatch(false);
       resetMovement();get('timeline').parentElement.scrollLeft=0;get('more-tools').open=false;
       renderExplanationSummary();sync();openEditor();selectPoint(0);
       host.seekMediaTime(0);
@@ -1509,11 +1516,18 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     if(text.length>1000000)throw new Error('Use at most 1 MB of timing data.');
     return parseTimingText(text);
   }
-  function offerTimingFit(){
-    fitButton.hidden=true;
+  function timingBars(data){
+    return localFile && extraTimingBars(data,AppState.playbackTimeline.measures.length,player.backingTrackDuration/1000);
+  }
+  function offerTimingOptions({allowMatch=true}={}){
+    fitButton.hidden=true;showTimingMatch(false);
     if(timingPlan || draftTiming || !player)return;
     try{
       const data=pastedTiming();
+      if(allowMatch && timingBars(data)){
+        showTimingMatch(true);
+        return `Timing reaches bar ${data.at(-1)[0]}, but the score plays ${AppState.playbackTimeline.measures.length} measures. Choose Match timing to recording to check for an extra passage. Review before accepting.`;
+      }
       if(!Array.isArray(data) || !(data.at(-1)?.[1]*1000>player.backingTrackDuration+1))return;
       fittedSoundslicePoints(data,AppState.playbackTimeline,player.backingTrackDuration);
       fitButton.hidden=false;
@@ -1528,20 +1542,54 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     get('paste-status').textContent='The original times are shown here. Only the editable preview has been shortened.';
     openEditor();sync();
   }
-  bindTimingFiles(get,{
+  const openTiming=bindTimingFiles(get,{
     getPoints:()=>points,
     review(name){
-      fitButton.hidden=true;
+      fitButton.hidden=true;showTimingMatch(false);
       try{
         const next=soundslicePoints(pastedTiming(),AppState.playbackTimeline,player.backingTrackDuration);
         return name+' · '+next.length+' sync points. Choose Apply sync points to replace the current timing.';
       }catch(error){
-        offerTimingFit();
-        return error.message;
+        return offerTimingOptions() || error.message;
       }
     }
   });
-  get('sync-json').addEventListener('input',offerTimingFit);
+  async function openDroppedMedia({recording,timingFiles}){
+    const score=AppState.currentScoreFile,token=generation;
+    if(!score || !AppState.playbackTimeline || !AppState.playerReady || busy || dragging || AppState.media.returning)
+      throw Error('Wait for the score and player to finish loading, then drop the files again.');
+    await timelineReady();
+    if(score!==AppState.currentScoreFile || token!==generation)return;
+    if(recording){
+      if(!await attachPicked(recording,null,null))return;
+      if(score!==AppState.currentScoreFile || localFile!==recording || token+1!==generation)return;
+    }
+    if(!showEditor)openEditor();
+    if(timingFiles.length)await openTiming(timingFiles);
+  }
+  get('sync-json').addEventListener('input',()=>{get('paste-status').textContent=offerTimingOptions() || '';});
+  matchButton.addEventListener('click',async()=>{
+    if(matchButton.hidden || matchButton.disabled)return;
+    const field=get('sync-json'),status=get('paste-status'),text=field.value;
+    const token=generation,initial=points;
+    const current=()=>token===generation && text===field.value && initial===points;
+    try{
+      const bars=timingBars(pastedTiming());
+      if(!bars)throw Error('Check the score, recording and timing file again.');
+      matchingTiming=true;sync();
+      status.textContent='Comparing the supplied timing with the recording…';
+      const note=await suggestions.reviewTiming(bars,text,current);
+      if(!note){
+        if(current())status.textContent='Timing unchanged.';
+        return;
+      }
+      showTimingMatch(false);
+      status.textContent=note;
+      closeMenu();
+      get('draft-review-status').textContent=note+' Listen before choosing Use reviewed timing.';
+    }catch(error){if(current())status.textContent=error.message;}
+    finally{matchingTiming=false;sync();}
+  });
   fitButton.addEventListener('click',action(async()=>{
     if(fitButton.hidden || fitButton.disabled)return;
     const data=pastedTiming(),next=fittedSoundslicePoints(data,AppState.playbackTimeline,player.backingTrackDuration);
@@ -1559,7 +1607,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       edit(next);
       if(review){pendingReview=review;profileId='';renderLayout();sync();}
       get('paste-status').textContent=changed?'Sync points applied. Review alignment; Undo restores the previous points. Save profile to keep changes.':'These sync points are already applied.';
-    } catch(error) {get('paste-status').textContent=error.message;offerTimingFit();}
+    } catch(error) {get('paste-status').textContent=offerTimingOptions() || error.message;}
   });
   get('apply-time').addEventListener('click',()=>{if(player){selectTime(player.currentTime);message('Playhead time selected. Add or update the sync point to apply it.');}});
   for(const key of ['measure','beat'])get(key).addEventListener('change',()=>{
@@ -1843,7 +1891,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     })();return timelineReadyPromise;
   }
   renderLayout();sourceControls();sync();refreshProfiles().catch(error=>message(error.message));
-  return {sync,timelineReady,finishEditing,confirmReplacement,
+  return {sync,timelineReady,finishEditing,confirmReplacement,openDroppedMedia,openEditor,
+    openTimingFile(file){openEditor();return openTiming([file]);},
     get recordingRevision(){return generation;},
     libraryAttachment:captureLibraryRecording,
     async restoreLibraryRecording(link){
@@ -1983,7 +2032,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         const evidence=rejectedSyncPoints ?? syncPoints;
         get('sync-json').value=evidence?JSON.stringify(evidence):'';
         get('paste-sync').open=true;
-        offerTimingFit();
+        offerTimingOptions({allowMatch:false});
         get('paste-status').textContent=`Imported timing was not applied: ${timingWarning}${evidence?' Original timing is kept here for reference.':''}`;
         message(`Score and recording are loaded. Imported timing was not applied: ${timingWarning} ${replacing?'Review the alignment manually':'Existing alignment is unchanged; review it in the editor'}, then Save profile.`);
       } else message(checked?'Lesson ready. Press Play to practice. Save profile to keep the imported alignment.':'Recording loaded. Align it manually, then Save profile.');

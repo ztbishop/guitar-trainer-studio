@@ -74,6 +74,25 @@ function setup() {
  buildExpectedEventsFromPracticeTrack();
  handlePlaybackPosition({currentTick:0,at:1000});
 }
+test('a synth interruption keeps a chord open for both Poly and Hex without delaying attacks',()=>{
+ for(const mode of ['single-channel','hex-6ch']){
+  setup();AppState.inputMode=mode;AppState.isPlaying=true;AppState.trainer.latencyMs=10;
+  resetRealtimeSession('interrupt',0);
+  const position=(ms,at)=>handlePlaybackPosition({currentTick:ms*1.92,at});
+  position(880,1000);position(890,1010);
+  advanceRealtimeClock(1130);
+  const a=handleMidiEvent({...note(60,6,1135),stringHint:6});
+  assert.equal(a.type,'correct');assert.equal(a.eventId,AppState.expectedEvents[0].id);
+  position(901,1163);
+  const b=handleMidiEvent({...note(64,5,1166),stringHint:5});
+  assert.equal(b.type,'correct');assert.equal(b.eventId,a.eventId);
+  assert.equal(b.deltaMs,a.deltaMs);
+  assert.equal(AppState.trainer.results.correct,2);
+  position(1050,1312);
+  assert.equal(handleMidiEvent({...note(60,6,1313),stringHint:6}).eventId,AppState.expectedEvents[1].id);
+  assert.equal(AppState.trainer.results.missed,0);
+ }
+});
 test('engine ignores paused attacks, grades from event timestamps, and does not grade note-offs',()=>{
  setup();handleMidiEvent(note(60,1,1500));assert.equal(AppState.trainer.results.correct,0);
  AppState.isPlaying=true;handlePlaybackState();handlePlaybackPosition({currentTick:960,at:1500});

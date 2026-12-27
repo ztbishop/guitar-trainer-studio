@@ -19,6 +19,76 @@ function realtime(hex,events,options={}){
   return s;
 }
 
+test('an ignored leading string may overlap the last X release, but only a verified re-pick opens the chord',()=>{
+  for(const issue of ['clean','group off','extra off','no release','late','wrong pitch','intervening',
+      'short gap','break','one X string','change','unreleased second','Poly']){
+    const hex=issue!=='Poly',x=chord(0,{isPercussive:true});
+    const next=chord(1,{practiceBreakBefore:issue==='break'});
+    if(issue==='change')next.notes[3].midi++;
+    const s=realtime(hex,[x,next],{groupChordStrums:issue!=='group off',
+      extraStringTolerance:issue==='extra off'?'off':'all'});
+    const play=(j,t,p)=>s.noteOn(note(hex,j,t,p),t);
+    const start=issue==='short gap'?145:5;
+    if(issue!=='one X string'){
+      play(2,start);
+      if(issue!=='unreleased second')s.noteOff(note(hex,2,start+40,60,0));
+    }
+    play(3,start+20);
+    assert.equal(s.noteOn({type:'note-on',at:232,channel:1,stringHint:hex?1:null,midi:69,velocity:72},232).eventId,x.id);
+    assert.ok(s.records[1].slots.every(z=>!z.hit));
+    if(issue!=='no release')s.noteOff(note(hex,3,245,64,0));
+    if(issue==='intervening')play(2,246);
+    const result=play(3,issue==='late'?264:250,issue==='wrong pitch'?65:64);
+    if(issue==='clean'){
+      assert.equal(result.eventId,next.id);
+      assert.equal(result.earlyAfterMute,true);
+      assert.equal(play(2,265).eventId,next.id);
+      play(1,278);play(0,295);s.finish();
+      assert.equal(s.stats().correct,5);
+    }else assert.equal(result.eventId,x.id,issue);
+  }
+});
+
+test('a corrected Hex string keeps its charge without invalidating the other independently ringing tones',()=>{
+  for(const issue of ['clean','off','released','different string','extra','duplicate','late','no correction','no grouping']){
+    const s=realtime(true,[chord(0),chord(1)],{heldNoteTolerance:issue==='off'?'off':'three',
+      groupChordStrums:issue!=='no grouping',extraStringTolerance:'off',ignoreBriefErrors:false});
+    const play=(j,t,p)=>s.noteOn(note(true,j,t,p),t);
+    for(let i=0;i<4;i++)play(i,10+i*9);
+    s.noteOff(note(true,0,260,45,0));
+    if(issue==='released')s.noteOff(note(true,2,263,60,0));
+    const input=note(true,0,268,43);
+    if(issue==='extra')Object.assign(input,{channel:5,stringHint:5});
+    s.noteOn(input,268);
+    if(issue!=='no correction' && issue!=='late')play(issue==='different string'?2:0,314,45);
+    if(issue==='duplicate')play(0,317);
+    s.noteOff({...input,type:'note-off',velocity:0,at:319});
+    if(issue==='late')play(0,339);
+    s.advance(340,1,340);
+    assert.ok(s.stats().wrong>=1,issue);
+    assert.equal(s.stats().supportedHeld??0,issue==='clean'?3:issue==='released'?2:0,issue);
+  }
+});
+
+test('a soft bass returning inside one strum cannot seed a complete skipped chord',()=>{
+  for(const issue of ['clean','normal velocity','weaker return','too late','no corroboration','filter off']){
+    const s=realtime(true,[chord(0),chord(1)],{heldNoteTolerance:'three',groupChordStrums:true,
+      filterHexSpikes:issue!=='filter off'});
+    const play=(j,t,v=110)=>s.noteOn(note(true,j,t,pitches[j],v),t);
+    play(3,108);play(0,114,issue==='normal velocity'?60:10);
+    if(issue!=='no corroboration'){play(2,119);play(1,131);}
+    s.noteOff(note(true,0,145,45,0));
+    const result=play(0,issue==='too late'?160:158,issue==='weaker return'?39:114);
+    if(issue==='clean'){
+      assert.equal(result.eventId,'beat0');
+      assert.equal(result.type,'ignored-collected-tone');
+      s.advance(230,1,230);s.finish();
+      assert.equal(s.stats().correct,4);
+      assert.equal(s.stats().missed,4);
+    }else assert.equal(result.eventId,'beat1',issue);
+  }
+});
+
 for(const hex of [true,false]){
   const mode=hex?'Hex':'Poly';
   const on=(j,t,m,v)=>note(hex,j,t,m,v);

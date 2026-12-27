@@ -1,5 +1,5 @@
 // Evidence-based Hex tolerance, never a fret limit or an attack generator.
-export const HEX_SPIKE_LIMITS=Object.freeze({velocity:20,durationMs:70,followMs:200,distance:9,transientMs:5,settleMs:20});
+export const HEX_SPIKE_LIMITS=Object.freeze({velocity:20,durationMs:70,followMs:200,distance:9,transientMs:5,settleMs:20,rekeyMs:45});
 
 // Keep the timing and strength tests identical when the corroborating
 // string arrives before or after the second signal.
@@ -20,9 +20,16 @@ export function chordRetriggerCandidate(record,note,release,at,grouped) {
       !Number.isInteger(note.channel) || note.channel<1 || note.channel>16 ||
       note.rawMidi!==note.midi || note.midi!==release.midi)return null;
   const durationMs=release.end-release.start,releaseGapMs=at-release.end,followMs=at-release.start;
-  if(!(durationMs>=0 && durationMs<=(grouped?30:20) && releaseGapMs>=0 && releaseGapMs<=30 && followMs<=45))return null;
+  if(!(durationMs>=0 && releaseGapMs>=0 && releaseGapMs<=30 && followMs<=HEX_SPIKE_LIMITS.rekeyMs))return null;
   const matching=slots.filter(s=>s.midi===note.midi);
   const slot=matching[0],first=slot?.attackInput;
+  // A very soft bass precursor may end just beyond 30 ms. Keep the
+  // original 45 ms total limit and require two other picked chord tones
+  // before letting a much stronger return stay with that same strum.
+  if(durationMs>(grouped?30:20) && !(grouped && !prior && note.stringHint>=5 &&
+      first?.velocity<=HEX_SPIKE_LIMITS.velocity && note.velocity>=4*first.velocity &&
+      releaseGapMs<=15 && slots.filter(s=>s.evidence==='attack' && s.channel!==note.channel &&
+        s.attackInput?.stringHint===s.string && at>=s.hitAt && at-s.hitAt<=60).length>=2))return null;
   // A clipped attack cannot be followed by a stronger velocity. Require
   // a much tighter release and gap for this one exception.
   const clipped=grouped && first?.velocity===127 && note.velocity===127 && durationMs<=15 && releaseGapMs<=10;

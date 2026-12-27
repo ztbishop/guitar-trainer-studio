@@ -6,14 +6,13 @@ import {initBriefErrorControls} from './brief-error-controls.js';
 import {renderBendFeedback} from './bend-feedback.js';
 import {initPitchGaugeLayout} from './pitch-gauge-layout.js';
 import {pitchGaugePreview} from './pitch-gauge-preview.js';
-import {slideGaugeKey,slideGaugeMode,slideGaugeSettings} from './slide-gauge-settings.js';
+import {slideGaugeSettings} from './slide-gauge-settings.js';
 import {createLivePitchGauge} from './pitch-gauge-live.js';
 import {initPitchMonitor} from './pitch-monitor.js';
 import {bendAccuracy} from './bend-practice.js';
-import {slideMode} from './slide-practice.js';
 import {initEdition} from './app-edition.js';
 import {practiceTrackKey} from './practice-tracks.js';
-import {initToleranceGuide,syncPracticeMenuSummary} from './practice-menu.js';
+import {initSlideControls,initToleranceChoices,initToleranceGuide,syncPracticeMenuSummary} from './practice-menu.js';
 import {clearPracticeReview,showMidiConnection,showPracticeOverview} from './practice-overview.js';
 import {initMidiCaptureControls,captureFeedbackView} from './midi-capture.js';
 // app-bootstrap.js
@@ -75,7 +74,7 @@ import {initLessonImport} from './lesson-import.js';
 import {initTextTab} from './text-tab-dialog.js';
 import {initPracticeReference} from './practice-reference.js';
 import {initWorkspacePanels} from './workspace-panels.js';
-import {readPitchRange,savePitchRange,validPitchRange,validPitchSettling} from './midi-pitch.js';
+import {readPitchRange,savePitchRange,validPitchRange} from './midi-pitch.js';
 import {frameTask} from './frame-task.js';
 import {beginMediaPlayback,endMediaPlayback,toggleMediaPlayback,pauseMediaPlayback,updateMediaPosition,seekMediaTime,seekMediaTick,embeddedMedia,applyMediaSyncPoints,setMediaEditing,revealMediaScoreTarget,showDraftPosition} from './alphatab-host.js';
 
@@ -84,7 +83,7 @@ let syncPlaybackToolbar;
 let chordControls=null;
 let attemptControls=null;
 let audioControls=null,scoreLibrary=null,mediaControls=null,pitchControls=null;
-let briefErrorControls=null;
+let briefErrorControls=null,syncToleranceChoices=null,syncSlideControls=null;
 let waitUiRevision=0,suppressWaitPaint=false;
 const scheduleMidiUi=frameTask(()=>renderMidiUi());
 let pitchMonitor,gaugeLayout;
@@ -148,7 +147,7 @@ function savePracticePreferences(state){toleranceProfiles.save(state);}
 function configureWaitSession({preserveReview=false}={}) {
   if(!preserveReview)clearPracticeReview();
   toleranceProfiles?.sync(AppState);
-  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,groupChordStrums:AppState.groupChordStrums,bendAccuracy:AppState.bendAccuracy,slideGuitar:AppState.slideGuitar,pitchSettlingMs:AppState.pitchSettlingMs,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
+  waitController.configure(practiceEvents(AppState),AppState.practiceLoop.range?.endTick ?? practiceTimingPlan(AppState)?.visits.at(-1).endTick ?? AppState.playbackTimeline?.endTick ?? 0,AppState.inputMode==='hex-6ch',AppState.practiceLoop.enabled,{...AppState.waitChord,groupChordStrums:AppState.groupChordStrums,bendAccuracy:AppState.bendAccuracy,slideGuitar:AppState.slideGuitar,pitchSettlingMs:AppState.pitchSettlingMs,ringingBeforeRake:AppState.ringingBeforeRake,partialAfterRake:AppState.partialAfterRake,recoverMissedRake:AppState.recoverMissedRake,extraStringTolerance:AppState.extraStringTolerance,heldNoteTolerance:AppState.heldNoteTolerance,filterHexSpikes:AppState.filterHexSpikes,filterHexSemitones:AppState.filterHexSemitones,filterScoreRange:AppState.filterScoreRange,allowWrittenBendRanges:AppState.allowWrittenBendRanges,ignoreBriefErrors:AppState.midi.ignoreBriefErrors,minErrorMs:AppState.midi.minErrorMs,rangeStaves:AppState.additionalPracticeTrackIds.length?[]:selectedPracticeTrack()?.staves??[],pitchBendRange:AppState.midi.pitchBendRange},AppState.practiceLoop.countIn);
 }
 
 function projectedPracticeLoop(loop) {
@@ -348,9 +347,9 @@ function showTabPass(trainer){
   if(label.hidden===!!text)label.hidden=!text;
 }
 
-async function loadScoreFile(file, {companion=null,creation=null,positions=null,tab=null,libraryRow,lesson=false,scorePulse=libraryRow?.scorePulse,isCurrent}={}) {
+async function loadScoreFile(file, {companion=null,creation=null,positions=null,tab=null,libraryRow,lesson=false,scorePulse=libraryRow?.scorePulse,isCurrent,drop}={}) {
   if(!lesson)lessonImport?.scoreRequested();
-  const request = {companion,creation,positions,tab,libraryRow,isCurrent};
+  const request = {companion,creation,positions,tab,libraryRow,isCurrent,drop};
   pendingOpen = request;
   const fileAction=document.querySelector('label[for="score-file-input"] .button-like');
   fileAction.textContent='Checking…';
@@ -386,7 +385,7 @@ function wireFilePicker(closeMenu,textTab) {
     if(!frame || file){
       frame=document.createElement('iframe');
       frame.title='PDF and recording practice';
-      frame.src='assets/pdf-recording.html?rev=comping-15';
+      frame.src='assets/pdf-recording.html?rev=comping-16';
       if(file)frame.addEventListener('load',openPair,{once:true});
       room.append(frame);
     }
@@ -473,6 +472,11 @@ function wireFilePicker(closeMenu,textTab) {
       if (!recognize && !cleanPdf && !companion && files.some(isTrainerJson)) {
         if (!files.every(isTrainerJson)) throw Error('Choose Trainer JSON files separately from music, PDFs and images.');
         if (pendingOpen) throw Error('Wait for the current score to finish opening.');
+        if(files.length===1 && /\.timesync\.json$/i.test(files[0].name)){
+          if(!score || !mediaControls)throw Error('Open the score and recording in Media Sync before opening its timing file.');
+          closeMenu();
+          return mediaControls.openTimingFile(files[0]);
+        }
         return await scoreLibrary.importFiles(files,true);
       }
       const file=await readScoreSelection(files,cleanPdf);
@@ -495,7 +499,14 @@ function wireFilePicker(closeMenu,textTab) {
     if(input.files?.length)queueMicrotask(()=>input.dispatchEvent(new Event('change')));
   }
   document.getElementById('start-open').addEventListener('click',()=>fileInput.click());
-  initScoreDrop(openFiles, () => !AppState.score && !pendingOpen, () => !pendingOpen);
+  initScoreDrop(openFiles, () => !AppState.score && !pendingOpen, () => !pendingOpen,
+    ()=>AppState.currentScoreFile,async(set,showHint)=>{
+      if(!set.score)return mediaControls.openDroppedMedia(set);
+      // The native load can return before the new player is ready. Carry
+      // these files with that request, never with the outgoing score.
+      const loaded=await loadScoreFile(set.score,{companion:set.pdf,drop:{...set,showHint}});
+      if(loaded===false)showHint('Could not open the dropped score.');
+    });
   return openRecordingRoom;
 }
 
@@ -560,25 +571,23 @@ function wirePracticeControls(closeMenus) {
     clearActiveMidiNotes();configureWaitSession();renderTrainerUi();
   });
   chordControls.sync();
-  initToleranceGuide(AppState,({practice,disableBrief,midi})=>{
+  initToleranceGuide(AppState,({practice,midi})=>{
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes(false);
     if(Object.keys(practice).length){
       Object.assign(AppState,practice);
       savePracticePreferences(AppState);
     }
-    if(disableBrief || midi && Object.keys(midi).length){
-      Object.assign(AppState.midi,disableBrief?{ignoreBriefErrors:false}:midi);
+    if(Object.keys(midi).length){
+      Object.assign(AppState.midi,midi);
       saveActiveMidiSettings();
     }
     resetRealtimeSession('input-tolerance');configureWaitSession();renderMidiUi();renderTrainerUi();
   });
-  for(const section of ['midi-tracking','pitch-gauges']){
-    document.getElementById('jump-'+section).addEventListener('click',()=>{
-      const heading=document.getElementById(section+'-heading');
-      heading.focus({preventScroll:true});
-      heading.scrollIntoView({block:'start'});
-    });
-  }
+  syncToleranceChoices=initToleranceChoices(AppState,toleranceProfiles,(key,value,reason)=>{
+    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
+    AppState[key]=value;savePracticePreferences(AppState);
+    resetRealtimeSession(reason);configureWaitSession();renderTrainerUi();
+  });
   const bendMode=document.getElementById('bend-accuracy');
   bendMode.addEventListener('change',()=>{
     const mode=bendAccuracy(bendMode.value);
@@ -588,29 +597,13 @@ function wirePracticeControls(closeMenus) {
     scheduleMidiUi();
     savePracticePreferences(AppState);resetRealtimeSession('bend-accuracy');configureWaitSession();renderTrainerUi();
   });
-  document.getElementById('show-bend-feedback').addEventListener('change',event=>{
-    AppState.showBendFeedback=event.target.checked;
-    savePracticePreferences(AppState);schedulePitchUi();
-  });
-  document.getElementById('slide-guitar').addEventListener('change',event=>{
-    const mode=slideMode(event.target.value);
-    if(mode===AppState.slideGuitar)return;
+  syncSlideControls=initSlideControls(AppState,mode=>{
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
     AppState.slideGuitar=mode;
     scheduleMidiUi();
     savePracticePreferences(AppState);resetRealtimeSession('slide-guitar');configureWaitSession();renderTrainerUi();
-  });
-  document.getElementById('slide-gauge').addEventListener('change',event=>{
-    AppState[slideGaugeKey(AppState.slideGuitar)]=event.target.value;
+  },()=>{
     savePracticePreferences(AppState);schedulePitchUi();
-  });
-  const settling=document.getElementById('pitch-settling-ms');
-  settling?.addEventListener('change',()=>{
-    const value=Number(settling.value);
-    if(!validPitchSettling(value) || AppState.pitchSettlingMs===value)return;
-    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
-    AppState.pitchSettlingMs=value;savePracticePreferences(AppState);
-    resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
   });
   const spikeFilter=document.getElementById('filter-hex-spikes');
   spikeFilter.addEventListener('change',()=>{
@@ -630,14 +623,7 @@ function wirePracticeControls(closeMenus) {
     waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
     AppState.filterScoreRange=enabled;savePracticePreferences(AppState);resetRealtimeSession('input-tolerance');configureWaitSession();renderTrainerUi();
   });
-  const heldNotes=document.getElementById('held-note-tolerance');
-  heldNotes.addEventListener('change',()=>{
-    const value=heldNotes.value;
-    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
-    AppState.heldNoteTolerance=value;savePracticePreferences(AppState);
-    resetRealtimeSession('held-note-setting');configureWaitSession();renderTrainerUi();
-  });
-  for(const [id,key] of [['group-chord-strums','groupChordStrums'],['partial-after-rake','partialAfterRake'],['ringing-before-rake','ringingBeforeRake']]){
+  for(const [id,key] of [['group-chord-strums','groupChordStrums'],['partial-after-rake','partialAfterRake'],['recover-missed-rake','recoverMissedRake'],['ringing-before-rake','ringingBeforeRake']]){
     const control=document.getElementById(id);
     control.addEventListener('change',()=>{
       const enabled=control.checked;
@@ -647,13 +633,6 @@ function wirePracticeControls(closeMenus) {
       configureWaitSession();renderTrainerUi();
     });
   }
-  const mutedNoise=document.getElementById('extra-string-tolerance');
-  mutedNoise.addEventListener('change',()=>{
-    const tolerance=mutedNoise.value;
-    waitController.stop();pauseWaitTransport();clearActiveMidiNotes();
-    AppState.extraStringTolerance=tolerance;
-    savePracticePreferences(AppState);resetRealtimeSession('muted-string-setting');configureWaitSession();renderTrainerUi();
-  });
   for(const mode of document.querySelectorAll('input[name="practice-mode"]'))mode.checked=mode.value===AppState.mode;
   document.getElementById('listen-only').addEventListener('change',event=>{
     if(AppState.media.editing || AppState.mode!=='realtime')return;
@@ -751,9 +730,7 @@ function renderMidiUi() {
   const statusPillEl = document.getElementById('midi-status-pill');
   const inputSelect = document.getElementById('midi-input-select');
   const inputModes = document.querySelectorAll('input[name="midi-input-mode"]');
-  const singleSection = document.getElementById('midi-single-channel-section');
   const singleChannelSelect = document.getElementById('midi-single-channel-select');
-  const hexSection = document.getElementById('midi-hex-channel-section');
   const baseSelect = document.getElementById('hex-channel-base-select');
   const lastEventEl = document.getElementById('midi-last-event');
   const debugToggleEl = document.getElementById('midi-debug-toggle');
@@ -787,12 +764,6 @@ function renderMidiUi() {
   for(const mode of inputModes) {
     mode.checked = mode.value === AppState.inputMode;
     mode.disabled = !deviceAvailable;
-  }
-  if (singleSection) {
-    singleSection.classList.toggle('is-hidden', AppState.inputMode !== 'single-channel');
-  }
-  if (hexSection) {
-    hexSection.classList.toggle('is-hidden', AppState.inputMode !== 'hex-6ch');
   }
   if (singleChannelSelect) {
     populateMidiChannelOptions(singleChannelSelect, { includeAny: true, max: 16 });
@@ -969,10 +940,12 @@ function renderTrainerUi() {
   }
   mediaControls?.sync();
   briefErrorControls?.sync();
+  syncToleranceChoices?.();
   attemptControls?.sync();
   const tempoSummary=transportControls?.sync();
   chordControls?.sync();
-  const mutedNoise=document.getElementById('extra-string-tolerance');
+  const recovery=document.getElementById('recover-missed-rake');
+  if(recovery){recovery.checked=AppState.recoverMissedRake;recovery.disabled=AppState.mode!=='wait' || AppState.media.editing;}
   const partial=document.getElementById('partial-after-rake');
   const ringing=document.getElementById('ringing-before-rake');
   if(ringing){
@@ -980,33 +953,22 @@ function renderTrainerUi() {
     ringing.disabled=AppState.mode!=='wait' || AppState.media.editing || heldNoteLimit(AppState.heldNoteTolerance)<2;
   }
   if(partial){partial.checked=AppState.partialAfterRake;partial.disabled=AppState.mode!=='wait' || AppState.media.editing;}
-  if(mutedNoise){mutedNoise.value=AppState.extraStringTolerance;mutedNoise.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
-  const heldNotes=document.getElementById('held-note-tolerance');
   const grouped=document.getElementById('group-chord-strums');
   if(grouped){grouped.checked=AppState.groupChordStrums;grouped.disabled=AppState.media.editing;}
-  if(heldNotes){heldNotes.value=AppState.heldNoteTolerance;heldNotes.disabled=AppState.media.editing;}
   const spikeFilter=document.getElementById('filter-hex-spikes');
   const semitoneFilter=document.getElementById('filter-hex-semitones');
   const rangeFilter=document.getElementById('filter-score-range');
   const bendMode=document.getElementById('bend-accuracy');
   if(bendMode){bendMode.value=AppState.bendAccuracy;bendMode.disabled=AppState.media.editing;}
-  const liveBends=document.getElementById('show-bend-feedback');
-  if(liveBends)liveBends.checked=AppState.showBendFeedback;
-  const slideControl=document.getElementById('slide-guitar');
-  slideControl.value=AppState.slideGuitar;slideControl.disabled=AppState.media.editing;
-  const gaugeControl=document.getElementById('slide-gauge');
-  const gaugeMode=slideGaugeMode(AppState);
-  if(gaugeControl.value!==gaugeMode)gaugeControl.value=gaugeMode;
+  syncSlideControls?.();
   const multi=AppState.additionalPracticeTrackIds.length>0;
   if(rangeFilter){rangeFilter.checked=AppState.filterScoreRange;rangeFilter.disabled=multi || AppState.media.editing;}
   for (const id of ['show-tab-mistakes','infer-poly-mistakes']) {
     const control=document.getElementById(id);
-    if(control)control.disabled=multi;
+    if(control)control.disabled=multi || (id==='infer-poly-mistakes' && AppState.inputMode==='hex-6ch');
   }
   if(semitoneFilter){semitoneFilter.checked=AppState.filterHexSemitones;semitoneFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
   if(spikeFilter){spikeFilter.checked=AppState.filterHexSpikes;spikeFilter.disabled=AppState.inputMode!=='hex-6ch' || AppState.media.editing;}
-  const settling=document.getElementById('pitch-settling-ms');
-  if(settling){settling.value=String(AppState.pitchSettlingMs);settling.disabled=AppState.media.editing || AppState.media.returning;}
   syncPracticeMenuSummary(AppState);
   const latencyInput = document.getElementById('midi-latency-ms');
   if (latencyInput) {
@@ -1183,6 +1145,7 @@ export async function bootstrap() {
   AppState.waitChord=preferences.waitChord;
   AppState.ringingBeforeRake=preferences.ringingBeforeRake;
   AppState.partialAfterRake=preferences.partialAfterRake;
+  AppState.recoverMissedRake=preferences.recoverMissedRake;
   AppState.extraStringTolerance=preferences.extraStringTolerance;
   AppState.groupChordStrums=preferences.groupChordStrums;
   AppState.heldNoteTolerance=preferences.heldNoteTolerance;
@@ -1194,6 +1157,7 @@ export async function bootstrap() {
   AppState.bendAccuracy=preferences.bendAccuracy;
   AppState.showBendFeedback=preferences.showBendFeedback;
   AppState.slideGuitar=preferences.slideGuitar;
+  AppState.slideChoices=preferences.slideChoices ?? {};
   Object.assign(AppState,slideGaugeSettings(preferences));
   const displayPreferences=readDisplayPreferences();
   AppState.viewMode=displayPreferences.viewMode;
@@ -1236,6 +1200,19 @@ export async function bootstrap() {
       const pending=pendingCompanion;
       pendingCompanion=null;
       if (pending.revision!==pdfCompanion.revision) return;
+      if(pending.drop){
+        const {recording,showHint}=pending.drop;
+        const revision=mediaControls.recordingRevision;
+        if(recording)mediaControls.openEditor({prompt:false});
+        else if(AppState.media.editing)mediaControls.finishEditing();
+        if(pending.pdf){
+          const opened=await pdfCompanion.open(pending.pdf);
+          if(score!==AppState.currentScoreFile || pendingOpen || revision!==mediaControls.recordingRevision)return;
+          if(!opened)showHint('Could not attach the PDF. Check the file and try Scores → PDF → Attach PDF or images.');
+        }
+        if(recording)await mediaControls.openDroppedMedia(pending.drop).catch(error=>showHint(error.message));
+        return;
+      }
       const opened=pending.positions ? await pdfCompanion.openLesson(pending.pdf,pending.positions) : await pdfCompanion.open(pending.pdf);
       if (!opened || !pending.creation || score!==AppState.currentScoreFile) return;
       const revision=pdfCompanion.revision;
@@ -1312,7 +1289,7 @@ export async function bootstrap() {
           AppState.currentScoreFile.copyId=pendingLibraryRow.copyId;
           AppState.currentScoreFile.copyTitle=pendingLibraryRow.title;
         }
-        if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,positions:pendingOpen.positions,revision:pdfCompanion.revision};
+        if (pendingOpen?.companion || pendingOpen?.drop) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,positions:pendingOpen.positions,drop:pendingOpen.drop,revision:pdfCompanion.revision};
         pendingOpen = null;
         printControls.loading(false);
         displayControls.sync();

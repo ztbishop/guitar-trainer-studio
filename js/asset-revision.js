@@ -4,8 +4,11 @@
 (() => {
   const script = new URL(document.currentScript.src);
   const modules = [
-    'fretboard-ui', 'workspace-panels', 'wait-session', 'wait-chord-gesture', 'realtime-session', 'hex-tracking-spikes',
-    'hex-bass-onset', 'ringing-repeat', 'practice-engine',
+    'practice-menu', 'practice-preferences', 'tolerance-help', 'brief-error-controls', 'saved-tolerance-menu', 'tolerance-presets',
+    'fretboard-ui', 'fretboard-held-notes', 'workspace-panels', 'app-state', 'wait-controller', 'wait-rake-recovery', 'wait-session', 'wait-chord-gesture', 'realtime-session', 'hex-tracking-spikes',
+    'hex-bass-onset', 'ringing-repeat', 'poly-chord-extras', 'practice-engine', 'synth-practice-clock',
+    'midi-capture', 'midi-device-preferences', 'midi-router', 'tab-feedback',
+    'score-drop', 'pdf-view-layout', 'audio-sync-controls', 'audio-sync-score', 'media-timing-match',
     'app-bootstrap', 'media-controls', 'media-timing-file', 'app-edition', 'pdf-companion', 'pdf-desktop-analysis', 'pdf-editor-layout', 'pdf-highlight-review',
     'pdf-generated-scan', 'pdf-positions', 'pdf-repeat-controls', 'pdf-audiveris', 'pdf-score-positions', 'library-store', 'pdf-practice-score', 'score-image-review',
     'score-images', 'lesson-import', 'text-tab/midi-attacks', 'text-tab/text-tab-core',

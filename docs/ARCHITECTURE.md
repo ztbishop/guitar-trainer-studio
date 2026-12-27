@@ -1,5 +1,59 @@
 # Guitar Trainer Studio architecture
 
+## Wait recovery after a missed muted stroke
+
+Only WaitController arms `wait-rake-recovery.js` when `recoverMissedRake` is enabled. Require two clean repetitions, a multi-note X and the same plain four- to six-pitch chord on adjacent equal score steps. The observed interval between the two strums sets the pace (100 to 400 ms, 30% tolerance). Each released key must still belong to the previous chord, including any verified refresh. Hex checks strings and Poly checks pitches. Require all releases within 65 ms, a quiet gap on each side and a new stroke on the next step. Pauses and practice breaks clear evidence.
+
+Only that candidate queues MIDI in timestamp order. The full chord must attack within 80 ms (or a shorter Together window) and stay through 100 ms. A release of an expected pitch or buffer overflow falls back to normal X processing. The next input or existing 50 ms clock resolves the queue. A successful recovery records one `missed-rake` using the single-miss path, advances and sends the queued inputs through ordinary grading. Capture and fretboard follow the final decision. Realtime never uses this path.
+
+## Chord confirmation near a beat boundary
+
+Realtime keeps the existing exclusive endpoint for attacks and finalizes on its existing clock. At closing only, a grouped repeat of four or more notes can use up to 5 ms less than the normal 60 ms for checking ringing evidence. The full strum must fit, and speed converts the remaining score span to elapsed milliseconds. A stale clock more than one grouping interval late cannot rescue the chord. No added timer or MIDI queue.
+
+The Realtime Poly wheel path preserves grouped, uncorrected chord keys under 25 cents of absolute deviation with a known bend range. A larger change discards evidence on the affected channel. Returning to center cannot restore it. The existing pitch, bend and slide handlers still receive the messages. When looking across an empty identical repeat in Poly, compare elapsed score time since the earlier chord's first hit with the midpoint between the two expected intervals. A burst closer to the missed repeat gets only its fresh hits.
+
+In Wait Hex, grouping and the tracking filter can keep a bass return with the previous chord before X. Require a matching final attack on string 5 or 6 of a plain chord of at least four notes, key duration and release gap each at most 45 ms, return before 80 ms and within the configured window, and two other original pitches still active from the same 80 ms strum. No moving deadline. After X, a same-key repeat within 30 ms and a release gap of at most 15 ms can refresh a collected pitch without splitting the compact strum used by the one-missing-note rule. The missing pitch stays missed.
+
+## Poly chord repeats and extra pitches
+
+In both sessions, `supportedHeldTone` checks grouped plain repeats of four or more pitches. A compact off-target attack within 80 ms can coexist with verified ringing credit. The wrong pitch still counts unless a separate filter clears it. A neighboring pitch blocks the affected held note. An attack less than 100 ms after a fresh note of the last chord cannot borrow that chord. Fresh attacks stay immediately eligible. Poly still requires a fresh chord pitch and cannot bridge a written X.
+
+`poly-chord-extras.js` implements the existing extra-string choice for grouped Poly. Only validated four- or five-note TAB shapes on six strings qualify. Check the staff tuning, capo, transposition, a single plausible unused string and two fresh chord tones within 60 ms of the pitch. Exclude ambiguous shapes, nearby one-fret mistakes and mixed parts. One missing pitch requires a release within 80 ms and stays missing. Wait can recognize a brush just after advancement without consuming a required next pitch. Decisions run on existing attack, release and settlement paths without a new timer. Feedback history records estimated strings separately in `polyExtraDecisions`. The display-only Poly fret estimate remains independent.
+
+Poly now saves and applies `extraStringTolerance` through the same controls as Hex. Older named presets without that key leave it untouched. In Poly the control is disabled with grouping off. The retained value returns on re-enabling grouping. Hex channel rules are unchanged.
+
+## Chords preset and device preferences
+
+`tolerance-presets.js` supplies four held notes for Chords and a separate 50 ms brief filter for the selected MIDI input. Built-in and saved presets both return practice and MIDI changes to one Apply handler. Only Chords requires the enabled filter at exactly 50 ms. General and Soloing disable it and ignore its remembered duration. Offline matching and Apply skip the filter, while the comparison still displays its value.
+
+The Fishman Hex Wait profile inherits practice defaults only. Changing profiles leaves the device filter alone. Valid saved choices take precedence, including the older `multiple` spelling for Two. A previous profile can now show Custom without any storage change. Named presets remain independent snapshots.
+
+## MIDI tolerance help and availability
+
+Practice and Presets display `pitchSettlingMs` and `filterHexSemitones` consecutively. These controls keep their existing keys and independent timing. `filterHexSpikes` follows them as a separate switch.
+
+`initSlideControls` separates Slide guitar mode changes from display events. A disabled slide mode still maps to `standard` and a hidden slide gauge to `off` in the current fretted or bottleneck preference. Optional `slideChoices` holds validated dropdown values for re-enabling them. These values are outside grading and presets. Both gauge switches refresh display controls immediately. Placement and opacity remain in `gts.pitchDisplay`.
+
+The checkbox and dropdown pairs use the existing grading fields. Unchecked maps to `off` for held notes and extra strings and to zero for pitch settling. `createToleranceProfiles` keeps validated `inactiveChoices` separately in each practice profile for display and re-enabling. This metadata stays out of the grader, preset matching and named presets. The brief filter retains its existing per-input switch and duration. Its dropdown includes a saved integer between 5 ms steps when needed.
+
+The descriptions in `index.html` remain attached to the controls by `aria-describedby`. `tolerance-help.js` reads those descriptions on demand, including the current held-note example and the brief filter’s availability hint. Practice and Presets share a single popup inside the active surface. Help buttons stay outside the control labels, remain usable for disabled settings and never dispatch a preference change.
+
+`applicableValue` still determines which preset values participate in matching and application. The comparison displays unavailable rows in gray, including validated values from a saved preset. An absent saved field shows a dash. The per-input duration stays visible and is editable only with brief filtering enabled on a selected input. The Hex retrigger switch remains `filterHexSpikes`.
+
+## Realtime synth timing and corrected chord tones
+
+- `practice-engine.js` keeps native position, seek and speed handling authoritative. `SynthPracticeClock` starts guarding projections after two nearby moving synth reports. It caps the input and expiry timer estimates at 40 real ms past the latest report, scaled once for speed. Ordered MIDI estimates cannot fall back behind an earlier input during recovery. A genuinely earlier timestamp can still be evaluated earlier. A timer cannot raise that floor. Latency is applied downstream once. Pause, seek, speed and session changes clear the guard. Media Sync uses its own clock. No extra wait or timer runs on a pick.
+- Opt-in reports store at most 64 timing samples plus totals in `synthClock`. A 50 ms interval or difference between elapsed time and speed-adjusted progress triggers a sample. The sample includes the tick, relative callback time and preceding message count. `synthTiming` on an adjusted input preserves the original and applied score estimates before latency correction. These are playback and browser observations, without an independent measurement of audible output.
+- In grouped Realtime Hex, a charge on one required string no longer disqualifies the other independently held strings when a fresh attack corrected that same string and is still sounding in this burst. The wrong pitch remains subject to the selected filters. Duplicates and unrelated errors still block support. `tab-feedback.js` leaves a correct Realtime chord fret clear when the window closes. The separate wrong fret and staff pitch use the existing feedback switches.
+- A compact multi-string X may have one remaining key when an ignored string of the following plain chord arrives. Require a gap of at least 100 ms, a lead within 60 ms of the next chord, four or more pitches and a release followed by an exact re-pick of that last key within 30 ms of the lead. Only the ignored lead may still be down. The re-pick and subsequent notes use ordinary grading in the open window. A release alone cannot satisfy an X or start the chord.
+- Existing grouped Hex spike filtering checks for a stronger bass re-key on a fully supported repeat with a synchronized short inner-string pulse. A fleeting bass pitch on an upper string can yield to the real bass only after its release, the stronger correct upper pitch and the actual stronger bass inside one strum. A very soft first bass attack can exceed 30 ms only inside the existing 45 ms total, with a gap of at most 15 ms, a fourfold velocity increase and two corroborating attacks. These checks use true channel evidence, never Poly display guesses. [Replay checks and limitations](DEV-NOTES.md#trigger-replays-and-playback-interruptions)
+
+## MIDI input restoration and Connect startup
+
+`midi-device-preferences.js` validates up to 64 version 1 profiles under `gts.midiDevices`. It matches the port ID with normalized name and manufacturer. A changed ID can migrate on reconnect or manual selection if a single saved profile and a single connected port share that identity. Recycled IDs with different labels keep separate profiles. A new input inherits the most recently used brief filter and duration. Routing, latency and pitch range stay device-specific. General practice preferences and Fishman Hex Wait remain separate.
+
+Only the initial inventory can select a single musical Fishman Connect or TriplePlay Connect as a fallback, excluding control and secondary ports. This applies on first use or if an old Connect preference cannot be resolved. New Connect selections through this fallback use Hex descending from channel 6. A known device keeps its saved settings. An explicit None, another preferred input even if offline, or multiple candidate ports block the fallback. Later inventory changes only restore the preferred device. The router attaches listeners after restoration. This updates the [original device preference rules](#midi-device-preferences--2026-10-16).
+
 ## Comping evidence in Poly and Hex
 
 The [comping replay checks](DEV-NOTES.md#comping-with-step-and-trigger) cover four changes. They use existing tolerance choices, separate attack and held evidence, and the existing session clock.
@@ -262,9 +316,13 @@ The editor starts a draft from one row of saved boxes. The repair planner number
 
 ## Timing files in Media Sync
 
-`media-timing-file.js` handles one local .json or .txt file up to 1 MB. File drops on the editor and its options panel prevent the document score handler from opening a Trainer file or TAB. Elsewhere score drops are unchanged. The toolbar shortcut and the existing options disclosure use the same input. A newer request, manual input or replaced point set supersedes a pending read.
+`score-drop.js` handles the main window, editor, video and options panel in one place. It checks combined drops for one file per role and validates timing syntax before requesting a replacement. A MIDI file counts as a score even with an audio MIME type. Outside Media Sync, plain text and generic JSON dropped with a score already open need recognizable timing rows to reach the editor. Other TAB and Trainer JSON follow their existing paths. Scores → Open File recognizes the specific .timesync.json suffix before Trainer JSON import.
+
+`media-controls.js` waits for the current score’s timeline and profile lookup, uses the recording picker’s replacement and profile logic, then sends the timing file to `media-timing-file.js` for review. Cancellation, load failure or a different score or recording stops that sequence. A newer read, manual input or replaced point set supersedes a pending timing read. Timing files are limited to 1 MB.
 
 The field accepts Soundslice arrays and plain playback-bar/seconds pairs. The latter use the same zero-based performed measure order. File review checks against the current timeline and duration without editing. Apply and explicit Fit revalidate through the existing point and timing review paths in `media-controls.js`. Timed measures, drafts and bounded Continuous alignments keep their existing editing restrictions. Profile transfer remains separate.
+
+For local audio or video and a longer consecutive map, explicit **Match timing to recording** reuses the audio worker’s pitch features. `media-timing-match.js` tests one contiguous extra passage, considering the last downbeat as either the end or a final start. It compares the selected track at the supplied times, including interior anchors. Only an editable draft is proposed. The draft retains the original timing text and binds the result to the score and recording. The normal reviewed timing path handles acceptance, gaps and saving. Strict sync point validation and lesson delivery are unchanged.
 
 ## Resetting timing in Media Sync
 
@@ -349,7 +407,7 @@ For a paired five-line staff and six-line TAB, the guide checks for overprinting
 
 `index.html` and `menu-controls.css` put the main track, optional Parts selector and paired mode choices at the top of Practice. Mode-specific controls follow immediately. Wait shows the chord window only with Together. Realtime offers Listen only for a loaded score. MIDI tolerance, Visual feedback and Practice history follow. Settings groups the device-specific Realtime latency with the input. Tempo owns the count-in controls for Play, Resume and recording breaks. The History shortcut in `toolbar-ui.js` must open and reveal the history section even when other sections are expanded.
 
-The menu starts with Chords & strums and has focusable shortcuts to MIDI tracking (including the written fret range) and Bend and slide gauges. Visibility follows mode, MIDI input and track selection. Hiding a control keeps its preference, including the Poly estimate switch when using Hex. All four Visual feedback choices remain independent of grading. Jumping to a section or comparing presets leaves the current attempt intact.
+Practice groups Chords & strums, MIDI tracking, Bend and slide grading, and Bend and slide gauges. Unavailable options stay visible in gray. The four Visual feedback choices remain independent of grading. Opening help or comparing presets leaves the current attempt intact.
 
 - `tolerance-presets.js` defines General, Chords and Soloing and the eligibility rules shared by matching and Apply. `practice-preferences.js` uses General and Chords as the general and Fishman Hex Wait defaults. Chords is the former Comping preset. No preset identifier is stored, so existing settings need no migration.
 - `practice-menu.js` builds the comparison and derives matches from current values, including the selected input's brief filter. Pitch settling distinguishes Chords from General even in Poly Realtime. If no preset matches, the menu shows Custom.
@@ -454,7 +512,9 @@ Scores → PDF → Practice markers opens the optional Precise note cursor dialo
 
 In the desktop Scores menu, CSS gives each visible top action an equal-width column. The folder and score lists share the space available below the menu controls and scroll independently. Phones retain a stacked library layout. In Dark, `assets/styles/appearance.css` uses muted text on unavailable menu labels and controls so group and control opacity do not compound.
 
-The main document handles external file drops in `js/score-drop.js`. A single file matching the library's digital-score extensions can open from the empty notation pane. The bootstrap shares the picker’s open path and tracks an in-flight load through alphaTab’s score-loaded or error callback. Dropping a PDF on an empty stage opens the same choice as the file picker. A requested pairing waits for the digital player to be ready. Recording drops show directions to the existing controls.
+Dropping a single score or PDF on the empty notation pane uses the picker’s open path. A digital score accompanied by a PDF or recording can also replace the current score. `app-bootstrap.js` carries the attachments with the native load request and consumes them once when both the timeline and player are ready. With a recording, the sync editor hides the attached PDF until editing ends. A new unmarked PDF opens in marking mode. Existing mappings and deliberately cleared pairs keep their usual behavior.
+
+`pdf-companion.js` updates the View warning on PDF load, box changes and detach. The amber dot means zero saved measure boxes. Suggestions do not count. `pdf-view-layout.js` keeps the selected reading view separate from the visible pane while marking. View → Mark measures and the Scores shortcut share the same action. From Notation, finishing or accepting the marks restores notation unless the player explicitly chose a different view.
 
 The alphaTab host handles digital score following for Wait. After a target seek reaches the native player and its cursor layout completes, the host compares the rendered measure with the notation pane's visible area. With Auto-scroll enabled, it delegates a clipped measure to the active layout's scroll handler. A new seek supersedes queued work. Wait grading and the companion PDF follow their own target updates.
 

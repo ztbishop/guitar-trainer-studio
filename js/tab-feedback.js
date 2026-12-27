@@ -9,7 +9,11 @@ export function buildTabErrorTargets(events,currentEvent,history=[],{liveWrongNo
       ? liveWrongNotes.filter(n=>n.eventId===event.id && n.wrongPitch && Number.isInteger(n.stringHint) && n.stringHint>=1 && n.stringHint<=6).map(n=>n.stringHint)
       : []);
     for(const note of event.notes)if(note.sourceNoteId!=null) {
-      const completedError=Boolean(inputMode!=='single-channel' && record?.completed && record.wrongNotes?.some(n=>n.wrongPitch &&
+      // Realtime completion means the window closed, not that each fret
+      // was missed. Keep the separate wrong pitch/fret beside a credited
+      // chord tone instead of turning its written fret red on cursor exit.
+      const credited=mode==='realtime' && event.notes.length>1 && noteStates[note.id]==='correct';
+      const completedError=Boolean(!credited && inputMode!=='single-channel' && record?.completed && record.wrongNotes?.some(n=>n.wrongPitch &&
         (inputMode!=='hex-6ch' || !Number.isInteger(n.stringHint) || n.stringHint<1 || n.stringHint>6 || n.stringHint===note.string)));
       // The detected string identifies a pending tab position, never an intended
       // replacement pitch. Already accepted chord tones remain green.

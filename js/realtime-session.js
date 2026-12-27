@@ -4,19 +4,50 @@ import {inferPolyExpectedNoteIds} from './poly-feedback.js';
 import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {WaitSession} from './wait-session.js';
 import {rememberExtra,ringingRepeat} from './ringing-repeat.js';
-import {identicalChord,plainChord,supportedHeldTone,MUTE_SEPARATION_MS,STRUM_SPAN_MS} from './wait-chord-gesture.js';
+import {identicalChord,plainChord,supportedHeldTone,MUTE_SEPARATION_MS,STRUM_SPAN_MS,RETRIGGER_MS} from './wait-chord-gesture.js';
 import {HEX_SPIKE_LIMITS,chordRetriggerCandidate,confirmedChordRetrigger} from './hex-tracking-spikes.js';
-import {bassDuplicate,observeBassOnset,releaseBassOnset,refreshInterruptedBass} from './hex-bass-onset.js';
+import {bassDuplicate,observeBassOnset,releaseBassOnset,refreshInterruptedBass,ringingBassRetrigger,confirmBassAttack} from './hex-bass-onset.js';
 import {matchesRecord,attackAssignment} from './bend-matching.js';
 import {realtimeOrnament} from './ornament-rules.js';
 import {legatoArrival} from './legato.js';
 import {APPROACH_MS,slideTarget} from './slide-practice.js';
 import {deferOverlap,resolveOverlap} from './poly-overlap.js';
+import {checkPolyExtras} from './poly-chord-extras.js';
 
 // Real milliseconds between attacks, independent of playback speed.
 // An X can take any pitch. Be more restrictive than the 120 ms grace
 // for a matching written pitch when the preceding chord is still open.
 const EARLY_MUTE_MS=60;
+// At finalization only, let an in-time repeat use the last 55–60 ms of
+// its own beat. Never extend the attack window or hold up the next beat.
+const HELD_EDGE_MS=5;
+const POLY_DRIFT_SEMITONES=0.25;
+
+// One string from a compact X may release just AFTER the first, unwritten
+// string of the next strum arrives. Remember it only for the very next
+// attack. The unwritten string alone never starts or credits a chord.
+function pendingRakeRelease(session,stroke,note,at){
+  const next=session.records[stroke.index+1];
+  if(!session.groupChordStrums || !stroke.multiString || stroke.separated ||
+      stroke.pending.size!==1 || session.held.size!==2 ||
+      stroke.lastAt-stroke.record.slots[0].hitAt>STRUM_SPAN_MS || at-stroke.lastAt<MUTE_SEPARATION_MS ||
+      !next || next.slots.length<4 || !plainChord(next.event) || next.event.practiceBreakBefore ||
+      next.timeMs-session.inputClock.scoreMs>EARLY_MUTE_MS*session.inputClock.speed ||
+      !ignoresMutedString(next.event,note,session.hex,session.extraStringTolerance))return null;
+  const [key]=stroke.pending,old=session.held.get(key);
+  if(!old || old.rawMidi!==old.midi || old.channel===note.channel ||
+      !next.slots.some(s=>s.string===old.stringHint && s.midi===old.midi))return null;
+  return {key,string:old.stringHint,lead:note.channel+':'+note.midi,at};
+}
+
+function reattackedAfterRake(session,stroke,note){
+  const tail=stroke.tail;
+  return tail && note.type!=='pitch-bend' && note.rawMidi===note.midi &&
+    note.channel+':'+note.midi===tail.key && note.stringHint===tail.string &&
+    tail.releasedAt>=tail.at && note.at>=tail.releasedAt && note.at-tail.at<=RETRIGGER_MS &&
+    stroke.pending.size===1 && stroke.pending.has(tail.lead) && session.held.size===1 &&
+    session.held.get(tail.lead)?.at===tail.at;
+}
 
 export class RealtimeSession extends WaitSession {
   constructor(events,options={}) {
@@ -69,19 +100,26 @@ export class RealtimeSession extends WaitSession {
   }
   checkHeld(r,window,scoreMs,speed,at){
     if(!r.burst || r.skipped || r.finalized || scoreMs<window.start)return false;
-    // A clock tick can step over both the settling time and the end of
-    // the beat. The original attack and its full interval must still fit.
-    if(realtimeWindowExpired(window,scoreMs) && (!this.groupChordStrums ||
-        !Number.isFinite(r.burst.scoreMs) || scoreMs>window.end+TimingDefaults.chordGroupingMs*speed ||
-        realtimeWindowExpired(window,r.burst.scoreMs+this.timing.chordGroupingMs*speed)))return false;
+    let chordWindowMs=this.timing.chordGroupingMs;
+    if(realtimeWindowExpired(window,scoreMs)){
+      if(!this.groupChordStrums || !Number.isFinite(r.burst.scoreMs) ||
+          scoreMs>window.end+TimingDefaults.chordGroupingMs*speed)return false;
+      if(realtimeWindowExpired(window,r.burst.scoreMs+chordWindowMs*speed)){
+        const remaining=(window.end-r.burst.scoreMs)/speed;
+        if(remaining<=0 || remaining<chordWindowMs-HELD_EDGE_MS || r.slots.length<4 ||
+            !plainChord(r.event) || !plainChord(this.events[r.index-1]))return false;
+        chordWindowMs=remaining;
+      }
+    }
     const support=supportedHeldTone(this.events,this.records,this.held,r.index,at,{hex:this.hex,
-      groupChordStrums:this.groupChordStrums,heldNoteTolerance:this.heldNoteTolerance,realtime:true,chordWindowMs:this.timing.chordGroupingMs});
+      groupChordStrums:this.groupChordStrums,heldNoteTolerance:this.heldNoteTolerance,realtime:true,chordWindowMs});
     if(!support)return false;
     const noteIds=[];
     for(const {slot,source} of support.supports){
       slot.hit={at,channel:source.channel};slot.channel=source.channel;slot.evidence='held';
       slot.originAt=source.originAt??source.hitAt;noteIds.push(...slot.noteIds);
     }
+    if(r.polyCandidates)checkPolyExtras(this,r,at);
     this.lastFeedback={type:'supported-held-tone',eventId:r.eventId,noteIds,complete:r.slots.every(s=>s.hit)};
     return true;
   }
@@ -162,7 +200,8 @@ export class RealtimeSession extends WaitSession {
       const stroke=this.mutedStroke;
       if(stroke?.record===nearest && next && nearby[1]===next && next.slots.length>1 &&
           !next.event.practiceBreakBefore && this.records[stroke.index+1]===next &&
-          (stroke.separated || (!stroke.pending.size && !this.held.size && note.at-stroke.lastAt>=MUTE_SEPARATION_MS))){
+          (stroke.separated || (!stroke.pending.size && !this.held.size && note.at-stroke.lastAt>=MUTE_SEPARATION_MS) ||
+           reattackedAfterRake(this,stroke,note))){
         stroke.separated=true;
         return next;
       }
@@ -293,6 +332,13 @@ export class RealtimeSession extends WaitSession {
     if(this.hex && this.filterHexSpikes && !correcting && release){
       const repeat=confirmedChordRetrigger(r,note,release,at,this.timing.chordGroupingMs,this.groupChordStrums);
       if(repeat)return this.creditChordRetrigger(r,repeat,note,at);
+      const bass=ringingBassRetrigger(this,r,note,release,at);
+      if(bass){
+        // Include the refreshed source in the original strum. Its start
+        // and its existing held-note settlement deadline stay unchanged.
+        r.burst.lastAt=at;
+        return this.creditChordRetrigger(r,bass,note,at);
+      }
     }
     if(event.isPercussive){
       // A very soft unwritten string can arrive just across the X boundary.
@@ -308,6 +354,7 @@ export class RealtimeSession extends WaitSession {
       const first=r.slots[0];
       if(this.hex && first.hit && first.channel!==note.channel && first.hit.stringHint!==note.stringHint &&
           at>=first.hitAt && at-first.hitAt<=STRUM_SPAN_MS)this.mutedStroke.multiString=true;
+      this.mutedStroke.tail=pendingRakeRelease(this,this.mutedStroke,note,at);
       this.mutedStroke.pending.add(note.channel+':'+(note.rawMidi??note.midi));
       this.mutedStroke.lastAt=at;
       r.lastRakeAt=at;
@@ -324,6 +371,8 @@ export class RealtimeSession extends WaitSession {
     const credit={hit:{at,scoreMs,deltaMs,channel:note.channel,stringHint:note.stringHint??null},channel:note.channel,hitAt:at,evidence:'attack'};
     let slot=event.isPercussive?r.slots.find(s=>!s.hit&&!s.missed):this.assignAttack(r,note,at,credit,correcting);
     if(slot?.type==='bend-start')return this.lastFeedback=slot;
+    if(this.hex && this.filterHexSpikes && this.groupChordStrums && !correcting && !event.isPercussive &&
+        (release || r.burst.bassPulse))slot=confirmBassAttack(this,r,note,slot,release,credit);
     let replacedHeld=false;
     // Ordinary pending pitches, including an eligible next beat, have already
     // had priority. Replace inferred ringing credit just once on this beat.
@@ -369,7 +418,9 @@ export class RealtimeSession extends WaitSession {
     return this.lastFeedback=wrong;
   }
   noteOff(note,index,scoreMs,speed=this.lastClock?.speed??1){
-    this.mutedStroke?.pending.delete(note.channel+':'+note.midi);
+    const key=note.channel+':'+note.midi;
+    if(this.mutedStroke?.pending.delete(key) && this.mutedStroke.tail?.key===key)
+      this.mutedStroke.tail.releasedAt=note.at;
     const bassRelease=this.bassOnset?.channel===note.channel && this.bassOnset?.upper.midi===note.midi;
     const cleared=(this.activeBriefErrors.size || bassRelease) && this.started && !this.completed &&
       this.pausedAt===null && scoreMs!==null?new Set():null;
@@ -421,7 +472,15 @@ export class RealtimeSession extends WaitSession {
     }
     const attack=this.pitchAttacks.get(note.channel);
     if(attack){const r=this.records[attack.index];this.inputClock={scoreMs:attack.note._scoreMs??r.timeMs,speed:attack.note._speed??1};}
-    if(!this.hex && note.bendValue!==0)for(const [key,value] of this.held)if(value.channel===note.channel)this.held.delete(key);
+    if(!this.hex && note.bendValue!==0){
+      // Software converters can stream a wheel sample every few ms. Preserve
+      // a stable chord key, never a changed pitch or a corrected raw onset.
+      const drift=this.pitch.range && Math.abs(note.bendValue*this.pitch.range/8192)<POLY_DRIFT_SEMITONES;
+      for(const [key,value] of this.held)if(value.channel===note.channel){
+        if(drift && value.groupedChord && (value.rawMidi??value.midi)===value.midi)continue;
+        this.held.delete(key);
+      }
+    }
     const correction=this.updatePitch(note,at,attack?.index,allowCorrection);
     if(correction || !allowCorrection || !this.started || this.completed || this.pausedAt!==null ||
         !Number.isFinite(scoreMs))return correction;

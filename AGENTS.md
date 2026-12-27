@@ -6,6 +6,13 @@
 - `main` serves the live site. Never push directly to `main`. Only merge a `dev` → `main` pull request when the owner explicitly approves sending those specific changes to `main` or the live site. A request to save, commit, push to GitHub, back up, prepare a release or fix a bug is insufficient. Approval applies once. If the scope changes, get fresh approval.
 - Never enable auto-merge, bypass or weaken branch rules, change the Pages source, or deploy through another route to avoid this approval. A release request alone does not authorize changing `main`. The owner can explicitly request both the merge and the release in one message.
 
+## Keep branches aligned after each approved publication
+
+- Follow [Publishing](docs/PUBLISHING.md) for every approved `dev` → `main` promotion, including site updates without a release. Fetch both tips and verify `origin/main` is an ancestor of the reviewed `origin/dev`. Use the required pull request with a merge commit to preserve the reviewed commits. Avoid squash and rebase.
+- GitHub adds a merge commit to `main`. Fetch both tips again and verify the merge parents and tree against the approved base and head. With a clean `dev` still at that head and no intervening remote changes, run `git merge --ff-only origin/main` on `dev`, then `git push --no-follow-tags origin refs/heads/dev:refs/heads/dev`. This sync is part of the approved publication. Do not create another merge commit or a reverse pull request.
+- While staying on `dev`, also fast-forward the local `main` ref if it exists, is an ancestor of `origin/main` and is unused by any worktree. Never discard local work. If tips moved, histories diverged or a safe fast-forward is unavailable, preserve the work and report the difference.
+- Fetch both branches and verify `git rev-list --left-right --count origin/main...origin/dev` reports `0 0` and local `dev` matches `origin/dev`. Report the shared commit and Pages status. If an independent change prevented alignment, explain it. Never force an update to make counts match.
+
 ## Start each task
 
 - Before editing, check `git status -sb`, the current branch and its upstream. If this folder is clean on `main`, switch to `dev` (track `origin/dev` on a fresh clone) and read its instructions. If switching could disturb local work, preserve it and resolve the branch issue before editing. Leave unrelated worktrees alone.

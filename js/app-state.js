@@ -27,6 +27,7 @@ export const AppState = {
   groupChordStrums: true,
   ringingBeforeRake: false,
   partialAfterRake: false,
+  recoverMissedRake: false,
   extraStringTolerance: 'internal',
   heldNoteTolerance: 'two',
   filterHexSpikes: true,

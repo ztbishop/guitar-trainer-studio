@@ -142,6 +142,8 @@ During editing, clicking notation/tab retains native seeking (black playhead) an
 
 ### Timing file formats
 
+For a [combined drop](MEDIA-SYNC.md#load-your-own-recording), select just one file of each kind. If the folder contains both a lesson and a performance, pick the recording that matches the timing. The trainer checks the timing format before opening a new set, then checks the measure count and recording length for review.
+
 [Open or drop one timing file](MEDIA-SYNC.md#open-a-timing-file) up to 1 MB. Both `.json` and `.txt` can contain a complete Soundslice array. A text file can also list one playback bar and time in seconds per line, separated by spaces, a tab or a comma. You can paste either format into **Load / options → Open or paste timing**.
 
 For two measures played once, `[[0,0.75],[1,2.8],[2,4.8]]` gives the same timing as these three lines.
@@ -155,6 +157,10 @@ For two measures played once, `[[0,0.75],[1,2.8],[2,4.8]]` gives the same timing
 Start at bar 0. Count each repeat as another pass through the measures. The final row gives the total number of measures played and the time the music ends. In this example measure 1 starts at 0.75 seconds, measure 2 starts at 2.8 seconds and the music ends at 4.8 seconds. For the two-bar exercise played twice, the final row would start with `4`.
 
 Opening a file leaves the current alignment in place. **Apply sync points** checks the order, score length and recording duration. If the points run past the recording, check the file or use **Fit to recording for review** when offered. The score and recording stay loaded. Nothing plays or saves automatically. **Undo** restores the previous timing.
+
+**Match timing to recording** is available for a local recording when the timing file lists consecutive measure starts beyond the score’s length. It looks for one extra passage, such as a repeat missing from the score. The trainer compares the selected practice track with the sound at the supplied times. It keeps the times within matched measures. If the last entry appears to be a start, the trainer estimates the end using the preceding measure’s length, up to the recording end.
+
+Check the proposed unscored passage and the ending in **Timed measures**. If the match fails or the recording takes a different route through the song, check that you chose the performance video and the right practice track. Try **Review matches** for more complex arrangements.
 
 Initial alignment spans the recording and follows source tempo changes. It is an estimate; intros, teacher explanations, repeats or different arrangements need adjustment. Light guides show estimated measures and beats; blue anchors are actual alignment points. Guide positions update between anchors without creating additional saved points. Repeated measures are labeled with their separate passes.
 

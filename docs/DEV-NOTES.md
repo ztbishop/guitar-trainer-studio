@@ -1,5 +1,106 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Wait recovery after a missed X
+
+Enabled in Chords for Wait only. Older profiles keep recovery off until selected. Saved recipes without this key leave the current choice alone. A release cannot score or advance X. The next distinct full chord can establish a miss. The 100 ms observation period starts on that stroke and resolves on input or the next practice clock tick. Normal attacks have no new delay.
+
+Using Chords and the 50 ms brief filter, the 06:28 Fishman Wait excerpt improved from 92% and nine wrong notes to 99% with 112 correct, zero wrong and one missed X at measure 3 beat 4. The result held at ten offsets of the 50 ms clock. Seven more Fishman Wait recordings and two earlier Poly Wait excerpts were unchanged. Replaying eleven Hex and two software Poly Realtime performances as Wait, plus collapsing the nineteen Hex streams to one channel, produced no further changes. These simulations do not establish live Poly performance.
+
+In each input mode, 58 of 60 synthetic silent Xs recovered. Two fast returns fell inside the 100 ms quiet guard. Across both modes none of 600 silence, single-note, partial, wrong or short-stroke controls triggered recovery. In an intentionally difficult splice of 51 previously X-graded attacks after synthetic stops, an 80 ms check accepted one Hex and two collapsed Poly examples as returning chords. Checking for early or duplicate releases through 100 ms kept all 102 as X. These are MIDI labels, without independent audio confirmation. A late sustained full chord can be indistinguishable from the intended repeat. Keep the live comparison on the checklist.
+
+## Live software Poly and Hex Wait
+
+Replayed private Am7 reports at 112 BPM against the trainer using the original settings, interpolating score time between recorded attack timestamps. The baseline matched both software snapshots including pending counts. At a 10 ms clock and zero compensation, Guitarcatcher moved from 309 correct, 107 missed and 30 extra (69%) to 328, 88 and 30 (74%). The 19 recovered notes were ringing. MIDI Guitar 3 moved from 97, 84 and 11 (51%) to 131, 50 and 10 (69%). Its 10,000-message cap included 5,033 wheel and 4,714 pressure messages. The recording stopped with 235 targets pending. Neither replay scored the unrecorded remainder. The report used ±12. Interpreting the same wheel data at ±48 gave 63%. Match the actual output range.
+
+At five offsets each for 10, 16 and 50 ms clocks, Guitarcatcher gave 72–74% and MIDI Guitar 3 gave 69%. At 70 ms input compensation the 10 ms replays gave 76% and 71%. At 120 ms several likely attacks after X went to X. Keep compensation device-specific. Removing one observed stroke group at a time (150 ms alignment estimate, paired releases removed) left 11 of 143 groups with some credit and none with full credit at 0 ms. Six had partial credit at 70 ms. Group assignment is an estimate. Three older Trigger controls stayed at 98%, 100% and 99% with Chords.
+
+Guitarcatcher reported all four pitches in each of the 32 groups following X. Median first chord pitch was 140 ms after the score, median spread 76 ms. MIDI Guitar 3 reported low A in one of 14 such groups and in 12 of the next 14 downbeat positions including the opening chord. No synchronized audio was captured. A converter delay cannot be separated from playing, strum direction or monitoring here. Removing all low C events experimentally gave 77% and 70%. Guitarcatcher's 17 low Cs lasted 63–113 ms. MIDI Guitar 3's three penalized low Cs lasted 224–256 ms and lacked a concurrent fresh low A. Keep these chargeable. Pitch alone cannot identify a brush, wrong fret or conversion error.
+
+Hex Wait first diverged on pass 1, bar 3, beat 3-and. The bass completed the chord at 11,539 ms and reappeared at 11,610 ms, consuming X ahead of the cluster at 11,788 ms. After protecting X, a quick duplicate at 17,497 ms exposed a separate burst reset after a later X. Preserving the original group restored one advance for each of 47 observed strokes at five offsets for each 5, 10, 16 and 50 ms clock. Replay rose from 97% to 99% with one missing bass pitch and no extras. Six older Wait excerpts kept their advance counts and scores. Live acceptance remains open in [the checklist](TODO.md).
+
+Node 24 passed 1,894 tests with five external-fixture skips. The isolated Chrome guide and demo checks passed. The grading changes use existing message and playback callbacks. In a local timing comparison of the Realtime changes, median processing for a whole replay moved from 17.4 to 15.6 ms for Guitarcatcher and 12.6 to 13.7 ms for the MIDI Guitar 3 excerpt. These are offline processing costs. Live input and audio latency still need a hardware check.
+
+## Poly comping replay
+
+Compared with `ff2bac5` using the Chords preset. In 22 private Fishman captures, simulated Poly collapsed note channels and omitted per-string wheel data. Across three Trigger takes Realtime rose from 63.98% to 90.50% at a 10 ms replay interval. Missing pitches fell from 216 to 47 and extra penalties from 365 to 79. A 50 ms clock at five offsets gave 87.80–88.64%. Hex stayed at 98.64%. Across all 16 Realtime takes including deliberate controls, simulated Poly rose from 58.28% to 73.91%. The six Wait excerpts advanced 87 times compared with 74 and counted 123 extras compared with 179. Live removal of a penalty can change subsequent gates, unlike a retrospective estimate.
+
+Removing 288 separate pitched strokes one by one left eight with partial credit and none with full credit. One removed X picked up a neighboring attack. All 32 synthetic one- and two-fret substitutions lasting 65 or 120 ms were penalized. Simulated ghost pitches plus dropping 10% or 20% of expected attacks over five seeds averaged 72.05% and 62.51% respectively. These are stress tests, not measurements of a software converter.
+
+Seven original October Wait reports used Poly through a loopback input. The two comping excerpts rose from 79% to 90% and 87% to 88% at a 5 ms replay interval. Both advanced the same number of times. The identified slow MIDI Guitar 3 take stayed at 88%. The other three music takes stayed at 100%, 42% and 90%. A piano control remained unchanged. No extra-string estimate removed an error in these seven reports. The actual converter cannot be identified from the port name alone. No native Poly Realtime capture was found.
+
+Node passed 1,884 tests with six skips. Isolated Chrome verified controls, preset matching, saved choices and help. Hardware and live software input checks remain open.
+
+## Chords preset for comping
+
+Chords now allows four ringing notes on repeats. Applying it with a MIDI input selected enables Ignore brief off-target notes at 50 ms in Wait and Realtime. Existing practice and input choices stay in place until Apply. General, Soloing and the grading rules are unchanged.
+
+Replaying 22 private captures with the new preset reproduced the comparison. Across three Trigger takes, combined Realtime results rose from 87.24% to 98.64% in Hex and from 49.07% to 63.98% in simulated Poly. The six-string exercise scored 95% and 91% respectively. The Poly simulation merged channels and omitted per-string bends. These results describe the recorded signals and cannot establish what a real Poly input or the player would do. With five strings still ringing, a simulated single fresh note fell short on a six-note repeat with Four and earned full credit with Five.
+
+Isolated Chrome checked the comparison, device settings, keyboard use and reload at desktop and phone widths. A custom Five / 65 ms preset survived applying Chords and restored its original values. The Node suite passed 1,859 tests with six skipped. Live pickup verification remains open.
+
+## Pitch correction labels
+
+Practice and Presets now put **Allow held notes to settle into pitch** beside **Forgive quick wrong-fret retriggers**. Their ⓘ popups use the same fret 4 to fret 5 example. The first handles a held note changing pitch. The second checks a release and a stronger new chord note on one Hex string. The dropdown only changes the first window. The grading and gauge headings remain separate. No settings or grading rules changed.
+
+An overlap check used a simultaneous slide landing and bend in Wait and Realtime. The ambiguous chord had no preview. Injecting both held readings into the display selected one at a time and the same panel returned to showing a bend after the slide ended. Isolated Chrome also handled 200 synthetic display updates without a second panel or errors. Physical pickup behavior remains unverified.
+
+## Bend and slide menu
+
+Slide guitar and Show slide gauge now have separate checkboxes and remembered dropdown values. Standard fretted playing and hidden gauges keep their previous meanings. Both gauges share the indented placement and background settings. The chord and tracking sections retain their order, including the adjacent before and after X controls and the pair of Hex tracking filters.
+
+Chrome checks with synthetic MIDI cover saved preferences, shared control availability, gauge visibility during play and unchanged bend and slide results in Wait and Realtime. Physical pickup acceptance remains pending.
+
+## Consistent tolerance controls
+
+The brief-note filter used to show an extra paragraph while MIDI was offline or Media Sync was open. The same guidance now appears inside ⓘ. The browser check verifies adjacent filter rows and opens the disabled control’s help without a MIDI input.
+
+The two jump buttons looked like additional settings. The three section headings remain. Held notes, extra strings and pitch settling now use checkboxes with adjacent values. The brief-note duration uses the same layout, with units in each choice and the explanation under ⓘ. It offers 5–100 ms in 5 ms steps and preserves previously typed values between steps. Grading and preset defaults are unchanged.
+
+Automated coverage includes restoring disabled choices per practice profile, old durations, custom presets, touch and keyboard help and narrow screens. Physical MIDI confirmation remains open.
+
+## Combined file drops and PDF marking
+
+The [combined drop](MEDIA-SYNC.md#load-your-own-recording) uses the current score when no score is included. A new digital score accompanied by a PDF or recording goes through the usual replacement checks. One recording can travel with a timing file in either order. File order does not imply musical order. The player still reviews the supplied timing before applying it. A standalone score still needs an empty notation pane for drag and drop.
+
+Isolated Chrome opened the reported GP, matching PDF, Performance MP4 and timing JSON together, starting with the JSON. The timeline appeared, the suggested break remained at 10.86–17.84 seconds and accepting the timing gave 42 measures. Finish editing revealed the marking tools. Canceling another drop kept the accepted timing. A replacement without the PDF opened its own review.
+
+[Browser drop checks](../tests/run-score-drop-browser.cjs) also covered replacing a different score, both Media Sync surfaces, recording and timing drops with the editor closed, ambiguous sets, an unrelated TAB, the amber dot, all three checked views and saved boxes. Keyboard checks at 390 and 1366 pixels verified that the View shortcut returns to Notation. The dot clears on accepting the first boxes. The shortcut preserves a scan already in progress.
+
+Node 24 with Playwright passed 1,855 tests with five external fixture skips, including all 24 four-file orderings. Separate Chrome checks passed for the PDF companion, menu access, media editor, Trainer JSON, guide demos and cache upgrade from origin/main. Owner listening and marking on the usual display remain open.
+
+## Compact MIDI tolerance help
+
+The older comparison hid rows by input and practice mode, so players looking for the brief-note and retrigger controls could see neither. Both views now show the ten settings in the same order. The individual controls also have help for all six bend and slide choices. Hover or focus previews help, and click or tap pins it. Escape dismisses help first. Grading, saved keys, preset values and timing are unchanged.
+
+Automated checks cover the compact layout, disabled rows, dynamic held-note examples, touch, keyboard and pointer help, preset application and channel controls with simulated ports. A separate isolated Chrome check saved and restored an enabled 50 ms brief filter. This is a UI check only. Physical Connect acceptance is pending.
+
+## Recording drops and extra playback bars
+
+The Media Sync drop handler treated a recording as a timing file. The reported timing array was valid, but the GP played 42 measures and the array reached bar 44. The local editor now offers [Match timing to recording](MEDIA-SYNC.md#open-a-timing-file) for a longer sequence with every downbeat. It looks for one extra passage. A proposal needs pitch evidence in at least four measures and mean agreement of at least 0.55 on the selected track. This is a heuristic for review. Opening the file alone leaves the alignment unchanged.
+
+Isolated Chrome reproduced both failures and then loaded the same GP, Performance MP4 and timing JSON through browser drops. Both timing pickers worked. The proposed gap ran from 10.86 to 17.84 seconds after measure 5. Measure 6 retained all three interior anchors. The last measure started at 105.94 seconds with an estimated end at 108.36. Accepting the draft, saving a profile and reloading the same files restored identical anchors across all 42 measures. The source files stayed outside Git. Owner listening through the gap and final note remains open.
+
+Node 24 with Playwright passed 1,854 tests with five external fixture skips. Syntax and whitespace checks passed. Chrome covered [recording drops, replacement cancellation and timing review](../tests/run-media-editor-browser.cjs), saved timing, lesson import, score and Trainer JSON drops, guides and the cache upgrade from origin/main. The cache check originally expected new requests for unchanged stylesheets. It now verifies the active versioned stylesheet and compares both files with normalized line endings when Chrome reuses a cached copy. Updated scripts still require fresh requests.
+
+## Trigger replays and playback interruptions
+
+Compared with `d66a555` using 22 distinct private MIDI and feedback reports. Replayed accepted messages in order with the original timestamps and logged attack positions, interpolating the clock between attacks. Checked grouping both ways on six schedules. All 20 older recordings, including six Wait excerpts, retained their scores and progress at the recorded settings. The owner identified the two newer takes as Trigger. Both used Three held notes, All unwritten strings, grouping, Hex spike and written-range filters, 0 ms latency and brief filtering off.
+
+| Hand monitoring | Accuracy before → after | Correct of 416 | Missed | Extras | Full pitched chords of 96 | X of 32 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Off | 92% → 95% | 398 → 410 | 18 → 6 | 16 → 16 | 83 → 90 | 32 |
+| On | 92% → 97% | 396 → 415 | 20 → 1 | 14 → 13 | 85 → 95 | 32 |
+
+**What looked all red.** Both final snapshots at pass 4, bar 1, beat 3 (tick 48000) contain three missed notes and an accepted bass with a retained TAB error on top. The upper strings were down for 519 or 532 ms. The reported bass moved from fret 3 to 5 after 46 ms or fret 4 to 5 after 38 ms. The error on the corrected string blocked all held support. Replaying the new rules in isolated Chrome gave all four notes credit and kept only the extra fret detail beside the bass. This happened independently of the clock interruption. Twelve originally empty chords in three older takes (21:16, 23:14, 23:40) had fresh input only on string 5 or strings 1 and 5. No nearby reversal exceeded 23 ms there. Those reports do not establish which strings were physically picked.
+
+**Timing.** In the second new take near pass 4, bar 2, beat 4, the tick and attack deltas imply about 11 ms of progress over 153 ms. From message 2337 to 2343 the input timestamps increased 20 ms while grading time moved back 123 ms. A persistent shift of this size was absent from the other take and the older Realtime comparisons. Playback, driver and scheduling causes cannot be distinguished here. A separate X boundary error absorbed early pitches on the following strum. The [clock and chord fixes](ARCHITECTURE.md#realtime-synth-timing-and-corrected-chord-tones) are independent. Reconstructing the last reported anchors from the logged attack positions removed backward steps between ordered attacks. This produced the same scores as using logged positions with the grading changes alone. The historical reports lack a full playback callback trace.
+
+**Sensitivity checks.** Across 77 timer phases at 10, 17 and 50 ms the two new results were stable. Turning on the existing brief filter gave 98% and 99% at 30 ms, then 99% and a rounded 100% at 50 ms. At 50 ms the second take still had one missed pitch and one extra. Removing each of 256 stroke groups in turn, retaining releases, left no omitted pitched chord fully credited. Two got partial credit from adjacent attacks and one omitted X received a neighboring attack. These three cases also occurred before this change. A fourth case previously credited a whole omitted chord from a weak bass re-key. The updated filter kept it with its original strum. The group boundaries in these stress tests are inferred.
+
+**Settings.** The earlier Trigger report used a different browser ID for the same Connect label and had brief filtering on at 100 ms. Both recent reports had the per-device defaults of off and 30 ms. A built-in preset switches the filter off but preserves the duration. Reports cannot distinguish a new profile from a manual edit, storage change or reset. [Device restoration](ARCHITECTURE.md#midi-input-restoration-and-connect-startup) covers renumbering and carries tolerance to new inputs. Built-in presets remain unchanged. Physical pickup and audio-output comparisons are pending.
+
+**Verification.** Node 24 passed 1,852 tests with five optional local fixture checks skipped. Isolated Chrome checks covered the two new takes and four earlier reports, simulated Connect inventory and manual overrides, preset switching, guide navigation and Media Sync practice. The browser logged all 1,530 and 1,362 Note On messages received in the new takes before channel selection. The original median times from listener entry to result were 0.3 and 0.5 ms. The updated checks add no waiting period. Offline timing cannot measure pickup latency or audible output delay.
+
 ## Comping with Step and Trigger
 
 Compared the [four grading changes](ARCHITECTURE.md#comping-evidence-in-poly-and-hex) with `4e7e010` using 20 distinct private reports. Replayed the accepted MIDI messages in recorded order at their original timestamps. Realtime uses the logged attack positions and interpolates playback between them. No latency shift or manual note edits were applied to the score comparison. Grouping on and off were checked on six clock schedules. The 16 older takes kept the same scores, progress and held counts. The four below used grouping, Three held notes, All unwritten strings and a 100 ms brief filter. The player confirmed Trigger for 23:42. Utility settings are not in the MIDI file.

@@ -113,6 +113,52 @@ for(const {name,finish,release,tail} of [
   assert.equal(c.session.stats().wrong,0);
 });
 
+test('Wait Hex keeps an isolated bass return with a completed upstroke before X',()=>{
+  for(const issue of ['return','other pitch','other string','long key','long gap','released chord',
+    'disabled','ungrouped','pause','break','no release','late','short window','Poly']){
+    const c=new WaitController({acquire(){},hold(){},pause(){},release(){},finish(){}});
+    const x={...event('X'),isPercussive:true,practiceBreakBefore:issue==='break'};
+    c.configure([event('chord'),x,event('after')],1440,issue!=='Poly',false,{
+      mode:'collect',windowMs:issue==='short window'?60:200,groupChordStrums:issue!=='ungrouped',
+      filterHexSpikes:issue!=='disabled',extraStringTolerance:'all'});
+    c.start();
+    const hit=(midi,t,string)=>c.noteOn({...note(midi,t,string),velocity:94});
+    const off=(midi,t,string)=>c.noteOn({...note(midi,t,string),type:'note-off'});
+    hit(64,0,2);hit(60,16,3);hit(55,32,4);hit(45,51,6);
+    assert.equal(c.index,1);
+    hit(49,61,5);
+    if(issue!=='no release')off(45,issue==='long key'?100:issue==='long gap'?70:82,6);
+    if(issue==='released chord'){off(64,88,2);off(60,93,3);}
+    if(issue==='pause')c.session.clearInputEvidence();
+    const result=hit(issue==='other pitch'?44:45,issue==='late'?131:122,issue==='other string'?5:6);
+    if(issue==='return'){
+      assert.equal(result.type,'ignored-strum-tail');
+      assert.equal(c.index,1);
+      assert.equal(hit(55,300,4).eventId,'X');
+    }
+    assert.equal(c.index,2,issue);
+  }
+});
+
+test('Wait Hex a rapid duplicate after X preserves three distinct notes without filling the bass',()=>{
+  for(const issue of ['duplicate','late','different','missing two','filter off','partial off','no grouping','fourth']){
+    const c=new WaitController({acquire(){},hold(){},pause(){},release(){},finish(){}});
+    c.configure([{...event('X'),isPercussive:true},event('chord'),event('next')],1440,true,false,{
+      mode:'collect',windowMs:200,groupChordStrums:issue!=='no grouping',heldNoteTolerance:'four',
+      filterHexSpikes:issue!=='filter off',partialAfterRake:issue!=='partial off'});
+    c.start();c.noteOn(note(45,0,6));
+    c.noteOn(note(64,300,2));c.noteOn(note(55,308,4));
+    if(issue!=='missing two')c.noteOn(note(60,317,3));
+    c.noteOn({...note(55,322,4),type:'note-off'});
+    c.noteOn(note(issue==='different'?56:55,issue==='late'?360:326,4));
+    c.advance(499);assert.equal(c.index,1);
+    if(issue==='fourth')c.noteOn(note(45,500,6));
+    c.advance(580);
+    assert.equal(c.index,['duplicate','fourth'].includes(issue)?2:1,issue);
+    assert.equal(c.session.stats().missed,issue==='duplicate'?1:0,issue);
+  }
+});
+
 // In the full replay the previous attempt has already supplied low A.
 // This upstroke completes on high E, 50 ms before the low A retrigger pair.
 function retryBeforeX({hex=true,windowMs=200}={}){

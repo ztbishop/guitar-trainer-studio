@@ -37,6 +37,51 @@ function setup(mode,hex,options={},events=[chord(0),chord(1),chord(2),chord(3)])
 }
 const hits=r=>r.slots.filter(z=>z.hit).length;
 
+test('Realtime Poly compares a lone attack after a gap with the previous actual strum',()=>{
+  for(const next of [538,551,553,700]){
+    const h=setup('realtime',false);
+    h.strum(150);
+    h.advance(536);
+    h.on(0,next);h.advance(next+65);
+    assert.equal(hits(h.s.records[1]),0);
+    // With the first strum 150 ms late, the expected repeats are at 418 and 686.
+    assert.equal(hits(h.s.records[2]),next<552?1:4);
+    if(next===538){
+      h.on(3,700);h.advance(765);
+      assert.equal(hits(h.s.records[2]),4,'a separate later attack can still confirm the repeat');
+    }
+  }
+});
+
+test('Realtime Poly preserves grouped chord pitches through small wheel fluctuations only',()=>{
+  for(const [range,wheel,expected] of [[12,24,4],[12,-170,4],[12,-171,3],[48,43,3],[48,42,4],[2,1024,3],[0,1,3]]){
+    const h=setup('realtime',false,{pitchBendRange:range});
+    for(let j=0;j<4;j++)h.s.noteOn({midi:pitches[j],channel:j+2,at:j*10,velocity:95},j*10);
+    for(const [at,bendValue] of [[70,wheel],[80,0],[90,2]]){
+      h.s.pitchBend({channel:4,at,bendValue},at,null,true,at);
+    }
+    h.advance(280);
+    assert.equal(hits(h.s.records[1]),0,'wheel messages never count as a strum');
+    h.on(0,300);h.advance(360);
+    assert.equal(hits(h.s.records[1]),expected,[range,wheel].join('/'));
+  }
+});
+
+test('Realtime Poly wheel drift cannot restore released keys or hide a sustained wrong fret',()=>{
+  for(const issue of ['released','wrong','disabled','shared bend']){
+    const h=setup('realtime',false,{groupChordStrums:issue!=='disabled'});
+    h.strum(0);
+    if(issue==='released')h.off(3,80);
+    const bendValue=issue==='shared bend'?683:24;
+    h.s.pitchBend({channel:1,at:100,bendValue},100,null,true,100);
+    h.on(0,300);
+    if(issue==='wrong')h.on(3,310,65);
+    h.advance(420);
+    assert.equal(hits(h.s.records[1]),['released','wrong'].includes(issue)?3:1,issue);
+    assert.equal(h.s.stats().wrong,issue==='wrong'?1:0,issue);
+  }
+});
+
 // Reorder the last string of a strum so the two observed interruptions
 // occur just AFTER Wait selects the next identical chord.
 function waitReturn(mode,kind,issue='clean'){
@@ -499,10 +544,10 @@ for(const hex of [true,false]){
     }
   });
   test(input+' Realtime checks ringing notes due before the boundary even if the timer runs just after',()=>{
-    for(const issue of ['on time','between ticks','at boundary','long stall','released','disabled']){
+    for(const issue of ['on time','between ticks','long stall','released','disabled']){
       const h=setup('realtime',hex,{groupChordStrums:issue!=='disabled'});
       h.strum(0);
-      h.on(0,issue==='at boundary'?476:440);
+      h.on(0,440);
       h.advance(490);
       if(issue==='released')h.off(3,495);
       h.advance(issue==='on time'?500:issue==='long stall'?650:540);
@@ -512,6 +557,38 @@ for(const hex of [true,false]){
         assert.equal(h.on(3,545).eventId,'c2');
         assert.equal(h.s.stats().wrong,0);
       }
+    }
+  });
+  test(input+' Realtime can confirm ringing in the final 55–60 ms without extending the beat',()=>{
+    for(const speed of [0.5,1,1.5]){
+      for(const remaining of [60,58,55,54.9]){
+        const h=setup('realtime',hex,{latencyMs:35});
+        h.strum(0);
+        const at=536/speed-remaining;
+        const attack={midi:45,channel:hex?6:1,stringHint:hex?6:null,at,velocity:100,type:'note-on'};
+        const r=h.s.noteOn(attack,(at+35)*speed,speed);
+        assert.equal(r.eventId,'c1');
+        h.s.advance(536-speed,speed,at+remaining-1);
+        assert.equal(hits(h.s.records[1]),1);
+        h.s.advance(536+5*speed,speed,at+remaining+5);
+        assert.equal(hits(h.s.records[1]),remaining>=55?4:1,[speed,remaining].join('/'));
+        assert.equal(h.s.records[1].finalized,true);
+        assert.equal(hits(h.s.records[2]),0);
+      }
+    }
+  });
+  test(input+' Realtime edge confirmation still respects releases, breaks and strict settings',()=>{
+    for(const issue of ['release','disabled','strict','break','changed','no stroke','too late','triad']){
+      const events=[chord(0),chord(1,{practiceBreakBefore:issue==='break'}),chord(2)];
+      if(issue==='changed')events[1].notes[3].midi++;
+      if(issue==='triad')for(const e of events)e.notes.pop();
+      const h=setup('realtime',hex,{groupChordStrums:issue!=='disabled',
+        heldNoteTolerance:issue==='strict'?'off':'three'},events);
+      events[0].notes.forEach((_,j)=>h.on(j,j*10));
+      if(issue!=='no stroke')h.on(0,480);
+      if(issue==='release')h.off(3,526);
+      h.advance(issue==='too late'?610:541);
+      assert.equal(hits(h.s.records[1]),issue==='no stroke'?0:issue==='release'?3:1,issue);
     }
   });
   test(input+' Realtime separates an early repeat from an incomplete chord and keeps it together',()=>{

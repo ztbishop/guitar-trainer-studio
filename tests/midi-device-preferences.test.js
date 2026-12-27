@@ -93,17 +93,118 @@ test('None cancels waiting, survives reload and later plugging in; manual select
   });
 });
 
-test('brief-error choice and duration stay per device, including disabled remembered duration',async()=>{
+test('a new input inherits only brief-error settings, then saves independently including disabled duration',async()=>{
  const storage=memory();await environment(storage,async(access,init)=>{
   const mg=port('mg','MIDI Guitar'),tp=port('tp');access.inputs.set('mg',mg);access.inputs.set('tp',tp);await init();
   setActiveMidiInput('mg');assert.equal(AppState.midi.ignoreBriefErrors,false);assert.equal(AppState.midi.minErrorMs,30);
-  AppState.midi.ignoreBriefErrors=true;AppState.midi.minErrorMs=45;saveActiveMidiSettings();
-  setActiveMidiInput('tp');assert.equal(AppState.midi.ignoreBriefErrors,false);assert.equal(AppState.midi.minErrorMs,30);
-  AppState.midi.minErrorMs=70;saveActiveMidiSettings();setActiveMidiInput('mg');
-  assert.equal(AppState.midi.ignoreBriefErrors,true);assert.equal(AppState.midi.minErrorMs,45);
+  const first={...hex,ignoreBriefErrors:true,minErrorMs:45};
+  apply(first);saveActiveMidiSettings();
+  setActiveMidiInput('tp');assert.deepEqual(settings(),{...MIDI_DEVICE_DEFAULTS,ignoreBriefErrors:true,minErrorMs:45});
+  AppState.midi.minErrorMs=70;saveActiveMidiSettings();setActiveMidiInput('mg');assert.deepEqual(settings(),first);
   AppState.midi.ignoreBriefErrors=false;saveActiveMidiSettings();setActiveMidiInput('tp');setActiveMidiInput('mg');
   assert.equal(AppState.midi.ignoreBriefErrors,false);assert.equal(AppState.midi.minErrorMs,45);
+  setActiveMidiInput('');access.inputs.set('another',port('another','Another guitar'));await init();
+  setActiveMidiInput('another');assert.deepEqual(settings(),{...MIDI_DEVICE_DEFAULTS,minErrorMs:45});
+  setActiveMidiInput('tp');assert.deepEqual(settings(),{...MIDI_DEVICE_DEFAULTS,ignoreBriefErrors:true,minErrorMs:70});
  });
- const p=new MidiDevicePreferences(storage);assert.equal(p.profile(device('mg')).settings.minErrorMs,45);
+ const p=new MidiDevicePreferences(storage);assert.equal(p.profile(device('mg','MIDI Guitar')).settings.minErrorMs,45);
  for(const value of [null,'30',4,101,NaN,25.5])assert.equal(validateMidiSettings({minErrorMs:value}).minErrorMs,30);
+});
+
+const connectHex={...MIDI_DEVICE_DEFAULTS,inputMode:'hex-6ch',hexChannelBase:6,hexChannelReverse:true};
+test('first inventory selects a single musical Connect, descending from channel 6, and leaves all controls editable',async()=>{
+  for(const label of ['TriplePlay Connect','USB FISHMAN Connect (MIDI)','Fishman Triple Play Connect']){
+    await environment(memory(),async(access,init)=>{
+      const tp=port('tp',label),keyboard=port('keys','Keyboard'),seen=[];
+      for(const item of [keyboard,port('ctrl','TriplePlay Connect Control'),port('second','MIDIIN2 (TriplePlay Connect)'),tp])
+        access.inputs.set(item.id,item);
+      await init({onMidiEvent:n=>seen.push(n.stringHint)});
+      assert.equal(AppState.midi.activeInputId,'tp');assert.deepEqual(settings(),connectHex);
+      tp.send([0x95,45,100]);tp.send([0x90,64,100]);tp.send([0x9f,57,100]);
+      assert.deepEqual(seen,[6,1]);
+      const custom={...MIDI_DEVICE_DEFAULTS,singleChannel:'4',latencyMs:38};
+      apply(custom);saveActiveMidiSettings();await init();assert.deepEqual(settings(),custom);
+      setActiveMidiInput('keys');await init();assert.equal(AppState.midi.activeInputId,'keys');
+      setActiveMidiInput('');await init();assert.equal(AppState.midi.activeInputId,'');
+      access.onstatechange({port:tp});assert.equal(AppState.midi.activeInputId,'');
+    });
+  }
+});
+
+test('Connect startup never takes over after hotplug, ambiguity, explicit None or an offline preference',async()=>{
+  for(const scenario of ['late','two','none','waiting','control only','unrelated']){
+    const storage=memory(),p=new MidiDevicePreferences(storage);
+    if(scenario==='none')p.selectNone();
+    if(scenario==='waiting')p.remember(device('keys','Keyboard'),hex,true);
+    await environment(storage,async(access,init)=>{
+      const tp=port('tp','TriplePlay Connect');
+      if(scenario==='two')access.inputs.set('other',port('other','Fishman Connect'));
+      if(scenario==='control only')access.inputs.set('ctrl',port('ctrl','Fishman Connect Port 2'));
+      else if(scenario==='unrelated')access.inputs.set('other',port('other','Fishman TriplePlay Wireless'));
+      else if(scenario!=='late')access.inputs.set('tp',tp);
+      await init();assert.equal(AppState.midi.activeInputId,'',scenario);
+      access.inputs.clear();access.inputs.set('tp',tp);access.onstatechange({port:tp});
+      assert.equal(AppState.midi.activeInputId,'',scenario);
+      assert.equal(tp.adds,0);
+    });
+  }
+});
+
+test('a single musical Connect on startup can recover from old duplicate profiles without copying calibration',async()=>{
+  const storage=memory(),p=new MidiDevicePreferences(storage);
+  p.remember(device('input-2','TriplePlay Connect'),hex,true);
+  p.remember(device('input-4','TriplePlay Connect'),{...hex,ignoreBriefErrors:true,minErrorMs:50},true);
+  await environment(storage,async(access,init)=>{
+    const tp=port('input-6','TriplePlay Connect');
+    access.inputs.set(tp.id,tp);await init();
+    assert.equal(AppState.midi.activeInputId,tp.id);
+    assert.deepEqual(settings(),{...connectHex,ignoreBriefErrors:true,minErrorMs:50});
+    assert.equal(new MidiDevicePreferences(storage).profiles.length,3);
+  });
+});
+
+test('manual selection after None restores the uniquely renumbered Connect over the last unrelated profile',async()=>{
+  const storage=memory(),p=new MidiDevicePreferences(storage);
+  const saved={...connectHex,latencyMs:17,pitchBendRange:24,ignoreBriefErrors:true,minErrorMs:100};
+  p.remember(device('input-2','TriplePlay Connect'),saved,true);
+  p.remember(device('keyboard','Keyboard'),MIDI_DEVICE_DEFAULTS,true);p.selectNone();
+  await environment(storage,async(access,init)=>{
+    const tp=port('input-4',' TRIPLEPLAY CONNECT ');access.inputs.set(tp.id,tp);
+    await init();assert.equal(AppState.midi.activeInputId,'');
+    setActiveMidiInput(tp.id);assert.deepEqual(settings(),saved);
+    await init();assert.equal(AppState.midi.activeInputId,tp.id);assert.deepEqual(settings(),saved);
+    assert.equal(new MidiDevicePreferences(storage).profiles.length,2);
+  });
+});
+
+test('an ambiguous name cannot transfer calibration or replace another known port',async()=>{
+  const storage=memory(),a=port('a'),b=port('b'),c=port('c');
+  await environment(storage,async(access,init)=>{
+    access.inputs.set(a.id,a);access.inputs.set(b.id,b);await init();
+    setActiveMidiInput(a.id);apply(hex);saveActiveMidiSettings();
+    setActiveMidiInput(b.id);assert.deepEqual(settings(),MIDI_DEVICE_DEFAULTS);
+    const second={...MIDI_DEVICE_DEFAULTS,pitchBendRange:48};
+    apply(second);saveActiveMidiSettings();access.inputs.delete(b.id);await init();
+    assert.equal(AppState.midi.activeInputId,'');setActiveMidiInput(a.id);assert.deepEqual(settings(),hex);
+    access.inputs.clear();access.inputs.set(c.id,c);await init();
+    assert.equal(AppState.midi.activeInputId,'');setActiveMidiInput(c.id);assert.deepEqual(settings(),MIDI_DEVICE_DEFAULTS);
+    const restored=new MidiDevicePreferences(storage);
+    assert.deepEqual(restored.profile(a).settings,hex);assert.deepEqual(restored.profile(b).settings,second);
+  });
+});
+
+test('a reused port ID cannot auto-select different hardware, steal calibration or erase the previous profile',async()=>{
+  const storage=memory(),p=new MidiDevicePreferences(storage),old=device('input-2','TriplePlay Connect');
+  const next=port(old.id,'Other MIDI device'),other={...MIDI_DEVICE_DEFAULTS,latencyMs:15};
+  p.remember(old,hex,true);
+  await environment(storage,async(access,init)=>{
+    access.inputs.set(next.id,next);await init();assert.equal(AppState.midi.activeInputId,'');
+    setActiveMidiInput(next.id);assert.deepEqual(settings(),MIDI_DEVICE_DEFAULTS);
+    apply(other);saveActiveMidiSettings();await init();assert.deepEqual(settings(),other);
+    const moved=port('input-4',old.name);access.inputs.set(moved.id,moved);access.onstatechange({port:moved});
+    assert.equal(AppState.midi.activeInputId,next.id);
+    setActiveMidiInput(moved.id);assert.deepEqual(settings(),hex);
+    const restored=new MidiDevicePreferences(storage);
+    assert.equal(restored.profile(old),null);assert.deepEqual(restored.profile(next).settings,other);
+  });
 });

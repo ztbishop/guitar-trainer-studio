@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {pitchGaugePreview as preview} from '../js/pitch-gauge-preview.js';
 import {renderBendFeedback} from '../js/bend-feedback.js';
+import {createLivePitchGauge} from '../js/pitch-gauge-live.js';
 import {WaitController} from '../js/wait-controller.js';
 import {buildPlaybackTimeline,getPracticeEvents} from '../js/score-playback.js';
 
@@ -62,6 +63,31 @@ test('a live reading takes priority until it fades, then the current preview res
   assert.equal(renderBendFeedback(finished,doc),null,'the previous note cannot return on a rest');
   renderBendFeedback(null,doc);
   assert.equal(panel.hidden,true);
+});
+
+test('overlapping bend and slide readings share one panel and resume after an ambiguous chord',()=>{
+  const elements={};
+  const doc={getElementById:id=>elements[id]??={dataset:{},style:{setProperty(){}},setAttribute(){}}};
+  const panel=doc.getElementById('bend-feedback');
+  const landing=note(67,{string:2,legatoFrom:{noteId:'n0.0',kind:'slide'}});
+  const chord=event(1,{...bend(60,62),string:3},landing);
+  const slide={eventId:'e1',slide:true,held:true,status:'tracking',pitch:66,goal:67,cents:25};
+  const bendLive={eventId:'e1',held:true,status:'tracking',base:60,path:[60,62],step:1,pitch:61};
+  for(const mode of ['wait','realtime']){
+    const state={...playback(event(0,note(65,{string:2})),chord),mode,tickPosition:960,slideGuitar:'balanced',
+      waitTrainer:{active:true,phase:'waiting',currentEvent:chord,currentEventIndex:1}};
+    const target=preview(state);
+    assert.equal(target,null,'no single target to preview on the chord');
+    const gauge=createLivePitchGauge();
+    for(const [slideInput,bendInput,kind] of [[null,bendLive,'bend'],[slide,bendLive,'slide'],[null,bendLive,'bend']]){
+      const live=gauge.read(state,target,{feedback:slideInput},bendInput);
+      renderBendFeedback(live,doc,target);
+      assert.equal(panel.hidden,false);
+      assert.equal(panel.dataset.kind,kind);
+    }
+    renderBendFeedback(null,doc,target);
+    assert.equal(panel.hidden,true);
+  }
 });
 
 test('Slide guitar uses the live tolerances and changes targets at the next onset',()=>{
