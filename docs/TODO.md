@@ -1,11 +1,20 @@
 # Guitar Trainer Studio status and to-do
 
+## Pick up here next time — live chord tests
+
+Start with the four-bar Am7 exercise from *The Life of a Fool* at 112 BPM. Select the input first, then apply **Practice → MIDI tolerance → Presets → Chords** in each mode. Check Four ringing notes, grouping on, All unwritten strings and the 50 ms filter. Save any unsaved custom setup under a name before switching.
+
+- [ ] **Fishman Hex.** Use Trigger with channel 6 descending. Play through all four passes in Realtime and Wait with natural alternating strokes. Let the chords ring and give each X its own stroke. Watch for all-red chords, delayed feedback and Wait stalls.
+- [ ] **Software Poly.** Repeat with MIDI Guitar 3 or Guitarcatcher. Prioritize an uninterrupted Realtime take, then try Wait. The older direct Poly reports were all Wait. Check for timing drift across repeats.
+- [ ] **Deliberate mistakes on both inputs.** In separate takes, skip a chord, skip an X, hold a wrong fret and brush an unwritten string. Note the exact beats. Verify that missing strokes and wrong pitches still count and that a brush cannot fill a missing pitch. On the six-string exercise, pick just one string while five ring and check that the repeat stays incomplete.
+- [ ] **Changing chords.** Try a different song with frequent chord changes in both modes. Check that the previous shape cannot supply missing notes of the new chord.
+
+Save a MIDI and feedback report for each take. Label the input or converter, mode, pass, bar and beat of any problem, especially the first stall before later mistakes. Compare with the [replay results and known limitations](DEV-NOTES.md#poly-comping-replay) before adjusting grading again.
+
 ## MIDI tolerance menu
 
 - [x] Extend extra-string tolerance to grouped Poly and preserve independent ringing credit in Wait and Realtime. [Replay results](DEV-NOTES.md#poly-comping-replay)
-- [ ] Verify a native software Poly Realtime take with repeated four-note chords, a deliberately omitted stroke and a sustained wrong fret. Check the remaining sensitivity to clock timing.
 - [x] Update Chords to Four ringing notes and a 50 ms brief-note filter on Apply. Preserve stored profiles and named presets. [Checks and replay](DEV-NOTES.md#chords-preset-for-comping)
-- [ ] With a connected pickup, apply Chords in Wait and Realtime. Compare full six-string repeats with a deliberate single-string pick while the other five ring.
 - [x] Pair the two pitch correction settings in Practice and Presets. Explain one ringing note and two separate MIDI notes with the same fret example.
 - [x] Separate bend and slide grading from gauge display. Retain the fretted and bottleneck choices and disable shared display controls only when both gauges are off.
 - [x] Move the brief-note filter's availability hint into ⓘ so the offline menu keeps the same row spacing.
