@@ -4,6 +4,7 @@ import {validateRecordingFile,validateSoundslice} from './lesson-import-data.js'
 import {parseTimingText} from './media-timing-file.js';
 
 export const isTrainerJson = file => /\.json$/i.test(file.name) || (!file.name.includes('.') && file.type==='application/json');
+const isPdf = file => /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
 
 // Callers snapshot files before clearing the input or leaving a drop/paste event.
 // A regular PDF keeps its original bytes, including any embedded TAB text.
@@ -20,7 +21,7 @@ export function droppedSet(files) {
   const scores=[],pdfs=[],recordings=[],timing=[];
   for(const file of files){
     if(SCORE_EXTENSIONS.test(file.name))scores.push(file);
-    else if(/\.pdf$/i.test(file.name) || file.type==='application/pdf')pdfs.push(file);
+    else if(isPdf(file))pdfs.push(file);
     else if(/\.(json|txt)$/i.test(file.name))timing.push(file);
     else {
       try{recordings.push(validateRecordingFile(file));}
@@ -83,6 +84,13 @@ export function initScoreDrop(openFiles, canOpen, canReview, currentScore, openS
     const panel=event.target.closest?.('#media-editor,#media-popup,#media-player-panel');
     const score=currentScore(),single=files.length===1?files[0]:null;
     try{
+      // Route the PDF before Media Sync can interpret a single file as timing.
+      if(single && isPdf(single)){
+        showHint('');
+        if(score)return await openSet({pdf:single},showHint);
+        if(inPane(event.target) && canOpen())return void openFiles(files);
+        return showHint('Drop the PDF in the empty notation area or use Scores → Open File.');
+      }
       let set=droppedSet(files);
       // Before replacing a score or recording, reject unrelated TAB or
       // library data. Score length and duration checks belong to review.
@@ -123,10 +131,6 @@ export function initScoreDrop(openFiles, canOpen, canReview, currentScore, openS
     }
     if (files.length !== 1) return showHint('Drop one score file, a .txt TAB with optional MIDI, or a set of image pages.');
     const file = files[0];
-    if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
-      if (inPane(event.target) && canOpen()) {showHint('');return void openFiles(files);}
-      return showHint('For a standalone PDF, use Scores → Open File. For a companion PDF, open a score and choose Scores → PDF → Attach PDF or images.');
-    }
     if (!SCORE_EXTENSIONS.test(file.name)) {
       if (/^(audio|video)\//.test(file.type) || /\.(mp3|wav|ogg|m4a|mp4|webm)$/i.test(file.name)) {
         return showHint('Choose a nonempty audio or video file.');

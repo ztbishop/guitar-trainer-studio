@@ -905,7 +905,10 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       return true;
     } catch (error) {
       await task?.destroy();
-      if (version === generation) updateAttachStatus('Could not open this PDF. ' + error.message);
+      if (version === generation) {
+        updateAttachStatus('Could not open this PDF. ' + error.message);
+        return false;
+      }
     }
   }
   function point(event) {
@@ -1096,6 +1099,14 @@ export function initPdfCompanion(state, closeMenu, seek, recording=null,saveLibr
       reader.revealMeasure(writtenMeasureAt(state.playbackTimeline?.measures,tick,visitMapping),scrollSpace?.value);
   }
   return {sync,reset,open,revealAtTick,books,refreshRepeatPreview:repeatControls?.refresh,offerFiles:positions?.offerFiles,offerScore:positions?.offerScore,create:positions?.create,clearNoteCursor:reader.clearNoteCursor,
+    async openDropped(selected){
+      if(attachedFile && !window.confirm('Replace “'+attachedFile.name+'” with “'+selected.name+'” for the current score?'))return;
+      const opened=await open(selected);
+      if(!opened)return opened;
+      books.remember(selected);
+      if(!state.media.editing)positionTools.pause();
+      return true;
+    },
     openLesson:positions ? (file,map)=>open(file,null,null,null,map) : undefined,
     async reviewScan(tabResult,engine){
       if (!pdf || !positions) return;

@@ -169,6 +169,7 @@ Save a MIDI and feedback report for each take. Label the input or converter, mod
 
 ## Timing files in Media Sync
 
+- [x] [Attach a PDF after opening the digital score](DEV-NOTES.md#combined-file-drops-and-pdf-marking). Verified separate drops in Chrome and confirmation before replacing an existing PDF.
 - [x] [Drop a score, recording, timing and PDF together](MEDIA-SYNC.md#load-your-own-recording) or add a recording and timing to the current score. Support score and PDF pairs, show the amber mark when there are no boxes, and keep the reading view checked during marking. [Verification](DEV-NOTES.md#combined-file-drops-and-pdf-marking)
 - [ ] Owner check on the usual display. Open a four-file set, review the gap and finish editing. Check the first PDF box, then try View → Mark measures from Notation.
 - [x] Load dropped local recordings and review extra bars in a timing file against the recording. Verified the reported GP, Performance MP4 and timing JSON in isolated Chrome, including saved profile reload. [Checks](DEV-NOTES.md#recording-drops-and-extra-playback-bars)

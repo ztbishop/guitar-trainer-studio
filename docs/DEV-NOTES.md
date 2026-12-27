@@ -60,6 +60,8 @@ Automated coverage includes restoring disabled choices per practice profile, old
 
 ## Combined file drops and PDF marking
 
+**Separate PDF drop after opening a score.** The previous single-file handler redirected the player to the PDF menu even after combined drops were available. A PDF dropped alone now attaches directly. Chrome opened the reported Guitar Pro score, then its two-page PDF, with the same score still loaded and Mark measures visible. The [drop regression](../tests/run-score-drop-browser.cjs) also checks an invalid PDF, cancelling or accepting replacement, and attaching during Media Sync without closing the timeline. The Node suite passed 1,902 checks with five optional fixtures skipped. Physical Explorer and MIDI checks remain separate.
+
 The [combined drop](MEDIA-SYNC.md#load-your-own-recording) uses the current score when no score is included. A new digital score accompanied by a PDF or recording goes through the usual replacement checks. One recording can travel with a timing file in either order. File order does not imply musical order. The player still reviews the supplied timing before applying it. A standalone score still needs an empty notation pane for drag and drop.
 
 Isolated Chrome opened the reported GP, matching PDF, Performance MP4 and timing JSON together, starting with the JSON. The timeline appeared, the suggested break remained at 10.86–17.84 seconds and accepting the timing gave 42 measures. Finish editing revealed the marking tools. Canceling another drop kept the accepted timing. A replacement without the PDF opened its own review.

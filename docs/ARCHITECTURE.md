@@ -316,7 +316,9 @@ The editor starts a draft from one row of saved boxes. The repair planner number
 
 ## Timing files in Media Sync
 
-`score-drop.js` handles the main window, editor, video and options panel in one place. It checks combined drops for one file per role and validates timing syntax before requesting a replacement. A MIDI file counts as a score even with an audio MIME type. Outside Media Sync, plain text and generic JSON dropped with a score already open need recognizable timing rows to reach the editor. Other TAB and Trainer JSON follow their existing paths. Scores → Open File recognizes the specific .timesync.json suffix before Trainer JSON import.
+`score-drop.js` handles the main window, editor, video and options panel in one place. A single PDF goes to the current score before Media Sync checks for timing. The companion confirms PDF replacement and uses the existing score and timeline. With no score, dropping a PDF on empty notation still offers the PDF choices.
+
+Combined drops are checked for one file per role and valid timing syntax before requesting a replacement. A MIDI file counts as a score even with an audio MIME type. Outside Media Sync, plain text and generic JSON dropped with a score already open need recognizable timing rows to reach the editor. Other TAB and Trainer JSON follow their existing paths. Scores → Open File recognizes the specific .timesync.json suffix before Trainer JSON import.
 
 `media-controls.js` waits for the current score’s timeline and profile lookup, uses the recording picker’s replacement and profile logic, then sends the timing file to `media-timing-file.js` for review. Cancellation, load failure or a different score or recording stops that sequence. A newer read, manual input or replaced point set supersedes a pending timing read. Timing files are limited to 1 MB.
 
