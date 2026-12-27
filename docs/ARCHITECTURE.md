@@ -282,7 +282,9 @@ The editor starts a draft from one row of saved boxes. The repair planner number
 
 ## Timing files in Media Sync
 
-`media-timing-file.js` routes one dropped recording through the local picker’s replacement and profile logic. The editor and options panel accept timing JSON or text up to 1 MB. During editing the score and video also accept recordings and timing JSON. TAB drops on the score still go to the text importer. Scores → Open File recognizes the specific .timesync.json suffix before Trainer JSON import. A newer request, manual input or replaced point set supersedes a pending read.
+`score-drop.js` handles the main window, editor, video and options panel in one place. It checks combined drops for one file per role and validates timing syntax before requesting a replacement. A MIDI file counts as a score even with an audio MIME type. Outside Media Sync, plain text and generic JSON dropped with a score already open need recognizable timing rows to reach the editor. Other TAB and Trainer JSON follow their existing paths. Scores → Open File recognizes the specific .timesync.json suffix before Trainer JSON import.
+
+`media-controls.js` waits for the current score’s timeline and profile lookup, uses the recording picker’s replacement and profile logic, then sends the timing file to `media-timing-file.js` for review. Cancellation, load failure or a different score or recording stops that sequence. A newer read, manual input or replaced point set supersedes a pending timing read. Timing files are limited to 1 MB.
 
 The field accepts Soundslice arrays and plain playback-bar/seconds pairs. The latter use the same zero-based performed measure order. File review checks against the current timeline and duration without editing. Apply and explicit Fit revalidate through the existing point and timing review paths in `media-controls.js`. Timed measures, drafts and bounded Continuous alignments keep their existing editing restrictions. Profile transfer remains separate.
 
@@ -476,7 +478,9 @@ Scores → PDF → Practice markers opens the optional Precise note cursor dialo
 
 In the desktop Scores menu, CSS gives each visible top action an equal-width column. The folder and score lists share the space available below the menu controls and scroll independently. Phones retain a stacked library layout. In Dark, `assets/styles/appearance.css` uses muted text on unavailable menu labels and controls so group and control opacity do not compound.
 
-The main document handles external file drops in `js/score-drop.js`. A single file matching the library's digital-score extensions can open from the empty notation pane. The bootstrap shares the picker’s open path and tracks an in-flight load through alphaTab’s score-loaded or error callback. Dropping a PDF on an empty stage opens the same choice as the file picker. A requested pairing waits for the digital player to be ready. Recording drops show directions to the existing controls.
+Dropping a single score or PDF on the empty notation pane uses the picker’s open path. A digital score accompanied by a PDF or recording can also replace the current score. `app-bootstrap.js` carries the attachments with the native load request and consumes them once when both the timeline and player are ready. With a recording, the sync editor hides the attached PDF until editing ends. A new unmarked PDF opens in marking mode. Existing mappings and deliberately cleared pairs keep their usual behavior.
+
+`pdf-companion.js` updates the View warning on PDF load, box changes and detach. The amber dot means zero saved measure boxes. Suggestions do not count. `pdf-view-layout.js` keeps the selected reading view separate from the visible pane while marking. View → Mark measures and the Scores shortcut share the same action. From Notation, finishing or accepting the marks restores notation unless the player explicitly chose a different view.
 
 The alphaTab host handles digital score following for Wait. After a target seek reaches the native player and its cursor layout completes, the host compares the rendered measure with the notation pane's visible area. With Auto-scroll enabled, it delegates a clipped measure to the active layout's scroll handler. A new seek supersedes queued work. Wait grading and the companion PDF follow their own target updates.
 

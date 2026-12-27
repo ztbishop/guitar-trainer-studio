@@ -69,6 +69,7 @@ async function run() {
         await page.locator('#pdf-analysis [data-field=arrange]').waitFor();
         for (const file of ['js/app-bootstrap.js','js/media-controls.js','js/media-timing-file.js','media-sync.css',
           'js/audio-sync-controls.js','js/audio-sync-score.js','js/media-timing-match.js',
+          'js/score-drop.js','js/pdf-view-layout.js','menu-controls.css',
           'js/fretboard-ui.js','js/workspace-panels.js','js/wait-session.js','js/wait-chord-gesture.js','js/realtime-session.js','js/hex-tracking-spikes.js',
           'js/library-store.js','js/pdf-companion.js','js/pdf-editor-layout.js',
           'js/text-tab/text-tab-editor.js','js/text-tab/text-tab-import.js',

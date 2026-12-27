@@ -749,7 +749,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
         get('sync-mode').value='continuous';selectPoint(0);fitMusic(true);
       }
       if(localFile)buildWaveform();
-
+      return true;
     } catch(error) {if(token===generation){disposal();message(error.message);renderLayout();throw error;}}
     finally {if(token===generation){busy=false;sync();}}
   }
@@ -776,8 +776,8 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     if(!AppState.media.preview || AppState.media.returning)return;
     message(AppState.media.editing?'Editing sync · Scoring paused. Use main Play/Pause; click the timeline to seek.':AppState.mode==='wait'?'Recording selected. Wait stays silent and seeks the video as you solve each target.':'Recording selected. Main Play/Pause and Tempo control it; Realtime grading remains active.');sync();
   }
-  function openEditor() {showEditor=true;renderLayout();persistLayout();closeMenu();
-    if(!player && !busy)document.querySelector('[data-launch-panel="media-popup"]').click();
+  function openEditor({prompt=true}={}) {showEditor=true;renderLayout();persistLayout();closeMenu();
+    if(!player && !busy && prompt)document.querySelector('[data-launch-panel="media-popup"]').click();
     else (timingPlan?(gapReview.select.hidden?editMeasures:gapReview.select):get('add-point')).focus({preventScroll:true});
   }
   function restorePlan(restored){
@@ -1296,7 +1296,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       if(!saved.contentId && !sourceMatches(saved,next) && !window.confirm('Use the saved sync points for this copy of '+saved.fileName+'?'))return;
       return relinkRecording(link,next,file,handle);
     }
-    if(await confirmReplacement('change recordings'))await loadRecording(next,file,{handle});
+    if(await confirmReplacement('change recordings'))return loadRecording(next,file,{handle});
   }
   async function chooseRecording(link=null){
     const score=AppState.currentScoreFile;
@@ -1544,8 +1544,6 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
   }
   const openTiming=bindTimingFiles(get,{
     getPoints:()=>points,
-    loadRecording:file=>attachPicked(file,null,null),
-    report:message,
     review(name){
       fitButton.hidden=true;showTimingMatch(false);
       try{
@@ -1556,6 +1554,19 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
       }
     }
   });
+  async function openDroppedMedia({recording,timingFiles}){
+    const score=AppState.currentScoreFile,token=generation;
+    if(!score || !AppState.playbackTimeline || !AppState.playerReady || busy || dragging || AppState.media.returning)
+      throw Error('Wait for the score and player to finish loading, then drop the files again.');
+    await timelineReady();
+    if(score!==AppState.currentScoreFile || token!==generation)return;
+    if(recording){
+      if(!await attachPicked(recording,null,null))return;
+      if(score!==AppState.currentScoreFile || localFile!==recording || token+1!==generation)return;
+    }
+    if(!showEditor)openEditor();
+    if(timingFiles.length)await openTiming(timingFiles);
+  }
   get('sync-json').addEventListener('input',()=>{get('paste-status').textContent=offerTimingOptions() || '';});
   matchButton.addEventListener('click',async()=>{
     if(matchButton.hidden || matchButton.disabled)return;
@@ -1880,7 +1891,7 @@ export function initMediaControls(host,{beforeListen=()=>{},afterPractice=()=>{}
     })();return timelineReadyPromise;
   }
   renderLayout();sourceControls();sync();refreshProfiles().catch(error=>message(error.message));
-  return {sync,timelineReady,finishEditing,confirmReplacement,
+  return {sync,timelineReady,finishEditing,confirmReplacement,openDroppedMedia,openEditor,
     openTimingFile(file){openEditor();return openTiming([file]);},
     get recordingRevision(){return generation;},
     libraryAttachment:captureLibraryRecording,

@@ -1,5 +1,15 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Combined file drops and PDF marking
+
+The [combined drop](MEDIA-SYNC.md#load-your-own-recording) uses the current score when no score is included. A new digital score accompanied by a PDF or recording goes through the usual replacement checks. One recording can travel with a timing file in either order. File order does not imply musical order. The player still reviews the supplied timing before applying it. A standalone score still needs an empty notation pane for drag and drop.
+
+Isolated Chrome opened the reported GP, matching PDF, Performance MP4 and timing JSON together, starting with the JSON. The timeline appeared, the suggested break remained at 10.86–17.84 seconds and accepting the timing gave 42 measures. Finish editing revealed the marking tools. Canceling another drop kept the accepted timing. A replacement without the PDF opened its own review.
+
+[Browser drop checks](../tests/run-score-drop-browser.cjs) also covered replacing a different score, both Media Sync surfaces, recording and timing drops with the editor closed, ambiguous sets, an unrelated TAB, the amber dot, all three checked views and saved boxes. Keyboard checks at 390 and 1366 pixels verified that the View shortcut returns to Notation. The dot clears on accepting the first boxes. The shortcut preserves a scan already in progress.
+
+Node 24 with Playwright passed 1,855 tests with five external fixture skips, including all 24 four-file orderings. Separate Chrome checks passed for the PDF companion, menu access, media editor, Trainer JSON, guide demos and cache upgrade from origin/main. Owner listening and marking on the usual display remain open.
+
 ## Compact MIDI tolerance help
 
 The older comparison hid rows by input and practice mode, so players looking for the brief-note and retrigger controls could see neither. Both views now show the ten settings in the same order. The individual controls also have help for all six bend and slide choices. Hover or focus previews help, and click or tap pins it. Escape dismisses help first. Grading, saved keys, preset values and timing are unchanged.

@@ -348,9 +348,9 @@ function showTabPass(trainer){
   if(label.hidden===!!text)label.hidden=!text;
 }
 
-async function loadScoreFile(file, {companion=null,creation=null,positions=null,tab=null,libraryRow,lesson=false,scorePulse=libraryRow?.scorePulse,isCurrent}={}) {
+async function loadScoreFile(file, {companion=null,creation=null,positions=null,tab=null,libraryRow,lesson=false,scorePulse=libraryRow?.scorePulse,isCurrent,drop}={}) {
   if(!lesson)lessonImport?.scoreRequested();
-  const request = {companion,creation,positions,tab,libraryRow,isCurrent};
+  const request = {companion,creation,positions,tab,libraryRow,isCurrent,drop};
   pendingOpen = request;
   const fileAction=document.querySelector('label[for="score-file-input"] .button-like');
   fileAction.textContent='Checking…';
@@ -500,7 +500,14 @@ function wireFilePicker(closeMenu,textTab) {
     if(input.files?.length)queueMicrotask(()=>input.dispatchEvent(new Event('change')));
   }
   document.getElementById('start-open').addEventListener('click',()=>fileInput.click());
-  initScoreDrop(openFiles, () => !AppState.score && !pendingOpen, () => !pendingOpen);
+  initScoreDrop(openFiles, () => !AppState.score && !pendingOpen, () => !pendingOpen,
+    ()=>AppState.currentScoreFile,async(set,showHint)=>{
+      if(!set.score)return mediaControls.openDroppedMedia(set);
+      // The native load can return before the new player is ready. Carry
+      // these files with that request, never with the outgoing score.
+      const loaded=await loadScoreFile(set.score,{companion:set.pdf,drop:{...set,showHint}});
+      if(loaded===false)showHint('Could not open the dropped score.');
+    });
   return openRecordingRoom;
 }
 
@@ -1233,6 +1240,19 @@ export async function bootstrap() {
       const pending=pendingCompanion;
       pendingCompanion=null;
       if (pending.revision!==pdfCompanion.revision) return;
+      if(pending.drop){
+        const {recording,showHint}=pending.drop;
+        const revision=mediaControls.recordingRevision;
+        if(recording)mediaControls.openEditor({prompt:false});
+        else if(AppState.media.editing)mediaControls.finishEditing();
+        if(pending.pdf){
+          const opened=await pdfCompanion.open(pending.pdf);
+          if(score!==AppState.currentScoreFile || pendingOpen || revision!==mediaControls.recordingRevision)return;
+          if(!opened)showHint('Could not attach the PDF. Check the file and try Scores → PDF → Attach PDF or images.');
+        }
+        if(recording)await mediaControls.openDroppedMedia(pending.drop).catch(error=>showHint(error.message));
+        return;
+      }
       const opened=pending.positions ? await pdfCompanion.openLesson(pending.pdf,pending.positions) : await pdfCompanion.open(pending.pdf);
       if (!opened || !pending.creation || score!==AppState.currentScoreFile) return;
       const revision=pdfCompanion.revision;
@@ -1309,7 +1329,7 @@ export async function bootstrap() {
           AppState.currentScoreFile.copyId=pendingLibraryRow.copyId;
           AppState.currentScoreFile.copyTitle=pendingLibraryRow.title;
         }
-        if (pendingOpen?.companion) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,positions:pendingOpen.positions,revision:pdfCompanion.revision};
+        if (pendingOpen?.companion || pendingOpen?.drop) pendingCompanion={pdf:pendingOpen.companion,creation:pendingOpen.creation,positions:pendingOpen.positions,drop:pendingOpen.drop,revision:pdfCompanion.revision};
         pendingOpen = null;
         printControls.loading(false);
         displayControls.sync();

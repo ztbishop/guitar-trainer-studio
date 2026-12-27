@@ -12,7 +12,7 @@
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
     <link rel="stylesheet" href="./style.css?rev=timing-files-11" />
-    <link rel="stylesheet" href="./menu-controls.css?rev=tolerance-18" />
+    <link rel="stylesheet" href="./menu-controls.css?rev=drop-sets-19" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css?rev=timing-files-11" />
     <link rel="stylesheet" href="./workspace-panels.css" />
@@ -229,6 +229,8 @@
           <button type="button" data-view="notation">Notation</button>
           <button type="button" data-view="pdf">PDF</button>
           <button type="button" data-view="split">Side by side</button>
+          <hr>
+          <button type="button" id="pdf-view-mark" aria-controls="pdf-toolbar">Mark measures</button>
         </div>
       </div>
 
@@ -991,7 +993,7 @@
         </div>
         <button type="button" id="media-options-back">Back to editor</button>
       </div>
-      <p class="field-help">Choose or drop an audio or video file here. Then drop a timing file, use Auto-sync or place points by hand.</p>
+      <p class="field-help">Drop a recording here with or without a timing file. You can include a new score and its PDF in the same drop.</p>
       <div id="media-source-card" class="popup-card media-source-card">
       <div id="media-loaded" class="media-actions" hidden>
         <strong id="media-loaded-name"></strong>
@@ -1013,7 +1015,7 @@
           <label for="media-sync-json">Sync points (.json or .txt)</label>
         </div>
         <textarea id="media-sync-json" rows="4" maxlength="1000000" spellcheck="false" placeholder="[[0,9.9],[95,199.8],[96,201.8]]"></textarea>
-        <p class="field-help">Load the score and recording first. Drop a file here or paste timing. Use Soundslice JSON or one bar and time in seconds per line. Start at bar 0 and include the end.</p>
+        <p class="field-help">Drop timing with the recording or paste it after loading. Use Soundslice JSON or one bar and time in seconds per line. Start at bar 0 and include the end.</p>
         <button id="media-apply-pasted-sync" type="button" disabled>Apply sync points</button>
         <button id="media-match-timing" type="button" hidden>Match timing to recording</button>
         <p id="media-paste-status" class="field-help" role="status"></p>
@@ -1469,7 +1471,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=tolerance-18"></script>
+    <script src="./js/asset-revision.js?rev=drop-sets-19"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

@@ -134,7 +134,9 @@ A Trainer File or backup includes the full text and any source MIDI, including m
 
 ## If you only have a PDF
 
-When opening a PDF, choose **Open digital score…** to pair it with a score for grading. If the right score is already open, choose **Attach to current score**.
+Drop a PDF and digital score together to pair them for grading. You can include [a recording and timing file](MEDIA-SYNC.md#load-your-own-recording) in the same drop. When opening the PDF separately, choose **Open digital score…** or, if the right score is already open, **Attach to current score**.
+
+An amber dot on **View** means there are no measure boxes. **View → Mark measures** opens the same tools as **Scores → PDF → Mark measures**. The checkmark stays on **Notation**, **PDF** or **Side by side**. From **Notation**, choose **Done marking** to return to the digital score.
 
 For **Wait mode or pitch grading**, use a digital score that tells the trainer which notes to expect and when. First check whether the publisher offers the same arrangement as Guitar Pro, MusicXML or MIDI. If the PDF has printed standard notation, try [Create practice score (experimental)](#create-practice-score-from-pdf-experimental). You can select an exercise first and compare converters without uploading your book.
 

@@ -5,7 +5,7 @@ export function initPdfViewLayout(native, view, closeMenus, chooseView) {
   const menu = document.getElementById('pdf-view-menu');
   const divider = document.getElementById('pdf-divider');
   const choices = [...menu.querySelectorAll('[data-view]')];
-  let displayed, share = 50, drag;
+  let displayed, selected, share = 50, drag;
 
   // PDF zoom can wrap. Keep the instrument shortcut above it and clear of the divider.
   const zoom = view.querySelector('.pdf-zoom-control');
@@ -66,13 +66,18 @@ export function initPdfViewLayout(native, view, closeMenus, chooseView) {
     chooseView(choice.dataset.view);
     button.focus({preventScroll:true});
   };
-  return function display(mode) {
+  return function display(mode,choiceMode=mode) {
+    // The marking tools can temporarily reveal the PDF without changing
+    // the player's checked reading view.
+    if(selected!==choiceMode){
+      selected=choiceMode;
+      for(const choice of choices)choice.setAttribute('aria-pressed',String(choice.dataset.view===selected));
+    }
     if (displayed === mode) return;
     displayed = mode;
     endDrag();
     button.hidden = !mode;
     if (!mode) menu.hidePopover();
-    for (const choice of choices) choice.setAttribute('aria-pressed', String(choice.dataset.view === mode));
     native.inert = mode === 'pdf';
     native.classList.toggle('pdf-covered', native.inert);
     view.hidden = mode !== 'pdf' && mode !== 'split';

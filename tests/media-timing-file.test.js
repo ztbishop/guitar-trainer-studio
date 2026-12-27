@@ -5,6 +5,30 @@ import {parseTimingText} from '../js/media-timing-file.js';
 import {validateSoundslice} from '../js/lesson-import-data.js';
 import {extraTimingBars,matchExtraTiming} from '../js/media-timing-match.js';
 import {suggestionDraft} from '../js/audio-sync-score.js';
+import {droppedSet} from '../js/score-drop.js';
+
+test('every ordering of a score, recording, PDF and timing has the same roles',()=>{
+  const score=new File(['score'],'study.MID',{type:'audio/midi'});
+  const recording=new File(['video'],'take.MP4'),pdf=new File(['page'],'sheet.PDF');
+  const timing=new File(['[[0,0],[1,1]]'],'study.timesync.JSON');
+  function check(chosen,remaining){
+    if(remaining.length)return remaining.forEach(file=>check([...chosen,file],remaining.filter(f=>f!==file)));
+    const set=droppedSet(chosen);
+    assert.equal(set.score,score);
+    assert.equal(set.pdf,pdf);
+    assert.equal(set.recording,recording);
+    assert.equal(set.timingFiles[0],timing);
+  }
+  check([],[score,recording,pdf,timing]);
+  assert.equal(droppedSet([score,new File(['TAB'],'exercise.txt')]),null);
+  assert.equal(droppedSet([pdf]),null);
+  assert.equal(droppedSet([score,pdf]).pdf,pdf);
+  assert.equal(droppedSet([timing,recording]).recording,recording);
+  for(const file of [score,pdf,recording,timing,new File(['extra'],'other.zip')])
+    assert.throws(()=>droppedSet([score,pdf,recording,timing,file]),/at most one/);
+  assert.throws(()=>droppedSet([pdf,recording]),/digital score/);
+  assert.throws(()=>droppedSet([recording,new File([' '.repeat(1000001)],'points.txt')]),/1 MB/);
+});
 
 test('timing text keeps playback order, decimal seconds and Soundslice positions',()=>{
   const rows=[[0,0.25],[1,2],[4,9.875]];

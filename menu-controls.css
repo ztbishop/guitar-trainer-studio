@@ -261,8 +261,14 @@
 .menu-action-row button { min-height: 44px; padding: 6px 10px; font-size: .85rem; border-radius: 7px; box-shadow: none; }
 .menu-action-row .field-help { flex: 1 1 220px; }
 .menu-help-list { padding-left: 22px; line-height: 1.6; }
-#pdf-view-button { white-space: nowrap; }
-#pdf-view-menu button::after { content: ""; display: inline-block; width: 1.2em; text-align: right; }
+#pdf-view-button { white-space: nowrap; position:relative; }
+#pdf-view-button[data-unmarked]::after {
+  content:""; position:absolute; top:3px; right:3px; width:8px; height:8px;
+  border-radius:50%; background:#ffbd55; box-shadow:0 0 0 1px #23374d;
+}
+#pdf-view-menu { background-color:var(--panel-strong); }
+#pdf-view-menu hr { margin:4px 2px; border:0; border-top:1px solid var(--border-strong); }
+#pdf-view-menu [data-view]::after { content: ""; display: inline-block; width: 1.2em; text-align: right; }
 #pdf-view-menu button[aria-pressed="true"]::after { content: "✓"; }
 @media (max-width: 620px) {
   #scores-panel .status-stack { grid-template-columns: minmax(0, 1fr); }

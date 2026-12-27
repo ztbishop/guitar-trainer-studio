@@ -142,6 +142,8 @@ During editing, clicking notation/tab retains native seeking (black playhead) an
 
 ### Timing file formats
 
+For a [combined drop](MEDIA-SYNC.md#load-your-own-recording), select just one file of each kind. If the folder contains both a lesson and a performance, pick the recording that matches the timing. The trainer checks the timing format before opening a new set, then checks the measure count and recording length for review.
+
 [Open or drop one timing file](MEDIA-SYNC.md#open-a-timing-file) up to 1 MB. Both `.json` and `.txt` can contain a complete Soundslice array. A text file can also list one playback bar and time in seconds per line, separated by spaces, a tab or a comma. You can paste either format into **Load / options → Open or paste timing**.
 
 For two measures played once, `[[0,0.75],[1,2.8],[2,4.8]]` gives the same timing as these three lines.

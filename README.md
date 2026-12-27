@@ -173,9 +173,11 @@ Read your original sheet music while the trainer follows the beat. You can mark 
 
 **Try it with First notes.** Download the [one-page PDF](docs/examples/First-notes.pdf). If GitHub shows a preview, use **Download raw file**. Open **Scores → Demo Scores → First notes**, then choose **Scores → PDF → Attach PDF or images…** and select the download. The score supplies the pitches and timing. The PDF supplies the page you read.
 
-For your own music, you can start with **Scores → Open File** and select the PDF. Choose **Open digital score…** for a Guitar Pro, MusicXML or MIDI file, or **Attach to current score** if the right score is open. This pairing supports **Wait for Me** and MIDI grading. [Have a PDF without a matching score?](#if-you-only-have-a-pdf)
+Drop a PDF and its matching Guitar Pro, MusicXML or MIDI score together on the trainer. Or select the PDF in **Scores → Open File** and choose **Open digital score…** or **Attach to current score**. This pairing supports **Wait for Me** and MIDI grading. [Have a PDF without a matching score?](#if-you-only-have-a-pdf)
 
 ### Mark measures and follow the beat
+
+An amber dot on **View** means the PDF has no marked measures. **View → Mark measures** opens the tools and keeps your reading view selected. From **Notation**, the PDF appears until you choose **Done marking**.
 
 1. Choose **Find boxes in score**. For First notes, expect four boxes, each covering the notation and tab. If a barline is missing, choose **Correct this page**, make the correction and return to **Review whole score**.
 2. Choose **Use score boxes** to accept the results. For manual marking, draw each measure or draw several full rows. Choose **Tool → Split at click** and click the barlines. Check the saved count and choose **Done marking**. Reopen **Scores → PDF → Mark measures** to trim either end of a line. For a gap between measures, tap their shared **↔** and drag the arrows apart. Choose **Done marking**.
@@ -213,6 +215,8 @@ With the [included launcher](#download-for-local-and-offline-practice), try **Of
 Make a playable score follow a performance or a video lesson. [Try the illustrated Media Sync walkthrough](docs/MEDIA-SYNC.md) with a two-bar score and a 17-second recording. You can also open it with **?** beside **Media Sync** in **Load / options** or either editor.
 
 ### Play along with a recording
+
+**Drop the files together** anywhere on the trainer. Include one digital score, one recording and, if available, the matching PDF and timing file. The order doesn’t matter. If the right score is already open, drop just the recording and timing. [Review supplied timing](docs/MEDIA-SYNC.md#open-a-timing-file) before using Auto-sync.
 
 1. Open the matching score, choose **Media Sync** (the clapperboard) and drop a local audio or video file there or click **Choose audio / video**. For one performance in a longer video, use **Sync Range → Part of recording** to mark its start and end.
 2. Choose **Continuous** for one uninterrupted performance. It fills gaps between the first and last matched measures. Choose **Lesson** to leave explanations and pauses unscored. Click **Auto-sync**.
