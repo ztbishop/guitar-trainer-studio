@@ -24,7 +24,7 @@ Open [MIDI inputs](docs/MIDI-INPUTS.md) for setup steps, [software trials](docs/
 
 ### Connect a Fishman TriplePlay
 
-For separate string channels, choose **Hexaphonic (6 channels)**. [Check the string order](docs/MIDI-INPUTS.md#connect-a-fishman-tripleplay) before you play.
+On first use, the trainer can select a connected **Fishman Connect** or **TriplePlay Connect** and set **Hexaphonic (6 channels)** from 6 down to 1. [Check the string order](docs/MIDI-INPUTS.md#connect-a-fishman-tripleplay) before you play. You can change the input or channel order in **Settings**.
 
 ### Connect Guitarcatcher
 

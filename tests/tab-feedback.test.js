@@ -28,6 +28,15 @@ test('active Hex circles mark pending frets on detected strings, preserve correc
   const history=[{eventId:'a',completed:true,wrongNotes:[wrong(61)]}];
   assert.ok(buildTabErrorTargets([chord],chord,history,options).every(m=>m.state==='completed-with-errors'));
 });
+test('Realtime keeps corrected chord frets clear and shows the earlier error separately',()=>{
+  const chord={...event,notes:[{...event.notes[0],id:'e'},{id:'bass',sourceNoteId:'2',string:6,midi:45,fret:5}]};
+  const history=[{eventId:'a',completed:true,wrongNotes:[wrong(44,10,6)]}];
+  const options={mode:'realtime',inputMode:'hex-6ch',noteStates:{bass:'correct',e:'missed'}};
+  assert.deepEqual(buildTabErrorTargets([chord],null,history,options),[]);
+  assert.deepEqual(buildWrongFretMarks({...options,track,events:[chord],history}).map(n=>[n.string,n.fret]),[[6,4]]);
+  assert.equal(buildTabErrorTargets([chord],null,history,{...options,mode:'wait'})[0].sourceNoteId,'2');
+  assert.equal(buildTabErrorTargets([chord],null,history,{...options,noteStates:{bass:'missed'}})[0].sourceNoteId,'2');
+});
 test('active circles respect repeated occurrences and Realtime attributed targets',()=>{
   const repeat={...event,id:'b'};
   const options={inputMode:'hex-6ch',liveWrongNotes:[wrong(61)]};

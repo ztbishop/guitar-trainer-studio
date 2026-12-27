@@ -13,7 +13,7 @@ Open the trainer in a browser with Web MIDI support, such as desktop Chrome. All
 I recommend **Fishman TriplePlay** for a six-string guitar. My TriplePlay Connect gave me the steadiest strumming on dense rhythm parts.
 
 1. Check [pickup height and fit](https://fishman.com/tripleplay-support/). In [TriplePlay Utility](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=13), set sensitivity for your usual picking strength and choose **Multi-Channel (Mono Mode)**.
-2. Select the TriplePlay input in the trainer. Choose **Hexaphonic (6 channels)** and enable **Reverse channel order**. Check that **Base string channel** is **6** for low E.
+2. Open **Settings**. On first use, the trainer selects a single available **Fishman Connect** or **TriplePlay Connect** music input at startup. If needed, select the input yourself. Check **Hexaphonic (6 channels)**, **Reverse channel order** and **Base string channel → 6** for low E. [Saved choices](PLAYER-REFERENCE.md#settings-and-saved-choices) take priority, including **None**.
 3. In **Settings → Diagnostics → Show MIDI debug**, pluck each open string separately. Check the channels against this table.
 
 | String in standard tuning | Low E | A | D | G | B | High E |
@@ -99,6 +99,8 @@ The indicator describes this sample at the selected range. A range mismatch can 
 4. If the pitches are right but the screen is busy, reduce **Practice → Visual feedback**. If a tracking artifact changes your score, compare [tolerance settings](PLAYER-REFERENCE.md#practice-and-midi-input-tolerance). A filter can forgive an extra note. It can’t recover a note that never arrived.
 
 If MIDI briefly reports a neighboring fret and corrects while the string rings, try [Allow pitch to settle](PLAYER-REFERENCE.md#midi-tracking) under **Practice → MIDI tolerance**. Start with **80 ms** for comping. Poly needs one sounding note on that channel until the pitch settles.
+
+For repeated chords, try **Ignore brief off-target notes** at **30 ms** if the report shows short extra pitches. Compare **50 ms** if they last longer. Play a deliberate wrong note too. A short mistake can disappear along with the tracking noise. Use **Presets… → Save current…** to keep your own combination.
 
 ## Playing tests
 

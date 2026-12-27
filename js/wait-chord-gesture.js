@@ -180,12 +180,17 @@ export function supportedHeldTone(events,records,held,index,at,{hex,chordWindowM
   if(!pending.length || (!ringingBeforeRake && !independent && pending.length>limit) ||
       burst.lastAt-burst.at>window)return null;
   // In Hex, an off-pitch attack on one required string cannot invalidate
-  // the still-sounding notes on other channels. Keep both the wrong attack
-  // and its missing target. An unrelated extra attack still blocks support.
+  // the still-sounding notes on other channels. Keep charging the wrong
+  // attack even if that string corrects during the strum. A duplicate or
+  // an unrelated extra attack still blocks support.
   const errors=record.wrongNotes;
   if(burst.wrong || errors.some(n=>!n.pending)){
     if(!independent || !hex || !errors.length || !errors.every(n=>n.wrongPitch &&
-        pending.some(s=>s.string===n.stringHint)))return null;
+        (pending.some(s=>s.string===n.stringHint) ||
+         record.slots.some(s=>s.string===n.stringHint && s.channel===n.channel &&
+           s.evidence==='attack' && s.attackInput?.stringHint===s.string &&
+           n.at>=burst.at && s.hitAt>n.at && s.hitAt<=burst.lastAt &&
+           held.get(s.channel+':'+s.midi)?.at===s.hitAt))))return null;
   }
   const readyAt=heldSettleAt(record,window,realtime || chordMode==='together',heldNoteTolerance,grouped);
   if(at<readyAt || (realtime && at-readyAt>TimingDefaults.chordGroupingMs))return null;

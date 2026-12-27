@@ -1,25 +1,95 @@
 // A pitch on a Hex bass channel can briefly duplicate a higher chord
 // member. Keep ordinary pitch grading until the raw messages prove that
 // the two keys actually overlapped on this one string.
-import {HEX_SPIKE_LIMITS} from './hex-tracking-spikes.js';
+import {HEX_SPIKE_LIMITS,chordRetriggerCandidate} from './hex-tracking-spikes.js';
 import {identicalChord,plainChord,STRUM_SPAN_MS} from './wait-chord-gesture.js';
 
 const overlapMs=10;
+// On a repeated chord, the only newly picked written pitch can be the
+// bass. A short, synchronized pulse on a skipped string can corroborate
+// a stronger re-key if every upper pitch is still independently verified.
+export function ringingBassRetrigger(session,r,note,release,at){
+  // rememberExtra already requires a plain grouped Hex chord, All
+  // unwritten strings and enough held allowance for all but one pitch.
+  if(r.strumExtras?.length!==1 || note.stringHint<5 || release.retrigger ||
+      r.event.practiceBreakBefore || r.wrongNotes.length || r.burst?.at!==release.start ||
+      release.end-release.start>15 || at-release.end>overlapMs || at-release.start>20)return null;
+  const pulse=r.strumExtras[0];
+  if(!(pulse.velocity>=40 && pulse.string<note.stringHint &&
+      pulse.string>Math.min(...r.slots.map(s=>s.string)) &&
+      Math.abs(pulse.at-release.start)<=overlapMs && Math.abs(pulse.releasedAt-release.end)<=overlapMs &&
+      pulse.at<release.end && pulse.releasedAt>release.start))return null;
+  const repeat=chordRetriggerCandidate(r,note,release,at,true);
+  if(!repeat || repeat.slot.attackInput.rawMidi!==note.midi || repeat.slot.attackInput.rapidRepeat ||
+      note.velocity<=repeat.slot.attackInput.velocity ||
+      r.slots.some(s=>s!==repeat.slot && (s.hit || s.midi<=note.midi || s.string>=note.stringHint)))return null;
+  const prior=session.records[r.index-1];
+  if(!prior || prior.skipped || prior.wrongNotes.length || prior.event.stringCount!==6 ||
+      !plainChord(prior.event) || !identicalChord(prior.slots,r.slots,true))return null;
+  // Use the same limits on the prior strum and gap as ringingRepeat.
+  const times=prior.slots.map(s=>s.hitAt),start=Math.min(...times),end=Math.max(...times);
+  if(!(end-start<=STRUM_SPAN_MS && release.start-end>=150 && release.start-end<=600))return null;
+  for(const s of prior.slots){
+    if(s.evidence!=='attack' || !s.attackInput || s.heldRefresh || s.channel===pulse.channel ||
+        s.attackInput.stringHint!==s.string || s.attackInput.rawMidi!==s.midi)return null;
+    if(s.string===note.stringHint){
+      if(s.channel!==note.channel)return null;
+    }else if(session.held.get(s.channel+':'+s.midi)?.at!==s.hitAt)return null;
+  }
+  repeat.trackingSpike.corroboratingString=pulse.string;
+  return repeat;
+}
+
 function clearAttack(slot){
   slot.hit=null;slot.channel=null;
   delete slot.attackInput;delete slot.hitAt;delete slot.evidence;delete slot.heldRefresh;
 }
+function plainBassPair(r,bass,upper){
+  return bass && upper && Number.isInteger(bass.string) && bass.string>=5 && bass.string<=6 &&
+    r.event.stringCount===6 && r.slots.length>=4 && r.slots.length<=6 &&
+    upper.midi-bass.midi>=HEX_SPIKE_LIMITS.distance && plainChord(r.event) &&
+    r.slots.every(s=>s===bass || Number.isInteger(s.string) && s.string>=1 && s.string<bass.string && s.midi>bass.midi) &&
+    new Set(r.slots.map(s=>s.string)).size===r.slots.length;
+}
 function bassPair(r,note){
   if(!r || note.stringHint<5 || note.stringHint>6 || !Number.isInteger(note.stringHint) ||
       !Number.isInteger(note.channel) || note.channel<1 || note.channel>16 ||
-      note.rawMidi!==note.midi || !(note.velocity>0 && note.velocity<=127) ||
-      r.event.stringCount!==6 || r.slots.length<4 || r.slots.length>6 ||
-      !plainChord(r.event))return null;
+      note.rawMidi!==note.midi || !(note.velocity>0 && note.velocity<=127))return null;
   const bass=r.slots.find(s=>s.string===note.stringHint),upper=r.slots.find(s=>s.midi===note.midi);
-  if(!bass || !upper || upper.midi-bass.midi<HEX_SPIKE_LIMITS.distance ||
-      r.slots.some(s=>s!==bass && (!Number.isInteger(s.string) || s.string<1 || s.string>=bass.string || s.midi<=bass.midi)) ||
-      new Set(r.slots.map(s=>s.string)).size!==r.slots.length)return null;
-  return {bass,upper};
+  return plainBassPair(r,bass,upper)?{bass,upper}:null;
+}
+
+// Conversely, an upper string can report the bass for a few milliseconds
+// before correcting to its own pitch. Keep ordinary pitch credit until
+// the actual bass also arrives on its own string within this same strum.
+export function confirmBassAttack(session,r,note,slot,release,credit){
+  const {burst}=r,at=credit.hitAt;
+  if(slot && release && !release.retrigger && release.rawMidi===release.midi &&
+      release.start>=burst.at && release.end>=release.start && release.end-release.start<=HEX_SPIKE_LIMITS.transientMs &&
+      at>=release.end && at-release.end<=overlapMs && slot.string===note.stringHint &&
+      Number.isInteger(note.channel) && note.channel>=1 && note.channel<=16 && note.velocity<=127 &&
+      note.rawMidi===note.midi && note.midi-release.midi>=HEX_SPIKE_LIMITS.distance){
+    const bass=r.slots.find(s=>s.hitAt===release.start && s.midi===release.midi &&
+      s.evidence==='attack' && s.channel===note.channel && !s.heldRefresh);
+    if(plainBassPair(r,bass,slot) && bass.attackInput?.stringHint===slot.string &&
+        bass.attackInput.rawMidi===bass.midi && bass.attackInput.velocity>0 &&
+        note.velocity>=2*bass.attackInput.velocity)
+      burst.bassPulse={bass,upper:slot,at,release};
+  }
+  const p=burst.bassPulse;
+  if(slot || !p || note.stringHint!==p.bass.string)return slot;
+  delete burst.bassPulse;
+  const {bass,upper}=p;
+  if(!Number.isInteger(note.channel) || note.channel<1 || note.channel>16 || note.channel===upper.channel ||
+      note.rawMidi!==bass.midi || note.midi!==bass.midi || at-p.release.start>STRUM_SPAN_MS ||
+      !(note.velocity>bass.attackInput?.velocity && note.velocity<=127) ||
+      at<p.at || bass.hitAt!==p.release.start || bass.channel!==upper.channel ||
+      upper.hitAt!==p.at || session.held.get(upper.channel+':'+upper.midi)?.at!==p.at)return null;
+  (r.trackingSpikes??=[]).push({reason:'released-bass-on-upper-string',channel:upper.channel,
+    stringHint:upper.string,rawMidi:bass.midi,midi:upper.midi,attackAt:p.release.start,at:p.at,
+    durationMs:p.release.end-p.release.start,followMs:p.at-p.release.start,corroboratingString:bass.string});
+  session.creditAttack(r,bass,note,credit,at);
+  return bass;
 }
 
 // In the overlap between identical beats, don't let a duplicate on the

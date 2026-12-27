@@ -164,6 +164,7 @@ Under **Load / options → Saved profiles**, give a version a recognizable **Pro
 | The cursor jumps to another demonstration | Narrow **Sync Range** or use **Review matches** to pick the right pass. |
 | The score moves during speech | Use **Lesson**. Check the adjacent block edges or mark a break. |
 | The recording sounds right but the cursor drifts | Check the arrangement, repeats and tempo changes. Add an interior point where they first disagree. |
+| Only the built-in synth hiccups during practice | Save a [MIDI and feedback report](PLAYER-REFERENCE.md#midi-tracking) and check for playback gaps. The synth timing check leaves your recording sync points unchanged. |
 | Auto-sync is unavailable or finds nothing | Check the main track and chosen times. Use a readable local file or set points manually. |
 | A saved timing needs verification | Listen to the start, a restart and the end. Choose **Use checked timing** only if they line up. Reopen **Edit sync** for further changes. |
 | The recording is missing | Use **Reconnect recording** and choose the same performance. Save the corrected library link. |

@@ -629,7 +629,7 @@
             </div>
             <div class="practice-filter-option" data-filter="ignoreBriefErrors">
               <label class="toggle-row" for="ignore-brief-errors"><input id="ignore-brief-errors" type="checkbox" aria-describedby="brief-error-help" /><span>Ignore brief off-target notes</span></label>
-              <p id="brief-error-help" class="field-help">Forgives wrong notes shorter than the duration below, including real brief mistakes.</p>
+              <p id="brief-error-help" class="field-help">Forgives wrong notes shorter than the duration below, including real brief mistakes. Each MIDI input remembers its own setting.</p>
               <div id="brief-error-duration-row" class="menu-row brief-error-duration" hidden>
                 <label for="minimum-error-ms">Minimum error duration (ms)</label>
                 <div class="menu-number"><input id="minimum-error-ms" type="number" min="5" max="100" step="5" value="30" aria-describedby="brief-error-help" />
@@ -1154,7 +1154,7 @@
         <details id="midi-capture" class="menu-section">
           <summary>Record MIDI &amp; feedback <span class="menu-status" id="midi-capture-summary"></span></summary>
           <div class="menu-content">
-            <p class="muted">Start before a short passage. If the feedback looks wrong, pause practice, mark the screenshot and stop recording. Recording leaves grading unchanged.</p>
+            <p class="muted">Start before a short passage. If the feedback looks wrong, pause practice, mark the screenshot and stop recording. Reports also flag synth timing gaps. Recording leaves grading unchanged.</p>
             <div class="menu-action-row">
               <button id="midi-capture-start" type="button">Start recording</button>
               <button id="midi-capture-stop" type="button">Stop</button>
@@ -1476,7 +1476,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=comping-15"></script>
+    <script src="./js/asset-revision.js?rev=comping-16"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

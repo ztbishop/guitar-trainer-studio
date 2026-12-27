@@ -624,7 +624,9 @@ export class WaitSession {
     }
     for(const [key,value] of this.held)if(value.channel===note.channel && (value.rawMidi??value.midi)===note.midi){
       const record=this.records[index],burst=record?.burst;
-      if(note.at>=value.at && note.at-value.at<=RETRIGGER_MS)
+      const softBass=this.hex && this.groupChordStrums && this.filterHexSpikes &&
+        value.stringHint>=5 && value.velocity<=HEX_SPIKE_LIMITS.velocity;
+      if(note.at>=value.at && note.at-value.at<=(softBass?HEX_SPIKE_LIMITS.rekeyMs:RETRIGGER_MS))
         this.releases.set(this.releaseKey(note),{midi:value.midi,rawMidi:note.midi,start:value.at,end:note.at});
       if(this.chordMode==='collect' && burst && note.at>=value.at && note.at-value.at<=SHORT_RAKE_NOTE_MS &&
           this.events[index+1]?.isPercussive && !this.events[index+1].practiceBreakBefore &&

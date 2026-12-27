@@ -106,8 +106,9 @@ function setActiveInput(input,restore=null) {
 
   activeInput = input || null;
   if(input) {
-    restoreSettings(restore?.settings??devicePreferences?.profile(input)?.settings??MIDI_DEVICE_DEFAULTS);
-    devicePreferences?.remember(input,currentSettings(),true,restore?.previousId??input.id);
+    const profile=restore??devicePreferences?.forSelection(input,getInputs());
+    restoreSettings(profile?.settings??MIDI_DEVICE_DEFAULTS);
+    devicePreferences?.remember(input,currentSettings(),true,profile?.previousId??input.id);
   }
   AppState.midi.activeInputId = input?.id || '';
   clearActiveMidiNotes(false);
@@ -195,7 +196,7 @@ function closeConnectedInput(input) {
 function refreshInputs(event) {
   if(event?.port?.type==='output')return;
   const inputs=getInputs(),signature=JSON.stringify(inputs);
-  const restored=devicePreferences?.resolve(inputs);
+  const restored=devicePreferences?.resolve(inputs,inventorySignature===null);
   const desiredId=restored?.device.id || '';
   const input=inputs.some(item=>item.id===desiredId)?midiAccess.inputs.get(desiredId):null;
   if(signature===inventorySignature && input===activeInput)return;

@@ -8,6 +8,31 @@ let revision=0,textRevision=-1,cachedText='';
 const held=new Map();
 const incomingAttacks=new Uint32Array(16);
 let targetCache=new WeakMap(),initialSettings=null,nextStatusAt=0,finalRow=null;
+const clockSummary=()=>({count:0,maxGapMs:0,maxDelayMs:0,samples:[]});
+let synthClock=clockSummary();
+// Bounded, opt-in diagnostics. Progress is expressed in real milliseconds
+// at the selected speed so a late callback can be compared with lost time.
+export function capturePlaybackGap(at,tick,speed,elapsedMs,progressMs){
+  if(!recording || at-elapsedMs<startedClock)return;
+  const delayMs=elapsedMs-progressMs;
+  synthClock.count++;
+  synthClock.maxGapMs=Math.max(synthClock.maxGapMs,elapsedMs);
+  synthClock.maxDelayMs=Math.max(synthClock.maxDelayMs,delayMs);
+  if(synthClock.samples.length<64)synthClock.samples.push({
+    timeMs:at-startedClock,afterSequence:events.length,tick,speed,elapsedMs,progressMs,delayMs
+  });
+  revision++;
+}
+// The router captures the input synchronously before handing it to the
+// practice engine. Keep both the original estimate and the guarded time.
+export function captureClockAdjustment(note,rawScoreMs,scoreMs){
+  if(!recording && !finalRow)return;
+  const row=events.at(-1);
+  if(!row?.accepted || row.at!==note.at || row.type!==note.type ||
+      row.channel!==note.channel || row.midi!==note.midi || row.handlerDurationMs!=null)return;
+  row.synthTiming={rawScoreMs,scoreMs};
+  revision++;
+}
 function captureSettings(){
   return {
     groupChordStrums:AppState.groupChordStrums!==false,
@@ -29,6 +54,7 @@ function captureSettings(){
 const notify=()=>listeners.forEach(fn=>fn());
 export function captureStatus(){return {recording,count:events.length,limit:LIMIT,reason};}
 export function startMidiCapture(){
+  synthClock=clockSummary();
   incomingAttacks.fill(0);
   lastSlide=null;
   initialSettings=captureSettings();targetCache=new WeakMap();nextStatusAt=0;finalRow=null;
@@ -40,6 +66,7 @@ export function startMidiCapture(){
   recording=true;reason='';notify();
 }
 export function clearMidiCapture(){
+  synthClock=clockSummary();
   incomingAttacks.fill(0);
   lastSlide=null;
   initialSettings=null;targetCache=new WeakMap();finalRow=null;
@@ -173,7 +200,7 @@ function inputSummary(){
 }
 function reportData(){return {
   format:'guitar-trainer-midi-capture',version:1,startedAt,recording,reason,
-  score,initialSettings,inputSummary:inputSummary(),events,snapshots,
+  score,initialSettings,inputSummary:inputSummary(),synthClock,events,snapshots,
 };}
 export function midiCaptureReport(){return structuredClone(reportData());}
 // Capture the projections sent to the host; never recompute grading.
@@ -220,6 +247,8 @@ export function midiCaptureText() {
     ...(summary.dispatchDelayMs && summary.handlerToOutcomeMs?[
       'Median attack timing from MIDI timestamp to listener '+summary.dispatchDelayMs.median.toFixed(1)+
         ' ms | From listener to result '+summary.handlerToOutcomeMs.median.toFixed(1)+' ms']:[]),
+    ...(synthClock.count?['Synth timing gaps or jumps (50 ms or more) '+synthClock.count+
+      ' | Longest gap '+synthClock.maxGapMs.toFixed(1)+' ms | Largest playback shortfall '+synthClock.maxDelayMs.toFixed(1)+' ms']:[]),
     'These counts start at the browser. They cannot measure delays or lost picks before Web MIDI.',
     'Times are milliseconds from recording start. Unknown duration means no matching release was captured.',
     'Short messages can be retained even when they disappear before a visible browser frame.',''];
