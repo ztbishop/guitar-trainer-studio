@@ -12,7 +12,7 @@
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
     <link rel="stylesheet" href="./style.css?rev=timing-files-11" />
-    <link rel="stylesheet" href="./menu-controls.css?rev=tolerance-20" />
+    <link rel="stylesheet" href="./menu-controls.css?rev=tolerance-21" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css?rev=timing-files-11" />
     <link rel="stylesheet" href="./workspace-panels.css" />
@@ -615,9 +615,8 @@
             <div class="practice-filter-option practice-filter-select" data-filter="ignoreBriefErrors">
               <label class="toggle-row" for="ignore-brief-errors"><input id="ignore-brief-errors" type="checkbox" aria-describedby="brief-error-help" /><span>Ignore brief off-target notes</span></label>
               <select id="minimum-error-ms" aria-label="Minimum error duration in milliseconds" aria-describedby="brief-error-help" disabled></select>
-              <p id="brief-error-help" class="field-help" hidden>Choose how long a wrong note must last to count. At 50 ms, a wrong note lasting 40 ms is forgiven. One lasting 60 ms counts. Correct notes count immediately. Each MIDI input remembers its own duration. Retrigger timing is separate.</p>
+              <p id="brief-error-help" class="field-help" hidden><span id="brief-error-availability"></span> Choose how long a wrong note must last to count. At 50 ms, a wrong note lasting 40 ms is forgiven. One lasting 60 ms counts. Correct notes count immediately. Each MIDI input remembers its own duration. Retrigger timing is separate.</p>
             </div>
-            <p id="brief-error-availability" class="field-help"></p>
             <div class="practice-filter-option" data-filter="filterScoreRange">
               <label class="toggle-row" for="filter-score-range"><input id="filter-score-range" type="checkbox" aria-describedby="range-filter-help" /><span>Ignore notes outside written fret range</span></label>
               <p id="range-filter-help" class="field-help" hidden>Ignores pitches more than five frets outside the written shape. Open strings still count. Poly checks every possible string. Use one practice track.</p>

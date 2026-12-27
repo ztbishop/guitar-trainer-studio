@@ -405,6 +405,13 @@ async function checkPresetSwitching(browser,base){
           assert(await tip.isVisible());
           await info.click();
           assert(await tip.isHidden());
+          const brief=filters.locator('[data-filter=ignoreBriefErrors]');
+          assert(await page.locator('#brief-error-availability').isHidden());
+          assert(await brief.evaluate(row=>row.nextElementSibling.dataset.filter==='filterScoreRange'));
+          await brief.locator('.tolerance-info').click();
+          assert.match(await tip.innerText(),/Select a MIDI input in Settings.*wrong note/s);
+          await page.keyboard.press('Escape');
+          assert(await tip.isHidden());
           assert.equal(await filters.locator('.practice-filter-jumps').count(),0);
           assert.deepEqual(await filters.locator('h3').allTextContents(),['Chords & strums','MIDI tracking','Bend and slide gauges']);
           assert.equal(await filters.locator('[data-filter] input[type=checkbox]').count(),10);

@@ -626,7 +626,6 @@
 #practice-popup .practice-filter-details { margin-top: 12px; }
 #practice-popup .practice-filter-details .field-help { margin: 8px 0; }
 
-#practice-popup #brief-error-availability:empty { display: none; }
 /* Device setup follows one reading column; diagnostics retain their own layout. */
 #options-overlay .midi-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 #options-overlay .settings-connection-status { margin: 2px 0; font-size: .85rem; font-weight: 600; overflow-wrap: anywhere; }

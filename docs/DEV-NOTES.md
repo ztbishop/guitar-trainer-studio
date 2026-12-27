@@ -2,6 +2,8 @@ For the active checklist, see [Current status and to-do](TODO.md). Older entries
 
 ## Consistent tolerance controls
 
+The brief-note filter used to show an extra paragraph while MIDI was offline or Media Sync was open. The same guidance now appears inside ⓘ. The browser check verifies adjacent filter rows and opens the disabled control’s help without a MIDI input.
+
 The two jump buttons looked like additional settings. The three section headings remain. Held notes, extra strings and pitch settling now use checkboxes with adjacent values. The brief-note duration uses the same layout, with units in each choice and the explanation under ⓘ. It offers 5–100 ms in 5 ms steps and preserves previously typed values between steps. Grading and preset defaults are unchanged.
 
 Automated coverage includes restoring disabled choices per practice profile, old durations, custom presets, touch and keyboard help and narrow screens. Physical MIDI confirmation remains open.
