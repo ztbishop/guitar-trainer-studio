@@ -1,5 +1,13 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Wait strum returns at the repeat
+
+After reseating the pickup, the December 28 19:30 Am7 Hex take reported three pitches again after 39, 14 and 39 ms. The final upstroke of pass one spent the first target of pass two. The next real rake then looked like a fret error. Extending every 30 ms check to 40 ms also blocked intentional partial repeats. Kept the original limit for isolated picks and added a [corroborated Wait check](ARCHITECTURE.md#wait-chord-duplicates) under existing strum grouping and ringing controls. No new timer, preset or Realtime change.
+
+Compared 12 Hex Wait recordings, their 12 single-channel simulations and eight Realtime recordings (including Guitarcatcher and the captured MIDI Guitar 3 portion) at five offsets for each of 10, 16 and 50 ms updates. Only the 19:30 take changed. In all 15 trials the next actual strum got the downbeat, and the following X lined up. Hex went from 98% to 99% with one earlier missed pitch remaining. Simulated Poly went from 89–90% to 95–96%. Replay uses logged input and interpolated Realtime score timing. A shared channel cannot reproduce a software converter's tracking.
+
+Across Hex and Poly with both Wait chord modes, 648 single-note and 2,592 full-chord runs of 12 strokes each advanced immediately at intervals from 20 to 150 ms. All 2,856 partial-repeat cases retained baseline behavior, including the existing Poly separation rule. In 1,660 simulated duplicate groups the trainer neither advanced twice nor charged a retry. A deliberate partial re-pick with the same timing can still look like a duplicate. Live checks remain open.
+
 ## Timing repeated chords from a skipped string
 
 The three December 28 takes matched Chords in the applicable mode. Neither Wait take used missed-X recovery. Kept the presets and saved profiles unchanged. The new evidence requires separate Hex string channels. Poly still uses pitch evidence. Wait reuses the 90–150 ms repeat check. Realtime also checks the closed beat before a release can remove a verified key between updates.

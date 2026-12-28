@@ -5,7 +5,7 @@ import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {TimingDefaults} from './practice-timing.js';
 import {heldNoteLimit} from './held-note-tolerance.js';
 import {rememberExtra,ringingRepeat,REPEAT_SETTLE_MS} from './ringing-repeat.js';
-import {plainChord,chordSettleAt,heldSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,waitChordRetrigger,chordTailBeforeRake,bassReturnBeforeRake,missingBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
+import {plainChord,chordSettleAt,heldSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,markStrumReturns,waitChordRetrigger,chordTailBeforeRake,bassReturnBeforeRake,missingBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
 import {MidiPitchState,PITCH_SETTLE_MS,DEFAULT_PITCH_SETTLING_MS,validPitchSettling} from './midi-pitch.js';
 import {outsideScoreRange} from './score-range-filter.js';
 import {HEX_SPIKE_LIMITS,spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset,confirmedChordRetrigger} from './hex-tracking-spikes.js';
@@ -521,6 +521,7 @@ export class WaitSession {
     if(event.isPercussive){slot.hit=true;slot.channel=note.channel;slot.hitAt=at;slot.evidence='attack';delete slot.originAt;delete slot.heldRefresh;}
     record.attemptStartAt=Math.min(record.attemptStartAt??at,at);
     const complete=record.slots.every(s=>s.hit);
+    if(!complete && release && !correcting)markStrumReturns(this,index,slot,release,at);
     if(complete && (record.slots.length>1 || event.isPercussive))this.tail={index,at:record.burst.at,window,
       lastAt:record.burst.lastAt,firstIdentity:record.burst.seen.values().next().value,
       seen:new Set(record.burst.seen),pitches:new Set(record.slots.map(s=>s.midi)),percussive:event.isPercussive};
@@ -570,6 +571,14 @@ export class WaitSession {
       plainChord(this.hex && previous?.isPercussive?this.events[index-2]:previous);
     const heldAt=heldSettleAt(record,window,together,this.heldNoteTolerance,grouped);
     if(at<heldAt || (beforeInput && at===heldAt) || (together && readyAt>record.attemptStartAt+window))return null;
+    // An expired Together window containing only the previous stroke's
+    // confirmed returns was never a separate attempt.
+    if(together && !record.wrongNotes.length && record.slots.some(s=>s.hit && s.attackInput?.strumReturn) &&
+        record.slots.every(s=>!s.hit || (s.attackInput?.rapidRepeat && !s.heldRefresh))){
+      this.clearAttemptHits(record);
+      record.attemptStartAt=null;record.burst=null;
+      return this.lastFeedback={type:'ignored-strum-tail',eventId:previous.id,complete:false};
+    }
     const early=at<readyAt || (beforeInput && at===readyAt);
     const supported=supportedHeldTone(this.events,this.records,this.held,index,at,this);
     // Full verified credit wins even if the partial-credit timer is also due.

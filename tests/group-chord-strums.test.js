@@ -37,6 +37,79 @@ function setup(mode,hex,options={},events=[chord(0),chord(1),chord(2),chord(3)])
 }
 const hits=r=>r.slots.filter(z=>z.hit).length;
 
+// A rolled chord finishes on the bass. Two earlier pitches and the
+// bass then briefly drop out and return before the next stroke.
+function rollingReturns(hex,mode,delay=39,options={}){
+  const h=setup('wait',hex,{mode,windowMs:200,...options});
+  h.on(2,0);h.on(3,2);h.on(1,14);h.off(2,27);h.on(0,35);
+  h.on(2,delay);h.off(0,42);h.off(1,42);h.on(0,49);h.on(1,14+delay);
+  return h;
+}
+
+for(const hex of [true,false])for(const mode of ['collect','together']){
+  const label='Wait '+(hex?'Hex ':'Poly ')+mode;
+  test(label+' keeps matching returns around the bass on one stroke',()=>{
+    for(const delay of [39,40]){
+      const h=rollingReturns(hex,mode,delay);
+      const r=h.s.records[1];
+      assert.equal(hits(r),3);
+      assert.ok(r.slots.filter(s=>s.hit).every(s=>s.attackInput.rapidRepeat));
+      h.advance(260);
+      assert.equal(h.wait.index,1);
+      assert.equal(h.s.stats().supportedHeld,0);
+      assert.equal(h.s.stats().retries,0);
+      for(let j=0;j<4;j++)h.off(j,265+j);
+      h.strum(280);
+      assert.equal(h.wait.index,2);
+      assert.deepEqual(r.slots.map(s=>s.hitAt).sort((a,b)=>a-b),[280,290,300,310]);
+      assert.equal(h.s.stats().wrong,0);
+    }
+  });
+  test(label+' keeps isolated picks and limits the extension to grouped returns within 40 ms',()=>{
+    for(const h of [rollingReturns(hex,mode,41),rollingReturns(hex,mode,39,{groupChordStrums:false})]){
+      assert.equal(h.s.records[1].slots.filter(s=>s.attackInput?.rapidRepeat).length,1);
+    }
+    const h=setup('wait',hex,{mode});
+    h.strum(0);h.off(0,27);h.on(0,39);
+    assert.equal(hits(h.s.records[1]),1);
+    assert.equal(h.s.records[1].slots.find(s=>s.hit).attackInput.rapidRepeat,undefined);
+    const full=rollingReturns(hex,mode);
+    full.off(3,55);full.on(3,60);
+    assert.equal(full.wait.index,2);
+    assert.equal(full.s.stats().supportedHeld,0);
+  });
+  test(label+' needs a separate rapid pitch to corroborate a 39 ms return on a triad',()=>{
+    for(const issue of ['none','gap','no anchor','late','break']){
+      const events=[0,1,2].map(i=>chord(i,{notes:chord(i).notes.slice(0,3),
+        practiceBreakBefore:i===1 && issue==='break'}));
+      const h=setup('wait',hex,{mode},events);
+      h.on(0,0);h.on(1,5);
+      if(issue==='late')h.on(2,18);
+      h.off(0,issue==='gap'?23:27);
+      if(issue!=='late')h.on(2,30);
+      if(issue!=='no anchor'){h.off(2,34);h.on(2,38);}
+      h.on(0,39);
+      h.advance(270);
+      assert.equal(h.wait.index,issue==='none'||issue==='break'?1:2,issue);
+      assert.equal(h.s.stats().retries,issue==='break' && mode==='together'?1:0,issue);
+    }
+  });
+  test(label+' advances on each fresh fast single, dyad and full chord',()=>{
+    for(const size of [1,2,4])for(const interval of [20,30,31,39,40,41,60,100]){
+      const events=Array.from({length:9},(_,i)=>chord(i,{notes:chord(i).notes.slice(0,size)}));
+      const h=setup('wait',hex,{mode},events);
+      for(let i=0;i<8;i++){
+        const t=i*interval;
+        for(let j=0;j<size;j++)h.on(j,t+j);
+        assert.equal(h.wait.index,i+1);
+        for(let j=0;j<size;j++)h.off(j,t+interval-6+j);
+      }
+      assert.equal(h.s.stats().supportedHeld,0);
+      assert.equal(h.s.stats().wrong,0);
+    }
+  });
+}
+
 test('Realtime Poly compares a lone attack after a gap with the previous actual strum',()=>{
   for(const next of [538,551,553,700]){
     const h=setup('realtime',false);
