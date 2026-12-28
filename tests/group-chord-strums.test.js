@@ -369,6 +369,108 @@ test('Wait gives real notes priority and keeps the next X separate from late plu
     }
   }
 });
+
+test('Wait uses the played X and two matching short interior pulses only with a complete ringing shape',()=>{
+  for(const issue of ['clean','soft','late pluck','short','too soft','still down','too long','pitch drift',
+    'off beat','soft off beat','no pulse','quiet prior','one X string','no X','rest','break','unequal',
+    'together','released','wrong','fresh','paused','paused after X','off','two','strict','outer']){
+    const events=[0,1,2,3].map(i=>chord(i,{endTick:(i+1)*480,isPercussive:i===3 || (i===0 && issue!=='no X')}));
+    if(issue==='rest')events[1].endTick--;
+    if(issue==='break')events[1].practiceBreakBefore=true;
+    if(issue==='unequal')events[0].startTick--;
+    const h=setup('wait',true,{mode:issue==='together'?'together':'collect',
+      groupChordStrums:issue!=='off',heldNoteTolerance:issue==='two'?'two':'three',
+      extraStringTolerance:issue==='strict'?'internal':'all'},events);
+    if(issue==='no X')h.strum(0);
+    else{
+      h.on(0,0,44);
+      if(issue!=='one X string')h.on(2,15,59);
+      h.off(0,43,44);h.off(2,52,59);
+    }
+    if(issue==='paused after X')h.s.clearInputEvidence();
+    const string=issue==='outer'?1:5;
+    h.on(0,254);
+    if(issue!=='no pulse')h.extra(string,268,issue==='quiet prior'?35:88);
+    h.on(1,274);h.on(2,284);h.on(3,294);
+    if(issue!=='no pulse')h.extra(string,336,0);
+    const t=issue==='off beat'?585:issue==='soft off beat'?567:536;
+    const midi=issue==='pitch drift'?48:undefined;
+    h.extra(string,t,issue==='too soft'?9:issue.startsWith('soft')?10:51,midi);
+    if(issue==='wrong')h.on(0,t+10,44);
+    if(issue==='released')h.off(1,t+15);
+    if(issue==='paused')h.s.clearInputEvidence();
+    if(issue!=='still down')h.extra(string,t+(issue==='short'?29:issue==='too long'?101:issue==='soft'?33:65),0,midi);
+    if(issue==='fresh')h.on(0,t+90);
+    h.advance(t+110);
+    const ok=['clean','soft','late pluck'].includes(issue);
+    assert.equal(Boolean(h.s.records[2].ringingStroke),ok,issue);
+    if(ok){
+      assert.equal(h.wait.index,3);
+      assert.equal(h.s.feedbackHistory()[2].supportedHeldNotes.length,4);
+      if(issue==='late pluck')assert.equal(h.on(2,t+120).replacedHeld,true);
+      assert.equal(hits(h.s.records[3]),0);
+      assert.equal(h.on(1,t+265).eventId,'c3');
+    }
+    if(issue==='fresh')assert.equal(h.s.records[2].slots[0].evidence,'attack');
+  }
+});
+
+test('Wait consolidates a faint outer-string retrigger only alongside a strong timed skipped string',()=>{
+  for(const issue of ['clean','spikes off','loud','delayed','same pitch','wide','unreleased','missing',
+    'four signals','weak','pitch drift','no anchor','wrong','released','late','together']){
+    const events=[0,1,2,3].map(i=>chord(i,{endTick:(i+1)*480,isPercussive:i===3}));
+    if(issue==='no anchor')events[0].notes[1].midi++;
+    const h=setup('wait',true,{filterHexSpikes:issue!=='spikes off',mode:issue==='together'?'together':'collect'},events);
+    h.strum(0);
+    for(let j=0;j<4;j++)h.off(j,195+j);
+    h.on(0,265);h.extra(5,271,66);h.on(1,275);h.on(2,284);h.on(3,296);h.extra(5,337,0);
+    const t=issue==='late'?610:536;
+    h.extra(1,t-49,issue==='loud'?45:15,68);
+    const next=issue==='same pitch'?68:issue==='wide'?71:69;
+    h.extra(1,t-(issue==='delayed'?10:22),10,next);
+    if(issue!=='unreleased')h.extra(1,t-4,0,next);
+    const midi=issue==='pitch drift'?48:49;
+    if(issue!=='missing')h.extra(5,t,issue==='weak'?30:74,midi);
+    if(issue==='wrong')h.on(0,t+5,44);
+    if(issue==='released')h.off(2,t+10);
+    if(issue==='four signals')h.extra(1,t+12,15);
+    if(issue!=='missing')h.extra(5,t+69,0,midi);
+    h.advance(t+89);
+    assert.equal(h.s.records[2].ringingStroke,undefined,issue);
+    h.advance(t+90);
+    assert.equal(Boolean(h.s.records[2].ringingStroke),issue==='clean',issue);
+    if(issue==='clean'){
+      assert.deepEqual(h.s.records[2].ringingStroke.strings,[1,5]);
+      assert.equal(h.on(1,t+245).eventId,'c3');
+    }
+  }
+});
+
+test('Realtime permits one weak or adjacent interior pulse with a strong prior, never a missing pitch',()=>{
+  for(const issue of ['soft','up','down','both','wider','prior soft','prior short','short','off beat','released',
+    'wrong','after close','before close','stale','paused','no clock','compensated']){
+    const h=setup('realtime',true,{latencyMs:issue==='compensated'?30:0});
+    h.on(0,0);h.extra(5,6,issue==='prior soft'?45:80);h.on(1,12);h.on(2,18);h.on(3,26);
+    h.extra(5,issue==='prior short'?50:75,0);
+    const t=issue==='off beat'?320:286;
+    const midi=issue==='up'||issue==='both'?50:issue==='down'?48:issue==='wider'?51:49;
+    h.extra(5,t,['up','down','wider'].includes(issue)?55:32,midi);
+    if(issue==='wrong')h.on(0,t+15,44);
+    if(issue==='released')h.off(1,t+20);
+    h.extra(5,t+(issue==='short'?49:70),0,midi);
+    if(['after close','before close','stale','paused','no clock','compensated'].includes(issue)){
+      if(issue==='paused')h.s.setRunning(false,500);
+      const at=issue==='before close'?535:issue==='stale'?597:550;
+      h.s.noteOff({type:'note-off',at,channel:6,stringHint:6,midi:45},undefined,issue==='no clock'?null:at);
+      assert.equal(h.s.records[1].finalized,false,issue);
+    }
+    h.advance(610);
+    const ok=['soft','up','down','after close'].includes(issue);
+    assert.equal(hits(h.s.records[1]),ok?4:0,issue);
+    assert.equal(Boolean(h.s.records[1].ringingStroke),ok,issue);
+    if(ok)assert.equal(h.s.feedbackHistory()[1].supportedHeldNotes.length,4);
+  }
+});
 for(const hex of [true,false])for(const mode of ['collect','together']){
   test(`Wait ${hex?'Hex':'Poly'} ${mode} moves on before X with three clean notes and charges the missing fourth`,()=>{
     for(const issue of ['clean','fourth','wrong','short','spread','only two','off','strict','one','no X','break',

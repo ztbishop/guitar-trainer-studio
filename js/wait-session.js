@@ -49,6 +49,7 @@ export class WaitSession {
     this.chordWindowMs=Number.isFinite(chordWindowMs)&&chordWindowMs>=50&&chordWindowMs<=1000?chordWindowMs:200;
   }
   clearInputEvidence(){
+    this.lastMultiRake=null;
     this.overlap=null;
     this.slides.clear();
     this.bends.clear();
@@ -454,6 +455,7 @@ export class WaitSession {
           if(!fresh) {
             tail.lastAt=at;
             this.records[index-1].lastRakeAt=at;
+            if(this.hex && identity!==tail.firstIdentity)this.lastMultiRake=this.records[index-1];
             return {type:'ignored-strum-tail',eventId:this.records[index-1].eventId,midi:note.midi,complete:false};
           }
           this.tail=null;
@@ -548,11 +550,10 @@ export class WaitSession {
     const slide=this.resolveSlide(at);
     if(slide)return slide;
     const record=this.records[index],burst=record?.burst;
-    if(!burst && this.chordMode==='collect' && record?.strumExtras?.length===2){
-      const start=record.strumExtras[0].at;
-      if(beforeInput && at===start+REPEAT_SETTLE_MS)return null;
-      const repeat=ringingRepeat(this,index,at);
+    if(!burst && this.chordMode==='collect' && record?.strumExtras?.length){
+      const repeat=ringingRepeat(this,index,at,null,beforeInput);
       if(repeat){
+        const start=repeat.ringingStroke.at;
         this.tail={index,at:start,window:150,lastAt:start+REPEAT_SETTLE_MS,heldUntil:start+150,
           seen:new Set(),pitches:new Set(record.slots.map(s=>s.midi)),percussive:false};
         return repeat;
