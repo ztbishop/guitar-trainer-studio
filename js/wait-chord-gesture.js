@@ -43,17 +43,42 @@ export function missingBeforeRake(session,index,at){
   return r.slots.find(s=>!s.hit);
 }
 
-function rapidReattack(release,note,at){
+function rapidReattack(release,note,at,limit=RETRIGGER_MS){
   return release && release.midi===note.midi && release.rawMidi===(note.rawMidi??note.midi) &&
-    at>=release.end && at-release.end<=RELEASE_GAP_MS && at-release.start<=RETRIGGER_MS;
+    at>=release.end && at-release.end<=RELEASE_GAP_MS && at-release.start<=limit;
 }
 // Keep a quick re-trigger as a playable pitch. By itself it is weak evidence
 // for borrowing the rest of the previous chord, even on several strings.
-export function rapidChordRepeat(prior,record,release,note,at,hex){
-  if(!prior || record.slots.length<2 || !rapidReattack(release,note,at))return false;
+export function rapidChordRepeat(prior,record,release,note,at,hex,limit){
+  if(!prior || record.slots.length<2 || !rapidReattack(release,note,at,limit))return false;
   return prior.slots.every(s=>s.hit) && prior.slots.some(s=>s.evidence==='attack' &&
     s.midi===note.midi && s.channel===note.channel && s.hitAt===release.start) &&
     identicalChord(prior.slots,record.slots,hex);
+}
+
+// Wait only. Several pitches can briefly cut out as the last string is
+// picked. Keep the actual hits, but don't let that cluster borrow the rest
+// of the chord. An isolated return still uses the ordinary 30 ms rule.
+const STRUM_RETURN_MS=40;
+const COMPLETION_GAP_MS=20;
+export function markStrumReturns(session,index,slot,release,at){
+  const r=session.records[index],prior=session.records[index-1],input=slot.attackInput;
+  if(!prior || !input || r.slots.length<3 || !session.groupChordStrums ||
+      session.heldNoteTolerance==='off' || session.events[index].practiceBreakBefore ||
+      !prior.burst || at<prior.burst.lastAt || at-prior.burst.lastAt>COMPLETION_GAP_MS ||
+      prior.burst.lastAt-prior.burst.at>STRUM_SPAN_MS ||
+      !prior.slots.every(s=>s.evidence==='attack' && s.hitAt>=prior.burst.at) ||
+      !plainChord(session.events[index-1]) || !plainChord(session.events[index]))return;
+  if(!input.rapidRepeat){
+    if(release.end-release.start>RETRIGGER_MS ||
+        !rapidChordRepeat(prior,r,release,input,at,session.hex,STRUM_RETURN_MS))return;
+    input.strumReturn=true;
+  }
+  // The ordinary rapid return can arrive first or last. Require a
+  // distinct pitch and never let an extended return confirm another.
+  if(r.slots.some(s=>s.hit && s.attackInput?.rapidRepeat && !s.attackInput.strumReturn)){
+    for(const s of r.slots)if(s.hit && s.attackInput?.strumReturn)s.attackInput.rapidRepeat=true;
+  }
 }
 
 // Wait may already be showing the next chord when a pickup reports the

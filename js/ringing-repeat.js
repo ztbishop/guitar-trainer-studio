@@ -47,8 +47,8 @@ export function rememberExtra(session,index,note,at){
   // of the prior stroke is arriving. Do not seed a new repeat with it.
   if(!r.burst && at-session.records[index-1]?.burst?.lastAt<MIN_GAP_MS)return;
   const extras=r.strumExtras??=[];
-  // More than two signals, even on the same string, are ambiguous.
-  if(extras.length>2)return;
+  // Retain at most three signals. An overflow cannot pass as a double report.
+  if(extras.length>2){r.extraOverflow=true;return;}
   const signal={at,channel:note.channel,string:note.stringHint,midi:note.rawMidi??note.midi,velocity:note.velocity};
   if(session.inputClock)signal.scoreMs=session.inputClock.scoreMs;
   if(!extras.length)watchReleases(session,r,session.records[index-1],signal);
@@ -63,17 +63,67 @@ function lasted(session,signal,until){
   return session.extraKeys.get(signal.channel)===signal;
 }
 
-// Realtime alone has a beat clock. One strong interior string can mark
-// the pulse only if it was also struck within the preceding full strum.
+const interior=(signal,strings)=>signal.string>Math.min(...strings) && signal.string<Math.max(...strings);
+const during=(signal,start,end)=>signal.at>=start-20 && signal.at<=end+20;
+
+// A strong, distinct pulse on the previous stroke can corroborate a softer
+// repeat OR a semitone of tracking drift on the unwritten string. Never relax
+// a written pitch, or use the two concessions together.
 function timedInterior(prior,signal,strings,start,end,interval){
   const duration=signal.releasedAt-signal.at;
-  if(!(signal.velocity>=40 && duration>=40 && duration<=100) ||
-      signal.string<=Math.min(...strings) || signal.string>=Math.max(...strings))return false;
-  return prior.strumExtras?.some(s=>s.string===signal.string && s.channel===signal.channel &&
-    Math.abs(signal.at-s.at-interval)<=40 &&
-    s.midi===signal.midi && s.velocity>=30 && s.at>=start-20 && s.at<=end+20 &&
-    s.releasedAt-s.at>=20 && s.releasedAt-s.at<=100 &&
-    s.releasedAt<=signal.at-MIN_GAP_MS);
+  if(!(signal.velocity>=30 && duration>=40 && duration<=100) || !interior(signal,strings))return false;
+  return prior.strumExtras?.some(s=>{
+    const previousDuration=s.releasedAt-s.at;
+    if(s.string!==signal.string || s.channel!==signal.channel || !during(s,start,end) ||
+        Math.abs(signal.at-s.at-interval)>40 || !(previousDuration>=20 && previousDuration<=100) ||
+        signal.at-s.releasedAt<MIN_GAP_MS)return false;
+    if(signal.velocity>=40 && s.midi===signal.midi && s.velocity>=30)return true;
+    return strings.length===4 && !prior.extraOverflow && s.velocity>=60 && previousDuration>=50 &&
+      duration>=50 && (s.midi===signal.midi || (signal.velocity>=40 && Math.abs(s.midi-signal.midi)===1));
+  });
+}
+
+// Wait can see two faint reports of one outer string just before a strong
+// skipped string. They are supporting evidence only, never two strikes.
+function waitRepeatSignal(record,filterHexSpikes){
+  const extras=record.strumExtras;
+  if(extras.length<=2)return extras[0];
+  const [a,b,pulse]=extras;
+  if(!filterHexSpikes || record.extraOverflow || a.channel!==b.channel || a.string!==b.string ||
+      ![1,6].includes(a.string) || Math.abs(a.midi-b.midi)!==1 || a.velocity>20 || b.velocity>20 ||
+      b.at<a.at || b.at-a.at>35 || !(b.releasedAt>=b.at && b.releasedAt<=pulse.at) ||
+      pulse.at-a.at>60 || pulse.channel===a.channel || pulse.velocity<40 ||
+      record.slots.some(s=>s.string===a.string))return null;
+  return pulse;
+}
+
+// Wait has no beat clock. Measure two consecutive intervals from a played
+// multi-string X, or (for the double report) a second clean full chord.
+function waitInterior(session,index,signal,strings,start,end){
+  const anchor=session.records[index-2],previous=session.events[index-1],event=session.events[index];
+  const source=session.events[index-2],prior=session.records[index-1];
+  if(!anchor || anchor.skipped || anchor.retries || anchor.wrongNotes.length || prior.retries ||
+      previous.practiceBreakBefore || source.mixedTracks || strings.length!==4 || !interior(signal,strings) ||
+      previous.endTick!==event.startTick || source.endTick!==previous.startTick ||
+      !(event.startTick>previous.startTick) || event.startTick-previous.startTick!==previous.startTick-source.startTick)return false;
+  const double=session.records[index].strumExtras.length===3;
+  const duration=signal.releasedAt-signal.at,soft=signal.velocity<40;
+  if(!(signal.velocity>=10 && duration>=(soft?30:40) && duration<=100))return false;
+  if(source.isPercussive){
+    if(session.lastMultiRake!==anchor || !anchor.slots[0].hit ||
+        anchor.lastRakeAt-anchor.slots[0].hitAt>STRUM_SPAN_MS || start-anchor.lastRakeAt<MIN_GAP_MS)return false;
+  }else if(!double || !plainChord(source) || !identicalChord(anchor.slots,prior.slots,true) ||
+      !anchor.slots.every(s=>s.hit && s.evidence==='attack') || !anchor.burst ||
+      anchor.burst.lastAt-anchor.burst.at>STRUM_SPAN_MS)return false;
+  const at=source.isPercussive?anchor.slots[0].hitAt:anchor.burst.at;
+  if(!Number.isFinite(at) || start-at<MIN_GAP_MS || signal.at-start>400)return false;
+  return !prior.extraOverflow && prior.strumExtras?.some(s=>{
+    const period=s.at-at;
+    return s.channel===signal.channel && s.string===signal.string && s.midi===signal.midi &&
+      s.velocity>=60 && during(s,start,end) && s.releasedAt-s.at>=40 && s.releasedAt-s.at<=100 &&
+      signal.at-s.releasedAt>=MIN_GAP_MS && period>=180 && period<=400 &&
+      Math.abs(signal.at-s.at-period)<=(soft?20:40);
+  });
 }
 
 // A muted string inside a chord can give a soft, unstable pitch. Trust
@@ -96,12 +146,14 @@ function followsRake(session,r,prior,signal,strings,start,end,interval,speed){
     Math.abs(s.at-x-interval)<=40 && Math.abs(signal.at-s.at-interval)<=40);
 }
 
-export function ringingRepeat(session,index,at,speed=null){
+export function ringingRepeat(session,index,at,speed=null,beforeInput=false){
   const r=session.records[index],extras=r.strumExtras;
-  if(!extras?.length || extras.length>2 || r.burst || r.partial || r.skipped || r.retries ||
-      r.wrongNotes.length || r.slots.some(s=>s.hit || s.missed))return null;
-  const first=extras[0],second=extras[1],age=at-first.at;
   const realtime=speed!==null;
+  if(!extras?.length || (realtime && extras.length>2) || r.burst || r.partial || r.skipped || r.retries ||
+      r.wrongNotes.length || r.slots.some(s=>s.hit || s.missed))return null;
+  const first=realtime?extras[0]:waitRepeatSignal(r,session.filterHexSpikes);
+  if(!first || (beforeInput && at===first.at+REPEAT_SETTLE_MS))return null;
+  const second=extras.length===2?extras[1]:null,age=at-first.at;
   if(!Number.isFinite(age) || age<(realtime && !second?60:REPEAT_SETTLE_MS) || age>(realtime?400:150))return null;
   const event=session.events[index],previous=session.events[index-1],prior=session.records[index-1];
   if(!plainChord(previous) || previous.stringCount!==6 || previous.mutedStrings?.length ||
@@ -123,8 +175,9 @@ export function ringingRepeat(session,index,at,speed=null){
     if(second.channel===first.channel || Math.abs(second.string-first.string)<2 ||
         !(first.velocity>=10 && second.velocity>=10) || second.at<first.at || second.at-first.at>60 ||
         !extras.every(s=>lasted(session,s,second.at+30)))return null;
+  }else if(!realtime){
+    if(!waitInterior(session,index,first,strings,start,end))return null;
   }else{
-    if(!realtime)return null;
     if(age<REPEAT_SETTLE_MS || !timedInterior(prior,first,strings,start,end,interval)){
       if(!followsRake(session,r,prior,first,strings,start,end,interval,speed))return null;
       timedFromRake=true;
@@ -143,7 +196,7 @@ export function ringingRepeat(session,index,at,speed=null){
             key.releasedAt>=first.at && key.releasedAt-first.at<=RELEASE_OVERLAP_MS && key.releasedAt<second.at));
         }))return null;
   }
-  r.ringingStroke={strings:extras.map(s=>s.string),at:first.at,...(timedFromRake?{timedFromRake:true}:{}),
+  r.ringingStroke={strings:[...new Set(extras.map(s=>s.string))],at:first.at,...(timedFromRake?{timedFromRake:true}:{}),
     ...(!complete?{partial:true}:{})};
   const noteIds=[];
   for(const {slot,channel,originAt} of supports){

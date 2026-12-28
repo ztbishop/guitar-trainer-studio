@@ -5,7 +5,7 @@ import {attackSlots,ignoresMutedString} from './attack-rules.js';
 import {TimingDefaults} from './practice-timing.js';
 import {heldNoteLimit} from './held-note-tolerance.js';
 import {rememberExtra,ringingRepeat,REPEAT_SETTLE_MS} from './ringing-repeat.js';
-import {plainChord,chordSettleAt,heldSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,waitChordRetrigger,chordTailBeforeRake,bassReturnBeforeRake,missingBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
+import {plainChord,chordSettleAt,heldSettleAt,supportedHeldTone,refreshHeldEvidence,rapidChordRepeat,markStrumReturns,waitChordRetrigger,chordTailBeforeRake,bassReturnBeforeRake,missingBeforeRake,RETRIGGER_MS} from './wait-chord-gesture.js';
 import {MidiPitchState,PITCH_SETTLE_MS,DEFAULT_PITCH_SETTLING_MS,validPitchSettling} from './midi-pitch.js';
 import {outsideScoreRange} from './score-range-filter.js';
 import {HEX_SPIKE_LIMITS,spikeCandidate,confirmedSpike,acceptedSinglePrecursor,confirmedPreviousOnset,confirmedChordRetrigger} from './hex-tracking-spikes.js';
@@ -49,6 +49,7 @@ export class WaitSession {
     this.chordWindowMs=Number.isFinite(chordWindowMs)&&chordWindowMs>=50&&chordWindowMs<=1000?chordWindowMs:200;
   }
   clearInputEvidence(){
+    this.lastMultiRake=null;
     this.overlap=null;
     this.slides.clear();
     this.bends.clear();
@@ -454,6 +455,7 @@ export class WaitSession {
           if(!fresh) {
             tail.lastAt=at;
             this.records[index-1].lastRakeAt=at;
+            if(this.hex && identity!==tail.firstIdentity)this.lastMultiRake=this.records[index-1];
             return {type:'ignored-strum-tail',eventId:this.records[index-1].eventId,midi:note.midi,complete:false};
           }
           this.tail=null;
@@ -519,6 +521,7 @@ export class WaitSession {
     if(event.isPercussive){slot.hit=true;slot.channel=note.channel;slot.hitAt=at;slot.evidence='attack';delete slot.originAt;delete slot.heldRefresh;}
     record.attemptStartAt=Math.min(record.attemptStartAt??at,at);
     const complete=record.slots.every(s=>s.hit);
+    if(!complete && release && !correcting)markStrumReturns(this,index,slot,release,at);
     if(complete && (record.slots.length>1 || event.isPercussive))this.tail={index,at:record.burst.at,window,
       lastAt:record.burst.lastAt,firstIdentity:record.burst.seen.values().next().value,
       seen:new Set(record.burst.seen),pitches:new Set(record.slots.map(s=>s.midi)),percussive:event.isPercussive};
@@ -548,11 +551,10 @@ export class WaitSession {
     const slide=this.resolveSlide(at);
     if(slide)return slide;
     const record=this.records[index],burst=record?.burst;
-    if(!burst && this.chordMode==='collect' && record?.strumExtras?.length===2){
-      const start=record.strumExtras[0].at;
-      if(beforeInput && at===start+REPEAT_SETTLE_MS)return null;
-      const repeat=ringingRepeat(this,index,at);
+    if(!burst && this.chordMode==='collect' && record?.strumExtras?.length){
+      const repeat=ringingRepeat(this,index,at,null,beforeInput);
       if(repeat){
+        const start=repeat.ringingStroke.at;
         this.tail={index,at:start,window:150,lastAt:start+REPEAT_SETTLE_MS,heldUntil:start+150,
           seen:new Set(),pitches:new Set(record.slots.map(s=>s.midi)),percussive:false};
         return repeat;
@@ -569,6 +571,14 @@ export class WaitSession {
       plainChord(this.hex && previous?.isPercussive?this.events[index-2]:previous);
     const heldAt=heldSettleAt(record,window,together,this.heldNoteTolerance,grouped);
     if(at<heldAt || (beforeInput && at===heldAt) || (together && readyAt>record.attemptStartAt+window))return null;
+    // An expired Together window containing only the previous stroke's
+    // confirmed returns was never a separate attempt.
+    if(together && !record.wrongNotes.length && record.slots.some(s=>s.hit && s.attackInput?.strumReturn) &&
+        record.slots.every(s=>!s.hit || (s.attackInput?.rapidRepeat && !s.heldRefresh))){
+      this.clearAttemptHits(record);
+      record.attemptStartAt=null;record.burst=null;
+      return this.lastFeedback={type:'ignored-strum-tail',eventId:previous.id,complete:false};
+    }
     const early=at<readyAt || (beforeInput && at===readyAt);
     const supported=supportedHeldTone(this.events,this.records,this.held,index,at,this);
     // Full verified credit wins even if the partial-credit timer is also due.

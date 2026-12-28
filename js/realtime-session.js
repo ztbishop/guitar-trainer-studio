@@ -425,7 +425,22 @@ export class RealtimeSession extends WaitSession {
     const cleared=(this.activeBriefErrors.size || bassRelease) && this.started && !this.completed &&
       this.pausedAt===null && scoreMs!==null?new Set():null;
     const interrupted=cleared && this.retriggerKeys.get(note.channel);
+    // A key can release just AFTER its repeat window but before the next
+    // display tick. Check the closed window while the key is still present.
+    // Leave finalization, transport and every subsequent beat to advance().
+    const closing=this.records[this.finalizeIndex];
+    let repeat=null;
+    if(this.hex && closing?.strumExtras?.length===1 && !closing.finalized && !closing.burst &&
+        this.started && !this.completed && this.pausedAt===null && !this.overlap &&
+        Number.isFinite(scoreMs) && closing.slots.some(s=>s.string===note.stringHint && s.midi===note.midi)){
+      const window=this.window(closing.index,speed),time=scoreMs-this.latencyMs*speed;
+      const late=(time-window.end)/speed;
+      if(realtimeWindowExpired(window,time) && late<=TimingDefaults.chordGroupingMs &&
+          closing.strumExtras[0].releasedAt<=note.at-late)
+        repeat=ringingRepeat(this,closing.index,note.at-late,speed);
+    }
     let changed=super.noteOff(note,index,cleared);
+    if(repeat)changed=true;
     if(interrupted?.release && cleared.has(interrupted.record))refreshInterruptedBass(this,interrupted,note);
     if(cleared && bassRelease){
       const r=releaseBassOnset(this,note);

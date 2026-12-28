@@ -24,7 +24,7 @@ Start with a digital score that follows the same arrangement as the recording. C
 
 **Drop files together in any order** on the trainer, in the Media Sync menu or on the timeline. Use one performance recording and optionally its timing file. Include a Guitar Pro, MusicXML or MIDI score to open a new song, even if another song is open. Leave the score out to use the current one. The trainer asks before discarding unsaved sync edits.
 
-You can include one PDF with the digital score. The timeline opens first. After **Finish editing**, mark the printed measures on a new PDF or use **View → Mark measures** later. The digital score supplies playback timing. The boxes tell the trainer where to show each measure on the page.
+You can include one PDF with the digital score or drop the PDF by itself once the score is open. If the timeline is open, choose **Finish editing** to see the PDF. Mark the printed measures on a new PDF or use **View → Mark measures** later. The digital score supplies playback timing. The boxes tell the trainer where to show each measure on the page.
 
 To choose files individually, open the score, then choose **Media Sync** in the toolbar or under **⋯ More**. The first visit opens the source picker. With a recording already loaded you’ll go straight to the editor. Use **Load / options** to change the source, choose a profile or adjust the layout.
 

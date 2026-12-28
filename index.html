@@ -586,7 +586,7 @@
                 <option value="internal" selected>Skipped strings only</option>
                 <option value="all">All unwritten strings</option>
               </select>
-              <p id="muted-noise-help" class="field-help" hidden>Skipped strings only covers gaps like string 5 between 6 and 4. All unwritten strings includes outer strings too. Hex identifies the string. Poly estimates it from the chord shape and nearby attacks on four- or five-note chords with strum grouping on. A brush never fills a missing note.</p>
+              <p id="muted-noise-help" class="field-help" hidden>Skipped strings only covers gaps like string 5 between 6 and 4. All unwritten strings includes outer strings too. In Hex, an in-time brush can signal a repeat while the full chord rings. Choose Skipped strings only to require a fresh chord note. Poly estimates extra strings from the shape and nearby attacks on grouped four- or five-note chords. A brush never fills a missing note.</p>
             </div>
             <div class="practice-filter-option" data-filter="ringingBeforeRake">
               <label class="toggle-row" for="ringing-before-rake"><input type="checkbox" id="ringing-before-rake" aria-describedby="ringing-before-rake-help" /><span>Count ringing notes before X <small>Wait only</small></span></label>
@@ -1464,7 +1464,7 @@
     </main>
 
     <script src="./js/library-import.js"></script>
-    <script src="./js/asset-revision.js?rev=tolerance-26"></script>
+    <script src="./js/asset-revision.js?rev=ringing-28"></script>
     <script type="module">
       // This boundary must run even when a dependency of app-bootstrap fails to load.
       try {

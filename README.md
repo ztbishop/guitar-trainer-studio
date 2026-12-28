@@ -82,7 +82,7 @@ If a held note briefly reads one fret high or low, try **MIDI tolerance → Allo
 
 If one pick registers twice in Hex, check **Filter tracking spikes and retriggers**. If a squeak counts as a wrong note, try **Ignore brief off-target notes** at **30 ms**. Both settings can hide a genuine quick mistake. Compare the same two measures before and after changing one setting. Changing tolerance starts a fresh attempt.
 
-If notes seem to disappear, **Settings → Record MIDI & feedback** saves a [report comparing incoming and logged attacks](docs/PLAYER-REFERENCE.md#midi-tracking).
+If one strum advances two chords in Wait, check **[Group notes from the same strum](docs/PLAYER-REFERENCE.md#chords--strums)**. If notes seem to disappear, **Settings → Record MIDI & feedback** saves a [report comparing incoming and logged attacks](docs/PLAYER-REFERENCE.md#midi-tracking).
 
 [See what each tolerance control forgives](docs/PLAYER-REFERENCE.md#practice-and-midi-input-tolerance)
 
@@ -175,7 +175,9 @@ Read your original sheet music while the trainer follows the beat. You can mark 
 
 **Try it with First notes.** Download the [one-page PDF](docs/examples/First-notes.pdf). If GitHub shows a preview, use **Download raw file**. Open **Scores → Demo Scores → First notes**, then choose **Scores → PDF → Attach PDF or images…** and select the download. The score supplies the pitches and timing. The PDF supplies the page you read.
 
-Drop a PDF and its matching Guitar Pro, MusicXML or MIDI score together on the trainer. Or select the PDF in **Scores → Open File** and choose **Open digital score…** or **Attach to current score**. This pairing supports **Wait for Me** and MIDI grading. [Have a PDF without a matching score?](#if-you-only-have-a-pdf)
+If the score is already open, **drop the PDF onto the trainer**. It attaches to the current score. If there’s already a PDF, you’ll be asked before replacing it.
+
+You can also drop the PDF and its matching Guitar Pro, MusicXML or MIDI score together, or choose the PDF in **Scores → Open File** and select **Open digital score…** or **Attach to current score**. This pairing supports **Wait for Me** and MIDI grading. [Have a PDF without a matching score?](#if-you-only-have-a-pdf)
 
 ### Mark measures and follow the beat
 

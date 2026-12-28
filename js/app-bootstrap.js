@@ -385,7 +385,7 @@ function wireFilePicker(closeMenu,textTab) {
     if(!frame || file){
       frame=document.createElement('iframe');
       frame.title='PDF and recording practice';
-      frame.src='assets/pdf-recording.html?rev=comping-16';
+      frame.src='assets/pdf-recording.html?rev=ringing-28';
       if(file)frame.addEventListener('load',openPair,{once:true});
       room.append(frame);
     }
@@ -501,6 +501,16 @@ function wireFilePicker(closeMenu,textTab) {
   document.getElementById('start-open').addEventListener('click',()=>fileInput.click());
   initScoreDrop(openFiles, () => !AppState.score && !pendingOpen, () => !pendingOpen,
     ()=>AppState.currentScoreFile,async(set,showHint)=>{
+      if(!set.score && set.pdf){
+        if(!AppState.playbackTimeline?.measures.length || pendingCompanion)
+          return showHint('Wait for the score to finish opening, then drop the PDF again.');
+        const score=AppState.currentScoreFile;
+        const opened=await pdfCompanion.openDropped(set.pdf);
+        if(score!==AppState.currentScoreFile || pendingOpen)return;
+        if(opened===false)showHint('Could not attach the PDF. Check the file and try again.');
+        if(opened && AppState.media.editing)showHint('PDF attached. Choose Finish editing to see it.');
+        return;
+      }
       if(!set.score)return mediaControls.openDroppedMedia(set);
       // The native load can return before the new player is ready. Carry
       // these files with that request, never with the outgoing score.

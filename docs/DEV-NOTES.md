@@ -1,5 +1,21 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Wait strum returns at the repeat
+
+After reseating the pickup, the December 28 19:30 Am7 Hex take reported three pitches again after 39, 14 and 39 ms. The final upstroke of pass one spent the first target of pass two. The next real rake then looked like a fret error. Extending every 30 ms check to 40 ms also blocked intentional partial repeats. Kept the original limit for isolated picks and added a [corroborated Wait check](ARCHITECTURE.md#wait-chord-duplicates) under existing strum grouping and ringing controls. No new timer, preset or Realtime change.
+
+Compared 12 Hex Wait recordings, their 12 single-channel simulations and eight Realtime recordings (including Guitarcatcher and the captured MIDI Guitar 3 portion) at five offsets for each of 10, 16 and 50 ms updates. Only the 19:30 take changed. In all 15 trials the next actual strum got the downbeat, and the following X lined up. Hex went from 98% to 99% with one earlier missed pitch remaining. Simulated Poly went from 89–90% to 95–96%. Replay uses logged input and interpolated Realtime score timing. A shared channel cannot reproduce a software converter's tracking.
+
+Across Hex and Poly with both Wait chord modes, 648 single-note and 2,592 full-chord runs of 12 strokes each advanced immediately at intervals from 20 to 150 ms. All 2,856 partial-repeat cases retained baseline behavior, including the existing Poly separation rule. In 1,660 simulated duplicate groups the trainer neither advanced twice nor charged a retry. A deliberate partial re-pick with the same timing can still look like a duplicate. Live checks remain open.
+
+## Timing repeated chords from a skipped string
+
+The three December 28 takes matched Chords in the applicable mode. Neither Wait take used missed-X recovery. Kept the presets and saved profiles unchanged. The new evidence requires separate Hex string channels. Poly still uses pitch evidence. Wait reuses the 90–150 ms repeat check. Realtime also checks the closed beat before a release can remove a verified key between updates.
+
+Replayed 24 private Am7 reports with Chords before and after the change, using five offsets at each of 10, 16 and 50 ms. Realtime score time is interpolated from reported attacks. The December 28 Realtime take went from 404 correct, 12 misses and two extras (97%) to 412, four and two (99%). Both fully missed chords recovered. The long Wait take recognized both missing pulses, with 416 correct and one wrong instead of 415 correct, one missed and one wrong. Both round to 100%. The player stopped to realign in that recording, so later alignment still needs live testing. The stopped Wait excerpt advanced through 80 targets instead of 78, including the separate X and next chord. The December 22 20:06 Hex take improved from 89% to 90%. Other results held, including Guitarcatcher (72–74%) and the captured MIDI Guitar 3 portion (69%, 235 targets pending).
+
+Simulated 80 qualifying pulses and 1,800 negative controls including missing keys, short brushes, timing errors, pauses and wrong chords. All positive cases qualified and no negative case earned the inferred repeat. At the five recent problem points, removing the stroke or injecting a release or wrong pitch blocked it in 205 variants. A deliberate brush reproducing the same timing, key and duration while every chord pitch rings remains indistinguishable from a strum. Live validation is pending.
+
 ## Wait recovery after a missed X
 
 Enabled in Chords for Wait only. Older profiles keep recovery off until selected. Saved recipes without this key leave the current choice alone. A release cannot score or advance X. The next distinct full chord can establish a miss. The 100 ms observation period starts on that stroke and resolves on input or the next practice clock tick. Normal attacks have no new delay.
@@ -59,6 +75,8 @@ The two jump buttons looked like additional settings. The three section headings
 Automated coverage includes restoring disabled choices per practice profile, old durations, custom presets, touch and keyboard help and narrow screens. Physical MIDI confirmation remains open.
 
 ## Combined file drops and PDF marking
+
+**Separate PDF drop after opening a score.** The previous single-file handler redirected the player to the PDF menu even after combined drops were available. A PDF dropped alone now attaches directly. Chrome opened the reported Guitar Pro score, then its two-page PDF, with the same score still loaded and Mark measures visible. The [drop regression](../tests/run-score-drop-browser.cjs) also checks an invalid PDF, cancelling or accepting replacement, and attaching during Media Sync without closing the timeline. The Node suite passed 1,902 checks with five optional fixtures skipped. Physical Explorer and MIDI checks remain separate.
 
 The [combined drop](MEDIA-SYNC.md#load-your-own-recording) uses the current score when no score is included. A new digital score accompanied by a PDF or recording goes through the usual replacement checks. One recording can travel with a timing file in either order. File order does not imply musical order. The player still reviews the supplied timing before applying it. A standalone score still needs an empty notation pane for drag and drop.
 
