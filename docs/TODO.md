@@ -1,5 +1,9 @@
 # Guitar Trainer Studio status and to-do
 
+## Classical fingerstyle when hardware is available
+
+- [ ] Compare Córdoba nylon through a single-channel converter with Traveler Hex in Wait and Realtime. See [synthetic Poly findings](DEV-NOTES.md#classical-fingerstyle-on-single-channel-midi). Start with a basic open bass and three quiet treble notes. Save the input report and, if possible, simultaneous dry audio. Count false stops and false advances separately. No new preset or grading change planned until we have captures.
+
 ## Pick up here next time — live chord tests
 
 Start with the four-bar Am7 exercise from *The Life of a Fool* at 112 BPM. Select the input first, then apply **Practice → MIDI tolerance → Presets → Chords** in each mode. Check Four ringing notes, grouping on, All unwritten strings and the 50 ms filter. Save any unsaved custom setup under a name before switching.

@@ -1,5 +1,22 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Classical fingerstyle on single-channel MIDI
+
+Exploratory test at `36a9330`. Synthetic note messages went through the MIDI router and actual Wait controller or Realtime session. Targets were constructed directly, with each tremolo attack written separately. No audio detection, score import, browser rendering or pickup was tested. No app changes.
+
+All 2,250 clean runs completed with every attack matched to its intended target. Five patterns × three modes (One at a time, Together 200 ms, Realtime) × five spacings × ten timing seeds × three treble velocities (1, 12, 42 against bass 115). Each run had 32 targets. Used Soloing with a 30 ms brief filter, 25 ms input delay and independent timing variation up to 14% of spacing capped at 15 ms. Moving melody over a bass held for 3.6 steps, thumb plus three repeated treble notes, arpeggios and single-note repeats used 50, 65, 80, 100 and 125 ms spacing. Four-note rolls spanned 110 ms with 300–700 ms between chords.
+
+Separate controls at 125 ms spacing unless noted below.
+
+- Cutting the sustained bass short still scored 100%. This checks written attacks, not sustain technique. Releasing and retriggering the bass once per four steps added eight wrong notes to 40 correct in the moving melody (83% in either mode).
+- Losing the middle treble pick in the second tremolo group left one Realtime miss (31/32). Continuing without correcting in Wait left 16 targets pending. Delaying the previous release until 5 ms after the next same-pitch onset produced the same issue. The router suppressed the onset as a held duplicate. Stopping and supplying the missing note 90 ms late completed the exercise in both modes.
+- Conversely, a 10 ms treble attack followed by another 10 ms attack on the same pitch 15 ms after the first onset could fill the next omitted tremolo target in both modes. The first pitch had released. Compare real retrigger spacing before considering a filter. A global lockout could suppress intentional picking.
+- A 30 ms brief filter removed a 12 ms stray note. It also removed the extra penalty for a 24 ms wrong replacement, though the intended pitch still went missing. Start with Soloing unchanged and compare a custom filter only if needed.
+- At 65 ms spacing with 70 ms artificial delay and ±10 ms variation, Realtime averaged 43.3% over 20 seeds and 100% with matching compensation. At 80, 100 and 125 ms spacing both scored 100%. These are synthetic conditions, not a recommended latency value.
+- At 500 ms spacing, a 200 ms roll passed Together and a 225 ms roll exceeded its window. One at a time and Realtime accepted both. A written open high E played on string 2 instead passed pitch grading in both modes even in Hex.
+
+Live follow-up can start slowly. Compare a ringing low string with a deliberately shortened one, three quiet repeated treble plucks with one deliberately omitted, and a rolled chord. Check input onsets and releases first. Compare an alternate TAB fingering in Hex and Poly. Repeat with a real two-voice score and check ties, separately written attacks and tremolo shorthand individually.
+
 ## Wait strum returns at the repeat
 
 After reseating the pickup, the December 28 19:30 Am7 Hex take reported three pitches again after 39, 14 and 39 ms. The final upstroke of pass one spent the first target of pass two. The next real rake then looked like a fret error. Extending every 30 ms check to 40 ms also blocked intentional partial repeats. Kept the original limit for isolated picks and added a [corroborated Wait check](ARCHITECTURE.md#wait-chord-duplicates) under existing strum grouping and ringing controls. No new timer, preset or Realtime change.
