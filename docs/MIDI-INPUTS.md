@@ -22,6 +22,14 @@ I recommend **Fishman TriplePlay** for a six-string guitar. My TriplePlay Connec
 
 If all six strings send on the same channel, choose **Poly / single channel** until you switch the pickup to per-string output.
 
+#### Step and Trigger for strumming
+
+**Bend Mode** changes what TriplePlay sends when it detects a pitch change on a string that is already ringing. For example, if it reads fret 4 and then moves to fret 5 during a strum, **Trigger** sends a new MIDI note for fret 5. **Step** moves the held note to fret 5 without sending a new note. That can change what the trainer sees as a new attack on a chord. Both modes send new notes for fresh picks or strums that the pickup detects. If quiet attacks go missing, check **Play Style** and string sensitivity. [Fishman’s Bend Mode guide](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=16) · [Fishman’s Play Style guide](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=11)
+
+Start with **±12 semitones** in TriplePlay Utility and match it in **Settings → Pitch-bend range**. That spans an octave each way. A matched **±2** spans two semitones each way, with intermediate pitches still available in Smooth. Fishman documents the range as the scale for pitch-bend messages and Trigger as creating new notes at semitone changes. A narrower matched range has no documented benefit for retriggers. If only the trainer is lowered to ±2, a one-semitone bend from a ±12 source reads as about one-sixth of a semitone, which can distort the gauges and pitch-based grading. [Fishman’s Bend Range guide](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=15)
+
+To isolate a retrigger, open **Settings → Diagnostics → Show MIDI debug**. Pick a string once, then bend it slowly without picking again. Look for a new note in Trigger or a pitch change in Step. Then compare the same short passage with repeated chords and muted strokes in both modes. Keep the range, tempo and tolerance settings fixed. Use **Smooth** for continuous pitch during bends and vibrato.
+
 ### Connect Guitarcatcher
 
 [Nudist Audio Guitarcatcher](https://www.nudistaudio.com/guitarcatcher) is my software pick for chord practice with a regular pickup. I sometimes needed a second strum where the Fishman tracked the first.
@@ -55,7 +63,7 @@ Find your playing style, then use the **Guitar Trainer** column and the column f
 
 **Standard** means the **Slide guitar** checkbox is unchecked. Keep it for written slides played with your fingers. For mixed songs with expressive passages, use the lead guitar converter settings with the General preset. These are starting points. The [playing tests](#playing-tests) cover rhythm guitar.
 
-- **[Fishman TriplePlay Utility](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=16)** → **Bend Mode**. Auto allows deliberate bends and moves through slides in semitone steps. Smooth sends continuous pitch. Start with [±12 on both ends](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=15). Step rounds to semitones. Trigger sends new notes as you cross them.
+- **Fishman TriplePlay Utility → Bend Mode.** Auto allows deliberate bends and moves through slides in semitone steps. Smooth sends continuous pitch. See [Step and Trigger for strumming](#step-and-trigger-for-strumming) for the difference on held notes and how to compare the modes.
 - **[Guitarcatcher](https://www.nudistaudio.com/guitarcatcher/mpe-guide)** → **Output**. MIDI sends single-channel notes without pitch bends. MPE sends independent pitch changes. Check its output range before setting the trainer. Use **±48** only if the output matches.
 - **[Jam Origin MIDI Guitar 3](https://jam.live/modules/modules/)**. [Set the tuning and gate](https://www.jamorigin.com/guide/quick-start/), add **MIDI Output** and select a port. For one channel, try **MIDI 1.0 Legacy**. For expressive playing, use **MIDI MPE** or **MIDI 1.0 Multichannel** with **Glide (pitch)** and **±12** on both ends. Bypass **Chromatic**, which can limit bends or send new notes.
 

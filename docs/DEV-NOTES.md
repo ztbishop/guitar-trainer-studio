@@ -1,5 +1,11 @@
 For the active checklist, see [Current status and to-do](TODO.md). Older entries record decisions, test evidence, and pending work as of their dates.
 
+## Pitch-bend and latency help
+
+Settings shows the range-matching instruction with expandable details and puts Realtime only in the latency label. The [Fishman setup guide](MIDI-INPUTS.md#step-and-trigger-for-strumming) explains how to distinguish a new MIDI note from a held pitch change. Keep ±12 on both ends for the planned mode comparison. The existing captures show extra attacks but do not establish whether pitch fluctuations caused them or whether a smaller matched range would help.
+
+Node 24 passed 1,921 tests with five optional fixtures skipped. Isolated Chrome checked keyboard and pointer help, four Settings widths, saved input values, and navigation to the new MIDI guide section. The browser checks used synthetic MIDI.
+
 ## Classical fingerstyle on single-channel MIDI
 
 Exploratory test at `36a9330`. Synthetic note messages went through the MIDI router and actual Wait controller or Realtime session. Targets were constructed directly, with each tremolo attack written separately. No audio detection, score import, browser rendering or pickup was tested. No app changes.

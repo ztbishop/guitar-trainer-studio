@@ -666,7 +666,7 @@ If playback hiccups during Realtime practice with the built-in synth, look for *
 
 For quiet fingerpicking or fast melodies, keep brief filtering off initially. Soft notes can be intentional. If squeaks or short extra notes cause distracting errors, try **Ignore brief off-target notes** at **30 ms** in either Hex or Poly. It checks the duration of wrong notes and lets correct notes count immediately, even when played softly. It can hide a real quick mistake. For strict chord drills, turn off held notes, extra-string forgiveness, written-range filtering and all three X options.
 
-For a more forgiving custom Hex setup, try Two held notes, Skipped strings only, tracking-spike filtering on, written-range filtering on, and brief off-target filtering on at 60 ms. This can also hide real wrong notes shorter than 60 ms. Brief filtering and duration save separately for each MIDI input. Changing a tolerance option pauses practice and clears results. If MIDI notes consistently arrive late in Realtime, adjust **Settings → MIDI input latency (ms)** for the selected device. Start at 0 ms. Changing this setting clears Realtime results.
+For a more forgiving custom Hex setup, try Two held notes, Skipped strings only, tracking-spike filtering on, written-range filtering on, and brief off-target filtering on at 60 ms. This can also hide real wrong notes shorter than 60 ms. Brief filtering and duration save separately for each MIDI input. Changing a tolerance option pauses practice and clears results. If MIDI notes consistently arrive late in Realtime, adjust **Settings → MIDI input latency (ms) · Realtime only** for the selected device. Start at 0 ms. Changing this setting clears Realtime results.
 
 ## Tempo and Loop
 

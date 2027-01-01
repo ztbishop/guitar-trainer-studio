@@ -251,7 +251,7 @@ Back up your library first and keep your original recordings. Close other Traine
 | --- | --- |
 | No notes register | Allow MIDI access, select the input and check **MIDI active**. Confirm the converter sends MIDI to the browser. |
 | Wait gets stuck | Check the track and tuning. Try **One at a time** and pick each pitch again. A muted **X** needs a fresh MIDI attack for credit. For repeated chords try **Keep going after a missed X**. |
-| Every note looks late | Check the audio path, then increase **Settings → MIDI input latency (ms)** in small steps and repeat a steady phrase. |
+| Every note looks late in Realtime | Check the audio path, then increase **Settings → MIDI input latency (ms) · Realtime only** in small steps and repeat a steady phrase. |
 | Playback is silent | Wait keeps accompaniment silent. Try Realtime, check **Audio → Playback source**, volumes and track mutes. |
 | No grading or looping | Choose **Finish editing** in Media Sync and turn **Listen only** off. |
 

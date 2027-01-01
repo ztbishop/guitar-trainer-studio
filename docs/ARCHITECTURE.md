@@ -52,6 +52,8 @@ The descriptions in `index.html` remain attached to the controls by `aria-descri
 
 `midi-device-preferences.js` validates up to 64 version 1 profiles under `gts.midiDevices`. It matches the port ID with normalized name and manufacturer. A changed ID can migrate on reconnect or manual selection if a single saved profile and a single connected port share that identity. Recycled IDs with different labels keep separate profiles. A new input inherits the most recently used brief filter and duration. Routing, latency and pitch range stay device-specific. General practice preferences and Fishman Hex Wait remain separate.
 
+Settings uses a native disclosure for pitch-bend help. The selected range scales incoming pitch-bend values in the pitch interpreter and gauges. The MIDI source controls when it sends a separate Note On, including TriplePlay Trigger’s semitone retriggers. Input latency compensates the Realtime clock and has its longer help under Device settings help.
+
 Only the initial inventory can select a single musical Fishman Connect or TriplePlay Connect as a fallback, excluding control and secondary ports. This applies on first use or if an old Connect preference cannot be resolved. New Connect selections through this fallback use Hex descending from channel 6. A known device keeps its saved settings. An explicit None, another preferred input even if offline, or multiple candidate ports block the fallback. Later inventory changes only restore the preferred device. The router attaches listeners after restoration. This updates the [original device preference rules](#midi-device-preferences--2026-10-16).
 
 ## Comping evidence in Poly and Hex

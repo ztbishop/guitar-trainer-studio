@@ -12,7 +12,7 @@
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="preload" as="fetch" href="./assets/metronome-click.wav" crossorigin />
     <link rel="stylesheet" href="./style.css?rev=timing-files-11" />
-    <link rel="stylesheet" href="./menu-controls.css?rev=tolerance-22" />
+    <link rel="stylesheet" href="./menu-controls.css?rev=midi-settings-help-1" />
     <link rel="stylesheet" href="./assets/library-import.css" />
     <link rel="stylesheet" href="./media-sync.css?rev=timing-files-11" />
     <link rel="stylesheet" href="./workspace-panels.css" />
@@ -1117,15 +1117,20 @@
           </div>
 
           <div class="midi-mode-section">
-            <label class="field-group field-group--compact" for="wait-hex-bend-range"><span class="field-label">Pitch-bend range</span><select id="wait-hex-bend-range"><option value="0">Ignore bends</option><option value="2">±2 semitones</option><option value="12" selected>±12 semitones</option><option value="24">±24 semitones</option><option value="48">±48 semitones</option></select></label>
-            <p class="help-text">Match your converter’s range for bends, slides, hammer-ons and pull-offs. Changing this clears practice results. Test without a song under Diagnostics.</p>
+            <div class="field-group field-group--compact">
+              <label class="field-label" for="wait-hex-bend-range">Pitch-bend range</label>
+              <select id="wait-hex-bend-range" aria-describedby="pitch-bend-match"><option value="0">Ignore bends</option><option value="2">±2 semitones</option><option value="12" selected>±12 semitones</option><option value="24">±24 semitones</option><option value="48">±48 semitones</option></select>
+              <details class="field-help pitch-bend-help">
+                <summary><span id="pitch-bend-match">Match your MIDI source’s bend range</span><span class="pitch-bend-info" aria-hidden="true">i</span></summary>
+                <p>The range tells the trainer how far pitch moves during bends, slides, hammer-ons and pull-offs. If your device uses ±12 semitones (one octave in either direction), choose ±12 here too. Ignore bends skips pitch-bend messages. Changing this clears practice results. Test without a song under Diagnostics.</p>
+              </details>
+            </div>
             <p id="pitch-step-warning" hidden>Only semitone steps detected. Check your range and try a slow bend in Diagnostics.</p>
           </div>
 
           <div class="midi-mode-section">
             <label class="field-group" for="midi-latency-ms">
-              <span class="field-label">MIDI input latency (ms)</span>
-              <span class="field-help">Realtime only. Increase if notes consistently arrive late. Changes reset Realtime results.</span>
+              <span class="field-label">MIDI input latency (ms) · Realtime only</span>
               <input id="midi-latency-ms" type="number" min="0" max="1000" step="5" value="0" />
             </label>
           </div>
@@ -1136,6 +1141,7 @@
             <p class="field-help">If a device ID changes, automatic recovery requires a unique matching name and manufacturer. Identically named inputs may require manual selection.</p>
             <p class="field-help">Hex channels run consecutively from the lowest string. Reverse counts downward. To adjust early pitch corrections in either input mode, open Practice → MIDI tolerance → Allow held notes to settle into pitch.</p>
             <p class="field-help">In Poly and Hex, one held note on a channel can reach the next pitch of a marked slide, hammer-on or pull-off. Ignore bends skips pitch-bend messages. Both gauges still show individual notes. Choose Bend accuracy in Practice → MIDI tolerance.</p>
+            <p class="field-help">Increase MIDI input latency if notes consistently arrive late in Realtime. Changes reset Realtime results.</p>
           </details>
         </div>
 
