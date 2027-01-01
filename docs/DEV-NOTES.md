@@ -6,6 +6,8 @@ Settings shows the range-matching instruction with expandable details and puts R
 
 Node 24 passed 1,921 tests with five optional fixtures skipped. Isolated Chrome checked keyboard and pointer help, four Settings widths, saved input values, and navigation to the new MIDI guide section. The browser checks used synthetic MIDI.
 
+The [Fishman setup guide](MIDI-INPUTS.md#choose-a-fishman-bend-mode) recommends Trigger with Forgiving for occasional written bends, Auto for mixed songs, and Smooth with Moderate or Accurate for bend practice. All three use ±12 on both ends.
+
 ## Classical fingerstyle on single-channel MIDI
 
 Exploratory test at `36a9330`. Synthetic note messages went through the MIDI router and actual Wait controller or Realtime session. Targets were constructed directly, with each tremolo attack written separately. No audio detection, score import, browser rendering or pickup was tested. No app changes.

@@ -22,6 +22,14 @@ I recommend **Fishman TriplePlay** for a six-string guitar. My TriplePlay Connec
 
 If all six strings send on the same channel, choose **Poly / single channel** until you switch the pickup to per-string output.
 
+#### Choose a Fishman Bend Mode
+
+- **Trigger + Forgiving** works for strumming with occasional written bends. If a bend and release arrives as `5 → 6 → 7 → 6 → 5`, the trainer can group those connected notes within the written range as one bend.
+- **Auto** is a starting point for songs that mix strumming and bends. It follows deliberate bends and tends to keep ordinary notes near a semitone.
+- **Smooth + Moderate or Accurate** is the setup for practicing bend pitch and release. Smooth sends the pitches between semitones so the trainer can follow the movement and show it on the gauge.
+
+Keep **Bend Range** at **±12 semitones** in both TriplePlay Utility and **Settings → Pitch-bend range** for all three modes. [Trainer bend grading](PLAYER-REFERENCE.md#bends-pre-bends-whammy-and-vibrato) · [Fishman’s Bend Mode guide](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=16)
+
 #### Step and Trigger for strumming
 
 **Bend Mode** changes what TriplePlay sends when it detects a pitch change on a string that is already ringing. For example, if it reads fret 4 and then moves to fret 5 during a strum, **Trigger** sends a new MIDI note for fret 5. **Step** moves the held note to fret 5 without sending a new note. That can change what the trainer sees as a new attack on a chord. Both modes send new notes for fresh picks or strums that the pickup detects. If quiet attacks go missing, check **Play Style** and string sensitivity. [Fishman’s Bend Mode guide](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=16) · [Fishman’s Play Style guide](https://fishman.com/wp-content/uploads/2024/12/TriplePlayUtility-UserGuide.pdf#page=11)
@@ -56,14 +64,14 @@ Find your playing style, then use the **Guitar Trainer** column and the column f
 | Playing style | Guitar Trainer | Fishman TriplePlay | Guitarcatcher | MIDI Guitar 3 |
 | --- | --- | --- | --- | --- |
 | General playing | **General** · Forgiving bends · Standard slide | Auto, ±12 | MIDI | MIDI 1.0 Legacy |
-| Chord comping | **Chords** · Forgiving bends · Standard slide | Multi-Channel (Mono Mode), Auto, ±12 | MIDI | MIDI 1.0 Legacy |
+| Chord comping | **Chords** · Forgiving bends · Standard slide | Multi-Channel (Mono Mode), Trigger, ±12 | MIDI | MIDI 1.0 Legacy |
 | Lead guitar | **Soloing** · Forgiving bends · Standard slide | Smooth, ±12 | MPE | MPE + Glide, ±12 |
-| Bend practice | **Soloing** · Accurate bends · Standard slide | Smooth, ±12 | MPE | MPE + Glide, ±12 |
+| Bend practice | **Soloing** · Moderate or Accurate bends · Standard slide | Smooth, ±12 | MPE | MPE + Glide, ±12 |
 | Bottleneck slide | **Soloing** · Forgiving bends · Balanced slide (±25 cents) | Smooth, ±12 | MPE | MPE + Glide, ±12 |
 
-**Standard** means the **Slide guitar** checkbox is unchecked. Keep it for written slides played with your fingers. For mixed songs with expressive passages, use the lead guitar converter settings with the General preset. These are starting points. The [playing tests](#playing-tests) cover rhythm guitar.
+**Standard** means the **Slide guitar** checkbox is unchecked. Keep it for written slides played with your fingers. If you want finer pitch feedback in expressive passages of a mixed song, use the lead guitar converter settings with the General preset. These are starting points. The [playing tests](#playing-tests) cover rhythm guitar.
 
-- **Fishman TriplePlay Utility → Bend Mode.** Auto allows deliberate bends and moves through slides in semitone steps. Smooth sends continuous pitch. See [Step and Trigger for strumming](#step-and-trigger-for-strumming) for the difference on held notes and how to compare the modes.
+- **Fishman TriplePlay Utility → Bend Mode.** See [Choose a Fishman Bend Mode](#choose-a-fishman-bend-mode) for the recommended trainer settings and [Step and Trigger for strumming](#step-and-trigger-for-strumming) for how to compare the modes.
 - **[Guitarcatcher](https://www.nudistaudio.com/guitarcatcher/mpe-guide)** → **Output**. MIDI sends single-channel notes without pitch bends. MPE sends independent pitch changes. Check its output range before setting the trainer. Use **±48** only if the output matches.
 - **[Jam Origin MIDI Guitar 3](https://jam.live/modules/modules/)**. [Set the tuning and gate](https://www.jamorigin.com/guide/quick-start/), add **MIDI Output** and select a port. For one channel, try **MIDI 1.0 Legacy**. For expressive playing, use **MIDI MPE** or **MIDI 1.0 Multichannel** with **Glide (pitch)** and **±12** on both ends. Bypass **Chromatic**, which can limit bends or send new notes.
 
